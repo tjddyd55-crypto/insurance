@@ -49,9 +49,8 @@ export function CustomerCardPaymentPanels({
     openEditContract,
     closeContractForm,
     submitContractForm,
-    copyPolicyNumber,
+    copyText,
     copyCardNumber,
-    copyCardExpiry,
     cardOptions,
     insurerSites,
   } = state
@@ -86,7 +85,7 @@ export function CustomerCardPaymentPanels({
         onEdit={openEditCard}
         onDelete={(cardId) => void onConfirmDeleteCard(cardId)}
         onCopyCardNumber={(digits) => void copyCardNumber(digits)}
-        onCopyExpiry={(expiry) => void copyCardExpiry(expiry)}
+        onCopyExpiry={(expiry) => void copyText(expiry)}
       />
 
       <CollectionTargetsSection
@@ -96,7 +95,7 @@ export function CustomerCardPaymentPanels({
         onCreate={openCreateContract}
         onEdit={openEditContract}
         onDelete={(contractId) => void onConfirmDeleteContract(contractId)}
-        onCopyPolicyNumber={(value) => void copyPolicyNumber(value)}
+        onCopyPolicyNumber={(value) => void copyText(value)}
       />
 
       <CardPaymentFormDialog
