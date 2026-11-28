@@ -4650,6 +4650,53 @@ export async function initDb() {
   console.log('[initDb][crm-user-bulk-sms] schema ensure 완료')
   await ensureNewsletterBoardScopeSchema(pool)
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS education_schedules (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      public_scope TEXT NOT NULL,
+      ga_group_id INTEGER REFERENCES ga_groups(id) ON DELETE RESTRICT,
+      ga_id INTEGER REFERENCES ga_companies(id) ON DELETE RESTRICT,
+      branch_ga_id INTEGER REFERENCES ga_companies(id) ON DELETE RESTRICT,
+      edu_date DATE NOT NULL,
+      title TEXT NOT NULL,
+      instructor TEXT NOT NULL DEFAULT '',
+      created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK (
+        (public_scope = 'GROUP_COMMON' AND ga_group_id IS NOT NULL
+          AND ga_id IS NULL AND branch_ga_id IS NULL)
+        OR
+        (public_scope = 'GA_COMMON' AND ga_id IS NOT NULL
+          AND ga_group_id IS NULL AND branch_ga_id IS NULL)
+        OR
+        (public_scope = 'BRANCH' AND branch_ga_id IS NOT NULL
+          AND ga_id IS NULL AND ga_group_id IS NULL)
+      ),
+      CHECK (
+        char_length(title) BETWEEN 1 AND 160
+        AND title = btrim(regexp_replace(title, '[[:space:]]+', ' ', 'g'))
+      ),
+      CHECK (
+        char_length(instructor) <= 100
+        AND instructor = btrim(regexp_replace(instructor, '[[:space:]]+', ' ', 'g'))
+      )
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_education_schedules_group_common
+      ON education_schedules (ga_group_id, edu_date, title, instructor)
+      WHERE public_scope = 'GROUP_COMMON';
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_education_schedules_ga_common
+      ON education_schedules (ga_id, edu_date, title, instructor)
+      WHERE public_scope = 'GA_COMMON';
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_education_schedules_branch
+      ON education_schedules (branch_ga_id, edu_date, title, instructor)
+      WHERE public_scope = 'BRANCH';
+  `)
+
   console.log(`[initDb] 완료 (${Date.now() - startedAt}ms)`)
 }
 

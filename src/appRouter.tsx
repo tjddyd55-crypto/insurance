@@ -66,6 +66,7 @@ import ExternalAccountVaultPage from './features/user-insurer-accounts/pages/Ext
 import PublicSharedAccountVaultWorkspacePage from './features/user-insurer-accounts/pages/PublicSharedAccountVaultWorkspacePage'
 import SharedAccountVaultWorkspacePage from './features/user-insurer-accounts/pages/SharedAccountVaultWorkspacePage'
 import ServiceIntegrationsPage from './features/service-integrations/pages/ServiceIntegrationsPage'
+import EducationSchedulePage from './features/education-schedule/pages/EducationSchedulePage'
 import SchedulePage from './features/schedule/pages/SchedulePage'
 import SmsModulePage from './features/sms/pages/SmsModulePage'
 import SmsAutomationPage from './features/sms/pages/SmsAutomationPage'
@@ -558,6 +559,7 @@ export const appRouter = createBrowserRouter([
               { path: 'notifications/all', element: <NotificationsPlaceholderPage /> },
               { path: 'service-integrations', element: <ServiceIntegrationsPage /> },
               { path: 'schedule', element: <SchedulePage /> },
+              { path: 'education-schedule', element: <EducationSchedulePage /> },
               { path: 'schedule/:view', element: <SchedulePage /> },
               { path: 'team/members', element: <TeamMembersPage /> },
               { path: 'team/manage', element: <Navigate to="/team/members" replace /> },
