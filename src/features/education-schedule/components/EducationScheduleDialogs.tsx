@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import AppDateInput from '../../../components/common/AppDateInput'
+import { DialogActions, FormDialog } from '../../../components/dialog'
+import FormInput from '../../../components/form/FormInput'
+import { Button } from '../../../components/ui/Button'
+import type { EducationSchedule, ScheduleInput } from '../api/educationScheduleApi'
+import { canRegisterRow } from '../domain/educationReview'
+import { useEducationDialogClose } from './useEducationDialogClose'
+
+type EditDialogProps = {
+  date: string
+  item?: EducationSchedule
+  onClose: () => void
+  onSave: (row: ScheduleInput, id?: string) => Promise<void>
+  onDelete: (id: string) => Promise<void>
+}
+
+export function EducationScheduleEditDialog({ date, item, onClose, onSave, onDelete }: EditDialogProps) {
+  const initial = { date, title: item?.title ?? '', instructor: item?.instructor ?? '' }
+  const [row, setRow] = useState<ScheduleInput>(initial)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const editable = !item || item.canEdit
+  const dirty = row.date !== initial.date || row.title !== initial.title || row.instructor !== initial.instructor
+  const { close, confirmOnce, confirmDialog } = useEducationDialogClose(onClose, busy, dirty)
+  const setValue = (key: keyof ScheduleInput, value: string) => {
+    setRow((current) => ({ ...current, [key]: value }))
+  }
+
+  const perform = async (action: () => Promise<void>) => {
+    setError('')
+    setBusy(true)
+    try {
+      await action()
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '교육일정을 처리하지 못했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const deleteItem = async () => {
+    if (!item?.canDelete || !await confirmOnce({
+      title: '교육일정 삭제',
+      message: `'${item.title}' 일정을 삭제하시겠습니까?`,
+      confirmLabel: '삭제',
+      tone: 'danger',
+    })) return
+    await perform(() => onDelete(item.id))
+  }
+
+  return (
+    <>
+      <FormDialog
+        open
+        usePortal
+        panelPreset="cardPayment"
+        panelClassName="education-dialog"
+        title={item ? (editable ? '교육일정 수정' : '교육일정 상세') : '교육일정 등록'}
+        onClose={close}
+        onEscapeRequest={close}
+        disableClose={busy}
+        footer={
+          <DialogActions>
+            <Button variant="secondary" onClick={close} disabled={busy}>{editable ? '취소' : '닫기'}</Button>
+            {item?.canDelete && <Button variant="danger" onClick={() => void deleteItem()} disabled={busy}>삭제</Button>}
+            {editable && (
+              <Button type="submit" form="education-schedule-edit" loading={busy} disabled={!canRegisterRow(row)}>
+                {item ? '저장' : '등록'}
+              </Button>
+            )}
+          </DialogActions>
+        }
+      >
+        {editable ? (
+          <form id="education-schedule-edit" className="education-form" onSubmit={(event) => {
+            event.preventDefault()
+            if (!busy && canRegisterRow(row)) void perform(() => onSave(row, item?.id))
+          }}>
+            <label>교육일자
+              <AppDateInput value={row.date} onChange={(value) => setValue('date', value)} required disabled={busy} />
+            </label>
+            <label>교육기관/제목
+              <FormInput value={row.title} onChange={(event) => setValue('title', event.target.value)} required maxLength={160} disabled={busy} />
+            </label>
+            <label>강사
+              <FormInput value={row.instructor} onChange={(event) => setValue('instructor', event.target.value)} maxLength={100} disabled={busy} />
+            </label>
+          </form>
+        ) : (
+          <dl className="education-details">
+            <dt>교육일자</dt><dd>{row.date}</dd>
+            <dt>교육기관/제목</dt><dd>{row.title}</dd>
+            {row.instructor && <><dt>강사</dt><dd>{row.instructor}</dd></>}
+          </dl>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </FormDialog>
+      {confirmDialog}
+    </>
+  )
+}

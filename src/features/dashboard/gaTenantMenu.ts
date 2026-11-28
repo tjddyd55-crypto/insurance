@@ -2,7 +2,7 @@
  * GA 테넌트 대시보드 메뉴.
  * - USER: CRM 업무 메뉴
  * - GA_ADMIN: 관리 전용 메뉴 (CRM 미포함)
- * - GA_STAFF: 원수사 연락처 관리 · 연락처 조회 · 공유 계정 · 문의/기능요청 4개만 (gaStaffPathPolicy SSOT)
+ * - GA_STAFF: 원수사 연락처 관리 · 연락처 조회 · 공유 계정 · 문의/기능요청 · 교육일정 (gaStaffPathPolicy SSOT)
  * - INSURER_MANAGER / LOSS_ADJUSTER: 채널 전용 메뉴
  */
 
@@ -132,12 +132,15 @@ export const LOSS_ADJUSTER_MENU: GaTenantMenuItem[] = [
   { label: '손해사정사 뉴스 업로드', path: '/adjuster/news/upload' },
 ]
 
+const educationScheduleMenuItem = { label: '교육일정', path: '/education-schedule' } as const
+
 /** GA_STAFF 전용 — gaStaffPathPolicy.GA_STAFF_ALLOWED_PATH_PREFIXES 와 동일 path */
 export const GA_STAFF_MENU: GaTenantMenuItem[] = [
   { label: '원수사 연락처 관리', path: '/insurance/company-registry' },
   { label: '연락처 조회', path: '/insurance/contacts' },
   { label: '공유 계정 관리', path: '/insurance/account-credentials/shared' },
   { label: '문의 / 기능 요청', path: '/feature-request' },
+  educationScheduleMenuItem,
 ]
 
 /** @deprecated 호환용 */
@@ -285,6 +288,7 @@ export function buildGaTenantDashboardMenu(
     { type: 'link', label: '오늘의 TA', path: '/ta-call' },
     { type: 'link', label: '할일', path: '/todos' },
     { type: 'link', label: '일정 관리', path: scheduleViewPath(readScheduleLastView() ?? 'month') },
+    ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
     { type: 'link', label: '메모', path: '/memo' },
     { type: 'link', label: '알림', path: '/notifications' },
 
@@ -505,6 +509,7 @@ function buildGaAdminManagementMenuEntries(): GaTenantDashboardMenuEntry[] {
 
   entries.push({ type: 'section', label: '업무 운영' })
   entries.push({ type: 'link', label: '공지사항', path: '/ga-admin/notices' })
+  entries.push(...itemsToEntries([educationScheduleMenuItem]))
   entries.push({
     type: 'link',
     label: PDF_TEMPLATE_ADMIN_MENU.label,
@@ -548,6 +553,7 @@ function buildSuperAdminMenuEntries(): GaTenantDashboardMenuEntry[] {
   entries.push(
     ...itemsToEntries([
       { label: '공지사항 관리', path: '/admin/notices' },
+      educationScheduleMenuItem,
       { label: '문자 / 알림 설정', path: '/admin/message-settings' },
       { label: '소식지 관리', path: '/admin/newsletter-boards' },
       { label: '운영 통계', path: '/admin/analytics' },

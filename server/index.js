@@ -91,6 +91,7 @@ import { registerCustomerRegionApi } from './apis/registerCustomerRegionApi.js'
 import { registerReminderCalendarApi } from './apis/registerReminderCalendarApi.js'
 import { registerScheduleApi } from './apis/registerScheduleApi.js'
 import { registerScheduleViewPrefsApi } from './apis/registerScheduleViewPrefsApi.js'
+import { registerEducationScheduleApi } from './apis/registerEducationScheduleApi.js'
 import { registerOnefcScheduleApi } from './apis/registerOnefcScheduleApi.js'
 import { registerAdminAiToolsApi } from './apis/adminAiToolsApi.js'
 import { registerCustomerImportApi } from './ai-assistant/customer-import/registerCustomerImportApi.js'
@@ -1869,6 +1870,7 @@ registerReminderCalendarApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleViewPrefsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerOnefcScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
+registerEducationScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
 registerAdminAiToolsApi(apiRouter, { pool, requireAuth, requireSuperAdmin })
 registerCustomerImportApi(apiRouter, {
   pool,
