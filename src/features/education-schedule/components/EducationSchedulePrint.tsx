@@ -5,47 +5,48 @@ import { buildEducationCalendar } from '../domain/educationCalendar'
 
 const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
+const printFontSize = 16
+const minPrintFontSize = 9
 
 const printCss = `
   #education-print-root {
-    --education-print-height: 193mm;
-    position: fixed; top: 0; left: -10000px; width: 280mm; height: var(--education-print-height);
+    /* A4 landscape minus 8mm margins and 2px for print rounding. */
+    position: fixed; top: 0; left: -10000px; box-sizing: border-box;
+    width: calc(281mm - 2px); height: calc(194mm - 2px);
     color: #000; background: #fff; font-family: Arial, "Malgun Gothic", sans-serif;
   }
-  .education-print-sheet {
-    display: grid; grid-template-rows: auto 1fr;
-    width: 100%; min-height: calc(var(--education-print-height) - 2px);
-    transform-origin: top left; font-size: 13px; line-height: 1.25;
+  .education-print-sheet, .education-print-sheet table {
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
+    box-sizing: border-box; width: 100%; height: 100%;
   }
+  .education-print-sheet { font-size: ${printFontSize}px; line-height: 1.25; }
   .education-print-heading {
     display: flex; align-items: baseline; justify-content: flex-end;
     gap: 5mm; padding: 0 1mm 2mm; font-size: 24px; font-weight: bold;
   }
   .education-print-heading b { color: #f00; font-size: 57px; line-height: 1; }
-  .education-print-sheet table {
-    width: 100%; height: 100%; table-layout: fixed;
-    border: 1px solid #aaa; border-collapse: separate; border-spacing: 0;
-  }
+  .education-print-sheet table { border: 1px solid #aaa; }
+  .education-print-sheet tbody { display: grid; grid-auto-rows: minmax(0, 1fr); }
+  .education-print-sheet tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .education-print-sheet :is(th, td) + :is(th, td) { border-inline-start: 1px solid #aaa; }
-  .education-print-sheet td { border-block-start: 1px solid #aaa; padding: 2px 3px 3px; vertical-align: top; }
-  .education-print-sheet th { height: 24px; padding: 2px; background: #fff; font-size: 15px; text-align: center; }
+  .education-print-sheet td { border-block-start: 1px solid #aaa; padding: 2px 3px 3px; }
+  .education-print-sheet th { padding: 4px 2px; background: #fff; font-size: 18px; text-align: center; }
   .education-print-sheet [data-tone="sun"], .education-print-sheet [data-tone="holiday"] { color: #d00; }
   .education-print-sheet [data-tone="sat"] { color: #00d; }
   .education-print-day { display: block; padding-bottom: 1px; }
   .education-print-entry { text-align: center; overflow-wrap: anywhere; }
   .education-print-entry + .education-print-entry { margin-top: 2px; }
   @media print {
-    @page { size: A4 landscape; margin: 8mm; }
+    @page education-schedule { size: A4 landscape; margin: 8mm; }
     html:has(#education-print-root), body:has(> #education-print-root) {
       margin: 0 !important; padding: 0 !important; height: auto !important;
       min-height: 0 !important; overflow: visible !important; background: white !important;
     }
     body > :not(#education-print-root) { display: none !important; }
     #education-print-root {
-      position: relative; left: 0; margin-inline: auto; overflow: hidden;
+      page: education-schedule; position: static; margin-inline: auto;
       print-color-adjust: exact; -webkit-print-color-adjust: exact;
     }
-    .education-print-sheet { position: absolute; top: 0; left: 0; }
   }
 `
 
@@ -54,8 +55,7 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
   onDone: () => void
   onOverflow: () => void
 }) {
-  const root = useRef<HTMLDivElement>(null)
-  const sheet = useRef<HTMLDivElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let cancelled = false
     let frame = 0
@@ -63,13 +63,19 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
     void document.fonts.ready.then(() => {
       if (cancelled) return
       frame = requestAnimationFrame(() => {
-        if (!root.current || !sheet.current) return
-        const scale = Math.min(1, (root.current.clientHeight - 2) / sheet.current.scrollHeight)
-        if (scale * 13 < 9) {
-          onOverflow()
-          return
+        const sheet = sheetRef.current
+        if (!sheet) return
+        const cells = Array.from(sheet.querySelectorAll('td'))
+        let fontSize = printFontSize
+        sheet.style.fontSize = `${fontSize}px`
+        while (cells.some((cell) => cell.scrollHeight > cell.clientHeight)) {
+          if (fontSize === minPrintFontSize) {
+            onOverflow()
+            return
+          }
+          fontSize -= 1
+          sheet.style.fontSize = `${fontSize}px`
         }
-        sheet.current.style.transform = `scale(${scale})`
         frame = requestAnimationFrame(() => {
           if (!cancelled) {
             try { window.print() } catch { onDone() }
@@ -82,14 +88,14 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
       cancelAnimationFrame(frame)
       window.removeEventListener('afterprint', onDone)
     }
-  }, [onDone, onOverflow])
+  }, [data, onDone, onOverflow])
 
   const [year, month] = data.month.split('-')
   const cells = buildEducationCalendar(data, true)
   return createPortal(
-    <div id="education-print-root" ref={root} aria-hidden="true">
+    <div id="education-print-root" aria-hidden="true">
       <style>{printCss}</style>
-      <div className="education-print-sheet" ref={sheet}>
+      <div className="education-print-sheet" ref={sheetRef}>
         <header className="education-print-heading">
           <span>{year} {monthName.format(new Date(`${data.month}-01T00:00:00Z`))}</span>
           <b>{Number(month)}</b>
