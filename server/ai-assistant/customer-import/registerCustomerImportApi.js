@@ -1,12 +1,5 @@
-import multer from 'multer'
-
-import { CUSTOMER_IMPORT_FILE_LIMITS } from '../../../shared/ai-assistant/customer-import/constants.js'
+import { singleAiFile } from '../singleAiFile.js'
 import { CUSTOMER_IMPORT_TOOL_KEYS, executeCustomerImportTool } from './toolExecutor.js'
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: CUSTOMER_IMPORT_FILE_LIMITS.maxBytes },
-})
 
 function sendToolError(res, error) {
   const status = Number(error?.status) || 400
@@ -49,7 +42,7 @@ export function registerCustomerImportApi(apiRouter, ctx) {
   apiRouter.post(
     '/ai/customer-import/sessions',
     requireAuth,
-    upload.single('file'),
+    singleAiFile,
     async (req, res) => {
       try {
         if (!assertDesignerContext(req, res)) {

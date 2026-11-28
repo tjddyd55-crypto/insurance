@@ -12,5 +12,6 @@ export function logCustomerImportToolAudit(entry) {
     status: entry.status,
     errorCode: entry.errorCode ?? null,
     durationMs: entry.durationMs ?? null,
+    ...(entry.usage === undefined ? {} : { usage: entry.usage }),
   })
 }

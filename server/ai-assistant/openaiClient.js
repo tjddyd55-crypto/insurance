@@ -108,8 +108,9 @@ function mapOpenAiError(error, stage = 'responses.create') {
  * @param {string} params.developerInstructions
  * @param {string} params.userInput
  * @param {object} [params.jsonSchema]
+ * @param {string} [params.imageDataUrl]
  */
-export async function callOpenAiResponses({ developerInstructions, userInput, jsonSchema }, env = process.env) {
+export async function callOpenAiResponses({ developerInstructions, userInput, jsonSchema, imageDataUrl }, env = process.env) {
   const cfg = assertOpenAiReady(env)
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: cfg.timeoutMs })
   const started = Date.now()
@@ -118,7 +119,15 @@ export async function callOpenAiResponses({ developerInstructions, userInput, js
     model: cfg.model,
     input: [
       { role: 'developer', content: developerInstructions },
-      { role: 'user', content: userInput },
+      {
+        role: 'user',
+        content: imageDataUrl
+          ? [
+              { type: 'input_text', text: userInput },
+              { type: 'input_image', image_url: imageDataUrl, detail: 'high' },
+            ]
+          : userInput,
+      },
     ],
     reasoning: { effort: cfg.reasoningEffort },
   }
@@ -144,9 +153,13 @@ export async function callOpenAiResponses({ developerInstructions, userInput, js
         .join('') ??
       ''
 
+    const incompleteImageResponse = imageDataUrl && (
+      (response.status && response.status !== 'completed') ||
+      response.output?.some((item) => item.content?.some((content) => content.type === 'refusal'))
+    )
     const usage = response.usage ?? {}
     return {
-      outputText,
+      outputText: incompleteImageResponse ? '' : outputText,
       usage: {
         model: cfg.model,
         inputTokens: usage.input_tokens ?? usage.prompt_tokens ?? null,
