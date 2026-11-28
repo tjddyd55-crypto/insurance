@@ -1,4 +1,3 @@
-import { extname } from 'node:path'
 import sharp from 'sharp'
 
 import { KOREAN_HOLIDAYS } from '../../shared/schedule/koreanHolidays.js'
@@ -49,22 +48,20 @@ export const EDUCATION_IMAGE_SCHEMA = {
   schema: { type: 'object', additionalProperties: false, properties, required: Object.keys(properties) },
 }
 
-const formats = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp' }
+const formats = new Set(['jpeg', 'png', 'webp'])
 const MAX_IMAGE_PIXELS = 20_000_000
 
 export async function educationImageDataUrl(file) {
   if (!file?.buffer?.length) throw educationError(400, 'FILE_REQUIRED', '달력 이미지 한 장을 선택해 주세요.')
-  const format = formats[extname(file.originalname).toLowerCase()]
-  if (!format) throw educationError(415, 'INVALID_IMAGE', 'JPG, JPEG, PNG, WEBP 이미지를 선택해 주세요.')
   try {
     const image = sharp(file.buffer, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: 'warning' })
     const metadata = await image.metadata()
     if (
-      metadata.format !== format || metadata.width * metadata.height > MAX_IMAGE_PIXELS ||
+      !formats.has(metadata.format) || metadata.width * metadata.height > MAX_IMAGE_PIXELS ||
       (metadata.pages ?? 1) !== 1
     ) throw new Error('Unsupported image')
     await image.stats()
-    return `data:image/${format};base64,${file.buffer.toString('base64')}`
+    return `data:image/${metadata.format};base64,${file.buffer.toString('base64')}`
   } catch {
     throw educationError(415, 'INVALID_IMAGE', '이미지 형식 또는 해상도를 확인해 주세요.')
   }

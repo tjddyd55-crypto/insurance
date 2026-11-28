@@ -238,12 +238,23 @@ test('AI draft validates shape, excludes holiday-only cells and flags dates and 
   assert.match(invalidDate.rows[0].reviewReasons.join(' '), /날짜/)
 })
 
-test('AI verifies a decoded image and rejects a renamed or corrupt image and invalid model output', async (t) => {
+test('AI uses the decoded image format regardless of its filename and rejects unsupported or corrupt images', async () => {
+  for (const format of ['jpeg', 'png', 'webp']) {
+    const buffer = await sharp({ create: { width: 20, height: 10, channels: 3, background: '#fff' } }).toFormat(format).toBuffer()
+    for (const originalname of [undefined, 'month', 'month.jpg', 'month.bin']) {
+      assert.equal(await educationImageDataUrl({ buffer, originalname }), `data:image/${format};base64,${buffer.toString('base64')}`)
+    }
+  }
+  const image = sharp({ create: { width: 20, height: 10, channels: 3, background: '#fff' } })
+  const gif = await image.clone().gif().toBuffer()
+  const png = await image.png().toBuffer()
+  await assert.rejects(educationImageDataUrl({ buffer: gif, originalname: 'month.png' }), { status: 415 })
+  await assert.rejects(educationImageDataUrl({ buffer: png.subarray(0, 36), originalname: 'month.png' }), { status: 415 })
+})
+
+test('AI passes the verified image to the model and rejects invalid model output', async (t) => {
   const buffer = await sharp({ create: { width: 20, height: 10, channels: 3, background: '#fff' } }).png().toBuffer()
   const file = { buffer, originalname: 'month.png' }
-  assert.match(await educationImageDataUrl(file), /^data:image\/png;base64,/)
-  await assert.rejects(educationImageDataUrl({ ...file, originalname: 'm.jpg' }), { status: 415 })
-  await assert.rejects(educationImageDataUrl({ ...file, buffer: buffer.subarray(0, 36) }), { status: 415 })
   const info = t.mock.method(console, 'info', () => {})
   const reply = { outputText: JSON.stringify(imageDraft), usage: { inputTokens: 50, outputTokens: 30 } }
   const result = await extractEducationImageDraft(file, { id: 'staff', gaId: 10 }, async (payload) => {
