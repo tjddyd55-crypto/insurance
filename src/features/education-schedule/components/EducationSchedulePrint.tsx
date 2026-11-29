@@ -35,14 +35,14 @@ const printCss = `
   .education-print-sheet [data-tone="sat"] { color: #00d; }
   .education-print-day { display: block; padding-bottom: 1px; }
   .education-print-entry { text-align: center; overflow-wrap: anywhere; word-wrap: break-word; }
-  .education-print-entry + .education-print-entry { margin-top: 3px; }
+  .education-print-entry + .education-print-entry { margin-top: 2px; }
   .education-print-entry-title { font-weight: 700; }
   .education-print-entry-instructor {
-    margin-top: 2px; padding-top: 2px; border-top: 1px dashed #b8bcc4;
+    margin-top: 1px; padding-top: 1px; border-top: 1px dashed #b8bcc4;
     font-size: 0.85em; color: #444; font-weight: 500;
   }
   .education-print-sheet td[data-multi="true"] .education-print-entry:not([data-tone="holiday"]) {
-    border: 1px solid #b8bcc4; border-radius: 2px; padding: 2px 3px;
+    border: 1px solid #b8bcc4; border-radius: 2px; padding: 1px 2px;
   }
   @media print {
     @page education-schedule { size: A4 landscape; margin: 8mm; }
@@ -74,9 +74,17 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
         const sheet = sheetRef.current
         if (!sheet) return
         const cells = Array.from(sheet.querySelectorAll('td'))
+        const overflows = (cell: HTMLElement) => {
+          // overflow:visible reports scrollHeight == clientHeight, so measure with a scroll container.
+          const previous = cell.style.overflow
+          cell.style.overflow = 'auto'
+          const next = cell.scrollHeight > cell.clientHeight
+          cell.style.overflow = previous
+          return next
+        }
         let fontSize = printFontSize
         sheet.style.fontSize = `${fontSize}px`
-        while (cells.some((cell) => cell.scrollHeight > cell.clientHeight)) {
+        while (cells.some((cell) => overflows(cell))) {
           if (fontSize === minPrintFontSize) {
             onOverflow()
             return
