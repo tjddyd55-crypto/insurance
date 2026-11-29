@@ -137,7 +137,7 @@ export async function enforceInsuranceBillingEntitlement(req, res, next, pool) {
         gaName: req.user?.gaName,
       }),
     }
-    const featureVerdict = evaluateApiFeatureAccess(policyPath, accessCtx)
+    const featureVerdict = evaluateApiFeatureAccess(policyPath, accessCtx, req.method)
     if (featureVerdict.allowed) {
       next()
       return
