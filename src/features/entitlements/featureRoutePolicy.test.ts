@@ -43,3 +43,10 @@ describe('featureRoutePolicy newsletter boards', () => {
     )
   })
 })
+
+describe('featureRoutePolicy education schedule', () => {
+  it('maps the education schedule path to a GA-only unpaid-readable feature', () => {
+    expect(resolveFeatureKeyFromPath('/education-schedule')).toBe(FEATURE_KEYS.EDUCATION_SCHEDULE)
+    expect(resolveFeatureKeyFromPath('/education-schedule/')).toBe(FEATURE_KEYS.EDUCATION_SCHEDULE)
+  })
+})

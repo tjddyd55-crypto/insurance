@@ -22,6 +22,7 @@ export const FEATURE_KEYS = {
   PROFILE: 'profile',
   BILLING: 'billing',
   FEATURE_REQUEST: 'feature-request',
+  EDUCATION_SCHEDULE: 'education-schedule',
 } as const
 
 export type FeatureKey = (typeof FEATURE_KEYS)[keyof typeof FEATURE_KEYS]
@@ -58,6 +59,7 @@ export const FEATURE_POLICIES: Record<FeatureKey, FeaturePolicy> = {
   [FEATURE_KEYS.LOSS_ADJUSTER_NEWSLETTER]: { requiresPaid: false, requiresGa: true, freeAllowed: false },
   [FEATURE_KEYS.GA_NEWSLETTER_BOARD]: { requiresPaid: false, requiresGa: true, freeAllowed: false },
   [FEATURE_KEYS.APPLICATION]: { requiresPaid: true, requiresGa: true, freeAllowed: false },
+  [FEATURE_KEYS.EDUCATION_SCHEDULE]: { requiresPaid: false, requiresGa: true, freeAllowed: false },
 }
 
 export type FeatureAccessVerdict = {
