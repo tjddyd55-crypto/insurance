@@ -55,6 +55,10 @@ describe('교육일정 달력', () => {
     const buttons = date?.parentElement?.querySelectorAll('button.education-cell-item')
     expect(Array.from(buttons ?? [], (button) => Array.from(button.children, (line) => line.textContent)))
       .toEqual([['교육기관', '교육강사'], ['정례조회']])
+    expect(buttons?.[0]?.querySelector('.education-item-title')?.textContent).toBe('교육기관')
+    expect(buttons?.[0]?.querySelector('.education-item-instructor')?.textContent).toBe('교육강사')
+    expect(date?.parentElement?.getAttribute('data-multi')).toBe('true')
+    expect(host.querySelector('[data-date-cell="2026-12-01"], button[aria-label="2026-12-01"]')?.parentElement?.getAttribute('data-multi')).toBeNull()
     expect(host.querySelector('button[aria-label="2026-12-25 성탄절"]')?.getAttribute('data-tone')).toBe('holiday')
   })
 
@@ -76,9 +80,12 @@ describe('교육일정 달력', () => {
       await act(() => root.render(<CalendarView />))
       const day = host.querySelector('.education-day')!
       expect(host.querySelector('button[aria-label="2026-12-03 교육 2건"]')).not.toBeNull()
-      expect(host.querySelector('.education-calendar')?.textContent).not.toContain('교육강사')
+      expect(host.querySelector('.education-calendar')?.textContent).toContain('교육강사')
+      expect(host.querySelector('.education-calendar .education-item-instructor')?.textContent).toBe('교육강사')
+      expect(day.getAttribute('data-multi')).toBe('true')
       expect(day.textContent).toContain('교육강사')
       expect(day.textContent).toContain('정례조회')
+      expect(day.querySelector('.education-item-title')?.textContent).toBe('교육기관')
       expect(day.querySelector('.education-holiday')).toBeNull()
 
       const holiday = host.querySelector<HTMLButtonElement>('button[aria-label="2026-12-25 성탄절"]')!
@@ -147,6 +154,11 @@ describe('교육일정 출력', () => {
       expect(sheet.querySelector('.education-print-day[data-tone="holiday"]')?.textContent).toBe('25')
       expect(Array.from(sheet.querySelector('.education-print-entry')!.children, (line) => line.textContent))
         .toEqual(['교육기관', '교육강사'])
+      expect(sheet.querySelector('.education-print-entry-title')?.textContent).toBe('교육기관')
+      expect(sheet.querySelector('.education-print-entry-instructor')?.textContent).toBe('교육강사')
+      expect(sheet.querySelector('.education-print-entry')?.closest('td')?.getAttribute('data-multi')).toBe('true')
+      expect(css).toContain('border: 1px solid #b8bcc4')
+      expect(css).toContain('border-top: 1px dashed #b8bcc4')
     }
 
     vi.advanceTimersToNextFrame()
