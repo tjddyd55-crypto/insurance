@@ -157,8 +157,10 @@ describe('교육일정 출력', () => {
       expect(sheet.querySelector('.education-print-entry-title')?.textContent).toBe('교육기관')
       expect(sheet.querySelector('.education-print-entry-instructor')?.textContent).toBe('교육강사')
       expect(sheet.querySelector('.education-print-entry')?.closest('td')?.getAttribute('data-multi')).toBe('true')
-      expect(css).toContain('border: 1px solid #b8bcc4')
-      expect(css).toContain('border-top: 1px dashed #b8bcc4')
+      expect(css).toContain('border-inline-start: 2px solid #64748b')
+      expect(css).not.toContain('border-top: 1px dashed')
+      expect(css).not.toContain('border: 1px solid #b8bcc4')
+      expect(sheet.querySelectorAll('.education-print-entry-instructor')).toHaveLength(1)
     }
 
     vi.advanceTimersToNextFrame()
