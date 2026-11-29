@@ -35,6 +35,9 @@ export function resolveFeatureKeyFromPath(
   if (!normalized) return null
 
   if (normalized === '/todos' || normalized.startsWith('/todos/')) return FEATURE_KEYS.TODOS
+  if (normalized === '/education-schedule' || normalized.startsWith('/education-schedule/')) {
+    return FEATURE_KEYS.EDUCATION_SCHEDULE
+  }
   if (normalized === '/memo' || normalized.startsWith('/memo/')) return FEATURE_KEYS.MEMOS
   if (normalized === '/ta-call' || normalized.startsWith('/ta-call/')) return FEATURE_KEYS.TA_CALL
   if (normalized === '/notifications' || normalized.startsWith('/notifications/')) {

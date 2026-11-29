@@ -56,6 +56,25 @@ export const FEATURE_GA_API_RULES = Object.freeze([
   { prefix: '/api/insurer-news/channel/insurer', feature: FEATURE_KEYS.INSURER_NEWSLETTER },
 ])
 
+
+const EDUCATION_SCHEDULE_WRITE_SEGMENTS = new Set(['ai', 'bulk'])
+
+/**
+ * 교육일정 조회 API (GET 월간·단건)만 해당. 분석·일괄등록 등 쓰기 경로는 제외.
+ * @param {string} requestPath
+ */
+export function isEducationScheduleReadApiPath(requestPath) {
+  const path = String(requestPath ?? '').replace(/\/+$/, '')
+  if (path === '/api/education-schedules') {
+    return true
+  }
+  const match = path.match(/^\/api\/education-schedules\/([^/]+)$/)
+  if (!match) {
+    return false
+  }
+  return !EDUCATION_SCHEDULE_WRITE_SEGMENTS.has(match[1])
+}
+
 /**
  * @param {string} requestPath
  */
@@ -83,10 +102,15 @@ export function resolvePaidFeatureForApiPath(requestPath) {
 /**
  * @param {string} requestPath
  * @param {{ hasActivePaidAccess: boolean, isGaMember: boolean }} ctx
+ * @param {string} [method] GET 일 때만 교육일정 조회 면제. 생략 시 기존과 동일하게 유료 기본 규칙을 적용한다.
  */
-export function evaluateApiFeatureAccess(requestPath, ctx) {
+export function evaluateApiFeatureAccess(requestPath, ctx, method) {
   if (isFeatureFreeApiPath(requestPath)) {
     return { allowed: true, reason: null, feature: null }
+  }
+  if (String(method ?? '').toUpperCase() === 'GET' && isEducationScheduleReadApiPath(requestPath)) {
+    const verdict = evaluateFeatureAccess(FEATURE_KEYS.EDUCATION_SCHEDULE, ctx)
+    return { ...verdict, feature: FEATURE_KEYS.EDUCATION_SCHEDULE }
   }
   const paidFeature = resolvePaidFeatureForApiPath(requestPath)
   if (paidFeature) {
