@@ -71,7 +71,7 @@ describe('교육일정 달력', () => {
       return (
         <EducationScheduleMobileView
           month={data.month} data={data} selectedDate={selectedDate} onDate={onDate} onSchedule={noop}
-          canCreate={false} error="" scope="" scopeOptions={null} aiDialog={null} onAdd={noop} onAi={noop}
+          canCreate={false} error="" scope="" scopeOptions={null} aiDialog={null} chatPanel={null} onAdd={noop} onAi={noop}
           onMonth={noop} onToday={noop} onScope={noop} onPrint={noop} onRefresh={noop}
         />
       )
