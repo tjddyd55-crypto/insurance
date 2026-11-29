@@ -223,34 +223,180 @@
   white-space: normal;
 }
 
-.education-dialog :is(.form-dialog__header, .form-dialog__body, .form-dialog__footer) { padding: 14px 18px; }
-.education-dialog .form-dialog__header { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.education-dialog .form-dialog__title { font-size: 1.15rem; font-weight: 650; }
+
+.customer-ui-modal-panel.education-dialog {
+  max-height: 90dvh !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.education-dialog .form-dialog__header,
+.education-dialog .form-dialog__footer {
+  flex: none;
+}
+.education-dialog .form-dialog__header,
+.education-dialog .form-dialog__body,
+.education-dialog .form-dialog__footer {
+  padding: 20px 24px;
+}
+.education-dialog .form-dialog__header {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--border-default, #d3d9e2);
+}
+.education-dialog .form-dialog__heading {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.education-dialog .form-dialog__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.education-dialog .form-dialog__description {
+  display: grid;
+  gap: 4px;
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.education-dialog .form-dialog__description p { margin: 0; }
 .education-dialog .form-dialog__close { padding: 3px 8px; font-size: 1.25rem; }
-.education-dialog .form-dialog__body { min-height: 0; overflow: auto; }
-.education-dialog :is(.form-dialog__header, .form-dialog__footer) { flex: none; }
-.education-dialog .form-dialog__footer { border-top: 1px solid var(--border-default, #d3d9e2); }
-:is(.education-dialog, .education-chat-panel) :is(.education-form, .education-ai, .education-details, .education-chat-review) { display: grid; gap: 12px; }
+.education-dialog .form-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.education-dialog .form-dialog__footer {
+  border-top: 1px solid var(--border-default, #d3d9e2);
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.education-dialog .form-dialog__footer .dialog-actions { margin-top: 0; }
+.education-ai-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.education-ai-footer-count {
+  margin: 0;
+  font-weight: 650;
+  color: #111827;
+}
+:is(.education-dialog, .education-chat-panel) :is(.education-form, .education-ai, .education-details, .education-chat-review) {
+  display: grid;
+  gap: 16px;
+}
 :is(.education-dialog, .education-chat-panel) :is(.education-form, .education-review-list) label { display: grid; gap: 4px; }
 .education-dialog .education-details { grid-template-columns: auto 1fr; }
 .education-dialog .education-details dd { margin: 0; overflow-wrap: anywhere; }
 .education-dialog .education-ai-month { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-:is(.education-dialog, .education-chat-panel) .education-select-all { display: flex; align-items: center; gap: 8px; }
-:is(.education-dialog, .education-chat-panel) .education-review-table { width: 100%; min-width: 680px; border-collapse: collapse; }
-:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td) {
-  padding: 6px 5px;
-  border-bottom: 1px solid var(--border-default, #d3d9e2);
-  text-align: start;
+.education-ai-preview {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
 }
-:is(.education-dialog, .education-chat-panel) .education-review-table td:nth-child(2) { width: 170px; }
-:is(.education-dialog, .education-chat-panel) .education-review-table td:nth-child(5) { width: 25%; overflow-wrap: anywhere; }
+.education-ai-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: min(240px, 36dvh);
+  object-fit: contain;
+  background: #f8fafc;
+  border: 1px solid var(--education-line, #d1d5db);
+}
+.education-ai-filename {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #111827;
+  font-size: 14px;
+}
+.education-ai-preview-actions,
+.education-chat-review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.education-ai-loading { margin: 12px 0; }
+.education-review-notice {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1px solid var(--education-line, #d1d5db);
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.education-review-notice p { margin: 0; }
+.education-review-notice-toggle {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #204986;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+:is(.education-dialog, .education-chat-panel) .education-select-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+:is(.education-dialog, .education-chat-panel) .education-review-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td) {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: start;
+  vertical-align: middle;
+}
+:is(.education-dialog, .education-chat-panel) .education-review-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: inset 0 -1px 0 #e5e7eb;
+  font-weight: 650;
+}
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td):nth-child(1) { width: 56px; }
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td):nth-child(2) { width: 160px; }
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td):nth-child(5) { width: 8.75rem; }
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td):nth-child(3),
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td):nth-child(4) { overflow-wrap: anywhere; }
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(input, .app-date-input, .form-input) {
+  width: 100%;
+  min-width: 0;
+}
+.education-review-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 :is(.education-dialog, .education-chat-panel) .education-review-list li {
   display: grid;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border-default, #d3d9e2);
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #e5e7eb;
 }
-:is(.education-dialog, .education-chat-panel) .education-review-list-actions { display: flex; align-items: center; justify-content: space-between; }
+:is(.education-dialog, .education-chat-panel) .education-review-list-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 :is(.education-dialog, .education-chat-panel) .education-review-list-actions label { display: flex; align-items: center; gap: 8px; }
 :is(.education-dialog, .education-chat-panel) [role='alert'] { color: var(--danger, #b51d31); }
 
@@ -289,15 +435,22 @@
   font-weight: 650;
   color: #64748b;
 }
-.education-chat-review,
+.education-chat-review { display: grid; }
+.education-review-scroll {
+  min-height: 0;
+  max-height: min(60vh, 520px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .education-chat-review-actions,
 .education-chat-input {
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
-.education-chat-review { display: grid; }
 .education-chat-input label { flex: 1 1 240px; min-width: 0; }
 .education-chat-input textarea {
   width: 100%;
@@ -311,3 +464,8 @@
 }
 .education-schedule-page--mobile .education-chat-input textarea { min-height: 56px; }
 .education-chat-panel .education-review-table { min-width: 0; }
+@media (max-width: 720px) {
+  .education-dialog .form-dialog__header,
+  .education-dialog .form-dialog__body,
+  .education-dialog .form-dialog__footer { padding: 20px; }
+}
