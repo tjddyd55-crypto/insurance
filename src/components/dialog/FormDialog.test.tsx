@@ -55,4 +55,24 @@ describe('FormDialog', () => {
     expect(html).toContain('form-dialog__close')
     expect(html).toContain('aria-label="닫기"')
   })
+
+  it('renders optional description under the title without dropping the close button', () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        FormDialog,
+        {
+          open: true,
+          title: '입력',
+          description: '안내 문구',
+          onClose: vi.fn(),
+        },
+        '본문',
+      ),
+    )
+
+    expect(html).toContain('form-dialog__description')
+    expect(html).toContain('안내 문구')
+    expect(html).toContain('form-dialog__close')
+    expect(html).toContain('form-dialog__title')
+  })
 })

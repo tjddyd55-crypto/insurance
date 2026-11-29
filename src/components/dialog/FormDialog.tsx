@@ -3,6 +3,8 @@ import { BaseDialog, type BaseDialogProps } from './BaseDialog'
 
 type FormDialogProps = Omit<BaseDialogProps, 'children'> & {
   title: string
+  /** 제목 아래 안내문. 없으면 기존과 동일하게 제목만 표시한다. */
+  description?: ReactNode
   children: ReactNode
   footer?: ReactNode
   /** busy 시 X·취소 비활성 (backdrop/ESC 닫기는 기본 차단 유지) */
@@ -12,6 +14,7 @@ type FormDialogProps = Omit<BaseDialogProps, 'children'> & {
 
 export function FormDialog({
   title,
+  description,
   children,
   footer,
   closeOnBackdrop = false,
@@ -30,7 +33,10 @@ export function FormDialog({
       ariaLabel={title}
     >
       <div className="form-dialog__header">
-        <h2 className="form-dialog__title">{title}</h2>
+        <div className="form-dialog__heading">
+          <h2 className="form-dialog__title">{title}</h2>
+          {description ? <div className="form-dialog__description">{description}</div> : null}
+        </div>
         {showCloseButton ? (
           <button
             type="button"
