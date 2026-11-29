@@ -12,6 +12,15 @@ type CalendarProps = {
   variant: 'pc' | 'mobile'
 }
 
+export function EducationLectureLines({ title, instructor }: { title: string; instructor?: string | null }) {
+  return (
+    <>
+      <span className="education-item-title">{title}</span>
+      {instructor ? <span className="education-item-instructor">{instructor}</span> : null}
+    </>
+  )
+}
+
 export function EducationScheduleCalendar({ data, selectedDate, onDate, onSchedule, variant }: CalendarProps) {
   const cells = buildEducationCalendar(data, true)
   return (
@@ -20,7 +29,13 @@ export function EducationScheduleCalendar({ data, selectedDate, onDate, onSchedu
         <div className="education-weekday" data-tone={index === 0 ? 'sun' : index === 6 ? 'sat' : ''} key={label}>{label}</div>
       ))}
       {cells.map((cell) => (
-        <div key={cell.date} className="education-cell" data-selected={selectedDate === cell.date} data-in-month={cell.inMonth}>
+        <div
+          key={cell.date}
+          className="education-cell"
+          data-selected={selectedDate === cell.date}
+          data-in-month={cell.inMonth}
+          data-multi={cell.inMonth && cell.schedules.length > 1 ? 'true' : undefined}
+        >
           {cell.inMonth && (
             <>
               <Button
@@ -33,24 +48,18 @@ export function EducationScheduleCalendar({ data, selectedDate, onDate, onSchedu
               >
                 {cell.day}
               </Button>
-              {variant === 'pc' && (
-                <>
-                  {cell.holiday && <div className="education-holiday">{cell.holiday}</div>}
-                  {cell.schedules.map((item) => (
-                    <Button
-                      className="education-cell-item"
-                      key={item.id}
-                      variant="action"
-                      onClick={() => onSchedule(item)}
-                      title={[item.title, item.instructor].filter(Boolean).join('\n')}
-                    >
-                      <span>{item.title}</span>
-                      {item.instructor && <span>{item.instructor}</span>}
-                    </Button>
-                  ))}
-                </>
-              )}
-              {variant === 'mobile' && Boolean(cell.schedules.length) && <span className="education-day-dot" aria-hidden="true" />}
+              {cell.holiday && <div className="education-holiday">{cell.holiday}</div>}
+              {cell.schedules.map((item) => (
+                <Button
+                  className="education-cell-item"
+                  key={item.id}
+                  variant="action"
+                  onClick={() => onSchedule(item)}
+                  title={[item.title, item.instructor].filter(Boolean).join('\n')}
+                >
+                  <EducationLectureLines title={item.title} instructor={item.instructor} />
+                </Button>
+              ))}
             </>
           )}
         </div>
@@ -63,7 +72,7 @@ export function EducationScheduleDay({ data, selectedDate, onSchedule }: Pick<Ca
   const items = data.schedules.filter((schedule) => schedule.date === selectedDate)
   const holiday = data.holidays.find((item) => item.date === selectedDate)
   return (
-    <section className="education-day" aria-label="선택한 날짜의 교육일정">
+    <section className="education-day" aria-label="선택한 날짜의 교육일정" data-multi={items.length > 1 ? 'true' : undefined}>
       <h2><time dateTime={selectedDate}>{Number(selectedDate.slice(5, 7))}월 {Number(selectedDate.slice(-2))}일</time></h2>
       {holiday && <p className="education-holiday">{holiday.name}</p>}
       {items.length === 0 && <p>교육일정이 없습니다.</p>}
@@ -72,8 +81,7 @@ export function EducationScheduleDay({ data, selectedDate, onSchedule }: Pick<Ca
           {items.map((item) => (
             <li key={item.id}>
               <Button variant="action" onClick={() => onSchedule(item)}>
-                <strong>{item.title}</strong>
-                {item.instructor && <span>{item.instructor}</span>}
+                <EducationLectureLines title={item.title} instructor={item.instructor} />
               </Button>
             </li>
           ))}

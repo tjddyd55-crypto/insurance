@@ -34,8 +34,16 @@ const printCss = `
   .education-print-sheet [data-tone="sun"], .education-print-sheet [data-tone="holiday"] { color: #d00; }
   .education-print-sheet [data-tone="sat"] { color: #00d; }
   .education-print-day { display: block; padding-bottom: 1px; }
-  .education-print-entry { text-align: center; overflow-wrap: anywhere; }
-  .education-print-entry + .education-print-entry { margin-top: 2px; }
+  .education-print-entry { text-align: center; overflow-wrap: anywhere; word-wrap: break-word; }
+  .education-print-entry + .education-print-entry { margin-top: 3px; }
+  .education-print-entry-title { font-weight: 700; }
+  .education-print-entry-instructor {
+    margin-top: 2px; padding-top: 2px; border-top: 1px dashed #b8bcc4;
+    font-size: 0.85em; color: #444; font-weight: 500;
+  }
+  .education-print-sheet td[data-multi="true"] .education-print-entry:not([data-tone="holiday"]) {
+    border: 1px solid #b8bcc4; border-radius: 2px; padding: 2px 3px;
+  }
   @media print {
     @page education-schedule { size: A4 landscape; margin: 8mm; }
     html:has(#education-print-root), body:has(> #education-print-root) {
@@ -108,14 +116,14 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
             {Array.from({ length: cells.length / 7 }, (_, week) => (
               <tr key={cells[week * 7].date}>
                 {cells.slice(week * 7, week * 7 + 7).map((cell) => (
-                  <td key={cell.date}>
+                  <td key={cell.date} data-multi={cell.inMonth && cell.schedules.length > 1 ? 'true' : undefined}>
                     {cell.inMonth && (
                       <>
                         <strong className="education-print-day" data-tone={cell.tone}>{cell.day}</strong>
                         {cell.schedules.map((item) => (
                           <div className="education-print-entry" key={item.id}>
-                            <div>{item.title}</div>
-                            {item.instructor && <div>{item.instructor}</div>}
+                            <div className="education-print-entry-title">{item.title}</div>
+                            {item.instructor ? <div className="education-print-entry-instructor">{item.instructor}</div> : null}
                           </div>
                         ))}
                         {cell.holiday && <div className="education-print-entry" data-tone="holiday">{cell.holiday}</div>}
