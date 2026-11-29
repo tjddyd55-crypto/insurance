@@ -25,24 +25,30 @@ const printCss = `
     gap: 5mm; padding: 0 1mm 2mm; font-size: 24px; font-weight: bold;
   }
   .education-print-heading b { color: #f00; font-size: 57px; line-height: 1; }
-  .education-print-sheet table { border: 1px solid #aaa; }
+  .education-print-sheet table { border: 1px solid #d1d5db; background: #fff; }
   .education-print-sheet tbody { display: grid; grid-auto-rows: minmax(0, 1fr); }
-  .education-print-sheet tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .education-print-sheet :is(th, td) + :is(th, td) { border-inline-start: 1px solid #aaa; }
-  .education-print-sheet td { border-block-start: 1px solid #aaa; padding: 2px 3px 3px; }
-  .education-print-sheet th { padding: 4px 2px; background: #fff; font-size: 18px; text-align: center; }
-  .education-print-sheet [data-tone="sun"], .education-print-sheet [data-tone="holiday"] { color: #d00; }
+  .education-print-sheet tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: stretch; }
+  .education-print-sheet :is(th, td) + :is(th, td) { border-inline-start: 1px solid #d1d5db; }
+  .education-print-sheet td { border-block-start: 1px solid #d1d5db; padding: var(--print-pad, 3px 4px); background: #fff; }
+  .education-print-sheet th { padding: 4px 2px; background: #fff; color: #111827; font-size: 18px; text-align: center; }
+  .education-print-sheet [data-tone="sun"], .education-print-sheet [data-tone="holiday"],
+  .education-print-sheet .education-print-entry[data-tone="holiday"] { color: #d00; }
   .education-print-sheet [data-tone="sat"] { color: #00d; }
-  .education-print-day { display: block; padding-bottom: 1px; }
-  .education-print-entry { text-align: center; overflow-wrap: anywhere; word-wrap: break-word; }
-  .education-print-entry + .education-print-entry { margin-top: 2px; }
-  .education-print-entry-title { font-weight: 700; }
-  .education-print-entry-instructor {
-    margin-top: 1px; padding-top: 1px; border-top: 1px dashed #b8bcc4;
-    font-size: 0.85em; color: #444; font-weight: 500;
+  .education-print-day { display: block; padding-bottom: 2px; text-align: start; }
+  .education-print-entry {
+    text-align: start; overflow-wrap: anywhere; word-wrap: break-word;
+    border: 0; border-inline-start: 2px solid #64748b;
+    padding-inline-start: var(--print-rail-gap, 6px);
+    background: transparent;
   }
-  .education-print-sheet td[data-multi="true"] .education-print-entry:not([data-tone="holiday"]) {
-    border: 1px solid #b8bcc4; border-radius: 2px; padding: 1px 2px;
+  .education-print-entry + .education-print-entry { margin-top: var(--print-event-gap, 8px); }
+  .education-print-entry-title { font-weight: 700; color: #111827; }
+  .education-print-entry-instructor {
+    margin-top: var(--print-title-gap, 2px); padding-top: 0; border: 0;
+    font-size: 0.9em; color: #4b5563; font-weight: 400;
+  }
+  .education-print-entry[data-tone="holiday"] {
+    border: 0; padding-inline-start: 0; margin-top: 2px; color: #d00; font-weight: 500;
   }
   @media print {
     @page education-schedule { size: A4 landscape; margin: 8mm; }
@@ -82,9 +88,28 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
           cell.style.overflow = previous
           return next
         }
+        const spacingSteps = [
+          { eventGap: '8px', pad: '3px 4px', titleGap: '2px', railGap: '6px' },
+          { eventGap: '5px', pad: '2px 3px', titleGap: '1px', railGap: '5px' },
+          { eventGap: '3px', pad: '1px 2px', titleGap: '1px', railGap: '4px' },
+          { eventGap: '2px', pad: '1px 2px', titleGap: '0px', railGap: '3px' },
+        ]
+        const applySpacing = (step: typeof spacingSteps[number]) => {
+          sheet.style.setProperty('--print-event-gap', step.eventGap)
+          sheet.style.setProperty('--print-pad', step.pad)
+          sheet.style.setProperty('--print-title-gap', step.titleGap)
+          sheet.style.setProperty('--print-rail-gap', step.railGap)
+        }
         let fontSize = printFontSize
+        let spacingIndex = 0
         sheet.style.fontSize = `${fontSize}px`
+        applySpacing(spacingSteps[0])
         while (cells.some((cell) => overflows(cell))) {
+          if (spacingIndex < spacingSteps.length - 1) {
+            spacingIndex += 1
+            applySpacing(spacingSteps[spacingIndex])
+            continue
+          }
           if (fontSize === minPrintFontSize) {
             onOverflow()
             return
