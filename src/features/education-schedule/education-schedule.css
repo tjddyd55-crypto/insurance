@@ -107,14 +107,12 @@
 }
 .education-schedule-page--pc .education-cell > button.education-cell-date { padding: 3px 4px; font-weight: 650; }
 .education-schedule-page--pc .education-cell > button.education-cell-item {
-  padding: 4px;
+  padding: 4px 5px;
   text-align: center;
   font-weight: 500;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.education-schedule-page--pc .education-cell-item span { display: block; }
-.education-schedule-page--pc .education-cell-item span + span { color: var(--text-secondary); }
 .education-schedule-page--pc .education-cell .education-holiday {
   padding: 4px;
   text-align: center;
@@ -123,31 +121,81 @@
   overflow-wrap: anywhere;
 }
 
-.education-schedule-page--mobile .education-cell { position: relative; min-height: 48px; }
-.education-schedule-page--mobile .education-cell button { height: 100%; padding: 6px 0; text-align: center; font-size: 0.95rem; font-weight: 600; }
-.education-schedule-page--mobile .education-day-dot {
-  position: absolute;
-  pointer-events: none;
-  inset-block-end: 5px;
-  inset-inline-start: calc(50% - 3px);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+.education-schedule-page--mobile .education-cell { min-height: 56px; padding: 3px; }
+.education-schedule-page--mobile .education-cell > button:is(.education-cell-date, .education-cell-item) {
+  --btn-hover-bg: color-mix(in srgb, var(--text-main) 6%, transparent);
+  --btn-hover-border: transparent;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.education-schedule-page--mobile .education-cell > button.education-cell-date {
+  padding: 3px 2px;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.education-schedule-page--mobile .education-cell > button.education-cell-item {
+  padding: 3px 4px;
+  text-align: center;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.education-schedule-page--mobile .education-cell .education-holiday {
+  padding: 2px 3px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day h2 { font-size: 1rem; font-weight: 700; }
 .education-schedule-page--mobile .education-day .education-holiday { margin-block: 4px; }
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li + li { border-top: 1px solid var(--education-line); }
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li button {
   display: grid;
-  gap: 2px;
   --btn-border: transparent;
   --btn-surface: transparent;
   width: 100%;
   padding: 8px 0;
   text-align: left;
   overflow-wrap: anywhere;
+  white-space: normal;
+}
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day[data-multi='true'] li {
+  margin-block: 6px;
+  padding: 0 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-main) 3%, transparent);
+}
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-title,
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-instructor {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-title { font-weight: 700; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-instructor {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed #e5e7eb;
+  color: var(--text-secondary, #6b7280);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-multi='true'] > button.education-cell-item {
+  --btn-border: #e5e7eb;
+  margin-block: 3px;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-main) 3%, transparent);
+}
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-multi='true'] > button.education-cell-item:is(:hover, :focus-visible) {
+  border-color: #e5e7eb;
 }
 
 .education-dialog :is(.form-dialog__header, .form-dialog__body, .form-dialog__footer) { padding: 14px 18px; }
