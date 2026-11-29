@@ -39,6 +39,10 @@ export type EducationScheduleViewProps = {
     onManual: () => void
   } | null
   onAi: () => void
+  chatPanel: {
+    token: string
+    onRegistered: (dates: string[]) => void
+  } | null
 }
 
 type MonthRequest = { key: string; data: EducationMonth | null; error: string }
@@ -139,6 +143,7 @@ export default function EducationSchedulePage() {
         openAdd()
       },
     } : null,
+    chatPanel: canCreate && token ? { token, onRegistered: refreshForDates } : null,
   }
 
   return (

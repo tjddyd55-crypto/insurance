@@ -15,6 +15,7 @@ describe('education schedule billing entitlement', () => {
     assert.equal(isEducationScheduleReadApiPath('/api/education-schedules/'), true)
     assert.equal(isEducationScheduleReadApiPath(`/api/education-schedules/${ID}`), true)
     assert.equal(isEducationScheduleReadApiPath('/api/education-schedules/ai/analyze'), false)
+    assert.equal(isEducationScheduleReadApiPath('/api/education-schedules/ai/parse-text'), false)
     assert.equal(isEducationScheduleReadApiPath('/api/education-schedules/bulk'), false)
     assert.equal(isEducationScheduleReadApiPath('/api/education-schedules/ai'), false)
     assert.equal(isEducationScheduleReadApiPath('/api/customers'), false)
@@ -37,6 +38,7 @@ describe('education schedule billing entitlement', () => {
       ['PATCH', `/api/education-schedules/${ID}`],
       ['DELETE', `/api/education-schedules/${ID}`],
       ['POST', '/api/education-schedules/ai/analyze'],
+      ['POST', '/api/education-schedules/ai/parse-text'],
       ['POST', '/api/education-schedules/bulk'],
     ]
     for (const [method, path] of writes) {
