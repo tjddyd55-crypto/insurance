@@ -1,7 +1,7 @@
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) {
   --education-sunday: light-dark(#ad182b, #ff9ba4);
   --education-saturday: light-dark(#184ab8, #9fbbff);
-  --education-line: var(--border-default, #d3d9e2);
+  --education-line: #d1d5db;
   display: grid;
   align-content: start;
   gap: 16px;
@@ -43,15 +43,21 @@
   color: var(--text-main);
 }
 
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) {
+  --education-line: #d1d5db;
+}
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: stretch;
+  background: #fff;
   border-block-start: 1px solid var(--education-line);
   border-inline-start: 1px solid var(--education-line);
 }
 
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) :is(.education-weekday, .education-cell) {
   min-width: 0;
+  background: #fff;
   border-block-end: 1px solid var(--education-line);
   border-inline-end: 1px solid var(--education-line);
 }
@@ -60,10 +66,11 @@
   padding: 6px 2px;
   text-align: center;
   font-weight: 650;
+  color: #111827;
 }
 
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-selected='true'] {
-  background: color-mix(in srgb, var(--brand-navy, #204986) 8%, transparent);
+  background: color-mix(in srgb, var(--brand-navy, #204986) 8%, #fff);
 }
 
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) :is([data-tone='holiday'], [data-tone='sun'], .education-holiday) {
@@ -74,128 +81,146 @@
   color: var(--education-saturday);
 }
 
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: 6px;
+  overflow: visible;
+  box-shadow: none;
+}
+
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell button {
   --btn-border: transparent;
   --btn-surface: transparent;
-  --btn-text: var(--text-main);
+  --btn-text: inherit;
+  --btn-hover-border: transparent;
   display: block;
   width: 100%;
   text-align: start;
+  box-shadow: none;
 }
 
-.education-schedule-page--mobile .education-cell button:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--brand-navy, #204986) 12%, transparent);
-  border-color: transparent;
-}
-
-.education-schedule-page--pc .education-cell { min-height: 90px; padding: 4px; }
-.education-schedule-page--pc .education-cell > button:is(.education-cell-date, .education-cell-item) {
-  --btn-hover-bg: color-mix(in srgb, var(--text-main) 6%, transparent);
-  --btn-hover-border: transparent;
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell > button:is(.education-cell-date, .education-cell-item) {
+  --btn-hover-bg: color-mix(in srgb, var(--brand-navy, #204986) 6%, transparent);
   height: auto;
   min-height: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
-  font-size: 14px;
-  line-height: 1.4;
+  box-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }
-.education-schedule-page--pc .education-cell > button:focus-visible {
+
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell > button:focus-visible {
   background: var(--btn-hover-bg);
   outline: 1px solid var(--input-focus-border);
   outline-offset: -1px;
   box-shadow: none;
 }
-.education-schedule-page--pc .education-cell > button.education-cell-date { padding: 3px 4px; font-weight: 650; }
-.education-schedule-page--pc .education-cell > button.education-cell-item {
-  padding: 4px 5px;
-  text-align: center;
-  font-weight: 500;
-  white-space: normal;
-  overflow-wrap: anywhere;
+
+.education-schedule-page--pc .education-calendar { grid-auto-rows: minmax(90px, auto); }
+.education-schedule-page--pc .education-cell > button.education-cell-date {
+  padding: 0 0 4px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
 }
-.education-schedule-page--pc .education-cell .education-holiday {
-  padding: 4px;
-  text-align: center;
+.education-schedule-page--pc .education-cell > button.education-cell-item {
+  margin: 0;
+  padding: 0 0 0 7px;
+  border-inline-start: 2px solid #64748b;
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.35;
+  text-align: start;
+}
+.education-schedule-page--pc .education-cell > button.education-cell-item + .education-cell-item { margin-top: 9px; }
+.education-schedule-page--pc .education-cell .education-holiday {
+  padding: 0 0 4px;
+  text-align: start;
+  font-size: 12px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-.education-schedule-page--mobile .education-cell { min-height: 56px; padding: 3px; }
-.education-schedule-page--mobile .education-cell > button:is(.education-cell-date, .education-cell-item) {
-  --btn-hover-bg: color-mix(in srgb, var(--text-main) 6%, transparent);
-  --btn-hover-border: transparent;
-  height: auto;
-  min-height: 0;
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-  line-height: 1.35;
-}
+.education-schedule-page--mobile .education-calendar { grid-auto-rows: minmax(56px, auto); }
 .education-schedule-page--mobile .education-cell > button.education-cell-date {
-  padding: 3px 2px;
-  text-align: center;
-  font-size: 0.95rem;
+  padding: 0 0 3px;
+  font-size: 14px;
   font-weight: 650;
+  line-height: 1.2;
 }
 .education-schedule-page--mobile .education-cell > button.education-cell-item {
-  padding: 3px 4px;
-  text-align: center;
-  font-weight: 500;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 0 0 0 6px;
+  border-inline-start: 2px solid #64748b;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: start;
 }
+.education-schedule-page--mobile .education-cell > button.education-cell-item + .education-cell-item { margin-top: 8px; }
 .education-schedule-page--mobile .education-cell .education-holiday {
-  padding: 2px 3px;
-  text-align: center;
+  padding: 0 0 3px;
+  text-align: start;
   font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day h2 { font-size: 1rem; font-weight: 700; }
-.education-schedule-page--mobile .education-day .education-holiday { margin-block: 4px; }
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li button {
-  display: grid;
-  --btn-border: transparent;
-  --btn-surface: transparent;
-  width: 100%;
-  padding: 8px 0;
-  text-align: left;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day[data-multi='true'] li {
-  margin-block: 6px;
-  padding: 0 8px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--text-main) 3%, transparent);
-}
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-title,
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-instructor {
   display: block;
+  text-align: start;
   overflow-wrap: anywhere;
   white-space: normal;
+  text-overflow: clip;
 }
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-title { font-weight: 700; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-title {
+  color: #111827;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.35;
+}
 :is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-item-instructor {
-  margin-top: 3px;
-  padding-top: 3px;
-  border-top: 1px dashed #e5e7eb;
-  color: var(--text-secondary, #6b7280);
-  font-size: 0.85em;
-  font-weight: 500;
+  margin-top: 2px;
+  padding-top: 0;
+  border: 0;
+  color: #4b5563;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
 }
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-multi='true'] > button.education-cell-item {
-  --btn-border: #e5e7eb;
-  margin-block: 3px;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--text-main) 3%, transparent);
+.education-schedule-page--mobile .education-item-title { font-size: 13px; }
+.education-schedule-page--mobile .education-item-instructor { font-size: 12px; }
+
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day h2 { font-size: 1rem; font-weight: 700; }
+.education-schedule-page--mobile .education-day .education-holiday { margin-block: 4px; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-multi='true'] > button.education-cell-item:is(:hover, :focus-visible) {
-  border-color: #e5e7eb;
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li + li { margin-top: 10px; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li button {
+  --btn-border: transparent;
+  --btn-surface: transparent;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 8px;
+  border: 0;
+  border-inline-start: 3px solid #64748b;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .education-dialog :is(.form-dialog__header, .form-dialog__body, .form-dialog__footer) { padding: 14px 18px; }
