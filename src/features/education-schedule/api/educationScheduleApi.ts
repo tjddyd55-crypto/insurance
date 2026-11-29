@@ -47,6 +47,9 @@ export type BulkResult = {
   duplicate: number
   results: ({ status: 'created'; id: string } | { status: 'duplicate' })[]
 }
+export type ChatClarification = { kind: 'clarification'; message: string }
+export type ChatPreview = AnalysisResult & { kind: 'preview' }
+export type ChatParseResult = ChatClarification | ChatPreview
 
 function scopedPath(path: string, scope: string, query: Record<string, string> = {}) {
   const params = new URLSearchParams(query)
@@ -98,5 +101,13 @@ export function bulkRegisterEducationSchedules(token: string, scope: string, row
     token,
     method: 'POST',
     body: JSON.stringify({ rows }),
+  })
+}
+
+export function parseEducationChat(token: string, scope: string, message: string, yearMonth: string) {
+  return apiRequest<ChatParseResult>(scopedPath(`${base}/ai/parse-text`, scope), {
+    token,
+    method: 'POST',
+    body: JSON.stringify({ message, yearMonth }),
   })
 }
