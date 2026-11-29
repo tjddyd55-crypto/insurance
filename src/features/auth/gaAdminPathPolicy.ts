@@ -9,6 +9,7 @@ const GA_ADMIN_EXACT_PATHS = new Set([
   '/dashboard',
   '/profile',
   '/feature-request',
+  '/education-schedule',
   '/account/reset',
   '/account/billing',
   '/board-writer/login',

@@ -27,6 +27,7 @@ export const FEATURE_KEYS = Object.freeze({
   PROFILE: 'profile',
   BILLING: 'billing',
   FEATURE_REQUEST: 'feature-request',
+  EDUCATION_SCHEDULE: 'education-schedule',
 })
 
 /** @type {Record<string, { requiresPaid: boolean, requiresGa: boolean, freeAllowed: boolean }>} */
@@ -49,6 +50,7 @@ export const FEATURE_POLICIES = Object.freeze({
   [FEATURE_KEYS.LOSS_ADJUSTER_NEWSLETTER]: { requiresPaid: false, requiresGa: true, freeAllowed: false },
   [FEATURE_KEYS.GA_NEWSLETTER_BOARD]: { requiresPaid: false, requiresGa: true, freeAllowed: false },
   [FEATURE_KEYS.APPLICATION]: { requiresPaid: true, requiresGa: true, freeAllowed: false },
+  [FEATURE_KEYS.EDUCATION_SCHEDULE]: { requiresPaid: false, requiresGa: true, freeAllowed: false },
 })
 
 /**

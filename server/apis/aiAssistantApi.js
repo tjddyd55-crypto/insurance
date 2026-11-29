@@ -1,5 +1,4 @@
-import multer from 'multer'
-
+import { singleAiFile } from '../ai-assistant/singleAiFile.js'
 import { getOpenAiDiagnostics } from '../ai-assistant/openaiConfig.js'
 import {
   formatOpenAiFailureReason,
@@ -21,13 +20,7 @@ import { updateAiConversation } from '../ai-assistant/conversation/conversationS
 import { consumePendingImportCommit } from '../ai-assistant/confirmation/confirmationService.js'
 import { getLatestAiConversationForUser } from '../ai-assistant/conversation/conversationStore.js'
 import { CUSTOMER_IMPORT_TOOL_KEYS, executeCustomerImportTool } from '../ai-assistant/customer-import/toolExecutor.js'
-import { CUSTOMER_IMPORT_FILE_LIMITS } from '../../shared/ai-assistant/customer-import/constants.js'
 import { isProductionRuntime } from '../lib/crmUserBulkSmsConfig.js'
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: CUSTOMER_IMPORT_FILE_LIMITS.maxBytes },
-})
 
 /**
  * @param {import('express').Router} apiRouter
@@ -117,7 +110,7 @@ export function registerAiAssistantApi(apiRouter, ctx) {
   apiRouter.post(
     '/ai/assistant/attachments/import-file',
     requireAuth,
-    upload.single('file'),
+    singleAiFile,
     async (req, res) => {
       try {
         const ctxUser = assertGaDesignerContext(req, res)

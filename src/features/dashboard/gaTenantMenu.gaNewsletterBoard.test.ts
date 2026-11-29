@@ -74,6 +74,7 @@ describe('buildAppMenuForSession — GA전용 소식지 메뉴', () => {
       '연락처 조회',
       '공유 계정 관리',
       '문의 / 기능 요청',
+      '교육일정',
     ])
   })
 
