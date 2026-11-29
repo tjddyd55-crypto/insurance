@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FileUploader from '../../../components/common/FileUploader'
-import { DialogActions, FormDialog } from '../../../components/dialog'
+import { BaseDialog, DialogActions } from '../../../components/dialog'
+import { LoadingState } from '../../../components/feedback/LoadingState'
 import FormInput from '../../../components/form/FormInput'
 import { Button } from '../../../components/ui/Button'
 import {
@@ -11,11 +12,16 @@ import {
   type BulkResult,
 } from '../api/educationScheduleApi'
 import {
+  buildEducationAiQaAnalysis,
+  readEducationAiQaMode,
+} from '../domain/educationAiQaStub'
+import {
   buildReviewRows,
   canRegisterRow,
   selectedReviewInputs,
   type ReviewRow,
 } from '../domain/educationReview'
+import EducationScheduleExcludedNotice from './EducationScheduleExcludedNotice'
 import EducationScheduleReviewRows from './EducationScheduleReviewRows'
 import { useEducationDialogClose } from './useEducationDialogClose'
 
@@ -32,18 +38,47 @@ type Props = {
   onManual: () => void
 }
 
+function currentQaMode() {
+  if (typeof window === 'undefined') return null
+  return readEducationAiQaMode(window.location.search, window.location.hostname)
+}
+
 export default function EducationScheduleAiDialog({ token, scope, anchorMonth, variant, onClose, onRegistered, onManual }: Props) {
   const [file, setFile] = useState<File>()
+  const [previewUrl, setPreviewUrl] = useState('')
   const [analysis, setAnalysis] = useState<AnalysisResult>()
   const [yearMonth, setYearMonth] = useState('')
   const [rows, setRows] = useState<ReviewRow[]>([])
   const [result, setResult] = useState<BulkResult>()
   const [busy, setBusy] = useState<'analyze' | 'confirm' | 'save'>()
   const [error, setError] = useState('')
+  const [qaFailUsed, setQaFailUsed] = useState(false)
   const nextManualId = useRef(-1)
+  const changeInputRef = useRef<HTMLInputElement>(null)
   const { close, confirmDialog } = useEducationDialogClose(onClose, Boolean(busy), Boolean(!result && (file || analysis)))
+  const qaMode = currentQaMode()
+  const canAnalyze = Boolean(file) || Boolean(qaMode)
+
+  useEffect(() => {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl('')
+      return
+    }
+    const url = URL.createObjectURL(file)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
 
   const perform = async (kind: NonNullable<typeof busy>, action: () => Promise<void>) => {
+    if (busy) return
     setError('')
     setBusy(kind)
     try {
@@ -62,10 +97,36 @@ export default function EducationScheduleAiDialog({ token, scope, anchorMonth, v
     setAnalysis(value)
     setYearMonth(value.yearMonth ?? '')
   }
+  const validateImage = (item: File) => {
+    if (!/\.(jpe?g|png|webp)$/i.test(item.name)) return 'JPG, JPEG, PNG, WEBP 이미지를 선택해 주세요.'
+    if (!item.size || item.size > MAX_IMAGE_BYTES) return '파일 크기는 1바이트~20 MB여야 합니다.'
+    return null
+  }
+  const pickFile = (item: File) => {
+    const message = validateImage(item)
+    if (message) {
+      setError(message)
+      return
+    }
+    setFile(item)
+    setError('')
+  }
+  const resolveQaAnalysis = (): AnalysisResult | 'fail' | null => {
+    if (!qaMode) return null
+    if (qaMode === 'fail' && !qaFailUsed) return 'fail'
+    const countMode = qaMode === 'fail' ? '5' : qaMode
+    if (!/^\d+$/.test(countMode)) return null
+    return buildEducationAiQaAnalysis(countMode, anchorMonth)
+  }
   const analyze = () => {
-    if (!file || busy) return
+    if ((!file && !qaMode) || busy) return
     void perform('analyze', async () => {
-      setReview(await analyzeEducationImage(token, scope, file))
+      const qa = resolveQaAnalysis()
+      if (qa === 'fail') {
+        setQaFailUsed(true)
+        throw new Error('이미지 분석에 실패했습니다. 다시 시도해 주세요.')
+      }
+      setReview(qa ?? await analyzeEducationImage(token, scope, file as File))
       setFile(undefined)
     })
   }
@@ -97,53 +158,89 @@ export default function EducationScheduleAiDialog({ token, scope, anchorMonth, v
     })
   }
 
+  const description = analysis && !result ? (
+    <>
+      <p>분석 결과를 확인한 뒤 등록할 일정을 선택해 주세요.</p>
+      <p>추출 {rows.length}건 · 선택 {selection.length}건</p>
+    </>
+  ) : result ? (
+    <p>등록 결과를 확인해 주세요.</p>
+  ) : (
+    <p>달력 이미지를 올리면 교육일정을 추출합니다.</p>
+  )
+
   return (
     <>
-      <FormDialog
+      <BaseDialog
         open
         usePortal
         panelPreset="largeForm"
-        panelClassName="education-dialog"
-        title="AI 이미지 등록"
+        panelClassName="education-dialog education-dialog--ai"
+        ariaLabel="AI 이미지 등록"
         onClose={close}
         onEscapeRequest={close}
-        disableClose={Boolean(busy)}
-        footer={
-          <DialogActions>
-            <Button variant="secondary" onClick={close} disabled={Boolean(busy)}>{result ? '닫기' : '취소'}</Button>
-            {!analysis && <Button onClick={analyze} loading={busy === 'analyze'} disabled={!file}>분석</Button>}
-            {analysis && !analysis.needsYearMonthConfirm && !result && (
-              <Button onClick={register} loading={busy === 'save'} disabled={!selection.length}>
-                선택 일괄등록 ({selection.length}건)
-              </Button>
-            )}
-          </DialogActions>
-        }
+        closeOnBackdrop={false}
+        closeOnEsc={false}
       >
+        <div className="form-dialog__header">
+          <div className="form-dialog__heading">
+            <h2 className="form-dialog__title">AI 이미지 등록</h2>
+            <div className="form-dialog__description">{description}</div>
+          </div>
+          <button
+            type="button"
+            className="form-dialog__close"
+            aria-label="닫기"
+            disabled={Boolean(busy)}
+            onClick={() => { if (!busy) close() }}
+          >
+            ×
+          </button>
+        </div>
+        <div className="form-dialog__body">
         <div className="education-ai">
-          {!analysis && (
+          {!analysis && busy !== 'analyze' && !file && (
             <FileUploader
               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
               multiple={false}
-              selectedNames={file ? [file.name] : []}
+              selectedNames={[]}
+              primaryHint="달력 이미지를 드래그하거나 클릭하여 선택하세요."
               hintLines={['JPG, JPEG, PNG, WEBP · 최대 20 MB']}
-              statusText={busy === 'analyze' ? '달력 이미지를 분석 중입니다…' : undefined}
               disabled={Boolean(busy)}
-              validateFile={(item) => {
-                if (!/\.(jpe?g|png|webp)$/i.test(item.name)) return 'JPG, JPEG, PNG, WEBP 이미지를 선택해 주세요.'
-                if (!item.size || item.size > MAX_IMAGE_BYTES) return '파일 크기는 1바이트~20 MB여야 합니다.'
-                return null
-              }}
+              validateFile={validateImage}
               onFiles={(files) => {
                 if (files.length !== 1) {
                   setError('달력 이미지 한 장을 선택해 주세요.')
                   return
                 }
-                setFile(files[0])
-                setError('')
+                pickFile(files[0])
               }}
               onInvalidBatch={(failures) => setError(failures[0].message)}
             />
+          )}
+          {!analysis && busy !== 'analyze' && file && (
+            <div className="education-ai-preview">
+              {previewUrl ? <img src={previewUrl} alt="선택한 달력 이미지 미리보기" /> : null}
+              <p className="education-ai-filename">{file.name}</p>
+              <div className="education-ai-preview-actions">
+                <input
+                  ref={changeInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={(event) => {
+                    const next = event.target.files?.[0]
+                    if (next) pickFile(next)
+                    event.target.value = ''
+                  }}
+                />
+                <Button type="button" variant="secondary" size="sm" onClick={() => changeInputRef.current?.click()}>변경</Button>
+                <Button type="button" variant="secondary" size="sm" onClick={() => { setFile(undefined); setError('') }}>제거</Button>
+              </div>
+            </div>
+          )}
+          {busy === 'analyze' && (
+            <LoadingState message="교육일정 이미지를 분석하고 있습니다." className="education-ai-loading" />
           )}
           {analysis?.needsYearMonthConfirm && (
             <>
@@ -154,11 +251,8 @@ export default function EducationScheduleAiDialog({ token, scope, anchorMonth, v
               </div>
             </>
           )}
-          {analysis?.excluded.length ? (
-            <section aria-label="제외한 공휴일">
-              <p>공휴일로 제외된 항목</p>
-              <ul>{analysis.excluded.map((item, index) => <li key={index}>{item.date} {item.text}</li>)}</ul>
-            </section>
+          {analysis && !result ? (
+            <EducationScheduleExcludedNotice extractedCount={rows.length} excluded={analysis.excluded} />
           ) : null}
           {analysis && !result && (
             <>
@@ -171,9 +265,33 @@ export default function EducationScheduleAiDialog({ token, scope, anchorMonth, v
           )}
           {result && <p role="status">등록 {result.created}건 / 중복 {result.duplicate}건</p>}
           {error && <p role="alert">{error}</p>}
-          {error && !analysis && <Button variant="secondary" onClick={onManual}>직접 일정 등록</Button>}
+          {error && !analysis && busy !== 'analyze' && (
+            <div className="education-ai-preview-actions">
+              <Button variant="secondary" onClick={analyze} disabled={!canAnalyze}>다시 분석</Button>
+              <Button variant="secondary" onClick={onManual}>직접 일정 등록</Button>
+            </div>
+          )}
         </div>
-      </FormDialog>
+        </div>
+        <div className="form-dialog__footer">
+          <div className="education-ai-footer">
+            {analysis && !analysis.needsYearMonthConfirm && !result ? (
+              <p className="education-ai-footer-count">선택된 일정 {selection.length}건</p>
+            ) : <span />}
+            <DialogActions>
+              <Button variant="secondary" onClick={close} disabled={Boolean(busy)}>{result ? '닫기' : '취소'}</Button>
+              {!analysis && (
+                <Button onClick={analyze} loading={busy === 'analyze'} disabled={!canAnalyze || Boolean(busy)}>분석</Button>
+              )}
+              {analysis && !analysis.needsYearMonthConfirm && !result && (
+                <Button onClick={register} loading={busy === 'save'} disabled={!selection.length || Boolean(busy)}>
+                  {selection.length}건 등록하기
+                </Button>
+              )}
+            </DialogActions>
+          </div>
+        </div>
+      </BaseDialog>
       {confirmDialog}
     </>
   )
