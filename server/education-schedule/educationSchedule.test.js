@@ -10,6 +10,13 @@ import {
   reviewEducationDraft,
   validateEducationImageDraft,
 } from './analyzeEducationScheduleImage.js'
+import {
+  clarificationForMissingFields,
+  extractEducationTextDraft,
+  resolveEducationChatDate,
+  reviewEducationTextDraft,
+  validateEducationTextDraft,
+} from './parseEducationScheduleText.js'
 import { isEducationDate } from './educationSchedule.js'
 
 const base = '/education-schedules'
@@ -33,7 +40,7 @@ const gas = [
 ]
 const groups = [{ id: 5, name: '그룹' }]
 
-function createHarness(extractImage) {
+function createHarness(extractImage, extractText) {
   const routes = new Map()
   const statements = []
   let schedules = []
@@ -88,7 +95,7 @@ function createHarness(extractImage) {
     method, (path, ...handlers) => routes.set(`${method} ${path}`, handlers),
   ]))
   registerEducationScheduleApi(router, {
-    pool, extractImage,
+    pool, extractImage, extractText,
     requireAuth(req, res, next) { return req.user ? next() : res.status(401).end() },
     handleDbError(error) { throw new Error(`Unexpected query failure: ${error.code ?? error.name}`) },
   })
@@ -156,7 +163,7 @@ test('education API enforces current role, group-common visibility, and GA/branc
   for (const method of ['patch', 'delete']) {
     assert.equal((await request(method, '/:id', { actor: 'user', id: branchId, body: schedule })).statusCode, 403)
   }
-  for (const path of ['', '/bulk', '/ai/analyze']) {
+  for (const path of ['', '/bulk', '/ai/analyze', '/ai/parse-text']) {
     assert.equal((await request('post', path, { actor: 'user', jwtRole: 'SUPER_ADMIN', body: schedule })).statusCode, 403)
   }
   const updated = await request('patch', '/:id', { actor: 'staff', id: branchId, body: { instructor: '강사', branchGaId: 11 } })
@@ -297,5 +304,145 @@ test('AI multipart route permits one in-flight analysis per user, with no schedu
   assert.equal(analysis.body.needsYearMonthConfirm, true)
   assert.equal(analysis.body.draft.year, null)
   assert.equal((await request('post', path, { actor: 'staff', file })).statusCode, 200)
+  assert.equal(rows().length, 0)
+})
+
+const chatRow = (year, month, day, title, instructor = '', reviewReasons = []) => (
+  { year, month, day, title, instructor, reviewReasons }
+)
+const chatDraft = (rows, clarification = '') => ({ clarification, rows })
+
+test('chat year inference uses visible month, nearest upcoming date, and flags ambiguous years', () => {
+  const ctx = { today: '2026-11-29', anchorYearMonth: '2026-12' }
+  assert.deepEqual(resolveEducationChatDate({ year: 2026, month: 12, day: 10 }, ctx), {
+    date: '2026-12-10', yearAmbiguous: false, reasons: [],
+  })
+  assert.equal(resolveEducationChatDate({ year: null, month: 12, day: 10 }, ctx).date, '2026-12-10')
+  assert.equal(resolveEducationChatDate({ year: null, month: 1, day: 5 }, ctx).date, '2027-01-05')
+  const pastInView = resolveEducationChatDate(
+    { year: null, month: 12, day: 10 },
+    { today: '2026-12-15', anchorYearMonth: '2026-12' },
+  )
+  assert.equal(pastInView.date, '2026-12-10')
+  assert.equal(pastInView.yearAmbiguous, true)
+  const lookingAtPastMonth = resolveEducationChatDate(
+    { year: null, month: 1, day: 5 },
+    { today: '2026-11-29', anchorYearMonth: '2026-01' },
+  )
+  assert.equal(lookingAtPastMonth.date, '2026-01-05')
+  assert.equal(lookingAtPastMonth.yearAmbiguous, true)
+  assert.equal(resolveEducationChatDate({ year: null, month: 12, day: 32 }, ctx).date, '')
+  assert.equal(clarificationForMissingFields({ hasDate: false, hasTitle: false }), '교육일자와 교육기관/제목을 알려 주세요.')
+  assert.equal(clarificationForMissingFields({ hasDate: true, hasTitle: false }), '교육기관/제목을 알려 주세요.')
+})
+
+
+test('chat draft validation and review detect holidays and duplicates without writing', async () => {
+  const { request, pool, rows } = createHarness()
+  const draft = validateEducationTextDraft(chatDraft([
+    chatRow(2026, 12, 10, '교보생명', '김호지점장'),
+    chatRow(2026, 12, 25, '성탄절'),
+    chatRow(2026, 12, 10, '교보생명', '김호지점장'),
+    chatRow(null, 1, 5, '신년 교육'),
+  ]))
+  assert.throws(() => validateEducationTextDraft({ ...chatDraft([]), extra: true }), { code: 'INVALID_ANALYSIS' })
+  await request('post', '', { actor: 'staff', body: { date: '2026-12-10', title: '교보생명', instructor: '김호지점장' } })
+  const reviewed = await reviewEducationTextDraft(pool, { type: 'BRANCH', id: 10 }, draft, {
+    today: '2026-11-29',
+    anchorYearMonth: '2026-12',
+  })
+  assert.deepEqual(reviewed.excluded, [{ date: '2026-12-25', text: '성탄절', reason: 'holiday' }])
+  assert.deepEqual(reviewed.rows.map((row) => [row.date, row.duplicate]), [
+    ['2026-12-10', true],
+    ['2026-12-10', true],
+    ['2027-01-05', false],
+  ])
+  assert.equal(rows().length, 1)
+})
+
+test('chat parse endpoint uses mocked OpenAI, never saves, and asks when date or title is missing', async () => {
+  const { request, rows } = createHarness(undefined, (params, user) => (
+    extractEducationTextDraft(params, user, async (payload) => {
+      const message = JSON.parse(payload.userInput).message
+      let reply
+      if (message.includes('날짜만')) {
+        reply = chatDraft([chatRow(null, 12, 10, '')], '교육기관/제목을 알려 주세요.')
+      } else if (message.includes('제목만')) {
+        reply = chatDraft([chatRow(null, null, null, '교보생명')])
+      } else if (message.includes('두 건')) {
+        reply = chatDraft([
+          chatRow(null, 12, 10, '교보생명', '김호지점장'),
+          chatRow(null, 12, 12, '한화생명'),
+        ])
+      } else {
+        reply = chatDraft([chatRow(null, 12, 10, '교보생명', '김호지점장')])
+      }
+      return { outputText: JSON.stringify(reply), usage: { inputTokens: 11, outputTokens: 7 } }
+    })
+  ))
+
+  const info = { mock: { calls: [] } }
+  const single = await request('post', '/ai/parse-text', {
+    actor: 'staff',
+    body: { message: '12월 10일 교보생명 김호지점장 교육 기록해', yearMonth: '2026-12' },
+  })
+  assert.equal(single.statusCode, 200)
+  assert.equal(single.body.kind, 'preview')
+  assert.deepEqual(single.body.rows.map((row) => [row.date, row.title, row.instructor, row.duplicate]), [
+    ['2026-12-10', '교보생명', '김호지점장', false],
+  ])
+  assert.equal(rows().length, 0)
+
+  const two = await request('post', '/ai/parse-text', {
+    actor: 'staff',
+    body: { message: '두 건 등록', yearMonth: '2026-12' },
+  })
+  assert.equal(two.body.rows.map((row) => row.date).join(','), '2026-12-10,2026-12-12')
+  assert.equal(two.body.rows[1].instructor, '')
+  assert.equal(rows().length, 0)
+
+  const missingTitle = await request('post', '/ai/parse-text', {
+    actor: 'staff',
+    body: { message: '날짜만 12월 10일', yearMonth: '2026-12' },
+  })
+  assert.equal(missingTitle.body.kind, 'clarification')
+  assert.match(missingTitle.body.message, /제목/)
+  const missingDate = await request('post', '/ai/parse-text', {
+    actor: 'staff',
+    body: { message: '제목만 교보생명', yearMonth: '2026-12' },
+  })
+  assert.equal(missingDate.body.kind, 'clarification')
+  assert.match(missingDate.body.message, /일자/)
+  assert.equal(rows().length, 0)
+})
+
+test('chat parse route enforces write permission, one in-flight analysis, and no schedule writes', async () => {
+  const entered = Promise.withResolvers()
+  const finish = Promise.withResolvers()
+  const { request, rows } = createHarness(undefined, async () => {
+    entered.resolve()
+    await finish.promise
+    return {
+      kind: 'preview',
+      draft: validateEducationTextDraft(chatDraft([chatRow(2026, 12, 10, '교보생명', '김호지점장')])),
+    }
+  })
+  const path = '/ai/parse-text'
+  const body = { message: '12월 10일 교보생명 교육', yearMonth: '2026-12' }
+  const analyzing = request('post', path, { actor: 'staff', body })
+  await entered.promise
+  try {
+    const concurrent = await request('post', path, { actor: 'staff', body })
+    assert.equal(concurrent.statusCode, 429)
+    assert.equal(concurrent.headers['Retry-After'], '5')
+    assert.equal((await request('post', path, { actor: 'user', body })).statusCode, 403)
+    assert.equal((await request('post', path, { actor: 'user', jwtRole: 'SUPER_ADMIN', body })).statusCode, 403)
+  } finally {
+    finish.resolve()
+  }
+  const parsed = await analyzing
+  assert.equal(parsed.statusCode, 200)
+  assert.equal(parsed.body.kind, 'preview')
+  assert.equal(parsed.body.rows[0].date, '2026-12-10')
   assert.equal(rows().length, 0)
 })

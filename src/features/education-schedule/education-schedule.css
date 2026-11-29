@@ -230,26 +230,84 @@
 .education-dialog .form-dialog__body { min-height: 0; overflow: auto; }
 .education-dialog :is(.form-dialog__header, .form-dialog__footer) { flex: none; }
 .education-dialog .form-dialog__footer { border-top: 1px solid var(--border-default, #d3d9e2); }
-.education-dialog :is(.education-form, .education-ai, .education-details) { display: grid; gap: 12px; }
-.education-dialog :is(.education-form, .education-review-list) label { display: grid; gap: 4px; }
+:is(.education-dialog, .education-chat-panel) :is(.education-form, .education-ai, .education-details, .education-chat-review) { display: grid; gap: 12px; }
+:is(.education-dialog, .education-chat-panel) :is(.education-form, .education-review-list) label { display: grid; gap: 4px; }
 .education-dialog .education-details { grid-template-columns: auto 1fr; }
 .education-dialog .education-details dd { margin: 0; overflow-wrap: anywhere; }
 .education-dialog .education-ai-month { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.education-dialog .education-select-all { display: flex; align-items: center; gap: 8px; }
-.education-dialog .education-review-table { width: 100%; min-width: 680px; border-collapse: collapse; }
-.education-dialog .education-review-table :is(th, td) {
+:is(.education-dialog, .education-chat-panel) .education-select-all { display: flex; align-items: center; gap: 8px; }
+:is(.education-dialog, .education-chat-panel) .education-review-table { width: 100%; min-width: 680px; border-collapse: collapse; }
+:is(.education-dialog, .education-chat-panel) .education-review-table :is(th, td) {
   padding: 6px 5px;
   border-bottom: 1px solid var(--border-default, #d3d9e2);
   text-align: start;
 }
-.education-dialog .education-review-table td:nth-child(2) { width: 170px; }
-.education-dialog .education-review-table td:nth-child(5) { width: 25%; overflow-wrap: anywhere; }
-.education-dialog .education-review-list li {
+:is(.education-dialog, .education-chat-panel) .education-review-table td:nth-child(2) { width: 170px; }
+:is(.education-dialog, .education-chat-panel) .education-review-table td:nth-child(5) { width: 25%; overflow-wrap: anywhere; }
+:is(.education-dialog, .education-chat-panel) .education-review-list li {
   display: grid;
   gap: 8px;
   padding: 10px 0;
   border-top: 1px solid var(--border-default, #d3d9e2);
 }
-.education-dialog .education-review-list-actions { display: flex; align-items: center; justify-content: space-between; }
-.education-dialog .education-review-list-actions label { display: flex; align-items: center; gap: 8px; }
-.education-dialog [role='alert'] { color: var(--danger, #b51d31); }
+:is(.education-dialog, .education-chat-panel) .education-review-list-actions { display: flex; align-items: center; justify-content: space-between; }
+:is(.education-dialog, .education-chat-panel) .education-review-list-actions label { display: flex; align-items: center; gap: 8px; }
+:is(.education-dialog, .education-chat-panel) [role='alert'] { color: var(--danger, #b51d31); }
+
+.education-chat-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--education-line, #d1d5db);
+}
+.education-chat-panel h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111827;
+}
+.education-chat-log {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px 0;
+  border-block: 1px solid var(--education-line, #d1d5db);
+}
+.education-chat-log p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.education-chat-log [data-role='user'] { color: #111827; }
+.education-chat-log [data-role='assistant'] { color: #4b5563; }
+.education-chat-role {
+  display: inline-block;
+  min-width: 2.5rem;
+  margin-inline-end: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #64748b;
+}
+.education-chat-review,
+.education-chat-review-actions,
+.education-chat-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 10px;
+}
+.education-chat-review { display: grid; }
+.education-chat-input label { flex: 1 1 240px; min-width: 0; }
+.education-chat-input textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid var(--education-line, #d1d5db);
+  border-radius: 0;
+  background: #fff;
+  color: #111827;
+  resize: vertical;
+}
+.education-schedule-page--mobile .education-chat-input textarea { min-height: 56px; }
+.education-chat-panel .education-review-table { min-width: 0; }

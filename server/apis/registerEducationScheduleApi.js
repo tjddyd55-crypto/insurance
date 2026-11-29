@@ -19,6 +19,10 @@ import {
   reviewEducationDraft,
   validateEducationImageDraft,
 } from '../education-schedule/analyzeEducationScheduleImage.js'
+import {
+  extractEducationTextDraft,
+  reviewEducationTextDraft,
+} from '../education-schedule/parseEducationScheduleText.js'
 
 const base = '/education-schedules'
 const uploadImage = createSingleAiFile({ fields: 0 })
@@ -38,6 +42,7 @@ function upload(req, res) {
 
 export function registerEducationScheduleApi(apiRouter, {
   pool, requireAuth, handleDbError, extractImage = extractEducationImageDraft,
+  extractText = extractEducationTextDraft,
 }) {
   const route = (handler) => async (req, res) => {
     try {
@@ -147,6 +152,35 @@ export function registerEducationScheduleApi(apiRouter, {
       res.json({ ...result, ...(result.needsYearMonthConfirm ? { draft } : {}), usage })
     } finally {
       delete req.file
+      inProgress.delete(req.user.id)
+    }
+  }))
+
+  apiRouter.post(`${base}/ai/parse-text`, requireAuth, route(async (req, res) => {
+    const access = await loadEducationAccess(pool, req.user)
+    const target = selectEducationScopes(access, req.query.scope, { write: true })
+    const yearMonth = req.body?.yearMonth ?? req.query.yearMonth
+    if (inProgress.has(req.user.id)) {
+      res.set('Retry-After', '5').status(429).json({
+        code: 'ANALYSIS_IN_PROGRESS', message: '일정을 분석 중입니다. 잠시 후 다시 시도해 주세요.',
+      })
+      return
+    }
+    inProgress.add(req.user.id)
+    try {
+      const parsed = await extractText({
+        message: req.body?.message,
+        yearMonth,
+      }, req.user)
+      if (parsed.kind === 'clarification') {
+        res.json({ kind: 'clarification', message: parsed.message, usage: parsed.usage })
+        return
+      }
+      const result = await reviewEducationTextDraft(pool, target, parsed.draft, {
+        anchorYearMonth: yearMonth,
+      })
+      res.json({ kind: 'preview', ...result, usage: parsed.usage })
+    } finally {
       inProgress.delete(req.user.id)
     }
   }))
