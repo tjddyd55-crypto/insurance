@@ -12,6 +12,7 @@ import {
   selectedReviewInputs,
   type ReviewRow,
 } from '../domain/educationReview'
+import EducationScheduleExcludedNotice from './EducationScheduleExcludedNotice'
 import EducationScheduleReviewRows from './EducationScheduleReviewRows'
 
 const MAX_ROWS = 500
@@ -143,21 +144,21 @@ export default function EducationScheduleChatPanel({ token, scope, anchorMonth, 
       </div>
       {analysis && !result && (
         <div className="education-chat-review">
-          {analysis.excluded.length ? (
-            <section aria-label="제외한 공휴일">
-              <p>공휴일로 제외된 항목</p>
-              <ul>{analysis.excluded.map((item, index) => <li key={index}>{item.date} {item.text}</li>)}</ul>
-            </section>
-          ) : null}
-          {!rows.length && <p>분석된 교육일정이 없습니다.</p>}
-          {rows.length > 0 && (
-            <EducationScheduleReviewRows variant={variant} rows={rows} disabled={Boolean(busy)} onChange={setRows} />
-          )}
+          <EducationScheduleExcludedNotice extractedCount={rows.length} excluded={analysis.excluded} />
+          <div className="education-review-scroll">
+            {!rows.length && <p>분석된 교육일정이 없습니다.</p>}
+            {rows.length > 0 && (
+              <EducationScheduleReviewRows variant={variant} rows={rows} disabled={Boolean(busy)} onChange={setRows} />
+            )}
+          </div>
           <div className="education-chat-review-actions">
-            <Button variant="secondary" size="sm" onClick={addRow} disabled={Boolean(busy) || rows.length >= MAX_ROWS}>행 직접 추가</Button>
-            <Button size="sm" onClick={register} loading={busy === 'save'} disabled={!selection.length}>
-              저장 ({selection.length}건)
-            </Button>
+            <p className="education-ai-footer-count">선택된 일정 {selection.length}건</p>
+            <div className="education-chat-review-buttons">
+              <Button variant="secondary" size="sm" onClick={addRow} disabled={Boolean(busy) || rows.length >= MAX_ROWS}>행 직접 추가</Button>
+              <Button size="sm" onClick={register} loading={busy === 'save'} disabled={!selection.length}>
+                {selection.length}건 등록하기
+              </Button>
+            </div>
           </div>
         </div>
       )}
