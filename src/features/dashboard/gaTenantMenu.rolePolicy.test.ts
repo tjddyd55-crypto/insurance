@@ -43,7 +43,7 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
     expect(labels).toContain('문의 / 기능 요청')
     expect(labels).not.toContain('전자서명 발송')
     expect(labels).not.toContain('원수사 담당자 관리')
-    expect(labels).toEqual(['원수사 연락처 관리', '연락처 조회', '공유 계정 관리', '문의 / 기능 요청', '교육일정'])
+    expect(labels).toEqual(['교육일정', '연락처 조회', '원수사 연락처 관리', '공유 계정 관리', '문의 / 기능 요청'])
     for (const label of USER_WORK_LABELS) {
       expect(labels).not.toContain(label)
     }
