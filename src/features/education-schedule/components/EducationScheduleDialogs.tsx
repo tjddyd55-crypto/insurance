@@ -3,19 +3,21 @@ import AppDateInput from '../../../components/common/AppDateInput'
 import { DialogActions, FormDialog } from '../../../components/dialog'
 import FormInput from '../../../components/form/FormInput'
 import { Button } from '../../../components/ui/Button'
-import type { EducationSchedule, ScheduleInput } from '../api/educationScheduleApi'
+import type { EducationSchedule, EducationScope, ScheduleInput } from '../api/educationScheduleApi'
 import { canRegisterRow } from '../domain/educationReview'
+import { educationScheduleDetailRows } from '../domain/educationScheduleDetail'
 import { useEducationDialogClose } from './useEducationDialogClose'
 
 type EditDialogProps = {
   date: string
   item?: EducationSchedule
+  scopes?: EducationScope[]
   onClose: () => void
   onSave: (row: ScheduleInput, id?: string) => Promise<void>
   onDelete: (id: string) => Promise<void>
 }
 
-export function EducationScheduleEditDialog({ date, item, onClose, onSave, onDelete }: EditDialogProps) {
+export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, onSave, onDelete }: EditDialogProps) {
   const initial = { date, title: item?.title ?? '', instructor: item?.instructor ?? '' }
   const [row, setRow] = useState<ScheduleInput>(initial)
   const [busy, setBusy] = useState(false)
@@ -56,10 +58,11 @@ export function EducationScheduleEditDialog({ date, item, onClose, onSave, onDel
         open
         usePortal
         panelPreset="cardPayment"
-        panelClassName="education-dialog"
+        panelClassName="education-dialog education-dialog--schedule"
         title={item ? (editable ? '교육일정 수정' : '교육일정 상세') : '교육일정 등록'}
         onClose={close}
         onEscapeRequest={close}
+        closeOnBackdrop={!busy}
         disableClose={busy}
         footer={
           <DialogActions>
@@ -90,9 +93,12 @@ export function EducationScheduleEditDialog({ date, item, onClose, onSave, onDel
           </form>
         ) : (
           <dl className="education-details">
-            <dt>교육일자</dt><dd>{row.date}</dd>
-            <dt>교육기관/제목</dt><dd>{row.title}</dd>
-            {row.instructor && <><dt>강사</dt><dd>{row.instructor}</dd></>}
+            {educationScheduleDetailRows(item, scopes).map((field) => (
+              <div className="education-details-row" key={field.label}>
+                <dt>{field.label}</dt>
+                <dd>{field.value}</dd>
+              </div>
+            ))}
           </dl>
         )}
         {error && <p role="alert">{error}</p>}
