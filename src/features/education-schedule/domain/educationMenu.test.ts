@@ -35,4 +35,32 @@ describe('교육일정 공통 메뉴', () => {
     expect(isGaAdminAllowedPath(path)).toBe(true)
     expect(isGaStaffAllowedPath(path)).toBe(true)
   })
+
+  it('USER·GA_STAFF 메뉴에서 교육일정과 원수사 연락처 조회를 업무편의 그룹에 나란히 둔다', () => {
+    const sectionOf = (entries: ReturnType<typeof buildAppMenuForSession>, path: string) => {
+      let current: string | null = null
+      for (const entry of entries) {
+        if (entry.type === 'section') current = entry.label
+        if (entry.type === 'link' && entry.path === path) return current
+      }
+      return null
+    }
+    const userMenu = buildAppMenuForSession('USER', 'GA10', '서울지점')
+    expect(sectionOf(userMenu, '/education-schedule')).toBe('업무편의')
+    expect(sectionOf(userMenu, '/insurance/contacts')).toBe('업무편의')
+    const userLinks = userMenu.filter((entry) => entry.type === 'link')
+    const educationIdx = userLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
+    expect(userLinks[educationIdx + 1]).toMatchObject({ type: 'link', label: '원수사 연락처', path: '/insurance/contacts' })
+    expect(sectionOf(userMenu, '/sms/settings')).toBe('업무편의')
+    expect(sectionOf(userMenu, '/todos')).toBe('할일 및 알림')
+
+    const staffMenu = buildAppMenuForSession('GA_STAFF', 'GA10', '서울지점')
+    expect(sectionOf(staffMenu, '/education-schedule')).toBe('업무편의')
+    expect(sectionOf(staffMenu, '/insurance/contacts')).toBe('업무편의')
+    const staffLinks = staffMenu.filter((entry) => entry.type === 'link')
+    const staffEducationIdx = staffLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
+    expect(staffLinks[staffEducationIdx + 1]).toMatchObject({ type: 'link', label: '연락처 조회', path: '/insurance/contacts' })
+    expect(sectionOf(staffMenu, '/insurance/company-registry')).toBe('업무편의')
+    expect(sectionOf(staffMenu, '/feature-request')).toBe('업무편의')
+  })
 })
