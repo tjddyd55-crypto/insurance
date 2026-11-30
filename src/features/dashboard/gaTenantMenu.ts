@@ -2,7 +2,7 @@
  * GA 테넌트 대시보드 메뉴.
  * - USER: CRM 업무 메뉴
  * - GA_ADMIN: 관리 전용 메뉴 (CRM 미포함)
- * - GA_STAFF: 원수사 연락처 관리 · 연락처 조회 · 공유 계정 · 문의/기능요청 · 교육일정 (gaStaffPathPolicy SSOT)
+ * - GA_STAFF: 본사 안내(교육일정 · 연락처 조회) · 원수사 연락처 관리 · 공유 계정 · 문의/기능요청 (gaStaffPathPolicy SSOT)
  * - INSURER_MANAGER / LOSS_ADJUSTER: 채널 전용 메뉴
  */
 
@@ -133,14 +133,19 @@ export const LOSS_ADJUSTER_MENU: GaTenantMenuItem[] = [
 ]
 
 const educationScheduleMenuItem = { label: '교육일정', path: '/education-schedule' } as const
+const insurerContactsMenuItem = { label: '원수사 연락처', path: '/insurance/contacts' } as const
+const staffInsurerContactsViewItem = { label: '연락처 조회', path: '/insurance/contacts' } as const
+
+/** 본사가 올리고 설계사·스태프가 확인하는 안내 메뉴. 교육일정과 원수사 연락처를 같은 그룹에 둔다. */
+export const HQ_NOTICE_SECTION_LABEL = '본사 안내'
 
 /** GA_STAFF 전용 — gaStaffPathPolicy.GA_STAFF_ALLOWED_PATH_PREFIXES 와 동일 path */
 export const GA_STAFF_MENU: GaTenantMenuItem[] = [
+  educationScheduleMenuItem,
+  staffInsurerContactsViewItem,
   { label: '원수사 연락처 관리', path: '/insurance/company-registry' },
-  { label: '연락처 조회', path: '/insurance/contacts' },
   { label: '공유 계정 관리', path: '/insurance/account-credentials/shared' },
   { label: '문의 / 기능 요청', path: '/feature-request' },
-  educationScheduleMenuItem,
 ]
 
 /** @deprecated 호환용 */
@@ -151,15 +156,16 @@ export const BASE_GA_MENU: GaTenantMenuItem[] = []
  *
  * ## 구조 — 카테고리 섹션 (USER/GA_ADMIN 공통)
  *
- *   1. 할일 및 알림 · 오늘의 TA · 할일 · 메모 · 알림
- *   2. 고객관리 · 고객리스트 · 고객소식지 · 청구관리
- *   3. 고객 상담 · 내 바인더 · 시뮬레이션 (`/coverage-simulator` 시작 화면, URL 유지)
- *   4. 소식지 · 원수사소식지 · 손해사정사 소식지 · 세무사 소식지(개발중 플레이스홀더, 요구 목록에 없어서도 기존 연결 유지)
- *   5. 신청서 · 신청서 작성 · 신청서 작성내역 · 렌트(사고대차)(개발중)
- *   6. 전자서명(USER 한정) · 전자서명 발송 · 전자서명 발송내역 — inject via buildGaTenantDashboardMenu 옵션
- *   7. 팀관리 · 팀원리스트 · 팀 게시판 · 팀 자료 · (팀 관리 — 오너만, `/team/files` 뒤 주입)
- *   8. 업무편의 · 문자 발송 · 원수사 연락처 · 설계사이트
- *   9. 내정보 · 내 저장공간 · 내정보관리 · 문의요청
+ *   1. 할일 및 알림 · 오늘의 TA · 할일 · 일정 관리 · 메모 · 알림
+ *   2. 본사 안내 · 교육일정 · 원수사 연락처 (본사가 올리고 설계사가 확인하는 항목)
+ *   3. 고객관리 · 고객리스트 · 고객소식지 · 청구관리
+ *   4. 고객 상담 · 내 바인더 · 시뮬레이션 (`/coverage-simulator` 시작 화면, URL 유지)
+ *   5. 소식지 · 원수사소식지 · 손해사정사 소식지 · 세무사 소식지(개발중 플레이스홀더, 요구 목록에 없어서도 기존 연결 유지)
+ *   6. 신청서 · 신청서 작성 · 신청서 작성내역 · 렌트(사고대차)(개발중)
+ *   7. 전자서명(USER 한정) · 전자서명 발송 · 전자서명 발송내역 — inject via buildGaTenantDashboardMenu 옵션
+ *   8. 팀관리 · 팀원리스트 · 팀 게시판 · 팀 자료 · (팀 관리 — 오너만, `/team/files` 뒤 주입)
+ *   9. 업무편의 · 문자 발송 · 서비스 연동 · 계정관리 · 설계사이트
+ *  10. 내정보 · 내 저장공간 · 내정보관리 · 문의요청
  *   — 레거시 자동차 전용 허브(`/application` 메뉴 노출 등) 규칙 기존대로.
  *
  * ## 배지 / 비활성 정책
@@ -217,7 +223,6 @@ export function buildGaTenantDashboardMenu(
   const workConvenienceLinks: GaTenantDashboardMenuEntry[] = [
     { type: 'link', label: '문자 발송', path: '/sms/settings' },
     { type: 'link', label: '서비스 연동', path: '/service-integrations' },
-    { type: 'link', label: '원수사 연락처', path: '/insurance/contacts' },
     { type: 'link', label: '계정관리', path: '/insurance/account-credentials' },
     ...(includeSharedAccountManagement
       ? [
@@ -288,9 +293,12 @@ export function buildGaTenantDashboardMenu(
     { type: 'link', label: '오늘의 TA', path: '/ta-call' },
     { type: 'link', label: '할일', path: '/todos' },
     { type: 'link', label: '일정 관리', path: scheduleViewPath(readScheduleLastView() ?? 'month') },
-    ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
     { type: 'link', label: '메모', path: '/memo' },
     { type: 'link', label: '알림', path: '/notifications' },
+
+    { type: 'section', label: HQ_NOTICE_SECTION_LABEL },
+    ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
+    { type: 'link', label: insurerContactsMenuItem.label, path: insurerContactsMenuItem.path },
 
     { type: 'section', label: '고객관리' },
     ...customerManagementLinks,
@@ -626,7 +634,11 @@ export function buildAppMenuForSession(
       return itemsToEntries(LOSS_ADJUSTER_MENU)
     }
     if (role === 'GA_STAFF') {
-      return itemsToEntries(GA_STAFF_MENU)
+      return [
+        { type: 'section' as const, label: HQ_NOTICE_SECTION_LABEL },
+        ...itemsToEntries([educationScheduleMenuItem, staffInsurerContactsViewItem]),
+        ...itemsToEntries(GA_STAFF_MENU.filter((item) => item.path !== educationScheduleMenuItem.path && item.path !== staffInsurerContactsViewItem.path)),
+      ]
     }
     if (role === 'GA_ADMIN') {
       // GA 관리자: buildGaAdminManagementMenuEntries 만 반환.

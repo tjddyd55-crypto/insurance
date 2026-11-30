@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { isGaAdminAllowedPath } from '../../auth/gaAdminPathPolicy'
 import { isGaStaffAllowedPath } from '../../auth/gaStaffPathPolicy'
-import { buildAppMenuForSession } from '../../dashboard/gaTenantMenu'
+import { buildAppMenuForSession, HQ_NOTICE_SECTION_LABEL } from '../../dashboard/gaTenantMenu'
 
 const path = '/education-schedule'
 const sessions = ['USER', 'GA_ADMIN', 'GA_STAFF', 'SUPER_ADMIN']
@@ -26,6 +26,32 @@ describe('교육일정 공통 메뉴', () => {
         { type: 'link', label: '교육일정', path },
       ])
     }
+  })
+
+
+  it('USER·GA_STAFF 메뉴에서 교육일정과 원수사 연락처 조회를 본사 안내 그룹에 나란히 둔다', () => {
+    const sectionOf = (entries: ReturnType<typeof buildAppMenuForSession>, path: string) => {
+      let current: string | null = null
+      for (const entry of entries) {
+        if (entry.type === 'section') current = entry.label
+        if (entry.type === 'link' && entry.path === path) return current
+      }
+      return null
+    }
+    const userMenu = buildAppMenuForSession('USER', 'GA10', '서울지점')
+    expect(sectionOf(userMenu, '/education-schedule')).toBe(HQ_NOTICE_SECTION_LABEL)
+    expect(sectionOf(userMenu, '/insurance/contacts')).toBe(HQ_NOTICE_SECTION_LABEL)
+    const userLinks = userMenu.filter((entry) => entry.type === 'link')
+    const educationIdx = userLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
+    expect(userLinks[educationIdx + 1]).toMatchObject({ type: 'link', label: '원수사 연락처', path: '/insurance/contacts' })
+    expect(sectionOf(userMenu, '/sms/settings')).toBe('업무편의')
+
+    const staffMenu = buildAppMenuForSession('GA_STAFF', 'GA10', '서울지점')
+    expect(sectionOf(staffMenu, '/education-schedule')).toBe(HQ_NOTICE_SECTION_LABEL)
+    expect(sectionOf(staffMenu, '/insurance/contacts')).toBe(HQ_NOTICE_SECTION_LABEL)
+    const staffLinks = staffMenu.filter((entry) => entry.type === 'link')
+    const staffEducationIdx = staffLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
+    expect(staffLinks[staffEducationIdx + 1]).toMatchObject({ type: 'link', label: '연락처 조회', path: '/insurance/contacts' })
   })
 
   it('채널 담당자와 공용 가입자에 대해서는 메뉴를 표시하지 않고 GA 역할 경로는 허용한다', () => {
