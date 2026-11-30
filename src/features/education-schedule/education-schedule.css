@@ -233,8 +233,10 @@
 }
 .customer-ui-modal-panel.education-dialog.education-dialog--schedule {
   width: min(480px, calc(100vw - 32px)) !important;
+  max-width: min(480px, calc(100vw - 32px)) !important;
   height: auto !important;
   max-height: 90dvh !important;
+  padding: 0 !important;
 }
 .education-dialog .form-dialog__header,
 .education-dialog .form-dialog__footer {
