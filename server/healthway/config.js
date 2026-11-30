@@ -9,7 +9,9 @@ export function healthwayConfig(env = process.env) {
     adapterUrl: env.HEALTHWAY_ADAPTER_URL,
     sharedSecret: env.HEALTHWAY_ADAPTER_SHARED_SECRET,
     tokenKey: env.HEALTHWAY_TOKEN_SECRET_KEY,
-    decryptionKey: env.HEALTHWAY_DECRYPTION_KEY,
+    // PG-SDK-0201 decryptionKey lives ONLY on the healthway-adapter (HEALTHWAY_DECRYPTION_KEY_FILE there).
+    // The app keeps no copy; a leftover app-side variable is treated as misconfiguration (never read as a key).
+    legacyAppDecryptionKeyPresent: Boolean(env.HEALTHWAY_DECRYPTION_KEY),
   }
 }
 export function assertConfigured(config) {
@@ -22,5 +24,12 @@ export function assertConfigured(config) {
   let url
   try { url = new URL(config.adapterUrl) } catch { throw failure(503, 'invalid_adapter_url') }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw failure(503, 'invalid_adapter_url')
+}
+/** Live (testbed/production) SDK traffic to the adapter must be HTTPS. Offline DEV may use the private network. */
+export function assertAdapterTransport(config) {
+  if (config.provider === 'offline') return
+  let url
+  try { url = new URL(config.adapterUrl) } catch { throw failure(503, 'invalid_adapter_url') }
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw failure(503, 'adapter_https_required')
 }
 export function failure(status, code) { return Object.assign(new Error(code), { status, code }) }

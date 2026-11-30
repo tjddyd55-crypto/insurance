@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { tokenHash } from './crypto.js'
-import { failure } from './config.js'
+import { assertAdapterTransport, failure } from './config.js'
 export function signAdapterRequest(secret, path, body, { timestamp = String(Math.floor(Date.now() / 1000)), nonce = randomBytes(24).toString('base64url') } = {}) {
   const message = ['POST', path, timestamp, nonce, tokenHash(body)].join('\n')
   return { 'Content-Type': 'application/json', 'X-Healthway-Timestamp': timestamp, 'X-Healthway-Nonce': nonce,
@@ -8,6 +8,7 @@ export function signAdapterRequest(secret, path, body, { timestamp = String(Math
 }
 export function createAdapterClient(config, fetcher = fetch) {
   const call = async (path, input) => {
+    assertAdapterTransport(config) // Before serializing/sending anything for live providers.
     const body = JSON.stringify(input)
     try {
       const response = await fetcher(new URL(path, config.adapterUrl), { method: 'POST', body,
