@@ -57,7 +57,7 @@ export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, 
       <FormDialog
         open
         usePortal
-        panelPreset="cardPayment"
+        panelPreset="default"
         panelClassName="education-dialog education-dialog--schedule"
         title={item ? (editable ? '교육일정 수정' : '교육일정 상세') : '교육일정 등록'}
         onClose={close}
