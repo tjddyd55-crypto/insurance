@@ -4832,7 +4832,7 @@ async function tryCreateGaDelegateFromRequest(req, options = {}) {
   const actorGaId = parseGaId(req.user?.gaId)
   if (forGaAdmin) {
     if (normalizeUserRole(req.user?.role) !== 'GA_ADMIN') {
-      return { ok: false, status: 403, message: 'GA 관리자만 STEP을 생성할 수 있습니다.' }
+      return { ok: false, status: 403, message: '지점 관리자만 스태프 계정을 생성할 수 있습니다.' }
     }
     if (actorGaId == null) {
       return { ok: false, status: 400, message: 'GA 컨텍스트가 없습니다.' }
@@ -4864,12 +4864,22 @@ async function tryCreateGaDelegateFromRequest(req, options = {}) {
   let targetRole = GA_DELEGATE_ROLES.includes(roleNorm) ? roleNorm : null
   if (forGaAdmin) {
     targetRole = 'GA_STAFF'
+  } else {
+    // Super-admin (and the legacy /admin/delegates create path) may only create branch admins.
+    if (roleNorm === 'GA_STAFF') {
+      return {
+        ok: false,
+        status: 403,
+        message: '슈퍼 관리자는 지점 관리자(GA_ADMIN) 계정만 생성할 수 있습니다. 스태프는 지점 관리자가 발급합니다.',
+      }
+    }
+    if (roleNorm !== 'GA_ADMIN') {
+      return { ok: false, status: 400, message: 'role은 GA_ADMIN 이어야 합니다.' }
+    }
+    targetRole = 'GA_ADMIN'
   }
   if (!targetRole) {
-    return { ok: false, status: 400, message: 'role은 GA_ADMIN 또는 GA_STAFF 여야 합니다.' }
-  }
-  if (forGaAdmin && targetRole !== 'GA_STAFF') {
-    return { ok: false, status: 400, message: 'GA_STAFF(STEP)만 생성할 수 있습니다.' }
+    return { ok: false, status: 400, message: '역할을 확인할 수 없습니다.' }
   }
 
   const validationMessage = validateCredentials(username, password)

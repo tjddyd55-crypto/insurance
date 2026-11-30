@@ -14,4 +14,10 @@ describe('GaAdminWorkspacePage insurer account route', () => {
     expect(pageSource).toContain('embedded')
     expect(pageSource).not.toContain('UserInsurerAccountsPage')
   })
+
+  it('defaults to the staff-account tab and uses 스태프 labels', () => {
+    expect(pageSource).toContain("to: 'accounts/delegates', label: '스태프 계정'")
+    expect(pageSource).toContain('<Navigate to="accounts/delegates" replace />')
+    expect(pageSource).not.toContain('관리자 · STEP')
+  })
 })

@@ -28,6 +28,7 @@ import { requestAccountDeletion } from '../../account/services/accountDeleteApi'
 import { BaseDialog } from '../../../components/dialog/BaseDialog'
 import { DialogActions } from '../../../components/dialog/DialogActions'
 import { isBillingUiVisibleForUser } from '../../billing/storeReviewBillingAccess'
+import { isSubscriptionSubjectRole } from '../../subscription/policy'
 import ProfileBillingSection from './profile/ProfileBillingSection'
 
 const CODE_TTL_SEC = 180
@@ -605,7 +606,7 @@ export function ProfilePage() {
           <Link to="/profile/mobile-card">모바일 명함</Link>
         </p>
       ) : null}
-      <SubscriptionStatusCard subscription={user?.subscription ?? null} />
+      {isSubscriptionSubjectRole(user?.role) ? <SubscriptionStatusCard subscription={user?.subscription ?? null} /> : null}
       {gaApproval ? (
         <section className="profile-page__section" aria-live="polite">
           <h2 className="profile-page__section-title">제휴 GA 가입 승인</h2>
@@ -885,7 +886,7 @@ export function ProfilePage() {
         </>
       ) : null}
 
-      {isBillingUiVisibleForUser(user) ? <ProfileBillingSection token={token} /> : null}
+      {isBillingUiVisibleForUser(user) && isSubscriptionSubjectRole(user?.role) ? <ProfileBillingSection token={token} /> : null}
 
       {showUserCrmProfileSections ? (
         <>

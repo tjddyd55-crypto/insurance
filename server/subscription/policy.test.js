@@ -43,6 +43,15 @@ test('구독 주체 역할이 아니면 통과 (not-subject) — SUPER_ADMIN 은
   assert.equal(out.reason, 'not-subject')
 })
 
+test('지점 관리자·스태프는 결제 대상이 아니다 (not-subject)', () => {
+  for (const role of ['GA_ADMIN', 'GA_STAFF']) {
+    const out = evalAt({ role, plan: 'EXPIRED', expiresAt: YESTERDAY })
+    assert.equal(out.effectiveStatus, 'ACTIVE', role)
+    assert.equal(out.plan, 'FREE', role)
+    assert.equal(out.reason, 'not-subject', role)
+  }
+})
+
 test('FREE 는 항상 ACTIVE — 기간 필드는 모두 null', () => {
   const out = evalAt({ plan: 'FREE' })
   assert.equal(out.effectiveStatus, 'ACTIVE')
