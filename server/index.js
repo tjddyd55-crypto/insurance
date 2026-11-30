@@ -213,6 +213,8 @@ import { loadAdminUserAccessContext } from './lib/adminUserAccessContext.js'
 import { registerConsentApi } from './registerConsentApi.js'
 import { registerInsurerNewsApi } from './registerInsurerNewsApi.js'
 import { registerPublicBoardWriterApi } from './registerPublicBoardWriterApi.js'
+import { registerGaAdminManagementApi } from './registerGaAdminManagementApi.js'
+import { registerSuperAdminGaAdminAccountsApi } from './registerSuperAdminGaAdminAccountsApi.js'
 import { registerPublicInquiryApi } from './public-inquiries/registerPublicInquiryApi.js'
 import { registerPublicAdvisorProfileApi } from './public-advisor-profile/registerPublicAdvisorProfileApi.js'
 import { registerPublicInquiryAdminApi } from './public-inquiries/registerPublicInquiryAdminApi.js'
@@ -1616,6 +1618,34 @@ registerPublicBoardWriterApi(apiRouter, {
   jwtSecret: JWT_SECRET,
   bcrypt,
   withTransaction,
+})
+
+registerGaAdminManagementApi(apiRouter, {
+  pool,
+  requireAuth,
+  handleDbError,
+  systemQuery,
+  safeQuery,
+  bcrypt,
+  validateCredentials,
+  isUsernameTakenGlobally,
+  parseEntityStatus,
+  mapGaDelegateAdminRow,
+  tryCreateGaDelegateFromRequest,
+})
+
+registerSuperAdminGaAdminAccountsApi(apiRouter, {
+  pool,
+  requireAuth,
+  requireSuperAdmin,
+  handleDbError,
+  systemQuery,
+  bcrypt,
+  validateCredentials,
+  isUsernameTakenGlobally,
+  parseEntityStatus,
+  tryCreateGaDelegateFromRequest,
+  toIsoString,
 })
 
 registerPublicInquiryApi(apiRouter, {
@@ -4792,18 +4822,26 @@ apiRouter.delete('/admin/users/:id', requireAuth, requireSuperAdmin, async (req,
  * GA 담당자(GA_ADMIN/GA_STAFF) 계정 생성 공통 검증·삽입.
  * @returns {{ ok: true, id: string, username: string, role: string, ga_id: number, displayName: string } | { ok: false, status: number, message: string }}
  */
-async function tryCreateGaDelegateFromRequest(req) {
+async function tryCreateGaDelegateFromRequest(req, options = {}) {
+  const forGaAdmin = options.forGaAdmin === true
   const isSuper = isSuperAdminRole(req.user?.role)
   const actorGaId = parseGaId(req.user?.gaId)
-  if (!isSuper && actorGaId == null) {
+  if (forGaAdmin) {
+    if (normalizeUserRole(req.user?.role) !== 'GA_ADMIN') {
+      return { ok: false, status: 403, message: '지점 관리자만 스태프 계정을 생성할 수 있습니다.' }
+    }
+    if (actorGaId == null) {
+      return { ok: false, status: 400, message: 'GA 컨텍스트가 없습니다.' }
+    }
+  } else if (!isSuper && actorGaId == null) {
     return { ok: false, status: 400, message: 'GA 컨텍스트가 없습니다.' }
   }
   const { username, password, name, ga_id: gaRaw, gaId: gaBody, role: roleRaw } = req.body ?? {}
-  const targetGaId = parseGaId(gaRaw ?? gaBody)
+  const targetGaId = forGaAdmin ? actorGaId : parseGaId(gaRaw ?? gaBody)
   if (targetGaId == null) {
     return { ok: false, status: 400, message: 'ga_id가 필요합니다.' }
   }
-  if (!isSuper && targetGaId !== actorGaId) {
+  if (!forGaAdmin && !isSuper && targetGaId !== actorGaId) {
     return { ok: false, status: 403, message: '자신이 속한 GA에만 사용자를 생성할 수 있습니다.' }
   }
   const gaOk = await systemQuery(
@@ -4819,9 +4857,25 @@ async function tryCreateGaDelegateFromRequest(req) {
   }
 
   const roleNorm = typeof roleRaw === 'string' ? roleRaw.trim().toUpperCase() : ''
-  const targetRole = GA_DELEGATE_ROLES.includes(roleNorm) ? roleNorm : null
+  let targetRole = GA_DELEGATE_ROLES.includes(roleNorm) ? roleNorm : null
+  if (forGaAdmin) {
+    targetRole = 'GA_STAFF'
+  } else {
+    // Super-admin (and the legacy /admin/delegates create path) may only create branch admins.
+    if (roleNorm === 'GA_STAFF') {
+      return {
+        ok: false,
+        status: 403,
+        message: '슈퍼 관리자는 지점 관리자(GA_ADMIN) 계정만 생성할 수 있습니다. 스태프는 지점 관리자가 발급합니다.',
+      }
+    }
+    if (roleNorm !== 'GA_ADMIN') {
+      return { ok: false, status: 400, message: 'role은 GA_ADMIN 이어야 합니다.' }
+    }
+    targetRole = 'GA_ADMIN'
+  }
   if (!targetRole) {
-    return { ok: false, status: 400, message: 'role은 GA_ADMIN 또는 GA_STAFF 여야 합니다.' }
+    return { ok: false, status: 400, message: '역할을 확인할 수 없습니다.' }
   }
 
   const validationMessage = validateCredentials(username, password)
@@ -4836,6 +4890,7 @@ async function tryCreateGaDelegateFromRequest(req) {
   }
   const plainPassword = String(password)
   const passwordHash = await bcrypt.hash(plainPassword, 10)
+  const delegatePlaintext = targetRole === 'GA_ADMIN' ? null : plainPassword
   const id = randomUUID()
 
   const invitedBy = String(req.user?.id ?? '').trim()
@@ -4848,7 +4903,7 @@ async function tryCreateGaDelegateFromRequest(req) {
     INSERT INTO users (id, username, password_hash, role, display_name, ga_id, delegate_password_plaintext, invited_by_user_id)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     `,
-    [id, normalizedUsername, passwordHash, targetRole, displayName, targetGaId, plainPassword, invitedBy],
+    [id, normalizedUsername, passwordHash, targetRole, displayName, targetGaId, delegatePlaintext, invitedBy],
   )
 
   return { ok: true, id, username: normalizedUsername, role: targetRole, ga_id: targetGaId, displayName }

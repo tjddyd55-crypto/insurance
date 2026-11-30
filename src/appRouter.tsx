@@ -129,6 +129,7 @@ import { RequireNotInsurerManagerRoute } from './features/auth/RequireNotInsurer
 import { AuditLogReaderRoute } from './features/auth/AuditLogReaderRoute'
 import { NewsletterBoardAdminRoute } from './features/auth/NewsletterBoardAdminRoute'
 import { GaAdminWorkspaceRoute } from './features/auth/GaAdminWorkspaceRoute'
+import GaAdminWorkspacePage from './features/ga-admin/pages/GaAdminWorkspacePage'
 import { InsurerListPage } from './features/insurer-news/pages/InsurerListPage'
 import { InsurerNewsletterListPage } from './features/insurer-news/pages/InsurerNewsletterListPage'
 import { NewsletterDetailPage } from './features/insurer-news/pages/NewsletterDetailPage'
@@ -595,6 +596,7 @@ export const appRouter = createBrowserRouter([
               {
                 element: <GaAdminWorkspaceRoute />,
                 children: [
+                  { path: 'ga-admin/workspace/*', element: <GaAdminWorkspacePage /> },
                   { path: 'ga-admin/notices', element: <GaAdminNoticeListPage /> },
                   { path: 'ga-admin/members', element: <Navigate to="/admin/users?tab=PENDING" replace /> },
                   { path: 'ga-admin/notices/new', element: <GaAdminNoticeEditorPage /> },
