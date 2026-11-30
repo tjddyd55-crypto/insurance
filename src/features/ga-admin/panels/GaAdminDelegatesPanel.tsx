@@ -151,10 +151,10 @@ export default function GaAdminDelegatesPanel() {
   return (
     <div className="admin-data-card">
       <div className="admin-data-card__head">
-        <h2 className="admin-data-card__title">관리자 · STEP</h2>
+        <h2 className="admin-data-card__title">스태프 계정</h2>
         <div className="admin-data-card__actions">
           <FormButton htmlType="button" variant="primary" onClick={() => setCreateOpen(true)}>
-            STEP 추가
+            스태프 추가
           </FormButton>
         </div>
       </div>
@@ -162,7 +162,7 @@ export default function GaAdminDelegatesPanel() {
       {isLoading ? (
         <LoadingState message="불러오는 중…" />
       ) : staffRows.length === 0 ? (
-        <EmptyState message="등록된 STEP이 없습니다. STEP 추가로 실무 계정을 발급하세요." />
+        <EmptyState message="등록된 스태프가 없습니다. 스태프 추가로 실무 계정을 발급하세요." />
       ) : (
         <div className="admin-data-table-wrap">
           <table className="admin-data-table">
@@ -200,7 +200,7 @@ export default function GaAdminDelegatesPanel() {
 
       <FormDialog
         open={createOpen}
-        title="STEP(GA_STAFF) 생성"
+        title="스태프 계정 생성"
         onClose={closeCreate}
         disableClose={createBusy}
         footer={
@@ -233,7 +233,7 @@ export default function GaAdminDelegatesPanel() {
 
       <FormDialog
         open={editing != null}
-        title="STEP 수정"
+        title="스태프 계정 수정"
         onClose={closeEdit}
         disableClose={editBusy}
         footer={

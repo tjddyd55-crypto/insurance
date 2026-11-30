@@ -703,7 +703,7 @@ export type AdminUsersOverviewSummary = {
   recent7DaysActiveUsers: number
 }
 
-/** 슈퍼 관리자 — GA 담당자(GA_ADMIN/GA_STAFF) 전용. 비밀번호는 관리 목적 평문(일반 유저와 무관). */
+/** 슈퍼 관리자 — 지점 관리자(GA_ADMIN) 생성 및 기존 담당자 조회·수정. 신규 스태프는 지점 관리자가 발급. */
 export interface GaDelegateRow {
   id: string
   ga_id: number
@@ -747,7 +747,7 @@ export async function createGaDelegate(
   }
 }
 
-/** GA_ADMIN — 자기 GA STEP·관리자 목록(비밀번호 미포함) */
+/** GA_ADMIN — 자기 GA 스태프·관리자 목록(비밀번호 미포함) */
 export interface GaAdminDelegateRow {
   id: string
   ga_id: number

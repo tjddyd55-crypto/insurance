@@ -11,9 +11,9 @@ import GaAdminFeaturesSettingsPanel from '../panels/GaAdminFeaturesSettingsPanel
 import '../ga-admin-workspace.css'
 
 const TAB_LINKS = [
+  { to: 'accounts/delegates', label: '스태프 계정' },
   { to: 'basic', label: '기본 설정' },
   { to: 'features', label: '기능 설정' },
-  { to: 'accounts/delegates', label: '관리자 · STEP' },
   { to: 'accounts/insurer', label: '원수사 계정' },
   { to: 'accounts/writers', label: '소식지 작성자' },
   { to: 'newsletter', label: '소식지 설정' },
@@ -94,7 +94,7 @@ export default function GaAdminWorkspacePage() {
         <header className="page-header admin-page-shell__header">
           <h1>GA 관리</h1>
           <p>
-            GA 기본정보, STEP, 원수사 계정, 소식지 설정을 관리합니다. 공지·PDF 템플릿은 상단 「업무 운영」 메뉴에서
+            스태프 계정, GA 기본정보, 원수사 계정, 소식지 설정을 관리합니다. 공지·PDF 템플릿은 상단 「업무 운영」 메뉴에서
             열 수 있습니다.
           </p>
         </header>
@@ -114,7 +114,7 @@ export default function GaAdminWorkspacePage() {
         </nav>
         <div className="ga-admin-workspace-body">
           <Routes>
-            <Route index element={<Navigate to="basic" replace />} />
+            <Route index element={<Navigate to="accounts/delegates" replace />} />
             <Route path="basic" element={<GaAdminBasicTab />} />
             <Route path="features" element={<GaAdminFeaturesSettingsPanel />} />
             <Route path="accounts/delegates" element={<GaAdminDelegatesPanel />} />

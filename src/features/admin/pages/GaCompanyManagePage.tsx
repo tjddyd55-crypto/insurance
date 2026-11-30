@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { listGaCompanies, patchGaCompany, type GaCompanyRow } from '../../auth/authApi'
 import { GaCustomerExcelManagementPanel } from '../components/GaCustomerExcelManagementPanel'
 import { createSuperAdminGaExcelManagementApi } from '../components/gaCustomerExcelManagementApi'
+import { GaGaAdminAccountsPanel } from '../components/GaGaAdminAccountsPanel'
 import GaDelegateManagementPage from './GaDelegateManagementPage'
 import { fetchAdminBillingPlans, fetchAdminGaBillingPlans, updateAdminGaBillingPlan, type BillingPlanAdminRow, type GaBillingPlanAdminRow } from '../../billing/api/billingApi'
 
@@ -221,7 +222,12 @@ export default function GaCompanyManagePage() {
             {billingMessage ? <p role="status">{billingMessage}</p> : null}
           </section>
         ) : null}
-        {tab === 'delegates' ? <GaDelegateManagementPage gaId={gaId} embedded /> : null}
+        {tab === 'delegates' ? (
+          <>
+            <GaGaAdminAccountsPanel gaId={gaId} />
+            <GaDelegateManagementPage gaId={gaId} embedded staffOnly />
+          </>
+        ) : null}
 
         {tab === 'dataMapping' && excelApi ? <GaCustomerExcelManagementPanel api={excelApi} /> : null}
       </div>

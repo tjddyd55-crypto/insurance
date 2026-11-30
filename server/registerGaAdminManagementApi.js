@@ -3,7 +3,7 @@ import { normalizeRbacRole } from './lib/rbacScope.js'
 import { safeQuery } from './utils/dbSafeQuery.js'
 
 /**
- * GA_ADMIN 전용 관리 API (STEP·자기 GA scope).
+ * GA_ADMIN 전용 관리 API (스태프·자기 GA scope).
  * 플랫폼 SUPER_ADMIN 전용 /admin/delegates 와 분리한다.
  *
  * @param {import('express').Router} apiRouter
@@ -167,7 +167,7 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
       }
       const roleNorm = normalizeRbacRole(cur.role)
       if (roleNorm !== 'GA_STAFF') {
-        res.status(403).json({ message: 'STEP(GA_STAFF) 계정만 수정할 수 있습니다.' })
+        res.status(403).json({ message: '스태프(GA_STAFF) 계정만 수정할 수 있습니다.' })
         return
       }
 

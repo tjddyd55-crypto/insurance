@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { EXPIRED_CTA_DESCRIPTION, EXPIRED_CTA_TITLE } from '../copy'
+import { isSubscriptionSubjectRole } from '../policy'
 
 /**
  * EXPIRED 유저에게 앱 최상단에 상시 노출되는 안내 배너.
@@ -22,7 +23,7 @@ export function ExpiredBanner() {
   const location = useLocation()
   const effectiveStatus = user?.subscription?.effectiveStatus
 
-  if (effectiveStatus !== 'EXPIRED') {
+  if (!isSubscriptionSubjectRole(user?.role) || effectiveStatus !== 'EXPIRED') {
     return null
   }
   if (location.pathname === '/profile' || location.pathname.startsWith('/profile/')) {

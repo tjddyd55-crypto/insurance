@@ -158,10 +158,10 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
   return (
     <div className="admin-data-card">
       <div className="admin-data-card__head">
-        <h2 className="admin-data-card__title">GA 관리자 계정</h2>
+        <h2 className="admin-data-card__title">지점 관리자 계정</h2>
         <div className="admin-data-card__actions">
           <FormButton htmlType="button" variant="primary" onClick={() => setCreateOpen(true)}>
-            GA 관리자 계정 생성
+            지점 관리자 계정 생성
           </FormButton>
         </div>
       </div>
@@ -174,7 +174,7 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
       {isLoading ? (
         <LoadingState message="불러오는 중…" />
       ) : rows.length === 0 ? (
-        <EmptyState message="등록된 GA 관리자 계정이 없습니다." />
+        <EmptyState message="등록된 지점 관리자 계정이 없습니다." />
       ) : (
         <div className="admin-data-table-wrap">
           <table className="admin-data-table">
@@ -214,7 +214,7 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
 
       <FormDialog
         open={createOpen}
-        title="GA 관리자 계정 생성"
+        title="지점 관리자 계정 생성"
         onClose={closeCreate}
         disableClose={createBusy}
         footer={
@@ -256,7 +256,7 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
 
       <FormDialog
         open={editing != null}
-        title="GA 관리자 계정 수정"
+        title="지점 관리자 계정 수정"
         onClose={closeEdit}
         disableClose={editBusy}
         footer={

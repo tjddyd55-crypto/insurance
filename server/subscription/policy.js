@@ -26,12 +26,13 @@ export const SUBSCRIPTION_PLAN_KEYS = Object.freeze(['FREE', 'TRIAL', 'PAID', 'E
  *
  * @type {ReadonlyArray<string>}
  */
-export const SUBSCRIPTION_SUBJECT_ROLES = Object.freeze(['GA_ADMIN', 'GA_STAFF', 'USER'])
+export const SUBSCRIPTION_SUBJECT_ROLES = Object.freeze(['USER'])
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 
 /**
- * 구독 대상 역할인가. SUPER_ADMIN 은 정책 대상 아님(항상 통과).
+ * 구독 대상 역할인가. USER 만 결제 대상이다.
+ * SUPER_ADMIN · GA_ADMIN · GA_STAFF 는 결제 없이 이용(항상 통과).
  * INSURER_MANAGER / LOSS_ADJUSTER 는 이번 스코프 제외(별도 계정 체계).
  *
  * @param {string | null | undefined} role

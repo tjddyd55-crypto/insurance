@@ -73,10 +73,14 @@ function formatCreatedAt(iso: string): string {
 }
 
 function formatDelegateRole(role: GaDelegateRole): string {
-  return role === 'GA_ADMIN' ? 'GA_ADMIN' : 'GA_STAFF'
+  return role === 'GA_ADMIN' ? '지점 관리자' : '스태프'
 }
 
-export default function GaDelegateManagementPage({ gaId, embedded = false }: { gaId?: number; embedded?: boolean } = {}) {
+export default function GaDelegateManagementPage({
+  gaId,
+  embedded = false,
+  staffOnly = false,
+}: { gaId?: number; embedded?: boolean; staffOnly?: boolean } = {}) {
   const { user, token } = useAuth()
   const { confirm, confirmDialog } = useConfirmDialog()
   const [rows, setRows] = useState<GaDelegateRow[]>([])
@@ -86,7 +90,6 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
 
   const [createOpen, setCreateOpen] = useState(false)
   const [createGaId, setCreateGaId] = useState<number | ''>('')
-  const [createRole, setCreateRole] = useState<GaDelegateRole>('GA_ADMIN')
   const [createUsername, setCreateUsername] = useState('')
   const [createPassword, setCreatePassword] = useState('')
   const [createName, setCreateName] = useState('')
@@ -130,6 +133,8 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
     }
   }, [createOpen, gaList, createGaId, gaId])
 
+  const visibleRows = staffOnly ? rows.filter((r) => r.role === 'GA_STAFF') : rows
+
   const submitCreate = async (e: FormEvent) => {
     e.preventDefault()
     if (!token?.trim()) {
@@ -147,7 +152,7 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
         username: createUsername,
         password: createPassword,
         name: createName,
-        role: createRole,
+        role: 'GA_ADMIN',
       })
       setRows((prev) => [...prev, row].sort((a, b) => a.gaName.localeCompare(b.gaName) || a.username.localeCompare(b.username)))
       setCreateGaId('')
@@ -334,25 +339,39 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
   return (
     <main className={`page page--with-back admin-ga-management${embedded ? ' admin-ga-management--embedded' : ''}`}>
       <header className="page-header">
-        {!embedded ? <><h1>담당자 관리</h1><p>{loadError || '전체 GA의 GA_ADMIN · GA_STAFF 계정을 관리합니다.'}</p></> : <h2>담당자 관리</h2>}
+        {!embedded ? (
+          <>
+            <h1>담당자 관리</h1>
+            <p>{loadError || '지점 관리자(GA_ADMIN) 계정을 생성하고, 기존 스태프 계정을 조회·수정합니다. 신규 스태프는 지점 관리자가 발급합니다.'}</p>
+          </>
+        ) : (
+          <h2>{staffOnly ? '스태프 계정' : '담당자 관리'}</h2>
+        )}
+        {embedded && staffOnly ? (
+          <p className="text-sm text-[var(--text-secondary)]">
+            기존 스태프 계정을 조회·수정합니다. 신규 스태프는 지점 관리자가 발급합니다.
+          </p>
+        ) : null}
       </header>
 
       <section
         className="admin-toolbar admin-ga-management__toolbar card auth-card"
         style={{ maxWidth: 'none', margin: 0, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}
       >
-        <FormButton
-          htmlType="button"
-          variant="primary"
-          className="button button--primary"
-          onClick={() => {
-            setCreateErr('')
-            setCreateOpen(true)
-          }}
-          disabled={isLoading}
-        >
-          등록
-        </FormButton>
+        {staffOnly ? null : (
+          <FormButton
+            htmlType="button"
+            variant="primary"
+            className="button button--primary"
+            onClick={() => {
+              setCreateErr('')
+              setCreateOpen(true)
+            }}
+            disabled={isLoading}
+          >
+            지점 관리자 계정 생성
+          </FormButton>
+        )}
         {isLoading ? <LoadingState message="불러오는 중…" className="m-0 text-sm text-[var(--text-sub)]" /> : null}
       </section>
 
@@ -371,24 +390,24 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 && !isLoading ? (
+              {visibleRows.length === 0 && !isLoading ? (
                 <tr>
               <td colSpan={embedded ? 6 : 7} style={{ padding: '20px 14px', color: 'var(--text-sub)' }}>
-                    등록된 담당자가 없습니다.
+                    {staffOnly ? '등록된 스태프 계정이 없습니다.' : '등록된 담당자가 없습니다.'}
                   </td>
                 </tr>
               ) : (
-                rows.map((r) => renderRow(r))
+                visibleRows.map((r) => renderRow(r))
               )}
             </tbody>
           </table>
         </div>
 
         <div className="admin-responsive-card-list" style={{ padding: 12 }}>
-          {rows.length === 0 && !isLoading ? (
-            <EmptyState message="등록된 담당자가 없습니다." className="m-0 px-1 py-2 text-[var(--text-sub)]" />
+          {visibleRows.length === 0 && !isLoading ? (
+            <EmptyState message={staffOnly ? '등록된 스태프 계정이 없습니다.' : '등록된 담당자가 없습니다.'} className="m-0 px-1 py-2 text-[var(--text-sub)]" />
           ) : (
-            rows.map((r) => renderCard(r))
+            visibleRows.map((r) => renderCard(r))
           )}
         </div>
       </div>
@@ -401,7 +420,7 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
               setCreateOpen(false)
             }
           }}
-          title="담당자 등록"
+          title="지점 관리자 계정 생성"
           panelClassName="admin-modal-panel"
           overlayClassName="admin-modal-backdrop"
           closeOnBackdrop={!createBusy}
@@ -425,18 +444,6 @@ export default function GaDelegateManagementPage({ gaId, embedded = false }: { g
                 ]}
               />
             </FieldWrapper> : null}
-            <FieldWrapper label="역할" className="admin-modal-field">
-              <FormSelect
-                className="admin-form-input"
-                value={createRole}
-                onChange={(e) => setCreateRole(e.target.value as GaDelegateRole)}
-                disabled={createBusy}
-                options={[
-                  { value: 'GA_ADMIN', label: 'GA_ADMIN' },
-                  { value: 'GA_STAFF', label: 'GA_STAFF' },
-                ]}
-              />
-            </FieldWrapper>
             <FieldWrapper label="아이디" className="admin-modal-field">
               <FormInput
                 className="admin-form-input"
