@@ -149,7 +149,7 @@ export default function EducationSchedulePage() {
   return (
     <>
       <ResponsiveLayout PC={EducationSchedulePCView} Mobile={EducationScheduleMobileView} viewProps={viewProps} />
-      {edit && <EducationScheduleEditDialog {...edit} onClose={() => setEdit(undefined)} onSave={save} onDelete={remove} />}
+      {edit && <EducationScheduleEditDialog {...edit} scopes={data?.readScopes ?? []} onClose={() => setEdit(undefined)} onSave={save} onDelete={remove} />}
       {printData && <EducationSchedulePrint data={printData} onDone={closePrint} onOverflow={printOverflow} />}
     </>
   )
