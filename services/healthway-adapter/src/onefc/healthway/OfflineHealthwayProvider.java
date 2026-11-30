@@ -71,9 +71,15 @@ public final class OfflineHealthwayProvider implements HealthwayProvider {
                 .invoke(auth,new MymdEncryptionKeyDTO(mock,mock));
             args[0]=auth; offset=1;
         }
-        JsonNode params=request.path("args");
-        if (!params.isArray() || params.size()!=types.length-offset) throw new IllegalArgumentException("Wrong SDK argument count");
-        for (int i=offset;i<types.length;i++) args[i]=Json.M.convertValue(params.get(i-offset),Json.M.constructType(types[i]));
+        if ("0201".equals(id)) {
+            // Same contract as live providers: caller sends [resultData] only. The offline SDK reads its official
+            // static sample and ignores both values, so a per-call MOCK key stands in for the adapter-held key.
+            args = DecryptionKeySource.args0201(request, "MOCK-" + UUID.randomUUID());
+        } else {
+            JsonNode params=request.path("args");
+            if (!params.isArray() || params.size()!=types.length-offset) throw new IllegalArgumentException("Wrong SDK argument count");
+            for (int i=offset;i<types.length;i++) args[i]=Json.M.convertValue(params.get(i-offset),Json.M.constructType(types[i]));
+        }
         Object result;
         try { result=method.invoke(service,args); }
         catch (InvocationTargetException ex) { throw new IllegalStateException("SDK offline call failed: PG-SDK-"+id); }

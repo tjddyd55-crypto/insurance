@@ -1,0 +1,21 @@
+# /etc/caddy/Caddyfile — HTTPS in front of the loopback adapter.
+# ADAPTER_HOSTNAME: a DNS name whose A record is 3.37.178.48 (own subdomain preferred; free alternative 3-37-178-48.sslip.io).
+# Certificates: Let's Encrypt via TLS-ALPN on 443 (port 80 may stay closed). No paid certificate.
+{ADAPTER_HOSTNAME} {
+	# Only the adapter contract is exposed. Everything else is 404.
+	@adapter path /healthz /sdk/* /signature
+	handle @adapter {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond 404
+	}
+	# Never log request bodies/queries (resultData, tokens). Caddy access logging is off unless enabled; keep it off.
+	request_body {
+		max_size 1MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

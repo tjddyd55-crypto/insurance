@@ -51,6 +51,18 @@ test('SMS preview never sends even if existing real gate enabled', () => {
   try { const p = healthwaySmsPreview('/health-connect/TEST'); assert.equal(p.sent, false); assert.equal(p.dryRun, true); assert.equal(p.existingRealSendGate, true) }
   finally { if (prior == null) delete process.env.SMS_MODULE_REAL_SEND_ENABLED; else process.env.SMS_MODULE_REAL_SEND_ENABLED = prior }
 })
+test('live adapter client refuses non-HTTPS before sending anything', async () => {
+  let sent = 0
+  const fetcher = async () => { sent++; return { ok: true, json: async () => ({}) } }
+  for (const adapterUrl of ['http://adapter.test.invalid', 'not a url', 'https://u:p@adapter.test.invalid']) {
+    const client = createAdapterClient({ adapterUrl, sharedSecret: 'TEST', provider: 'testbed' }, fetcher)
+    await assert.rejects(client.sdk('0201', ['ENC']), { status: 503 })
+  }
+  assert.equal(sent, 0)
+  const ok = createAdapterClient({ adapterUrl: 'https://adapter.test.invalid', sharedSecret: 'TEST', provider: 'testbed' }, async (url, options) => { sent++; assert.equal(new URL(url).protocol, 'https:'); assert.deepEqual(JSON.parse(options.body), { args: ['ENC'] }); return { ok: true, json: async () => ({ data: {} }) } })
+  await ok.sdk('0201', ['ENC'])
+  assert.equal(sent, 1)
+})
 test('0201 official cases 1–4 supported without inventing success', () => {
   assert.equal(certificationCase({ match: true, mymdResult: '200' }), 'CASE1')
   assert.equal(certificationCase({ match: true, mymdResult: '500' }), 'CASE2')

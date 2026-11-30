@@ -12,13 +12,13 @@ https://<host>/api/healthway/callback
 
 실제 수신 경로는 `GET /api/healthway/callback/cert`다. 로그인 세션을 요구하지 않는다. HEAD·POST·OPTIONS 등 GET 외 메서드는 `405`와 `Allow: GET`을 반환한다. 별도 읽기 API는 제공하지 않는다.
 
-PG-SDK-0201(p.59–60)의 공식 메서드는 `findDecryptDataBySubscriptionCertification(resultData, decryptionKey)`다. 가이드에는 콜백 서명 헤더가 없다. **SDK 복호화가 검증 경계**이며, 임의의 HTTP 서명 헤더·파라미터를 요구하지 않는다. 키는 PG-SDK-0029(활용기관 암호화 KEY 요청)에서 받은 decryptionKey를 별도로 안전하게 설정한다. 제공된 `javap`에서도 인수 두 개가 모두 String임을 확인했다. 공식 문서·JAR·샘플·키는 공개 저장소에 포함하지 않는다.
+PG-SDK-0201(p.59–60)의 공식 메서드는 `findDecryptDataBySubscriptionCertification(resultData, decryptionKey)`다. 가이드에는 콜백 서명 헤더가 없다. **SDK 복호화가 검증 경계**이며, 임의의 HTTP 서명 헤더·파라미터를 요구하지 않는다. 키는 PG-SDK-0029(활용기관 암호화 KEY 요청)에서 받은 decryptionKey(가이드: "활용서비스 RSA 개인키")이며 **healthway-adapter에만** 둔다(`HEALTHWAY_DECRYPTION_KEY_FILE`, 0600 파일). 앱은 키를 갖지 않는다. 제공된 `javap`에서도 인수 두 개가 모두 String임을 확인했고, JAR 바이트코드상 0201은 offline이 아니면 `MymdRsaUtil.decrypt(resultData, decryptionKey)`만 수행하며 중계시스템을 호출하지 않는다(콜백 수신 서버와 키 보유 서버가 달라도 되는 근거). 공식 문서·JAR·샘플·키는 공개 저장소에 포함하지 않는다.
 
 ## 검증과 요청 처리
 
 - `resultData` 한 개가 필요하다. 빈 값, 16,384자 초과, 제어문자(U+0000–001F, U+007F–009F), 중복 `resultData`는 `400 invalid_input`. 다른 쿼리 파라미터는 무시한다. 실제 암호문 형식은 추측하지 않는다.
 - 현재 라우터의 `assertConfigured()`는 **비운영 offline만 허용**한다. testbed/production은 키가 있어도 `503 provider_not_configured`이며 어댑터를 호출하지 않는다. Production 차단은 변경하지 않았다.
-- 향후 실제 provider 검증 경계는 `verifyCallbackResult()`에 분리되어 있다. provider가 testbed/production이고 환경변수 `HEALTHWAY_DECRYPTION_KEY`가 설정된 경우에만 어댑터 `/sdk/0201`에 `[resultData, decryptionKey]`를 전달하는 코드 경로다. 현재 HTTP 경로에서는 도달하지 않으며 fake adapter 단위 테스트로만 검증한다. 키 자동 발급이나 실제 조회를 수행하지 않는다. MOCKCB는 비오프라인 검증에서 거부한다.
+- 향후 실제 provider 검증 경계는 `verifyCallbackResult()`에 분리되어 있다. provider가 testbed/production일 때 어댑터 `/sdk/0201`에 **`[resultData]`만** 전달하고, 어댑터가 자기 키를 붙여 `findDecryptDataBySubscriptionCertification(resultData, decryptionKey)`를 호출한다. 어댑터는 인수가 2개 이상인 0201 요청(앱이 키를 보내는 경우)을 400으로 거부한다. 앱에 `HEALTHWAY_DECRYPTION_KEY`가 남아 있으면 `503 decryption_key_must_live_on_adapter`, 어댑터 URL이 HTTPS가 아니면 `503 adapter_https_required`로 아무것도 보내지 않는다. 현재 HTTP 경로에서는 도달하지 않으며 fake adapter 단위 테스트로만 검증한다. 키 자동 발급이나 실제 조회를 수행하지 않는다. MOCKCB는 비오프라인 검증에서 거부한다.
 - 검증 결과에서는 거래번호와 CASE만 사용한다. 거래번호는 **우리가 0221에서 생성한** `healthway_requests.demand_dealings_no`와 일치해야 한다. 복호화된 이름·CI·생년월일·전화번호·이용자번호를 콜백 로그나 응답에 넣지 않는다.
 - 한 트랜잭션 안에서 거래번호로 요청을 `FOR UPDATE` 조회하고 `checkLink()`로 만료·취소·철회를 검사한다. 요청이 정확히 하나이며 `auth_pending`, `callback_used_at IS NULL`이어야 한다. 그 외 상태·미등록 거래번호는 `409 replay`다.
 

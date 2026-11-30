@@ -1,0 +1,34 @@
+# systemd unit for the Lightsail testbed host (3.37.178.48, ap-northeast-2). Installed by install-on-instance.sh.
+[Unit]
+Description=ONE FC healthway-adapter (Java SDK boundary, loopback only; TLS by Caddy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=healthway
+Group=healthway
+WorkingDirectory=/opt/healthway-adapter
+# Non-secret settings + HMAC shared secret. 0600 root:healthway-readable via EnvironmentFile (systemd reads it as root).
+EnvironmentFile=/etc/healthway-adapter/adapter.env
+# Adapter listens on loopback only; Caddy terminates HTTPS on :443.
+Environment=HEALTHWAY_ADAPTER_BIND_HOST=127.0.0.1
+Environment=PORT=8080
+ExecStart=/usr/bin/java -Dorg.slf4j.simpleLogger.defaultLogLevel=off -jar /opt/healthway-adapter/build/healthway-adapter.jar
+Restart=on-failure
+RestartSec=5
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/healthway-adapter/runtime
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# stdout/stderr are already nulled by Main.java (SDK prints URLs/exceptions); keep journald quiet too.
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -18,7 +18,7 @@ public final class Main {
         // SDK prints URLs and exceptions itself. Drop SDK stdout/stderr; HTTP exposes only sanitized errors.
         System.setOut(new PrintStream(OutputStream.nullOutputStream()));
         System.setErr(new PrintStream(OutputStream.nullOutputStream()));
-        HttpServer server=HttpServer.create(new InetSocketAddress(InetAddress.getByName("::"),Integer.parseInt(env.getOrDefault("PORT","8080"))),64);
+        HttpServer server=HttpServer.create(new InetSocketAddress(InetAddress.getByName(env.getOrDefault("HEALTHWAY_ADAPTER_BIND_HOST","::")),Integer.parseInt(env.getOrDefault("PORT","8080"))),64);
         server.createContext("/",e->handle(e,auth,provider));
         server.setExecutor(new ThreadPoolExecutor(2,8,30,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(128),new ThreadPoolExecutor.AbortPolicy()));
         Runtime.getRuntime().addShutdownHook(new Thread(()->server.stop(1)));

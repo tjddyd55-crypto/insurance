@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { getClientIp } from '../services/smsRequestIpLimit.js'
-import { assertConfigured, failure } from './config.js'
+import { assertAdapterTransport, assertConfigured, failure } from './config.js'
 import { deriveHealthwayKey, tokenHash } from './crypto.js'
 import { certificationCase, completeOfflineFlow } from './flow.js'
 import { checkLink, transaction, transition } from './repository.js'
@@ -17,9 +17,14 @@ export async function verifyCallbackResult(resultData, config, adapter) {
   validateResultData(resultData)
   if (config.offline) return verifyMockCallback(resultData, config)
   if (resultData.startsWith('MOCKCB.')) throw failure(400, 'verify_failed')
-  if (!['testbed', 'production'].includes(config.provider) || !config.decryptionKey) throw failure(503, 'provider_not_configured')
+  if (!['testbed', 'production'].includes(config.provider)) throw failure(503, 'provider_not_configured')
+  // The decryption key is adapter-held; refuse to run while an app-side copy is still configured.
+  if (config.legacyAppDecryptionKeyPresent) throw failure(503, 'decryption_key_must_live_on_adapter')
+  assertAdapterTransport(config)
   try {
-    const { data: cert } = await adapter.sdk('0201', [resultData, config.decryptionKey])
+    // PG-SDK-0201 findDecryptDataBySubscriptionCertification(resultData, decryptionKey): app sends resultData only;
+    // the adapter appends its own key (SDK 기술가이드 p.39–40, p.59–60).
+    const { data: cert } = await adapter.sdk('0201', [resultData])
     if (!cert || typeof cert.match !== 'boolean' || typeof cert.demandDealingsNo !== 'string' || !cert.demandDealingsNo.length) throw new Error()
     return { demandDealingsNo: cert.demandDealingsNo, caseCode: certificationCase(cert) }
   } catch { throw failure(400, 'verify_failed') }

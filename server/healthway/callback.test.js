@@ -95,18 +95,24 @@ test('DEV signer prints only a verifiable relative callback URL; errors never ec
   assert.equal(bad.status, 1); assert.equal(bad.stdout, '')
   for (const value of [...unsafeValues, demandDealingsNo]) assert.equal(bad.stderr.includes(value), false)
 })
-test('live verifier requires configuration, rejects mocks, and uses only documented 0201 args', async () => {
-  const c = { ...config(), provider: 'testbed', offline: false }, calls = []
+test('live verifier keeps the decryption key on the adapter and sends only documented [resultData]', async () => {
+  const c = { ...config(), provider: 'testbed', offline: false, adapterUrl: 'https://adapter.test.invalid' }, calls = []
   const adapter = { sdk: async (...args) => { calls.push(args); return { data: { match: true, isJoinUtilizationService: false, mymdResult: '200', demandDealingsNo: 'TEST', userName: unsafeValues[0], connectingInformation: unsafeValues[1] } } } }
-  assert.equal(healthwayConfig({ HEALTHWAY_DECRYPTION_KEY: unsafeValues[4] }).decryptionKey, unsafeValues[4])
-  await assert.rejects(verifyCallbackResult('encrypted-fixture', c, adapter), { status: 503, code: 'provider_not_configured' })
-  await assert.rejects(verifyCallbackResult(signMockCallback(payload(), c.tokenKey), { ...c, decryptionKey: unsafeValues[4] }, adapter), { status: 400, code: 'verify_failed' })
+  // The app config never exposes a key value, only that a leftover app-side variable exists.
+  const fromEnv = healthwayConfig({ HEALTHWAY_DECRYPTION_KEY: unsafeValues[4] })
+  assert.equal('decryptionKey' in fromEnv, false)
+  assert.equal(JSON.stringify(fromEnv).includes(unsafeValues[4]), false)
+  assert.equal(fromEnv.legacyAppDecryptionKeyPresent, true)
+  await assert.rejects(verifyCallbackResult('encrypted-fixture', { ...c, legacyAppDecryptionKeyPresent: true }, adapter), { status: 503, code: 'decryption_key_must_live_on_adapter' })
+  await assert.rejects(verifyCallbackResult('encrypted-fixture', { ...c, adapterUrl: 'http://adapter.test.invalid' }, adapter), { status: 503, code: 'adapter_https_required' })
+  await assert.rejects(verifyCallbackResult('encrypted-fixture', { ...c, provider: 'other' }, adapter), { status: 503, code: 'provider_not_configured' })
+  await assert.rejects(verifyCallbackResult(signMockCallback(payload(), c.tokenKey), c, adapter), { status: 400, code: 'verify_failed' })
   assert.equal(calls.length, 0)
-  const verified = await verifyCallbackResult('encrypted-fixture', { ...c, decryptionKey: unsafeValues[4] }, adapter)
-  assert.deepEqual(calls, [['0201', ['encrypted-fixture', unsafeValues[4]]]])
+  const verified = await verifyCallbackResult('encrypted-fixture', c, adapter)
+  assert.deepEqual(calls, [['0201', ['encrypted-fixture']]])
   assert.deepEqual(verified, { demandDealingsNo: 'TEST', caseCode: 'CASE1' })
-  assert.throws(() => assertConfigured({ ...c, decryptionKey: unsafeValues[4] }), /provider_not_configured/)
-  await assert.rejects(verifyCallbackResult('encrypted-fixture', { ...c, decryptionKey: unsafeValues[4] }, { sdk: async () => { throw new Error(unsafeValues.join(' ')) } }), { code: 'verify_failed' })
+  assert.throws(() => assertConfigured(c), /provider_not_configured/)
+  await assert.rejects(verifyCallbackResult('encrypted-fixture', c, { sdk: async () => { throw new Error(unsafeValues.join(' ')) } }), { code: 'verify_failed' })
 })
 test('callback log paths strip all query values across mounts and preserve unrelated paths', () => {
   for (const prefix of ['/api', '/backend', '/api/api', '/backend/api', '']) {
@@ -196,7 +202,7 @@ test('callback HTTP + PostgreSQL completion, replay, privacy and fail-closed gua
     registerHealthwayApi(api, { pool, adapter, config: c, requireAuth })
     app.use('/api', api)
     const live = express.Router(), noKey = express.Router()
-    registerHealthwayApi(live, { pool, adapter, requireAuth, config: { ...c, offline: false, provider: 'testbed', decryptionKey: unsafeValues[4] } })
+    registerHealthwayApi(live, { pool, adapter, requireAuth, config: { ...c, offline: false, provider: 'testbed', adapterUrl: 'https://adapter.test.invalid' } })
     registerHealthwayApi(noKey, { pool, adapter, requireAuth, config: { ...c, offline: false, provider: 'testbed' } })
     app.use('/live', live); app.use('/no-key', noKey)
     // Permit the oversized fixture through the HTTP parser so the endpoint's own 16KiB check runs.
