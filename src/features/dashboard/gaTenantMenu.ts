@@ -155,7 +155,7 @@ export const BASE_GA_MENU: GaTenantMenuItem[] = []
  *   2. 고객관리 · 고객리스트 · 고객소식지 · 청구관리
  *   3. 고객 상담 · 내 바인더 · 시뮬레이션 (`/coverage-simulator` 시작 화면, URL 유지)
  *   4. 소식지 · 원수사소식지 · 손해사정사 소식지 · 세무사 소식지(개발중 플레이스홀더, 요구 목록에 없어서도 기존 연결 유지)
- *   5. 신청서 · 신청서 작성 · 신청서 작성내역 · 렌트(사고대차)(개발중)
+ *   5. 신청서 · 신청서 작성 · 신청서 작성내역
  *   6. 전자서명(USER 한정) · 전자서명 발송 · 전자서명 발송내역 — inject via buildGaTenantDashboardMenu 옵션
  *   7. 팀관리 · 팀원리스트 · 팀 게시판 · 팀 자료 · (팀 관리 — 오너만, `/team/files` 뒤 주입)
  *   8. 업무편의 · 교육일정 · 원수사 연락처 · 문자 발송 · 서비스 연동 · 계정관리 · 설계사이트
@@ -177,8 +177,6 @@ export const BASE_GA_MENU: GaTenantMenuItem[] = []
  *  - 조건부 노출(예: 영진에셋 전용) 은 섹션 단위가 아닌 개별 링크 단위로 판단한다.
  *    섹션은 항상 노출하되, 내부 항목이 비어 보여도 "준비 중" 이 자연스럽게 드러나도록 한다.
  */
-const DEV_BADGE = '개발중'
-
 type BuildGaTenantDashboardMenuOptions = {
   /** USER 역할에게만 신청서 아래 「전자서명」 대분류 블록을 붙인다. */
   includeUserContractSignatures?: boolean
@@ -241,13 +239,6 @@ export function buildGaTenantDashboardMenu(
   const applicationItems: GaTenantDashboardMenuEntry[] = [
     { type: 'link', label: '신청서 작성', path: '/application/documents' },
     { type: 'link', label: '신청서 작성내역', path: '/application/documents/history' },
-    {
-      type: 'link',
-      label: '렌트(사고대차)',
-      path: '#',
-      disabled: true,
-      badge: DEV_BADGE,
-    },
   ]
 
   const userContractSignatures: GaTenantDashboardMenuEntry[] = [
