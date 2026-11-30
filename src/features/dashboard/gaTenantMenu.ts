@@ -2,7 +2,7 @@
  * GA 테넌트 대시보드 메뉴.
  * - USER: CRM 업무 메뉴
  * - GA_ADMIN: 관리 전용 메뉴 (CRM 미포함)
- * - GA_STAFF: 원수사 연락처 관리 · 연락처 조회 · 공유 계정 · 문의/기능요청 · 교육일정 (gaStaffPathPolicy SSOT)
+ * - GA_STAFF: 업무편의(교육일정 · 연락처 조회) · 원수사 연락처 관리 · 공유 계정 · 문의/기능요청 (gaStaffPathPolicy SSOT)
  * - INSURER_MANAGER / LOSS_ADJUSTER: 채널 전용 메뉴
  */
 
@@ -158,7 +158,7 @@ export const BASE_GA_MENU: GaTenantMenuItem[] = []
  *   5. 신청서 · 신청서 작성 · 신청서 작성내역 · 렌트(사고대차)(개발중)
  *   6. 전자서명(USER 한정) · 전자서명 발송 · 전자서명 발송내역 — inject via buildGaTenantDashboardMenu 옵션
  *   7. 팀관리 · 팀원리스트 · 팀 게시판 · 팀 자료 · (팀 관리 — 오너만, `/team/files` 뒤 주입)
- *   8. 업무편의 · 문자 발송 · 원수사 연락처 · 설계사이트
+ *   8. 업무편의 · 교육일정 · 원수사 연락처 · 문자 발송 · 서비스 연동 · 계정관리 · 설계사이트
  *   9. 내정보 · 내 저장공간 · 내정보관리 · 문의요청
  *   — 레거시 자동차 전용 허브(`/application` 메뉴 노출 등) 규칙 기존대로.
  *
@@ -219,9 +219,10 @@ export function buildGaTenantDashboardMenu(
       : null)
 
   const workConvenienceLinks: GaTenantDashboardMenuEntry[] = [
+    ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
+    { type: 'link', label: '원수사 연락처', path: '/insurance/contacts' },
     { type: 'link', label: '문자 발송', path: '/sms/settings' },
     { type: 'link', label: '서비스 연동', path: '/service-integrations' },
-    { type: 'link', label: '원수사 연락처', path: '/insurance/contacts' },
     { type: 'link', label: '계정관리', path: '/insurance/account-credentials' },
     ...(includeSharedAccountManagement
       ? [
@@ -292,7 +293,6 @@ export function buildGaTenantDashboardMenu(
     { type: 'link', label: '오늘의 TA', path: '/ta-call' },
     { type: 'link', label: '할일', path: '/todos' },
     { type: 'link', label: '일정 관리', path: scheduleViewPath(readScheduleLastView() ?? 'month') },
-    ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
     { type: 'link', label: '메모', path: '/memo' },
     { type: 'link', label: '알림', path: '/notifications' },
 
@@ -630,7 +630,12 @@ export function buildAppMenuForSession(
       return itemsToEntries(LOSS_ADJUSTER_MENU)
     }
     if (role === 'GA_STAFF') {
-      return itemsToEntries(GA_STAFF_MENU)
+      const staffContactsViewItem = { label: '연락처 조회', path: '/insurance/contacts' } as const
+      return [
+        { type: 'section' as const, label: '업무편의' },
+        ...itemsToEntries([educationScheduleMenuItem, staffContactsViewItem]),
+        ...itemsToEntries(GA_STAFF_MENU.filter((item) => item.path !== educationScheduleMenuItem.path && item.path !== staffContactsViewItem.path)),
+      ]
     }
     if (role === 'GA_ADMIN') {
       // GA 관리자: buildGaAdminManagementMenuEntries 만 반환.
