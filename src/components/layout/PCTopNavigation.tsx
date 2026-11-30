@@ -175,7 +175,7 @@ export default function PCTopNavigation({
     const base = buildAppMenuForSession(user?.role, user?.gaCode, user?.gaName, {
       teamMenuManageVisible,
       dynamicNewsletterBoards,
-      subscriptionExpired: user?.subscription?.effectiveStatus === 'EXPIRED',
+      subscriptionExpired: user?.role === 'USER' && user?.subscription?.effectiveStatus === 'EXPIRED',
       hasActivePaidAccess,
     })
     return applyConsultationLeadMenuBadge(base, consultationLeadNewCount)

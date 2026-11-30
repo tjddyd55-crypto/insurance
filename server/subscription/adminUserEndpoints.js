@@ -15,7 +15,7 @@
  */
 
 import pool from '../db.js'
-import { evaluateSubscription } from './policy.js'
+import { evaluateSubscription, SUBSCRIPTION_SUBJECT_ROLES } from './policy.js'
 import {
   invalidateAppSettingsCache,
   readPolicyActive,
@@ -29,8 +29,7 @@ const MAX_PAGE_SIZE = 200
 const MEMO_MAX_LEN = 500
 const NEAR_EXPIRY_DEFAULT_DAYS = 7
 
-// 역할별 구독 대상 여부는 policy 와 동일하게 유지한다.
-const SUBSCRIPTION_SUBJECT_ROLES = Object.freeze(['GA_ADMIN', 'GA_STAFF', 'USER'])
+// 역할별 구독 대상 여부는 policy.SUBSCRIPTION_SUBJECT_ROLES SSOT 를 따른다.
 
 // -----------------------------------------------------------------------------
 // 공용 유틸

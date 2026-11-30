@@ -29,11 +29,8 @@ export const SUBSCRIPTION_PLAN_KEYS: readonly SubscriptionPlan[] = Object.freeze
   'EXPIRED',
 ])
 
-const SUBSCRIPTION_SUBJECT_ROLES: readonly string[] = Object.freeze([
-  'GA_ADMIN',
-  'GA_STAFF',
-  'USER',
-])
+/** 결제·구독 정책 대상. SUPER_ADMIN · GA_ADMIN · GA_STAFF 는 결제 없이 이용한다. */
+export const SUBSCRIPTION_SUBJECT_ROLES: readonly string[] = Object.freeze(['USER'])
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 

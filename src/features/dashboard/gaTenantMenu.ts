@@ -508,6 +508,7 @@ function buildGaTenantAdminMenuEntries(role: string | undefined): GaTenantDashbo
 function buildGaAdminManagementMenuEntries(): GaTenantDashboardMenuEntry[] {
   const entries: GaTenantDashboardMenuEntry[] = []
   entries.push({ type: 'section', label: 'GA 관리' })
+  entries.push({ type: 'link', label: 'GA 관리 허브', path: '/ga-admin/workspace' })
   entries.push({ type: 'link', label: '유저 관리 · 가입 승인', path: '/admin/users' })
 
   entries.push({ type: 'section', label: '업무 운영' })

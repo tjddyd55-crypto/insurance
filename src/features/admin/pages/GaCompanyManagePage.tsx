@@ -12,6 +12,7 @@ import {
 } from '../api/gaCustomerExcelAdminApi'
 import { listGaCompanies, patchGaCompany, type GaCompanyRow } from '../../auth/authApi'
 import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
+import { GaGaAdminAccountsPanel } from '../components/GaGaAdminAccountsPanel'
 import GaDelegateManagementPage from './GaDelegateManagementPage'
 import {
   fetchAdminBillingPlans,
@@ -378,7 +379,12 @@ export default function GaCompanyManagePage() {
           </section>
         ) : null}
 
-        {tab === 'delegates' ? <GaDelegateManagementPage gaId={gaId} embedded /> : null}
+        {tab === 'delegates' ? (
+          <>
+            <GaGaAdminAccountsPanel gaId={gaId} />
+            <GaDelegateManagementPage gaId={gaId} embedded staffOnly />
+          </>
+        ) : null}
 
         {tab === 'customerDb' ? (
           <p className="text-sm text-[var(--text-secondary)]" style={{ lineHeight: 1.6 }}>

@@ -11,7 +11,6 @@ const GA_ADMIN_EXACT_PATHS = new Set([
   '/feature-request',
   '/education-schedule',
   '/account/reset',
-  '/account/billing',
   '/board-writer/login',
   '/public-board-writer/login',
 ])
@@ -20,8 +19,6 @@ const GA_ADMIN_PREFIXES = [
   '/admin/',
   '/ga-admin/',
   '/internal/admin/',
-  // 계정·구독 결제 (헤더 결제 배지 / 계정 설정의 구독 섹션)
-  '/billing/',
 ]
 
 /**
