@@ -34,7 +34,7 @@ describe('resolvePcMenuGroupBadgeLabels', () => {
         { type: 'link', label: '신청서 작성내역', path: '/application/documents/history' },
         {
           type: 'link',
-          label: '렌트(사고대차)',
+          label: '준비중 기능',
           path: '#',
           disabled: true,
           badge: '개발중',
