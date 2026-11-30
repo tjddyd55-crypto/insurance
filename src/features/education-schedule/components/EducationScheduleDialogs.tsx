@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import AppDateInput from '../../../components/common/AppDateInput'
-import { DialogActions, FormDialog } from '../../../components/dialog'
+import { BaseDialog, DialogActions } from '../../../components/dialog'
 import FormInput from '../../../components/form/FormInput'
 import { Button } from '../../../components/ui/Button'
 import type { EducationSchedule, EducationScope, ScheduleInput } from '../api/educationScheduleApi'
@@ -25,6 +25,7 @@ export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, 
   const editable = !item || item.canEdit
   const dirty = row.date !== initial.date || row.title !== initial.title || row.instructor !== initial.instructor
   const { close, confirmOnce, confirmDialog } = useEducationDialogClose(onClose, busy, dirty)
+  const title = item ? (editable ? '교육일정 수정' : '교육일정 상세') : '교육일정 등록'
   const setValue = (key: keyof ScheduleInput, value: string) => {
     setRow((current) => ({ ...current, [key]: value }))
   }
@@ -54,17 +55,60 @@ export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, 
 
   return (
     <>
-      <FormDialog
+      <BaseDialog
         open
         usePortal
         panelPreset="default"
         panelClassName="education-dialog education-dialog--schedule"
-        title={item ? (editable ? '교육일정 수정' : '교육일정 상세') : '교육일정 등록'}
+        ariaLabel={title}
         onClose={close}
         onEscapeRequest={close}
         closeOnBackdrop={!busy}
-        disableClose={busy}
-        footer={
+        closeOnEsc={false}
+      >
+        <div className="form-dialog__header">
+          <div className="form-dialog__heading">
+            <h2 className="form-dialog__title">{title}</h2>
+          </div>
+          <button
+            type="button"
+            className="form-dialog__close"
+            aria-label="닫기"
+            disabled={busy}
+            onClick={() => { if (!busy) close() }}
+          >
+            ×
+          </button>
+        </div>
+        <div className="form-dialog__body">
+          {editable ? (
+            <form id="education-schedule-edit" className="education-form" onSubmit={(event) => {
+              event.preventDefault()
+              if (!busy && canRegisterRow(row)) void perform(() => onSave(row, item?.id))
+            }}>
+              <label>교육일자
+                <AppDateInput value={row.date} onChange={(value) => setValue('date', value)} required disabled={busy} />
+              </label>
+              <label>교육기관/제목
+                <FormInput value={row.title} onChange={(event) => setValue('title', event.target.value)} required maxLength={160} disabled={busy} />
+              </label>
+              <label>강사
+                <FormInput value={row.instructor} onChange={(event) => setValue('instructor', event.target.value)} maxLength={100} disabled={busy} />
+              </label>
+            </form>
+          ) : (
+            <dl className="education-details">
+              {educationScheduleDetailRows(item, scopes).map((field) => (
+                <div className="education-details-row" key={field.label}>
+                  <dt>{field.label}</dt>
+                  <dd>{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <div className="form-dialog__footer">
           <DialogActions>
             <Button variant="secondary" onClick={close} disabled={busy}>{editable ? '취소' : '닫기'}</Button>
             {item?.canDelete && <Button variant="danger" onClick={() => void deleteItem()} disabled={busy}>삭제</Button>}
@@ -74,35 +118,8 @@ export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, 
               </Button>
             )}
           </DialogActions>
-        }
-      >
-        {editable ? (
-          <form id="education-schedule-edit" className="education-form" onSubmit={(event) => {
-            event.preventDefault()
-            if (!busy && canRegisterRow(row)) void perform(() => onSave(row, item?.id))
-          }}>
-            <label>교육일자
-              <AppDateInput value={row.date} onChange={(value) => setValue('date', value)} required disabled={busy} />
-            </label>
-            <label>교육기관/제목
-              <FormInput value={row.title} onChange={(event) => setValue('title', event.target.value)} required maxLength={160} disabled={busy} />
-            </label>
-            <label>강사
-              <FormInput value={row.instructor} onChange={(event) => setValue('instructor', event.target.value)} maxLength={100} disabled={busy} />
-            </label>
-          </form>
-        ) : (
-          <dl className="education-details">
-            {educationScheduleDetailRows(item, scopes).map((field) => (
-              <div className="education-details-row" key={field.label}>
-                <dt>{field.label}</dt>
-                <dd>{field.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {error && <p role="alert">{error}</p>}
-      </FormDialog>
+        </div>
+      </BaseDialog>
       {confirmDialog}
     </>
   )
