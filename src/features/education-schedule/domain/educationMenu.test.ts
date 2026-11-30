@@ -52,6 +52,8 @@ describe('교육일정 공통 메뉴', () => {
     const staffLinks = staffMenu.filter((entry) => entry.type === 'link')
     const staffEducationIdx = staffLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
     expect(staffLinks[staffEducationIdx + 1]).toMatchObject({ type: 'link', label: '연락처 조회', path: '/insurance/contacts' })
+    expect(sectionOf(staffMenu, '/insurance/company-registry')).toBe('업무')
+    expect(sectionOf(staffMenu, '/feature-request')).toBe('업무')
   })
 
   it('채널 담당자와 공용 가입자에 대해서는 메뉴를 표시하지 않고 GA 역할 경로는 허용한다', () => {

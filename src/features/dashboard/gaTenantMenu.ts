@@ -637,6 +637,7 @@ export function buildAppMenuForSession(
       return [
         { type: 'section' as const, label: HQ_NOTICE_SECTION_LABEL },
         ...itemsToEntries([educationScheduleMenuItem, staffInsurerContactsViewItem]),
+        { type: 'section' as const, label: '업무' },
         ...itemsToEntries(GA_STAFF_MENU.filter((item) => item.path !== educationScheduleMenuItem.path && item.path !== staffInsurerContactsViewItem.path)),
       ]
     }
