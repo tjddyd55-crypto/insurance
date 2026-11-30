@@ -231,6 +231,13 @@
   flex-direction: column !important;
   overflow: hidden !important;
 }
+.customer-ui-modal-panel.education-dialog.education-dialog--schedule {
+  width: min(480px, calc(100vw - 32px)) !important;
+  max-width: min(480px, calc(100vw - 32px)) !important;
+  height: auto !important;
+  max-height: 90dvh !important;
+  padding: 0 !important;
+}
 .education-dialog .form-dialog__header,
 .education-dialog .form-dialog__footer {
   flex: none;
@@ -267,7 +274,18 @@
   line-height: 1.45;
 }
 .education-dialog .form-dialog__description p { margin: 0; }
-.education-dialog .form-dialog__close { padding: 3px 8px; font-size: 1.25rem; }
+.education-dialog .form-dialog__close {
+  flex: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 3px 8px;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #4b5563;
+  cursor: pointer;
+}
+.education-dialog .form-dialog__close:disabled { opacity: 0.5; cursor: default; }
 .education-dialog .form-dialog__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -297,8 +315,30 @@
   gap: 16px;
 }
 :is(.education-dialog, .education-chat-panel) :is(.education-form, .education-review-list) label { display: grid; gap: 4px; }
-.education-dialog .education-details { grid-template-columns: auto 1fr; }
-.education-dialog .education-details dd { margin: 0; overflow-wrap: anywhere; }
+.education-dialog .education-details {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.education-dialog .education-details-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: start;
+}
+.education-dialog .education-details dt {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.education-dialog .education-details dd {
+  margin: 0;
+  color: #111827;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .education-dialog .education-ai-month { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .education-ai-preview {
   display: grid;
@@ -468,4 +508,8 @@
   .education-dialog .form-dialog__header,
   .education-dialog .form-dialog__body,
   .education-dialog .form-dialog__footer { padding: 20px; }
+  .education-dialog .education-details-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 12px;
+  }
 }
