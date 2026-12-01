@@ -3,6 +3,7 @@ import { FormButton } from '../../../components/form'
 import { useConfirmDialog } from '../../../components/dialog'
 import StorageRenameDialog from '../../storage/components/StorageRenameDialog'
 import {
+  CUSTOMER_WORKSPACE_MOBILE_SCOPE_CLASS,
   CustomerWorkspaceDangerActionButton,
   CustomerWorkspaceItemActions,
   CustomerWorkspaceSecondaryActionButton,
@@ -200,7 +201,10 @@ export function CustomerCarAttachmentsSection({
     count > 0 ? `첨부파일 (${count})` : '첨부파일'
 
   return (
-    <section className="customer-car-attachments" aria-labelledby={sectionId}>
+    <section
+      className={`customer-car-attachments ${CUSTOMER_WORKSPACE_MOBILE_SCOPE_CLASS}`}
+      aria-labelledby={sectionId}
+    >
       <div className="customer-car-attachments__head">
         <button
           type="button"
