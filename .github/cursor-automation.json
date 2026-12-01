@@ -1,6 +1,7 @@
 {
   "enabled": true,
   "allowed_repos": ["tjddyd55-crypto/insurance"],
+  "base_branch": "develop",
   "allowed_actors": ["tjddyd55-crypto"],
   "approvers": ["tjddyd55-crypto"],
   "pr_authors": ["cursor[bot]", "tjddyd55-crypto"],
