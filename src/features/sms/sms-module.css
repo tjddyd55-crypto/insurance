@@ -3543,35 +3543,295 @@
   gap: 0.5rem;
 }
 
-.sms-ai-group-list-modal__shell {
+.customer-ui-modal-panel.sms-ai-group-list-modal-panel {
+  width: min(1000px, 94vw);
+  max-width: none;
+  max-height: 88vh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
-  max-height: min(72vh, 640px);
+  overflow: hidden;
+  padding: 0;
+  background: var(--bg-surface, #fff);
 }
 
-.sms-ai-group-list-modal__head {
+.sms-ai-group-list-modal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  max-height: 88vh;
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary);
+}
+
+.sms-ai-group-list-modal__header {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.sms-ai-group-list-modal__title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.sms-ai-group-list-modal__list {
+.sms-ai-group-list-modal__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.sms-ai-group-list-modal__guide {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.sms-ai-group-list-modal__cap {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.sms-ai-group-list-modal__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.sms-ai-group-list-modal__stats div {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: baseline;
+}
+
+.sms-ai-group-list-modal__stats dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sms-ai-group-list-modal__stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sms-ai-group-list-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0 1rem;
+}
+
+.sms-ai-group-list-modal__table-wrap {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  margin: 0 -1rem;
+  padding: 0 1rem;
 }
 
-.sms-ai-group-list-modal__sendable {
+.sms-ai-group-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  background: var(--bg-surface, #fff);
+}
+
+.sms-ai-group-list-table__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 1px 0 var(--border-default);
+}
+
+.sms-ai-group-list-table th,
+.sms-ai-group-list-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 88%, transparent);
+  vertical-align: middle;
+  background: var(--bg-surface, #fff);
+}
+
+.sms-ai-group-list-table th {
+  font-weight: 600;
   color: var(--text-secondary);
-  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
-.sms-ai-group-list-modal__blocked {
+.sms-ai-group-list-table tbody tr {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.sms-ai-group-list-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--bg-soft, #f8fafc) 65%, var(--bg-surface, #fff));
+}
+
+.sms-ai-group-list-table__row--excluded td {
+  opacity: 0.55;
+}
+
+.sms-ai-group-list-table__col-check {
+  width: 2.25rem;
+  text-align: center;
+}
+
+.sms-ai-group-list-table__col-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.sms-ai-group-list-table__col-name {
+  text-align: left;
+  font-weight: 600;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sms-ai-group-list-table__col-center {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sms-ai-group-list-table__col-phone {
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sms-ai-group-list-table__col-status {
+  width: 6.5rem;
+  text-align: right;
+}
+
+.sms-ai-group-list-table__badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--hint-text, #b45309);
+}
+
+.sms-ai-group-list-modal__empty {
+  margin: 1rem 0;
+}
+
+.sms-ai-group-list-modal__mobile-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0 -1rem;
+  padding: 0 1rem 0.5rem;
+}
+
+.sms-ai-group-list-modal__mobile-row {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 88%, transparent);
+  background: var(--bg-surface, #fff);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sms-ai-group-list-modal__mobile-row--excluded {
+  opacity: 0.55;
+}
+
+.sms-ai-group-list-modal__mobile-line1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.sms-ai-group-list-modal__mobile-line1 input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.sms-ai-group-list-modal__mobile-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sms-ai-group-list-modal__mobile-badge {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--hint-text, #b45309);
+}
+
+.sms-ai-group-list-modal__mobile-line2,
+.sms-ai-group-list-modal__mobile-line3 {
+  margin: 0.2rem 0 0;
+  padding-left: calc(16px + 0.5rem);
   font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.sms-ai-group-list-modal__mobile-line3 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.sms-ai-group-list-modal__footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-default);
+  background: var(--bg-surface, #fff);
+}
+
+.sms-ai-group-list-modal--mobile .sms-ai-group-list-modal__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+.sms-ai-group-list-modal__footer-count {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sms-ai-group-list-modal__footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
 .sms-bulk-person-row__trailing {

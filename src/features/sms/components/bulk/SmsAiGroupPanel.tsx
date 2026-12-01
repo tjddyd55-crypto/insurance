@@ -43,6 +43,8 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
     createGroup,
     toggleExclude,
     excludedIds,
+    selectAllDisplayed,
+    selectNoneDisplayed,
   } = aiState
 
   return (
@@ -106,8 +108,16 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
         excludedIds={excludedIds}
         disabled={busy}
         layout={layout}
+        totalCount={preview?.totalCount ?? 0}
+        listedCount={preview?.listedCount}
+        capped={preview?.capped}
+        cappedMessage={preview?.cappedMessage}
+        appliedConditions={preview?.appliedConditions ?? []}
         onClose={() => setListOpen(false)}
+        onConfirm={() => setListOpen(false)}
         onToggleExclude={toggleExclude}
+        onSelectAllDisplayed={selectAllDisplayed}
+        onSelectNoneDisplayed={selectNoneDisplayed}
       />
     </section>
   )

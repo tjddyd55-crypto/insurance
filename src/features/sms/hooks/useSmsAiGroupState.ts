@@ -81,6 +81,15 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     })
   }, [])
 
+  const selectAllDisplayed = useCallback(() => {
+    setExcludedIds(new Set())
+  }, [])
+
+  const selectNoneDisplayed = useCallback(() => {
+    const ids = preview?.customers?.map((c) => c.customerId) ?? []
+    setExcludedIds(new Set(ids))
+  }, [preview?.customers])
+
   const createGroup = useCallback(async () => {
     if (!token?.trim() || !preview?.previewToken) return
     const name = groupName.trim()
@@ -134,6 +143,8 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     runPreview,
     createGroup,
     toggleExclude,
+    selectAllDisplayed,
+    selectNoneDisplayed,
     resetPreview,
   }
 }
