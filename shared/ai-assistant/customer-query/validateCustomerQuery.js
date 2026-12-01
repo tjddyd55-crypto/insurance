@@ -140,6 +140,14 @@ function normalizeFilterValue(def, operator, item) {
       : { ok: true, value: v, valueTo: null }
   }
 
+  if (def.semanticKey === 'customer.birthdayAnniversary' && operator === 'PERIOD') {
+    const token = String(valueRaw ?? '').trim().toUpperCase()
+    const allowed = new Set(['THIS_MONTH', 'NEXT_MONTH', 'THIS_WEEK', 'NEXT_WEEK'])
+    return allowed.has(token)
+      ? { ok: true, value: token, valueTo: null }
+      : { ok: false, code: 'INVALID_VALUE', message: '생일 기념일 기간 토큰이 올바르지 않습니다.' }
+  }
+
   if (def.type === 'date' || def.type === 'datetime') {
     if (operator === 'PERIOD') {
       const token = String(valueRaw ?? '').trim().toUpperCase()
