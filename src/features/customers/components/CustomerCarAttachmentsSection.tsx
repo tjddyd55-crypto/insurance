@@ -104,7 +104,7 @@ export function CustomerCarAttachmentsSection({
         return ALLOWED_MIME.has(mime) && file.size > 0 && file.size <= MAX_UPLOAD_BYTES
       })
       if (accepted.length === 0) {
-        window.alert('PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)')
+        setError('PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)')
         return
       }
       setUploading(true)
