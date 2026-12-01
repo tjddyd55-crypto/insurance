@@ -2,6 +2,12 @@ import crypto from 'node:crypto'
 
 const DEFAULT_TTL_MS = 30 * 60 * 1000
 
+/**
+ * In-process preview + idempotency stores (single Node process).
+ * Production with multiple Railway/instances: use sticky sessions for preview→create
+ * or replace with a shared store (Redis/DB). Without that, preview tokens may 404
+ * on a different instance than the one that ran /ai/preview.
+ */
 /** @type {Map<string, { userId: string; tenantId: number; allowedCustomerIds: number[]; createdAt: number }>} */
 const previewStore = new Map()
 

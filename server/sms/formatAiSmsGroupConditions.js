@@ -45,7 +45,10 @@ function formatScalar(value) {
 function formatFilterValue(filter) {
   const op = String(filter.operator ?? '').toUpperCase()
   const fieldKey = String(filter.semanticKey ?? filter.field ?? '')
-  if ((fieldKey === 'customer.insuranceAge' || fieldKey === 'insuranceAge') && op === 'BETWEEN') {
+  if (
+    (fieldKey === 'customer.insuranceAge' || fieldKey === 'insuranceAge' || fieldKey === 'customer.internationalAge' || fieldKey === 'internationalAge') &&
+    op === 'BETWEEN'
+  ) {
     const from = Number(filter.value)
     const to = Number(filter.valueTo)
     if (Number.isFinite(from) && to === 120) return `${from}세 이상`
@@ -87,11 +90,14 @@ export function formatAiSmsGroupConditionLines(filters, meta = {}) {
     const opLabel = OPERATOR_LABELS[String(filter.operator ?? '').toUpperCase()] ?? filter.operator
     const valueText = formatFilterValue(filter)
     const fieldKey = String(filter.semanticKey ?? filter.field ?? '')
-    const isInsuranceAgeRange =
-      (fieldKey === 'customer.insuranceAge' || fieldKey === 'insuranceAge') &&
+    const isAgeRange =
+      (fieldKey === 'customer.insuranceAge' ||
+        fieldKey === 'insuranceAge' ||
+        fieldKey === 'customer.internationalAge' ||
+        fieldKey === 'internationalAge') &&
       String(filter.operator ?? '').toUpperCase() === 'BETWEEN' &&
       valueText
-    if (isInsuranceAgeRange) {
+    if (isAgeRange) {
       lines.push(`${label} ${valueText}`)
     } else if (opLabel === '없음' || opLabel === '있음') {
       lines.push(`${label} ${opLabel}`)
