@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
 import { useConfirmDialog } from '../../../../components/dialog'
@@ -6,13 +6,13 @@ import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState
 import { formatGroupLastSentAt } from '../../utils/smsRecipientEligibility'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 import SmsBulkGroupMemberSearch from './SmsBulkGroupMemberSearch'
-
 type SmsBulkGroupsPanelProps = {
   bulkState: SmsBulkRecipientState
   disabled?: boolean
   layout: 'pc' | 'mobile'
   onManagementChange?: (managing: boolean) => void
   onLoaded?: () => void
+  bottomSlot?: ReactNode
 }
 
 export default function SmsBulkGroupsPanel({
@@ -21,6 +21,7 @@ export default function SmsBulkGroupsPanel({
   layout,
   onLoaded,
   onManagementChange,
+  bottomSlot,
 }: SmsBulkGroupsPanelProps) {
   const [managing, setManaging] = useState(false)
   const [loadingCart, setLoadingCart] = useState(false)
@@ -291,6 +292,7 @@ export default function SmsBulkGroupsPanel({
           </p>
         )}
 
+      {bottomSlot ? <div className="sms-bulk-groups__bottom-slot">{bottomSlot}</div> : null}
       {confirmDialog}
     </div>
   )
