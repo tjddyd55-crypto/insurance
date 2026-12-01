@@ -130,6 +130,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     listedRestricted,
     listOpen,
     setListOpen,
+    excludedIds,
     runPreview,
     createGroup,
     toggleExclude,

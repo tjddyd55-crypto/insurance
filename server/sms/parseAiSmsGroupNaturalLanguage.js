@@ -2,6 +2,7 @@ import { formatCustomerQuerySchemaForPrompt } from '../../shared/ai-assistant/cu
 import { assertOpenAiReady, getOpenAiConfig } from '../ai-assistant/openaiConfig.js'
 import { callOpenAiResponses, formatOpenAiFailureReason } from '../ai-assistant/openaiClient.js'
 import { SMS_AI_GROUP_QUERY_JSON_SCHEMA } from './aiSmsGroupQuerySchema.js'
+import { getKstDateString } from '../../shared/dateTimeKst.js'
 
 const SMS_AI_GROUP_PARSE_SYSTEM = `You convert Korean natural-language customer targeting requests into structured customerQuery filters for ONE FC SMS recipient group creation.
 
@@ -9,12 +10,18 @@ Rules:
 - Output ONLY structured filters from the catalog below. Never invent fields or SQL.
 - AND semantics only. Every user condition must appear as a filter when supported.
 - If a concept is missing from the catalog, set customerQuery.unsupportedField to that concept and return empty filters.
-- If the request is ambiguous (e.g. unclear age basis, missing threshold), set requiresClarification=true and ask in Korean via clarificationQuestion.
+- If the request is ambiguous (e.g. missing threshold), set requiresClarification=true and ask in Korean via clarificationQuestion.
 - Never widen or drop conditions. Never return empty filters to mean "all customers" unless the user explicitly asked for every customer.
 - suggestedGroupName: short Korean label (e.g. "50세 이상 남성 · 상령일 30일 이내"). No quotes.
-- ageBasisNote: when age/세/대/보험나이 is used, state which basis you applied (보험나이 or 만나이/보험나이 정책). If the user did not specify age basis, prefer insurance age (보험나이) and say so in ageBasisNote.
+- Age catalog: only customer.insuranceAge (보험나이) exists. There is NO 만나이/만 나이 field. Never invent one and never silently map 만나이 to 보험나이.
+- If the user explicitly asks for 만나이/만 나이, set customerQuery.unsupportedField="만나이" and empty filters.
+- If the user does not specify age basis, use customer.insuranceAge and set ageBasisNote to "보험나이 (기본 기준)".
+- customer.insuranceAge operators are ONLY EQ and BETWEEN (not GTE/GT/LTE/LT). For "50세 이상" use BETWEEN value=50 valueTo=120. For "50세 이하" use BETWEEN 0 and 50. For "40대" use BETWEEN 40 and 49. For "30세 이상 50세 이하" use BETWEEN 30 and 50.
+- "이번 달/다음 달/이번 주 생일" is an anniversary (month-day) request. customer.birthDate PERIOD compares the full birth calendar date including year, which is NOT 생일 기념일. Do not use birthDate PERIOD for that. Set unsupportedField="생일(월일 기념일)" and empty filters.
+- "상령일/자동차보험 만기 N일 이내" means BETWEEN todayKst and todayKst+N inclusive. Do NOT use LAST_30_DAYS (that is the past). todayKst is provided in the user payload; compute dates in Asia/Seoul.
+- Auto insurance expiry: prefer vehicle.renewalDate or customer.primaryCarRenewalDate from the catalog. Business/car/fire "정보가 있는" uses IS_NOT_NULL on the corresponding catalog field (e.g. customer.businessNumber, vehicle.carNumber, fireLocation.address).
 - gender canonical values: MALE/FEMALE in filters; server normalizes.
-- Relative dates use PERIOD tokens when possible.
+- Relative dates use PERIOD tokens when they match exactly (THIS_MONTH, NEXT_MONTH, THIS_WEEK, etc.).
 - Do not include customer names, phones, or PII in output.
 - limit may be null (server uses its own cap).
 
@@ -66,7 +73,7 @@ export async function parseAiSmsGroupNaturalLanguage(input) {
     const { outputText, usage } = await callOpenAiResponses(
       {
         developerInstructions: SMS_AI_GROUP_PARSE_SYSTEM,
-        userInput: JSON.stringify({ userMessage: text.slice(0, 2000) }),
+        userInput: JSON.stringify({ userMessage: text.slice(0, 2000), todayKst: getKstDateString() }),
         jsonSchema: SMS_AI_GROUP_QUERY_JSON_SCHEMA,
       },
       env,

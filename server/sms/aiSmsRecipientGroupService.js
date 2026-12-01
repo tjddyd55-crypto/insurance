@@ -15,6 +15,10 @@ import {
   verifyAiSmsGroupPreviewToken,
 } from './aiSmsGroupPreviewToken.js'
 import { searchSmsCustomersBySemanticQuery, summarizeSmsAiGroupCustomers } from './semanticSmsCustomerSearch.js'
+import {
+  detectUnsupportedAiSmsAgeOrBirthday,
+  normalizeInsuranceAgeOperators,
+} from './normalizeAiSmsGroupQuery.js'
 
 /**
  * @param {import('pg').Pool} pool
@@ -22,6 +26,17 @@ import { searchSmsCustomersBySemanticQuery, summarizeSmsAiGroupCustomers } from 
  * @param {{ text: string; env?: object }} input
  */
 export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
+  const unsupported = detectUnsupportedAiSmsAgeOrBirthday(input.text)
+  if (unsupported) {
+    return {
+      ok: false,
+      code: unsupported.code,
+      status: 400,
+      message: unsupported.message,
+      unsupportedField: unsupported.unsupportedField ?? null,
+    }
+  }
+
   const parsed = await parseAiSmsGroupNaturalLanguage({ text: input.text, env: input.env })
   if (!parsed.ok) {
     return {
@@ -43,7 +58,8 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     }
   }
 
-  const validated = extractCustomerQueryFromIntent({ customerQuery: body.customerQuery })
+  const normalizedQuery = normalizeInsuranceAgeOperators(body.customerQuery)
+  const validated = extractCustomerQueryFromIntent({ customerQuery: normalizedQuery })
   if (!validated.ok) {
     const unsupported = body.customerQuery?.unsupportedField
     return {

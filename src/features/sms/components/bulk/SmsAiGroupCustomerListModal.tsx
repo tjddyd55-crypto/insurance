@@ -27,7 +27,7 @@ export default function SmsAiGroupCustomerListModal({
       <div className={`sms-ai-group-list-modal__shell sms-ai-group-list-modal__shell--${layout}`}>
         <header className="sms-ai-group-list-modal__head">
           <h2>고객 목록</h2>
-          <FormButton type="button" variant="secondary" aria-label="닫기" onClick={onClose}>
+          <FormButton htmlType="button" variant="secondary" aria-label="닫기" onClick={onClose}>
             ×
           </FormButton>
         </header>
