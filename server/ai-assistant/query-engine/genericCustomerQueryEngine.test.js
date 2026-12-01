@@ -124,4 +124,12 @@ describe('generic customer semantic query engine', () => {
     assert.ok(summary.dataClassCounts.INTERNAL_SYSTEM > 0)
     assert.ok(summary.dataClassCounts.SECRET_SECURITY > 0)
   })
+
+  it('allows IS_NOT_NULL on catalog fields whose operator list omitted it', () => {
+    const built = buildGenericCustomerSemanticFilterSql(
+      [{ field: 'customer.businessNumber', semanticKey: 'customer.businessNumber', operator: 'IS_NOT_NULL', value: null }],
+      CTX,
+    )
+    assert.match(built.whereFragments.join(' '), /business_number/i)
+  })
 })
