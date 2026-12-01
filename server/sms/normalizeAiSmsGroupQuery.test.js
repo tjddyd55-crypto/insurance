@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   detectUnsupportedAiSmsAgeOrBirthday,
+  extractExistenceFilters,
   normalizeInsuranceAgeOperators,
 } from './normalizeAiSmsGroupQuery.js'
 import { validateCustomerQueryAst } from '../../shared/ai-assistant/customer-query/validateCustomerQuery.js'
@@ -49,4 +50,21 @@ test('이번 달 생일 anniversary is unsupported', () => {
   assert.equal(hit?.unsupportedField, '생일(월일 기념일)')
   const week = detectUnsupportedAiSmsAgeOrBirthday('이번 주 생일자들만 묶어줘')
   assert.equal(week?.unsupportedField, '생일(월일 기념일)')
+})
+
+test('extractExistenceFilters splits IS_NOT_NULL from the rest', () => {
+  const split = extractExistenceFilters({
+    logic: 'AND',
+    filters: [
+      { field: 'customer.businessNumber', operator: 'IS_NOT_NULL', value: null, valueTo: null },
+      { field: 'customer.gender', operator: 'EQ', value: 'MALE', valueTo: null },
+    ],
+    sort: [],
+    limit: null,
+    unsupportedField: null,
+  })
+  assert.equal(split.existence.length, 1)
+  assert.equal(split.existence[0].field, 'customer.businessNumber')
+  assert.equal(split.customerQuery.filters.length, 1)
+  assert.equal(split.customerQuery.filters[0].field, 'customer.gender')
 })

@@ -17,8 +17,10 @@ import {
 import { searchSmsCustomersBySemanticQuery, summarizeSmsAiGroupCustomers } from './semanticSmsCustomerSearch.js'
 import {
   detectUnsupportedAiSmsAgeOrBirthday,
+  extractExistenceFilters,
   normalizeInsuranceAgeOperators,
 } from './normalizeAiSmsGroupQuery.js'
+import { getAiSemanticField, getAiSemanticFieldByQueryKey } from '../../shared/ai-assistant/semanticDataCatalog.js'
 
 /**
  * @param {import('pg').Pool} pool
@@ -59,7 +61,8 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
   }
 
   const normalizedQuery = normalizeInsuranceAgeOperators(body.customerQuery)
-  const validated = extractCustomerQueryFromIntent({ customerQuery: normalizedQuery })
+  const split = extractExistenceFilters(normalizedQuery)
+  const validated = extractCustomerQueryFromIntent({ customerQuery: split.customerQuery })
   if (!validated.ok) {
     const unsupported = body.customerQuery?.unsupportedField
     return {
@@ -69,6 +72,27 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
       message: validated.message,
       unsupportedField: validated.field ?? unsupported ?? null,
     }
+  }
+  for (const filter of split.existence) {
+    const key = String(filter.semanticKey ?? filter.field ?? '').trim()
+    const semantic = getAiSemanticField(key) ?? getAiSemanticFieldByQueryKey(key)
+    if (!semantic) {
+      return {
+        ok: false,
+        code: 'UNKNOWN_FIELD',
+        status: 400,
+        message: '현재 고객정보에는 해당 조건으로 조회할 수 있는 항목이 없습니다.',
+        unsupportedField: key || null,
+      }
+    }
+    validated.ast.filters.push({
+      field: semantic.key,
+      semanticKey: semantic.key,
+      originalField: key,
+      operator: String(filter.operator).toUpperCase(),
+      value: null,
+      valueTo: null,
+    })
   }
 
   if (body.customerQuery?.unsupportedField) {
