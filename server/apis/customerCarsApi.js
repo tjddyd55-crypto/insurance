@@ -497,7 +497,7 @@ export function registerCustomerCarsApi(apiRouter, { pool, requireAuth, handleDb
         res.status(404).json({ message: '고객을 찾을 수 없습니다.' })
         return
       }
-      const gaIdPath = await resolveGaPathSegment(pool, gaId, req.user?.gaCode)
+      const gaIdPath = await resolveGaPathSegment(client, gaId, req.user?.gaCode)
       if (!gaIdPath) {
         await client.query('ROLLBACK')
         res.status(400).json({ message: 'GA ID를 확인할 수 없습니다.' })

@@ -1,11 +1,12 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import { describe, expect, it } from 'vitest'
 import { mergeDisplayNameKeepingExtension } from './mergeStorageDisplayNameExtension'
 
-test('mergeDisplayNameKeepingExtension appends original extension when missing', () => {
-  assert.equal(mergeDisplayNameKeepingExtension('주행거리 사진', 'dash.jpg'), '주행거리 사진.jpg')
-})
+describe('mergeDisplayNameKeepingExtension', () => {
+  it('appends original extension when missing', () => {
+    expect(mergeDisplayNameKeepingExtension('주행거리 사진', 'dash.jpg')).toBe('주행거리 사진.jpg')
+  })
 
-test('mergeDisplayNameKeepingExtension keeps extension when already present', () => {
-  assert.equal(mergeDisplayNameKeepingExtension('보험증권.pdf', 'policy.pdf'), '보험증권.pdf')
+  it('keeps extension when already present', () => {
+    expect(mergeDisplayNameKeepingExtension('보험증권.pdf', 'policy.pdf')).toBe('보험증권.pdf')
+  })
 })

@@ -1388,15 +1388,14 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
     }
     const customerId = scope.customerId
 
-    const customerCarId =
-      forcedCustomerCarId ??
-      parsePositiveIntId(body.customerCarId ?? body.customer_car_id ?? null)
-    if (forcedCustomerCarId != null) {
-      const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, forcedCustomerCarId)
-      if (!carOk) {
-        return
-      }
-    } else if (customerCarId != null) {
+    // 자동차 첨부는 /customers/:customerId/cars/:carId/files 경로의 forcedCustomerCarId 만 허용.
+    // 일반 저장소·고객 파일 API body 의 customerCarId 주입은 무시한다.
+    const customerCarId = forcedCustomerCarId != null ? parsePositiveIntId(forcedCustomerCarId) : null
+    if (forcedCustomerCarId != null && customerCarId == null) {
+      res.status(400).json({ message: '유효한 식별자가 없습니다.' })
+      return
+    }
+    if (customerCarId != null) {
       const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, customerCarId)
       if (!carOk) {
         return
@@ -1779,15 +1778,14 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
     }
     const customerId = scope.customerId
 
-    const customerCarId =
-      forcedCustomerCarId ??
-      parsePositiveIntId(body.customerCarId ?? body.customer_car_id ?? null)
-    if (forcedCustomerCarId != null) {
-      const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, forcedCustomerCarId)
-      if (!carOk) {
-        return
-      }
-    } else if (customerCarId != null) {
+    // 자동차 첨부는 /customers/:customerId/cars/:carId/files 경로의 forcedCustomerCarId 만 허용.
+    // 일반 저장소·고객 파일 API body 의 customerCarId 주입은 무시한다.
+    const customerCarId = forcedCustomerCarId != null ? parsePositiveIntId(forcedCustomerCarId) : null
+    if (forcedCustomerCarId != null && customerCarId == null) {
+      res.status(400).json({ message: '유효한 식별자가 없습니다.' })
+      return
+    }
+    if (customerCarId != null) {
       const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, customerCarId)
       if (!carOk) {
         return
