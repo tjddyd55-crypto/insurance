@@ -2,6 +2,9 @@ import crypto from 'node:crypto'
 
 const DEFAULT_TTL_MS = 30 * 60 * 1000
 
+/** @type {Map<string, { userId: string; tenantId: number; allowedCustomerIds: number[]; createdAt: number }>} */
+const previewStore = new Map()
+
 /** @type {Map<string, { groupId: number; createdAt: number }>} */
 const idempotencyCache = new Map()
 
@@ -17,28 +20,39 @@ function signPayload(payloadB64, env) {
   return crypto.createHmac('sha256', previewSecret(env)).update(payloadB64).digest('base64url')
 }
 
-function stableIdsHash(ids) {
-  return crypto
-    .createHash('sha256')
-    .update([...new Set(ids)].sort((a, b) => a - b).join(','))
-    .digest('hex')
-    .slice(0, 32)
-}
-
 /**
  * @param {{ userId: string; tenantId: number; customerIds: number[] }} input
  */
 export function createAiSmsGroupPreviewToken(input, env = process.env) {
-  const customerIds = [...new Set(input.customerIds.map((id) => Number(id)).filter((id) => id > 0))]
+  const allowedCustomerIds = [...new Set(input.customerIds.map((id) => Number(id)).filter((id) => id > 0))].sort(
+    (a, b) => a - b,
+  )
+  const previewId = crypto.randomUUID()
   const payload = {
+    pid: previewId,
     u: String(input.userId),
     t: Number(input.tenantId),
-    h: stableIdsHash(customerIds),
     exp: Date.now() + DEFAULT_TTL_MS,
   }
   const payloadB64 = Buffer.from(JSON.stringify(payload)).toString('base64url')
   const sig = signPayload(payloadB64, env)
-  return { token: `${payloadB64}.${sig}`, allowedCustomerIds: customerIds, idsHash: payload.h }
+  previewStore.set(previewId, {
+    userId: String(input.userId),
+    tenantId: Number(input.tenantId),
+    allowedCustomerIds,
+    createdAt: Date.now(),
+  })
+  prunePreviewStore()
+  return { token: `${payloadB64}.${sig}`, allowedCustomerIds }
+}
+
+function prunePreviewStore() {
+  const now = Date.now()
+  for (const [key, entry] of previewStore) {
+    if (now - entry.createdAt > DEFAULT_TTL_MS) {
+      previewStore.delete(key)
+    }
+  }
 }
 
 /**
@@ -55,8 +69,7 @@ export function verifyAiSmsGroupPreviewToken(token, input, env = process.env) {
   const sig = raw.slice(dot + 1)
   const expected = signPayload(payloadB64, env)
   const sigOk =
-    sig.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
+    sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
   if (!sigOk) {
     return { ok: false, code: 'PREVIEW_INVALID', message: '미리보기 인증에 실패했습니다. 조건을 다시 분석해 주세요.' }
   }
@@ -72,12 +85,22 @@ export function verifyAiSmsGroupPreviewToken(token, input, env = process.env) {
   if (payload.u !== String(input.userId) || Number(payload.t) !== Number(input.tenantId)) {
     return { ok: false, code: 'PREVIEW_SCOPE', message: '다른 계정에서 생성한 미리보기는 사용할 수 없습니다.' }
   }
+  const store = previewStore.get(String(payload.pid ?? ''))
+  if (!store) {
+    return { ok: false, code: 'PREVIEW_EXPIRED', message: '미리보기가 만료되었습니다. 조건을 다시 분석해 주세요.' }
+  }
+  if (store.userId !== String(input.userId) || Number(store.tenantId) !== Number(input.tenantId)) {
+    return { ok: false, code: 'PREVIEW_SCOPE', message: '미리보기 범위가 일치하지 않습니다.' }
+  }
+  const allowed = new Set(store.allowedCustomerIds)
   const requested = [...new Set(input.customerIds.map((id) => Number(id)).filter((id) => id > 0))]
-  if (stableIdsHash(requested) !== String(payload.h)) {
-    return {
-      ok: false,
-      code: 'PREVIEW_MISMATCH',
-      message: '그룹에 포함할 고객 목록이 미리보기와 달라졌습니다. 다시 분석하거나 목록을 확인해 주세요.',
+  for (const customerId of requested) {
+    if (!allowed.has(customerId)) {
+      return {
+        ok: false,
+        code: 'PREVIEW_INJECTED_ID',
+        message: '미리보기에 없는 고객은 그룹에 넣을 수 없습니다.',
+      }
     }
   }
   return { ok: true }
@@ -110,5 +133,6 @@ export function rememberAiSmsGroupIdempotency(scope, key, groupId) {
 }
 
 export function clearAiSmsGroupCachesForTests() {
+  previewStore.clear()
   idempotencyCache.clear()
 }
