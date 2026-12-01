@@ -213,7 +213,8 @@ describe('latest selected group and cart sources', () => {
       expect(target).toBeTruthy()
       await act(async () => target!.click())
     }
-    await clickText('저장된 그룹 불러오기')
+    // groupsOnly 탭에서는 그룹 목록이 모달 없이 바로 보인다.
+    expect(document.querySelector('.sms-bulk-group-row')).toBeTruthy()
     await clickText('그룹 관리')
     await act(async () => (document.querySelector('[aria-label="A 선택"]') as HTMLButtonElement).click())
     const search = document.querySelector('[aria-label="구성원 추가 고객 검색"]')!
@@ -256,26 +257,24 @@ describe('latest selected group and cart sources', () => {
     expect(state().actionNotice).toContain('이미 포함된 고객 1명')
     expect(state().sendableCustomerIds).toEqual([2, 3])
   })
-  it.each(['추가로 불러오기', '교체해서 불러오기'])('opens load modal and closes after %s succeeds', async (loadLabel) => {
+  it.each(['추가로 불러오기', '교체해서 불러오기'])('loads the selected group from the visible list after %s succeeds', async (loadLabel) => {
     const state = await setup('workspace')
     const clickText = async (text: string) => {
       const target = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === text)
       expect(target).toBeTruthy()
       await act(async () => target!.click())
     }
-    expect(document.querySelector('.sms-bulk-group-row')).toBeNull()
-    await clickText('저장된 그룹 불러오기')
-    expect(document.querySelector('[role="dialog"][aria-label="저장된 그룹 불러오기"]')).toBeTruthy()
+    expect(document.querySelector('.sms-bulk-group-row')).toBeTruthy()
     await act(async () => (document.querySelector('[aria-label="A 선택"]') as HTMLButtonElement).click())
     await clickText(loadLabel)
     expect(document.querySelector('[role="dialog"]')).toBeNull()
     expect(state().sendableCustomerIds).toEqual([1, 2])
-    expect(host!.textContent).toContain('불러온 그룹: A')
+    expect(state().loadedGroupNames).toEqual(['A'])
     expect(host!.querySelector('.sms-bulk-workspace__notice')).toBeNull()
     expect(document.querySelector('[role="status"]')?.textContent).toContain('발송 대상을 불러왔습니다')
     expectNoMutation()
   })
-  it('keeps the load modal open on failure and preserves cart on replacement cancellation', async () => {
+  it('preserves cart on replacement cancellation and keeps the group list on load failure', async () => {
     const state = await setup('workspace')
     const clickText = async (text: string) => {
       const target = [...document.querySelectorAll('button')].find((node) => node.textContent?.trim() === text)
@@ -283,15 +282,15 @@ describe('latest selected group and cart sources', () => {
       await act(async () => target!.click())
     }
     await act(async () => { await state().appendGroupToCart(10) })
-    await clickText('저장된 그룹 불러오기')
+    expect(document.querySelector('.sms-bulk-group-row')).toBeTruthy()
     await act(async () => (document.querySelector('[aria-label="B 선택"]') as HTMLButtonElement).click())
     await clickText('교체해서 불러오기')
     await clickText('취소')
     expect(state().sendableCustomerIds).toEqual([1, 2])
-    expect(document.querySelector('[aria-label="저장된 그룹 불러오기"]')).toBeTruthy()
+    expect(document.querySelector('.sms-bulk-group-row')).toBeTruthy()
     vi.mocked(groupApi.fetchSmsRecipientGroupMembers).mockRejectedValueOnce(new Error('불러오기 오류'))
     await clickText('추가로 불러오기')
-    expect(document.querySelector('[aria-label="저장된 그룹 불러오기"]')).toBeTruthy()
+    expect(document.querySelector('.sms-bulk-group-row')).toBeTruthy()
     expect(document.querySelector('[role="status"]')?.textContent).toBe('불러오기 오류')
     expect(state().sendableCustomerIds).toEqual([1, 2])
     expectNoMutation()
@@ -299,8 +298,8 @@ describe('latest selected group and cart sources', () => {
   it('saves the cart through the simplified form and leaves recipients in place', async () => {
     const state = await setup('workspace')
     await act(async () => { await state().appendGroupToCart(10) })
-    const saveButton = [...host!.querySelectorAll('button')].find((node) => node.textContent === '이 대상을 그룹으로 저장')!
-    await act(async () => saveButton.click())
+    // groupsOnly 탭에는 카트 패널이 없어, 워크스페이스에 남아 있는 저장 모달을 상태로 연다.
+    await act(async () => state().setGroupSaveModalOpen(true))
     const dialog = document.querySelector('[aria-label="새 그룹 저장"]')!
     expect(dialog.textContent).toContain('구성원 2명')
     const input = dialog.querySelector('input')!
