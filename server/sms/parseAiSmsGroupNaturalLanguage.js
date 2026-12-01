@@ -13,12 +13,13 @@ Rules:
 - If the request is ambiguous (e.g. missing threshold), set requiresClarification=true and ask in Korean via clarificationQuestion.
 - Never widen or drop conditions. Never return empty filters to mean "all customers" unless the user explicitly asked for every customer.
 - suggestedGroupName: short Korean label (e.g. "50세 이상 남성 · 상령일 30일 이내"). No quotes.
-- Age catalog: only customer.insuranceAge (보험나이) exists. There is NO 만나이/만 나이 field. Never invent one and never silently map 만나이 to 보험나이.
-- If the user explicitly asks for 만나이/만 나이, set customerQuery.unsupportedField="만나이" and empty filters.
-- If the user does not specify age basis, use customer.insuranceAge and set ageBasisNote to "보험나이 (기본 기준)".
+- Age: customer.insuranceAge (보험나이) and customer.koreanAge (만나이). Never swap them silently — set ageBasisNote to which you used.
+- If the user says 만/만나이/만 나이, use customer.koreanAge with BETWEEN (same pattern as insuranceAge). If only "N세 이상" without basis, use customer.insuranceAge and ageBasisNote "보험나이 (기본 기준)".
+- customer.koreanAge and customer.insuranceAge operators are ONLY EQ and BETWEEN (not GTE/LTE); e.g. "만 50세 이상" → koreanAge BETWEEN 50 and 120.
 - customer.insuranceAge operators are ONLY EQ and BETWEEN (not GTE/GT/LTE/LT). For "50세 이상" use BETWEEN value=50 valueTo=120. For "50세 이하" use BETWEEN 0 and 50. For "40대" use BETWEEN 40 and 49. For "30세 이상 50세 이하" use BETWEEN 30 and 50.
-- "이번 달/다음 달/이번 주 생일" is an anniversary (month-day) request. customer.birthDate PERIOD compares the full birth calendar date including year, which is NOT 생일 기념일. Do not use birthDate PERIOD for that. Set unsupportedField="생일(월일 기념일)" and empty filters.
-- "상령일/자동차보험 만기 N일 이내" means BETWEEN todayKst and todayKst+N inclusive. Do NOT use LAST_30_DAYS (that is the past). todayKst is provided in the user payload; compute dates in Asia/Seoul.
+- "이번 달/다음 달/이번 주/다음 주 생일" → customer.birthdayAnniversary operator PERIOD with token THIS_MONTH, NEXT_MONTH, THIS_WEEK, or NEXT_WEEK. Never use customer.birthDate PERIOD for 생일 기념일.
+- "상령일 N일 이내/일주일 남은" → customer.nextAgeDate operator BETWEEN with value=todayKst and valueTo=todayKst+N (inclusive both ends). Do NOT use EQ for a single future day when the user meant a window.
+- "자동차보험 만기 N일 이내" means BETWEEN todayKst and todayKst+N inclusive. Do NOT use LAST_30_DAYS (that is the past). todayKst is provided in the user payload; compute dates in Asia/Seoul.
 - Auto insurance expiry: prefer vehicle.renewalDate or customer.primaryCarRenewalDate from the catalog. Business/car/fire "정보가 있는" uses IS_NOT_NULL on the corresponding catalog field (e.g. customer.businessNumber, vehicle.carNumber, fireLocation.address).
 - gender canonical values: MALE/FEMALE in filters; server normalizes.
 - Relative dates use PERIOD tokens when they match exactly (THIS_MONTH, NEXT_MONTH, THIS_WEEK, etc.).
