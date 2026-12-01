@@ -42,6 +42,10 @@ import {
   updateSmsRecipientGroup,
 } from './sms/smsRecipientGroupService.js'
 import { searchSmsRecipientCustomers } from './sms/smsRecipientSearchService.js'
+import {
+  createSmsAiRecipientGroup,
+  previewSmsAiRecipientGroup,
+} from './sms/aiSmsRecipientGroupService.js'
 import { assertSmsModuleFeatureEnabled, assertSmsRealSendAllowed } from './sms/smsModuleConfig.js'
 import {
   createScheduledMessage,
@@ -633,6 +637,66 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         includeBlocked: q.includeBlocked ?? q.include_blocked,
       })
       res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/recipient-groups/ai/preview', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const text = String(req.body?.text ?? req.body?.query ?? '').trim()
+      const result = await previewSmsAiRecipientGroup(
+        pool,
+        req,
+        { text, env: process.env },
+        scope,
+      )
+      if (!result.ok) {
+        res.status(result.status ?? 400).json({
+          success: false,
+          message: result.message,
+          code: result.code,
+          clarificationQuestion: result.clarificationQuestion ?? null,
+          unsupportedField: result.unsupportedField ?? null,
+        })
+        return
+      }
+      res.json({ success: true, data: result })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/recipient-groups/ai/create', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const body = req.body ?? {}
+      const customerIds = Array.isArray(body.customerIds) ? body.customerIds : body.customer_ids
+      const created = await createSmsAiRecipientGroup(pool, scope, {
+        name: body.name,
+        description: body.description,
+        customerIds,
+        previewToken: body.previewToken ?? body.preview_token,
+        idempotencyKey: body.idempotencyKey ?? body.idempotency_key,
+        env: process.env,
+      })
+      if (created.idempotent) {
+        res.json({
+          success: true,
+          data: { idempotent: true, groupId: created.groupId },
+        })
+        return
+      }
+      res.status(201).json({ success: true, data: { idempotent: false, group: created.group } })
     } catch (e) {
       if (e?.status) {
         smsApiError(res, e)

@@ -7,6 +7,8 @@ import {
   getCustomerGenericRelation,
 } from '../../../shared/ai-assistant/customer-query/customerGenericRelationCatalog.js'
 import { escapeIlikePattern } from '../../lib/customerConsultationListQuery.js'
+import { buildCustomerBirthdayAnniversarySql } from '../../lib/customerBirthdayAnniversarySql.js'
+import { getKstDateString } from '../../../shared/dateTimeKst.js'
 
 const SAFE_OPERATOR_SET = new Set([
   'EQ',
@@ -74,7 +76,12 @@ function normalizeOperator(raw, semantic) {
 
 function typeAllowedOperators(semantic) {
   if (semantic.query?.operators?.length) {
-    return new Set(semantic.query.operators.map((op) => String(op).toUpperCase()))
+    const allowed = new Set(semantic.query.operators.map((op) => String(op).toUpperCase()))
+    // Presence checks are implemented for all scalar types; catalog operator
+    // lists sometimes omit them (e.g. businessNumber "정보가 있는").
+    allowed.add('IS_NULL')
+    allowed.add('IS_NOT_NULL')
+    return allowed
   }
   switch (semantic.valueType) {
     case 'boolean':
@@ -248,6 +255,31 @@ function compileScalarPredicate(expr, semantic, op, filter, state) {
   return `COALESCE(${expr}::text, '') ILIKE ${p} ESCAPE '\\'`
 }
 
+function compileInternationalAgePredicate(filter, state, todayYmd = getKstDateString()) {
+  const op = String(filter.operator ?? '').toUpperCase()
+  const todayPh = makeParam(state, todayYmd)
+  const ageExpr = `DATE_PART('year', AGE(${todayPh}::date, c.birth_date))`
+  const notNull = 'c.birth_date IS NOT NULL'
+  if (op === 'BETWEEN') {
+    const minPh = makeParam(state, filter.value)
+    const maxPh = makeParam(state, filter.valueTo)
+    return `${notNull} AND ${ageExpr} >= ${minPh}::numeric AND ${ageExpr} <= ${maxPh}::numeric`
+  }
+  if (op === 'EQ') {
+    const p = makeParam(state, filter.value)
+    return `${notNull} AND ${ageExpr} = ${p}::numeric`
+  }
+  if (['GT', 'GTE', 'LT', 'LTE'].includes(op)) {
+    const p = makeParam(state, filter.value)
+    const sqlOp = { GT: '>', GTE: '>=', LT: '<', LTE: '<=' }[op]
+    return `${notNull} AND ${ageExpr} ${sqlOp} ${p}::numeric`
+  }
+  return fail('SEMANTIC_OPERATOR_NOT_ALLOWED', '만나이 조건의 연산자가 올바르지 않습니다.', {
+    semanticKey: 'customer.internationalAge',
+    operator: op,
+  })
+}
+
 function compileOneSemanticFilter(filter, ctx, state) {
   const { semantic, relation } = resolveSemanticField(filter.semanticKey ?? filter.field)
   const special = compileSpecialVirtualField(semantic, filter, ctx, state)
@@ -257,6 +289,23 @@ function compileOneSemanticFilter(filter, ctx, state) {
 
   const op = normalizeOperator(filter.operator, semantic)
   assertOperatorAllowed(semantic, op)
+
+  if (semantic.key === 'customer.birthdayAnniversary') {
+    const built = buildCustomerBirthdayAnniversarySql(filter, {
+      birthDateColumn: 'c.birth_date',
+      paramStart: state.nextIndex,
+    })
+    state.nextIndex = built.nextIdx
+    state.params.push(...built.params)
+    return { fragment: built.fragment, semanticKey: semantic.key }
+  }
+
+  if (semantic.key === 'customer.internationalAge') {
+    return {
+      fragment: compileInternationalAgePredicate(filter, state),
+      semanticKey: semantic.key,
+    }
+  }
 
   if (relation.direct) {
     if (semantic.key === 'customer.address' && (op === 'EQ' || op === 'CONTAINS')) {

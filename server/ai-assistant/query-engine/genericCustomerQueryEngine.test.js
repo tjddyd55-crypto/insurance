@@ -124,4 +124,27 @@ describe('generic customer semantic query engine', () => {
     assert.ok(summary.dataClassCounts.INTERNAL_SYSTEM > 0)
     assert.ok(summary.dataClassCounts.SECRET_SECURITY > 0)
   })
+
+  it('allows IS_NOT_NULL on catalog fields whose operator list omitted it', () => {
+    const built = buildGenericCustomerSemanticFilterSql(
+      [{ field: 'customer.businessNumber', semanticKey: 'customer.businessNumber', operator: 'IS_NOT_NULL', value: null }],
+      CTX,
+    )
+    assert.match(built.whereFragments.join(' '), /business_number/i)
+  })
+
+  it('compiles birthdayAnniversary PERIOD and internationalAge BETWEEN', () => {
+    const built = buildGenericCustomerSemanticFilterSql(
+      [
+        { field: 'customer.birthdayAnniversary', operator: 'PERIOD', value: 'THIS_MONTH' },
+        { field: 'customer.internationalAge', operator: 'BETWEEN', value: 50, valueTo: 120 },
+      ],
+      CTX,
+    )
+    const sql = built.whereFragments.join(' ')
+    assert.match(sql, /EXTRACT\(MONTH FROM c\.birth_date\)/)
+    assert.match(sql, /AGE\(/)
+    assert.match(sql, /birth_date IS NOT NULL/)
+    assert.ok(built.params.length >= 3)
+  })
 })

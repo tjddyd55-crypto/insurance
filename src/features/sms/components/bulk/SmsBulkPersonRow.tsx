@@ -2,12 +2,17 @@ import { formatCompactGender } from '../../utils/smsRecipientEligibility'
 import { formatSmsPersonBirthDisplay } from '../../utils/formatSmsPersonBirthDisplay'
 import { createSmsBulkPersonRowHandlers } from '../../utils/smsBulkPersonRowInteraction'
 
+import type { ReactNode } from 'react'
+
 type Props = {
   name: string
   gender: 'male' | 'female' | null
   genderLabel: string
   birthDate: string | null
   phoneDisplay: string
+  insuranceAge?: number | null
+  sangnyeongLabel?: string | null
+  trailing?: ReactNode
   checked: boolean
   disabled?: boolean
   onCheckChange: () => void
@@ -19,6 +24,9 @@ export default function SmsBulkPersonRow({
   genderLabel,
   birthDate,
   phoneDisplay,
+  insuranceAge,
+  sangnyeongLabel,
+  trailing,
   checked,
   disabled,
   onCheckChange,
@@ -47,10 +55,13 @@ export default function SmsBulkPersonRow({
       <span className="sms-bulk-person-row__name">{name || '-'}</span>
       <span className="sms-bulk-person-row__details">
         <span className="sms-bulk-person-row__meta">
-          {formatCompactGender(gender, genderLabel)} · {formatSmsPersonBirthDisplay(birthDate, true)}
+          {formatCompactGender(gender, genderLabel)}
+          {insuranceAge != null ? ` · 보험나이 ${insuranceAge}` : ''}
+          {sangnyeongLabel ? ` · ${sangnyeongLabel}` : ''} · {formatSmsPersonBirthDisplay(birthDate, true)}
         </span>
         <span className="sms-bulk-person-row__phone">{phoneDisplay}</span>
       </span>
+      {trailing ? <span className="sms-bulk-person-row__trailing">{trailing}</span> : null}
     </div>
   )
 }
