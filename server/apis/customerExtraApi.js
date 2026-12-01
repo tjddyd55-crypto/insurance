@@ -483,6 +483,7 @@ function mapCustomerFileRow(row) {
   return {
     id: Number(row.id),
     customerId: row.customer_id != null ? Number(row.customer_id) : null,
+    customerCarId: row.customer_car_id != null ? Number(row.customer_car_id) : null,
     teamId: row.team_id != null ? String(row.team_id) : null,
     folderId: row.folder_id != null ? Number(row.folder_id) : null,
     content: row.content != null ? String(row.content) : '',
@@ -558,6 +559,43 @@ async function assertCustomerFileAccess(pool, req, customerId, res) {
   })
   if (!okRow) {
     res.status(404).json({ message: '고객을 찾을 수 없습니다.' })
+    return false
+  }
+  return true
+}
+
+function parsePositiveIntId(raw) {
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+/**
+ * 자동차 첨부 — 차량 id 가 해당 고객·GA 소속인지 검증 (주입 id 차단).
+ */
+async function assertCustomerCarFileScope(pool, req, res, customerId, carId) {
+  const scopeOk = await assertCustomerFileAccess(pool, req, customerId, res)
+  if (!scopeOk) {
+    return false
+  }
+  const gaId = parseGaId(req.gaId ?? req.user?.gaId)
+  if (gaId == null) {
+    res.status(400).json({ message: 'GA 컨텍스트가 없습니다.' })
+    return false
+  }
+  const row = await safeQuery(
+    pool,
+    `
+    SELECT id
+    FROM customer_cars
+    WHERE id = $1
+      AND customer_id = $2
+      AND ga_id = $3
+    LIMIT 1
+    `,
+    [carId, customerId, gaId],
+  )
+  if (row.rowCount === 0) {
+    res.status(404).json({ message: '자동차 정보를 찾을 수 없습니다.' })
     return false
   }
   return true
@@ -1314,7 +1352,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
       .trim()
   }
 
-  async function handleStoragePresign(req, res, forcedCustomerId = null) {
+  async function handleStoragePresign(req, res, forcedCustomerId = null, forcedCustomerCarId = null) {
     if (!isConsentR2Enabled()) {
       logR2EnvDiagnosticCheck()
       res.status(503).json({ message: '파일 저장소가 구성되지 않았습니다.' })
@@ -1349,6 +1387,21 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
       return
     }
     const customerId = scope.customerId
+
+    const customerCarId =
+      forcedCustomerCarId ??
+      parsePositiveIntId(body.customerCarId ?? body.customer_car_id ?? null)
+    if (forcedCustomerCarId != null) {
+      const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, forcedCustomerCarId)
+      if (!carOk) {
+        return
+      }
+    } else if (customerCarId != null) {
+      const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, customerCarId)
+      if (!carOk) {
+        return
+      }
+    }
 
     const fileName = normalizeStorageFileName(body.fileName ?? body.file_name ?? '')
     const contentType = resolveContentType(body.contentType ?? body.content_type)
@@ -1422,6 +1475,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
           user_id,
           ga_id,
           customer_id,
+          customer_car_id,
           team_id,
           folder_id,
           original_name,
@@ -1434,10 +1488,10 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
           status,
           created_at
         )
-        VALUES ($1, $2, $3, NULL, NULL, $4, $5, $6, $7, $8, '', false, 'uploading', NOW())
+        VALUES ($1, $2, $3, $4, NULL, NULL, $5, $6, $7, $8, $9, '', false, 'uploading', NOW())
         RETURNING id
         `,
-        [userId, gaId, customerId, fileName, fileName, objectKey, sizeBytes, contentType],
+        [userId, gaId, customerId, customerCarId, fileName, fileName, objectKey, sizeBytes, contentType],
       )
       presignFileId = Number(ins.rows[0].id)
       await presignClient.query('COMMIT')
@@ -1695,7 +1749,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
     res.json({ ok: true })
   }
 
-  async function handleStorageSave(req, res, forcedCustomerId = null) {
+  async function handleStorageSave(req, res, forcedCustomerId = null, forcedCustomerCarId = null) {
     const userId = req.user?.id ? String(req.user.id) : ''
     if (!userId) {
       res.status(401).json({ message: '로그인이 필요합니다.' })
@@ -1725,11 +1779,30 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
     }
     const customerId = scope.customerId
 
+    const customerCarId =
+      forcedCustomerCarId ??
+      parsePositiveIntId(body.customerCarId ?? body.customer_car_id ?? null)
+    if (forcedCustomerCarId != null) {
+      const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, forcedCustomerCarId)
+      if (!carOk) {
+        return
+      }
+    } else if (customerCarId != null) {
+      const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, customerCarId)
+      if (!carOk) {
+        return
+      }
+    }
+
     const folderIdRaw = body.folderId ?? body.folder_id
     const folderProvided = folderIdRaw != null && String(folderIdRaw).trim() !== ''
     const folderId = parseFolderId(folderIdRaw)
     if (folderProvided && folderId == null) {
       res.status(400).json({ message: '잘못된 폴더 ID입니다.' })
+      return
+    }
+    if (customerCarId != null && folderProvided) {
+      res.status(400).json({ message: '자동차 첨부에는 폴더를 지정할 수 없습니다.' })
       return
     }
     if (folderId != null) {
@@ -1802,6 +1875,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
           SELECT
             id,
             customer_id,
+            customer_car_id,
             file_path,
             file_size,
             mime_type,
@@ -1827,6 +1901,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
           SELECT
             id,
             customer_id,
+            customer_car_id,
             file_path,
             file_size,
             mime_type,
@@ -1877,6 +1952,14 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
         res.status(400).json({ message: '고객 범위가 presign 시점과 일치하지 않습니다.' })
         return
       }
+      const rowCar =
+        uploadRow.customer_car_id != null ? Number(uploadRow.customer_car_id) : null
+      const expectCar = customerCarId != null ? customerCarId : null
+      if (rowCar !== expectCar) {
+        await client.query('ROLLBACK')
+        res.status(400).json({ message: '자동차 범위가 presign 시점과 일치하지 않습니다.' })
+        return
+      }
 
       const qrow = await safeQuery(
         client,
@@ -1922,6 +2005,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
         RETURNING
           id,
           customer_id,
+          customer_car_id,
           team_id,
           folder_id,
           original_name,
@@ -2038,6 +2122,7 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
         AND status = 'active'
         AND team_id IS NULL
         AND deleted_at IS NULL
+        AND customer_car_id IS NULL
         AND (
           ($3::INTEGER IS NULL AND customer_id IS NULL)
           OR customer_id = $3
@@ -3390,6 +3475,94 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
   apiRouter.get('/customers/:id/files', requireAuth, async (req, res) => {
     try {
       await handleStorageList(req, res, req.params.id)
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  async function handleCustomerCarStorageList(req, res) {
+    const userId = req.user?.id ? String(req.user.id) : ''
+    if (!userId) {
+      res.status(401).json({ message: '로그인이 필요합니다.' })
+      return
+    }
+    const gaId = requireGaIdFromUser(req, res)
+    if (gaId == null) {
+      return
+    }
+    const customerId = parsePositiveIntId(req.params.customerId)
+    const carId = parsePositiveIntId(req.params.carId)
+    if (customerId == null || carId == null) {
+      res.status(400).json({ message: '유효한 식별자가 없습니다.' })
+      return
+    }
+    const carOk = await assertCustomerCarFileScope(pool, req, res, customerId, carId)
+    if (!carOk) {
+      return
+    }
+    const query = `
+      SELECT
+        id,
+        customer_id,
+        customer_car_id,
+        team_id,
+        folder_id,
+        original_name,
+        display_name,
+        file_path,
+        file_size,
+        mime_type,
+        is_confirmed,
+        created_at,
+        ''::TEXT AS content,
+        status,
+        deleted_at,
+        NULL::TIMESTAMPTZ AS expires_at
+      FROM files
+      WHERE user_id = $1
+        AND ga_id = $2
+        AND status = 'active'
+        AND team_id IS NULL
+        AND deleted_at IS NULL
+        AND customer_id = $3
+        AND customer_car_id = $4
+      ORDER BY created_at DESC, id DESC
+    `
+    const rows = await safeQuery(pool, query, [userId, gaId, customerId, carId])
+    res.json(rows.rows.map(mapCustomerFileRow))
+  }
+
+  apiRouter.get('/customers/:customerId/cars/:carId/files', requireAuth, async (req, res) => {
+    try {
+      await handleCustomerCarStorageList(req, res)
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/customers/:customerId/cars/:carId/files/presign', requireAuth, async (req, res) => {
+    try {
+      const customerId = parsePositiveIntId(req.params.customerId)
+      const carId = parsePositiveIntId(req.params.carId)
+      if (customerId == null || carId == null) {
+        res.status(400).json({ message: '유효한 식별자가 없습니다.' })
+        return
+      }
+      await handleStoragePresign(req, res, customerId, carId)
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/customers/:customerId/cars/:carId/files', requireAuth, async (req, res) => {
+    try {
+      const customerId = parsePositiveIntId(req.params.customerId)
+      const carId = parsePositiveIntId(req.params.carId)
+      if (customerId == null || carId == null) {
+        res.status(400).json({ message: '유효한 식별자가 없습니다.' })
+        return
+      }
+      await handleStorageSave(req, res, customerId, carId)
     } catch (error) {
       handleDbError(error, req, res)
     }
