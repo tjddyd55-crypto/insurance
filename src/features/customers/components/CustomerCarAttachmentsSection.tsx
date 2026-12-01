@@ -17,6 +17,7 @@ import {
   viewCustomerCarFile,
 } from '../api/customerCarFilesApi'
 import { mergeDisplayNameKeepingExtension } from '../utils/mergeStorageDisplayNameExtension'
+import { takeFilesAndResetInput } from '../utils/takeFilesAndResetInput'
 import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -94,12 +95,11 @@ export function CustomerCarAttachmentsSection({
   const handleFileInputChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
       const tok = token?.trim()
-      const picked = event.target.files
-      event.target.value = ''
-      if (!tok || !picked?.length) {
+      const picked = takeFilesAndResetInput(event.target)
+      if (!tok || !picked.length) {
         return
       }
-      const accepted = Array.from(picked).filter((file) => {
+      const accepted = picked.filter((file) => {
         const mime = (file.type || '').toLowerCase()
         return ALLOWED_MIME.has(mime) && file.size > 0 && file.size <= MAX_UPLOAD_BYTES
       })
