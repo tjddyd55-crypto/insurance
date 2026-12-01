@@ -7,6 +7,8 @@ import Modal from '../../../../components/ui/Modal'
 import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState'
 import { formatSmsBlockedReason } from '../../utils/smsRecipientEligibility'
 import SmsBulkGroupsPanel from './SmsBulkGroupsPanel'
+import SmsAiGroupPanel from './SmsAiGroupPanel'
+import { useSmsAiGroupState } from '../../hooks/useSmsAiGroupState'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 
 type SmsBulkRecipientWorkspaceProps = {
@@ -636,6 +638,13 @@ export default function SmsBulkRecipientWorkspace({
 
   const panelBusy = busy || bulkState.searchBusy || groupActionBusy
 
+  const aiGroupState = useSmsAiGroupState({
+    onGroupCreated: (groupId) => {
+      void reloadGroups().then(() => bulkState.selectGroup(groupId))
+      bulkState.setActionNotice('AI 그룹을 생성했습니다.')
+    },
+  })
+
   const searchPanel = (
     <>
       <h2 className="sms-bulk-panel__title">1. 고객 찾기</h2>
@@ -658,12 +667,33 @@ export default function SmsBulkRecipientWorkspace({
   )
 
   // Keep group navigation available while member requests are pending.
-  const groupsPanel = <SmsBulkGroupsPanel bulkState={bulkState} disabled={busy || bulkState.searchBusy} layout={variant} onManagementChange={setGroupManaging} onLoaded={() => setGroupsOpen(false)} />
+  const aiGroupPanel = <SmsAiGroupPanel layout={variant} aiState={aiGroupState} />
+  const groupsPanel = (
+    <SmsBulkGroupsPanel
+      bulkState={bulkState}
+      disabled={busy || bulkState.searchBusy}
+      layout={variant}
+      onManagementChange={setGroupManaging}
+      onLoaded={() => setGroupsOpen(false)}
+      bottomSlot={groupsOnly ? aiGroupPanel : undefined}
+    />
+  )
 
   return (
     <section className={`sms-bulk-workspace sms-bulk-workspace--${variant}`}>
       <SmsBulkToast revision={bulkState.actionNoticeRevision} message={actionNotice} onDismiss={() => bulkState.setActionNotice(null)} />
-      {variant === 'mobile' ? (
+      {groupsOnly && variant === 'mobile' ? (
+        <div className="sms-bulk-workspace__groups-tab sms-bulk-workspace__groups-tab--mobile">
+          <div className="sms-bulk-workspace__groups-tab-scroll">{groupsPanel}</div>
+        </div>
+      ) : null}
+      {groupsOnly && variant === 'pc' ? (
+        <div className="sms-bulk-workspace__groups-tab sms-bulk-workspace__groups-tab--pc">
+          <div className="sms-bulk-workspace__groups-tab-scroll">{groupsPanel}</div>
+          {composer ? <div className="sms-bulk-workspace__groups-tab-aside">{composer}</div> : null}
+        </div>
+      ) : null}
+      {!groupsOnly && variant === 'mobile' ? (
         <>
           <div className="sms-bulk-mobile-tabs">
             <button
@@ -688,7 +718,8 @@ export default function SmsBulkRecipientWorkspace({
           </div>
           {composer ? <div className="sms-bulk-mobile-panel" hidden={!composeMobile}><h2 className="sms-bulk-panel__title">3. 문자 발송</h2>{composer}</div> : null}
         </>
-      ) : (
+      ) : null}
+      {!groupsOnly && variant === 'pc' ? (
         <div className="sms-bulk-workspace__grid">
           <div className="sms-bulk-workspace__column sms-bulk-workspace__left">{searchPanel}</div>
           <div className="sms-bulk-workspace__column sms-bulk-workspace__center">
@@ -699,7 +730,7 @@ export default function SmsBulkRecipientWorkspace({
             {composer}
           </div>
         </div>
-      )}
+      ) : null}
       <Modal usePortal open={groupsOpen} onClose={() => setGroupsOpen(false)} closeOnBackdrop={!groupManaging} onEscapeRequest={() => {
         if (document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length === 1) setGroupsOpen(false)
       }} ariaLabel="저장된 그룹 불러오기" panelClassName="sms-bulk-group-modal-panel">
