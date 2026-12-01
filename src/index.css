@@ -13685,8 +13685,14 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   grid-column: 1;
   grid-row: 2;
 }
-.customers-page--mobile .customer-car-attachments__actions{
+.customers-page--mobile .customer-car-attachments__actions,
+.customers-page--mobile .customer-car-attachments .customer-workspace-item-actions{
   grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
 }
 .customer-quick-form-dialog__fields .field--wide{
   grid-column: 1 / -1;
