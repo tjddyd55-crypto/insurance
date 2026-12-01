@@ -18,7 +18,7 @@ import {
 } from '../api/customerCarFilesApi'
 import { mergeDisplayNameKeepingExtension } from '../utils/mergeStorageDisplayNameExtension'
 import { takeFilesAndResetInput } from '../utils/takeFilesAndResetInput'
-import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
+import { formatCustomerCarAttachmentDate } from '../utils/formatCustomerCarAttachmentDate'
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 const ALLOWED_MIME = new Set([
@@ -29,14 +29,6 @@ const ALLOWED_MIME = new Set([
   'application/vnd.ms-excel',
   'text/csv',
 ])
-
-function formatAttachedDate(iso: string): string {
-  const text = formatKstDateTimeDisplay(iso, '')
-  if (!text) {
-    return '—'
-  }
-  return text.split(' ')[0] ?? text
-}
 
 export type CustomerCarAttachmentsSectionProps = {
   customerId: number
@@ -262,7 +254,7 @@ export function CustomerCarAttachmentsSection({
                     <span className="customer-car-attachments__name" title={name}>
                       {name}
                     </span>
-                    <span className="customer-car-attachments__date">{formatAttachedDate(file.createdAt)}</span>
+                    <span className="customer-car-attachments__date">{formatCustomerCarAttachmentDate(file.createdAt)}</span>
                     <CustomerWorkspaceItemActions className="customer-car-attachments__actions">
                       <CustomerWorkspaceSecondaryActionButton onClick={() => void handleOpen(file)}>
                         열람
