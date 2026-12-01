@@ -65,3 +65,27 @@ export function detectUnsupportedAiSmsAgeOrBirthday(text) {
   }
   return null
 }
+
+/**
+ * Catalog query.operators sometimes omit IS_NULL/IS_NOT_NULL even though the
+ * generic engine supports them (e.g. businessNumber "정보가 있는").
+ * Split those filters out so the shared validator does not reject them.
+ * @param {object | null} customerQuery
+ */
+export function extractExistenceFilters(customerQuery) {
+  const filters = Array.isArray(customerQuery?.filters) ? customerQuery.filters : []
+  const existence = []
+  const rest = []
+  for (const filter of filters) {
+    const op = String(filter.operator ?? '').toUpperCase()
+    if (op === 'IS_NULL' || op === 'IS_NOT_NULL') {
+      existence.push({ ...filter, operator: op })
+    } else {
+      rest.push(filter)
+    }
+  }
+  return {
+    existence,
+    customerQuery: customerQuery ? { ...customerQuery, filters: rest } : customerQuery,
+  }
+}

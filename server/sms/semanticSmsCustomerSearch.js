@@ -73,16 +73,16 @@ export async function searchSmsCustomersBySemanticQuery(pool, req, input = {}) {
 
   const limitPlace = `$${plc + 3 + filterParams.length}`
   const listParams = [...vis.params, userId, gaId, ...filterParams, SMS_AI_GROUP_SEARCH_LIMIT]
-  const orderBy = filterBuilt.orderBy
-
+  // GROUP BY c.id (not DISTINCT + leftover ORDER BY) so Postgres accepts the id-only select.
   const result = await safeQuery(
     pool,
     `
-    SELECT DISTINCT c.id
+    SELECT c.id
     FROM customers c
     ${summaryJoin}
     WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-    ORDER BY ${orderBy}
+    GROUP BY c.id
+    ORDER BY c.id DESC
     LIMIT ${limitPlace}::integer
     `,
     listParams,
