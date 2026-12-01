@@ -4333,6 +4333,17 @@ export async function initDb() {
     WHERE team_id IS NOT NULL AND status = 'active'
   `)
 
+  /** 자동차별 첨부 — files.customer_car_id (차량 레코드 id, 번호판 아님) */
+  await pool.query(`
+    ALTER TABLE files
+    ADD COLUMN IF NOT EXISTS customer_car_id INTEGER REFERENCES customer_cars(id) ON DELETE SET NULL
+  `)
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_files_customer_car_created
+    ON files (customer_car_id, created_at DESC)
+    WHERE customer_car_id IS NOT NULL AND deleted_at IS NULL AND status = 'active'
+  `)
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS storage_upload_staging (
       object_key TEXT PRIMARY KEY,

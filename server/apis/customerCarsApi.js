@@ -1,5 +1,6 @@
 import { safeQuery } from '../utils/dbSafeQuery.js'
 import { parseGaId } from '../lib/parseGaId.js'
+import { softDeleteCustomerCarAttachments } from '../lib/customerCarFileCleanup.js'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -9,6 +10,31 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
  */
 function trimStr(raw) {
   return String(raw ?? '').trim()
+}
+
+async function resolveGaPathSegment(pool, gaId, gaCodeRaw) {
+  const fromSession = String(gaCodeRaw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+  if (fromSession) {
+    return fromSession
+  }
+  const row = await pool.query(
+    `
+    SELECT code
+    FROM ga_companies
+    WHERE id = $1
+      AND is_deleted = false
+    LIMIT 1
+    `,
+    [gaId],
+  )
+  const fromDb = String(row.rows[0]?.code ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+  return fromDb || null
 }
 
 /**
@@ -471,6 +497,19 @@ export function registerCustomerCarsApi(apiRouter, { pool, requireAuth, handleDb
         res.status(404).json({ message: '고객을 찾을 수 없습니다.' })
         return
       }
+      const gaIdPath = await resolveGaPathSegment(client, gaId, req.user?.gaCode)
+      if (!gaIdPath) {
+        await client.query('ROLLBACK')
+        res.status(400).json({ message: 'GA ID를 확인할 수 없습니다.' })
+        return
+      }
+      await softDeleteCustomerCarAttachments(client, {
+        carId,
+        customerId,
+        userId,
+        gaId,
+        gaIdPath,
+      })
       const del = await client.query(
         `
         DELETE FROM customer_cars
