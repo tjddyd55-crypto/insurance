@@ -255,7 +255,7 @@ function compileScalarPredicate(expr, semantic, op, filter, state) {
   return `COALESCE(${expr}::text, '') ILIKE ${p} ESCAPE '\\'`
 }
 
-function compileKoreanAgePredicate(filter, state, todayYmd = getKstDateString()) {
+function compileInternationalAgePredicate(filter, state, todayYmd = getKstDateString()) {
   const op = String(filter.operator ?? '').toUpperCase()
   const todayPh = makeParam(state, todayYmd)
   const ageExpr = `DATE_PART('year', AGE(${todayPh}::date, c.birth_date))`
@@ -275,7 +275,7 @@ function compileKoreanAgePredicate(filter, state, todayYmd = getKstDateString())
     return `${notNull} AND ${ageExpr} ${sqlOp} ${p}::numeric`
   }
   return fail('SEMANTIC_OPERATOR_NOT_ALLOWED', '만나이 조건의 연산자가 올바르지 않습니다.', {
-    semanticKey: 'customer.koreanAge',
+    semanticKey: 'customer.internationalAge',
     operator: op,
   })
 }
@@ -300,9 +300,9 @@ function compileOneSemanticFilter(filter, ctx, state) {
     return { fragment: built.fragment, semanticKey: semantic.key }
   }
 
-  if (semantic.key === 'customer.koreanAge') {
+  if (semantic.key === 'customer.internationalAge') {
     return {
-      fragment: compileKoreanAgePredicate(filter, state),
+      fragment: compileInternationalAgePredicate(filter, state),
       semanticKey: semantic.key,
     }
   }

@@ -133,11 +133,11 @@ describe('generic customer semantic query engine', () => {
     assert.match(built.whereFragments.join(' '), /business_number/i)
   })
 
-  it('compiles birthdayAnniversary PERIOD and koreanAge BETWEEN', () => {
+  it('compiles birthdayAnniversary PERIOD and internationalAge BETWEEN', () => {
     const built = buildGenericCustomerSemanticFilterSql(
       [
         { field: 'customer.birthdayAnniversary', operator: 'PERIOD', value: 'THIS_MONTH' },
-        { field: 'customer.koreanAge', operator: 'BETWEEN', value: 50, valueTo: 120 },
+        { field: 'customer.internationalAge', operator: 'BETWEEN', value: 50, valueTo: 120 },
       ],
       CTX,
     )

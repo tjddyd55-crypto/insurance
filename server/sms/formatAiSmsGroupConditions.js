@@ -46,7 +46,7 @@ function formatFilterValue(filter) {
   const op = String(filter.operator ?? '').toUpperCase()
   const fieldKey = String(filter.semanticKey ?? filter.field ?? '')
   if (
-    (fieldKey === 'customer.insuranceAge' || fieldKey === 'insuranceAge' || fieldKey === 'customer.koreanAge' || fieldKey === 'koreanAge') &&
+    (fieldKey === 'customer.insuranceAge' || fieldKey === 'insuranceAge' || fieldKey === 'customer.internationalAge' || fieldKey === 'internationalAge') &&
     op === 'BETWEEN'
   ) {
     const from = Number(filter.value)
@@ -93,8 +93,8 @@ export function formatAiSmsGroupConditionLines(filters, meta = {}) {
     const isAgeRange =
       (fieldKey === 'customer.insuranceAge' ||
         fieldKey === 'insuranceAge' ||
-        fieldKey === 'customer.koreanAge' ||
-        fieldKey === 'koreanAge') &&
+        fieldKey === 'customer.internationalAge' ||
+        fieldKey === 'internationalAge') &&
       String(filter.operator ?? '').toUpperCase() === 'BETWEEN' &&
       valueText
     if (isAgeRange) {

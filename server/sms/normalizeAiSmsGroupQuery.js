@@ -1,7 +1,7 @@
 import { getKstDateString, addDaysToDateOnly } from '../../shared/dateTimeKst.js'
 
 const INSURANCE_AGE_MAX = 120
-const KOREAN_AGE_MAX = 120
+const INTERNATIONAL_AGE_MAX = 120
 
 function fieldKey(filter) {
   return String(filter?.semanticKey ?? filter?.field ?? '')
@@ -12,9 +12,9 @@ function isInsuranceAgeFilter(filter) {
   return key === 'customer.insuranceAge' || key === 'insuranceAge'
 }
 
-function isKoreanAgeFilter(filter) {
+function isInternationalAgeFilter(filter) {
   const key = fieldKey(filter)
-  return key === 'customer.koreanAge' || key === 'koreanAge'
+  return key === 'customer.internationalAge' || key === 'internationalAge'
 }
 
 function isNextAgeDateFilter(filter) {
@@ -48,8 +48,8 @@ export function normalizeInsuranceAgeOperators(customerQuery) {
   return normalizeAgeBetweenOperators(customerQuery, isInsuranceAgeFilter, INSURANCE_AGE_MAX)
 }
 
-export function normalizeKoreanAgeOperators(customerQuery) {
-  return normalizeAgeBetweenOperators(customerQuery, isKoreanAgeFilter, KOREAN_AGE_MAX)
+export function normalizeInternationalAgeOperators(customerQuery) {
+  return normalizeAgeBetweenOperators(customerQuery, isInternationalAgeFilter, INTERNATIONAL_AGE_MAX)
 }
 
 const WITHIN_DAYS_HINT =
@@ -109,7 +109,7 @@ export function normalizeNextAgeDateWithinDays(customerQuery, nlText, todayYmd =
 export function normalizeAiSmsGroupCustomerQuery(customerQuery, ctx = {}) {
   const todayYmd = ctx.todayYmd ?? getKstDateString()
   let q = normalizeInsuranceAgeOperators(customerQuery)
-  q = normalizeKoreanAgeOperators(q)
+  q = normalizeInternationalAgeOperators(q)
   q = normalizeNextAgeDateWithinDays(q, ctx.nlText ?? '', todayYmd)
   return q
 }

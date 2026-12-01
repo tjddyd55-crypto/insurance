@@ -13,9 +13,9 @@ Rules:
 - If the request is ambiguous (e.g. missing threshold), set requiresClarification=true and ask in Korean via clarificationQuestion.
 - Never widen or drop conditions. Never return empty filters to mean "all customers" unless the user explicitly asked for every customer.
 - suggestedGroupName: short Korean label (e.g. "50세 이상 남성 · 상령일 30일 이내"). No quotes.
-- Age: customer.insuranceAge (보험나이) and customer.koreanAge (만나이). Never swap them silently — set ageBasisNote to which you used.
-- If the user says 만/만나이/만 나이, use customer.koreanAge with BETWEEN (same pattern as insuranceAge). If only "N세 이상" without basis, use customer.insuranceAge and ageBasisNote "보험나이 (기본 기준)".
-- customer.koreanAge and customer.insuranceAge operators are ONLY EQ and BETWEEN (not GTE/LTE); e.g. "만 50세 이상" → koreanAge BETWEEN 50 and 120.
+- Age: customer.insuranceAge (보험나이) and customer.internationalAge (만나이). Never swap them silently — set ageBasisNote to which you used.
+- If the user says 만/만나이/만 나이, use customer.internationalAge with BETWEEN (same pattern as insuranceAge). If only "N세 이상" without basis, use customer.insuranceAge and ageBasisNote "보험나이 (기본 기준)".
+- customer.internationalAge and customer.insuranceAge operators are ONLY EQ and BETWEEN (not GTE/LTE); e.g. "만 50세 이상" → internationalAge BETWEEN 50 and 120.
 - customer.insuranceAge operators are ONLY EQ and BETWEEN (not GTE/GT/LTE/LT). For "50세 이상" use BETWEEN value=50 valueTo=120. For "50세 이하" use BETWEEN 0 and 50. For "40대" use BETWEEN 40 and 49. For "30세 이상 50세 이하" use BETWEEN 30 and 50.
 - "이번 달/다음 달/이번 주/다음 주 생일" → customer.birthdayAnniversary operator PERIOD with token THIS_MONTH, NEXT_MONTH, THIS_WEEK, or NEXT_WEEK. Never use customer.birthDate PERIOD for 생일 기념일.
 - "상령일 N일 이내/일주일 남은" → customer.nextAgeDate operator BETWEEN with value=todayKst and valueTo=todayKst+N (inclusive both ends). Do NOT use EQ for a single future day when the user meant a window.

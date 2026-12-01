@@ -5,7 +5,7 @@ import {
   extractExistenceFilters,
   normalizeAiSmsGroupCustomerQuery,
   normalizeInsuranceAgeOperators,
-  normalizeKoreanAgeOperators,
+  normalizeInternationalAgeOperators,
   normalizeNextAgeDateWithinDays,
 } from './normalizeAiSmsGroupQuery.js'
 import { validateCustomerQueryAst } from '../../shared/ai-assistant/customer-query/validateCustomerQuery.js'
@@ -29,10 +29,10 @@ test('rewrites insuranceAge GTE/LTE into catalog BETWEEN and validates', () => {
   assert.equal(validated.ast.filters[0].operator, 'BETWEEN')
 })
 
-test('normalizeKoreanAgeOperators rewrites 만 50세 GTE into BETWEEN', () => {
-  const normalized = normalizeKoreanAgeOperators({
+test('normalizeInternationalAgeOperators rewrites 만 50세 GTE into BETWEEN', () => {
+  const normalized = normalizeInternationalAgeOperators({
     logic: 'AND',
-    filters: [{ field: 'customer.koreanAge', operator: 'GTE', value: 50, valueTo: null }],
+    filters: [{ field: 'customer.internationalAge', operator: 'GTE', value: 50, valueTo: null }],
     sort: [],
     limit: null,
     unsupportedField: null,
@@ -99,7 +99,7 @@ test('normalizeAiSmsGroupCustomerQuery applies age and sangnyeong fixes together
     {
       logic: 'AND',
       filters: [
-        { field: 'customer.koreanAge', operator: 'GTE', value: 50, valueTo: null },
+        { field: 'customer.internationalAge', operator: 'GTE', value: 50, valueTo: null },
         { field: 'customer.nextAgeDate', operator: 'EQ', value: '2026-07-08', valueTo: null },
       ],
       sort: [],
