@@ -31,3 +31,19 @@ test('buildDefaultAiSmsGroupName prefers suggestion', () => {
   )
   assert.equal(name, '맞춤 그룹')
 })
+test('formats expanded PERIOD date ranges', () => {
+  const lines = formatAiSmsGroupConditionLines(
+    [
+      {
+        field: 'vehicle.renewalDate',
+        semanticKey: 'vehicle.renewalDate',
+        operator: 'PERIOD',
+        value: '2026-12-01',
+        valueTo: '2026-12-31',
+      },
+    ],
+    {},
+  )
+  assert.match(lines.join(' '), /2026-12-01/)
+  assert.match(lines.join(' '), /2026-12-31/)
+})

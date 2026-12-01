@@ -60,7 +60,9 @@ function formatFilterValue(filter) {
   }
   if (op === 'PERIOD') {
     const token = String(filter.value ?? '').toUpperCase()
-    return PERIOD_LABELS[token] ?? token
+    if (PERIOD_LABELS[token]) return PERIOD_LABELS[token]
+    if (filter.valueTo) return `${formatScalar(filter.value)} ~ ${formatScalar(filter.valueTo)}`
+    return formatScalar(filter.value)
   }
   if (op === 'BETWEEN') {
     return `${formatScalar(filter.value)} ~ ${formatScalar(filter.valueTo)}`
