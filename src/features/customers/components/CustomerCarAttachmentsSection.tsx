@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
-import { FormButton } from '../../../components/form'
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Button } from '../../../components/ui'
+import FileUploader from '../../../components/common/FileUploader'
 import { useConfirmDialog } from '../../../components/dialog'
 import StorageRenameDialog from '../../storage/components/StorageRenameDialog'
-import {
-  CUSTOMER_WORKSPACE_MOBILE_SCOPE_CLASS,
-  CustomerWorkspaceDangerActionButton,
-  CustomerWorkspaceItemActions,
-  CustomerWorkspaceSecondaryActionButton,
-} from './CustomerWorkspaceActionButtons'
 import type { StorageFileRow } from '../../storage/api/storageApi'
 import {
   downloadCustomerCarFile,
@@ -18,8 +13,8 @@ import {
   viewCustomerCarFile,
 } from '../api/customerCarFilesApi'
 import { mergeDisplayNameKeepingExtension } from '../utils/mergeStorageDisplayNameExtension'
-import { takeFilesAndResetInput } from '../utils/takeFilesAndResetInput'
 import { formatCustomerCarAttachmentDate } from '../utils/formatCustomerCarAttachmentDate'
+import useIsMobile from '../../../hooks/useIsMobile'
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 const ALLOWED_MIME = new Set([
@@ -30,6 +25,19 @@ const ALLOWED_MIME = new Set([
   'application/vnd.ms-excel',
   'text/csv',
 ])
+const UPLOAD_ACCEPT =
+  'image/jpeg,image/png,application/pdf,.pdf,.xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'
+
+function validateCarAttachment(file: File): string | null {
+  const mime = (file.type || '').toLowerCase()
+  if (!ALLOWED_MIME.has(mime)) {
+    return 'PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)'
+  }
+  if (file.size < 1 || file.size > MAX_UPLOAD_BYTES) {
+    return 'PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)'
+  }
+  return null
+}
 
 export type CustomerCarAttachmentsSectionProps = {
   customerId: number
@@ -45,13 +53,14 @@ export function CustomerCarAttachmentsSection({
   disabled = false,
 }: CustomerCarAttachmentsSectionProps) {
   const sectionId = useId()
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const isMobile = useIsMobile()
   const { confirm, confirmDialog } = useConfirmDialog()
 
   const [collapsed, setCollapsed] = useState(true)
   const [files, setFiles] = useState<StorageFileRow[]>([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [selectedNames, setSelectedNames] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [renameTarget, setRenameTarget] = useState<StorageFileRow | null>(null)
   const [renameValue, setRenameValue] = useState('')
@@ -81,39 +90,33 @@ export function CustomerCarAttachmentsSection({
     void reload()
   }, [reload])
 
-  const handlePickFiles = useCallback(() => {
-    fileInputRef.current?.click()
-  }, [])
-
-  const handleFileInputChange = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleUploadFiles = useCallback(
+    async (picked: File[]) => {
       const tok = token?.trim()
-      const picked = takeFilesAndResetInput(event.target)
       if (!tok || !picked.length) {
         return
       }
-      const accepted = picked.filter((file) => {
-        const mime = (file.type || '').toLowerCase()
-        return ALLOWED_MIME.has(mime) && file.size > 0 && file.size <= MAX_UPLOAD_BYTES
-      })
-      if (accepted.length === 0) {
-        setError('PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)')
-        return
-      }
+      setSelectedNames(picked.map((file) => file.name))
       setUploading(true)
       setError(null)
+      setCollapsed(false)
       try {
-        const saved = await uploadCustomerCarFiles(tok, customerId, carId, accepted)
+        const saved = await uploadCustomerCarFiles(tok, customerId, carId, picked)
         setFiles((prev) => [...saved, ...prev])
-        setCollapsed(false)
       } catch (e) {
         setError(e instanceof Error ? e.message : '업로드에 실패했습니다.')
       } finally {
         setUploading(false)
+        setSelectedNames([])
       }
     },
     [carId, customerId, token],
   )
+
+  const handleInvalidBatch = useCallback((failures: { file: File; message: string }[]) => {
+    const first = failures[0]?.message
+    setError(first || 'PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)')
+  }, [])
 
   const handleOpen = useCallback(
     async (file: StorageFileRow) => {
@@ -197,14 +200,10 @@ export function CustomerCarAttachmentsSection({
   )
 
   const count = files.length
-  const heading =
-    count > 0 ? `첨부파일 (${count})` : '첨부파일'
+  const heading = count > 0 ? `첨부파일 (${count})` : '첨부파일'
 
   return (
-    <section
-      className={`customer-car-attachments ${CUSTOMER_WORKSPACE_MOBILE_SCOPE_CLASS}`}
-      aria-labelledby={sectionId}
-    >
+    <section className="customer-car-attachments" aria-labelledby={sectionId}>
       <div className="customer-car-attachments__head">
         <button
           type="button"
@@ -218,26 +217,23 @@ export function CustomerCarAttachmentsSection({
             {collapsed ? '▼' : '▲'}
           </span>
         </button>
-        {canMutate ? (
-          <FormButton
-            htmlType="button"
-            size="sm"
-            variant="secondary"
-            disabled={uploading || loading}
-            onClick={handlePickFiles}
-          >
-            {uploading ? '업로드 중…' : '파일 첨부'}
-          </FormButton>
-        ) : null}
-        <input
-          ref={fileInputRef}
-          type="file"
-          className="customer-car-attachments__file-input"
-          accept=".pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf"
-          multiple
-          onChange={(event) => void handleFileInputChange(event)}
-        />
       </div>
+      {canMutate ? (
+        <div className="customer-car-attachments__uploader">
+          <FileUploader
+            accept={UPLOAD_ACCEPT}
+            validateFile={validateCarAttachment}
+            onFiles={(picked) => void handleUploadFiles(picked)}
+            onInvalidBatch={handleInvalidBatch}
+            compact={!isMobile}
+            disabled={uploading || loading}
+            statusText={uploading ? '업로드 중…' : undefined}
+            selectedNames={selectedNames}
+            primaryHint="파일을 드래그하거나 클릭하여 업로드"
+            hintLines={['JPG · PNG · PDF · XLS · XLSX · CSV, 파일당 최대 25MB']}
+          />
+        </div>
+      ) : null}
       {!collapsed ? (
         <div className="customer-car-attachments__body">
           {error ? (
@@ -258,30 +254,34 @@ export function CustomerCarAttachmentsSection({
                     <span className="customer-car-attachments__name" title={name}>
                       {name}
                     </span>
-                    <span className="customer-car-attachments__date">{formatCustomerCarAttachmentDate(file.createdAt)}</span>
-                    <CustomerWorkspaceItemActions className="customer-car-attachments__actions">
-                      <CustomerWorkspaceSecondaryActionButton onClick={() => void handleOpen(file)}>
+                    <span className="customer-car-attachments__date">
+                      {formatCustomerCarAttachmentDate(file.createdAt)}
+                    </span>
+                    <div className="customer-car-attachments__actions">
+                      <Button variant="secondary" size="sm" onClick={() => void handleOpen(file)}>
                         열람
-                      </CustomerWorkspaceSecondaryActionButton>
-                      <CustomerWorkspaceSecondaryActionButton onClick={() => void handleDownload(file)}>
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => void handleDownload(file)}>
                         다운로드
-                      </CustomerWorkspaceSecondaryActionButton>
+                      </Button>
                       {canMutate ? (
-                        <CustomerWorkspaceSecondaryActionButton
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => {
                             setRenameTarget(file)
                             setRenameValue(file.displayName || file.fileName)
                           }}
                         >
                           이름 변경
-                        </CustomerWorkspaceSecondaryActionButton>
+                        </Button>
                       ) : null}
                       {canMutate ? (
-                        <CustomerWorkspaceDangerActionButton onClick={() => void handleDelete(file)}>
+                        <Button variant="danger" size="sm" onClick={() => void handleDelete(file)}>
                           삭제
-                        </CustomerWorkspaceDangerActionButton>
+                        </Button>
                       ) : null}
-                    </CustomerWorkspaceItemActions>
+                    </div>
                   </li>
                 )
               })}
