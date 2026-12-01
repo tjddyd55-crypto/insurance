@@ -74,7 +74,12 @@ function normalizeOperator(raw, semantic) {
 
 function typeAllowedOperators(semantic) {
   if (semantic.query?.operators?.length) {
-    return new Set(semantic.query.operators.map((op) => String(op).toUpperCase()))
+    const allowed = new Set(semantic.query.operators.map((op) => String(op).toUpperCase()))
+    // Presence checks are implemented for all scalar types; catalog operator
+    // lists sometimes omit them (e.g. businessNumber "정보가 있는").
+    allowed.add('IS_NULL')
+    allowed.add('IS_NOT_NULL')
+    return allowed
   }
   switch (semantic.valueType) {
     case 'boolean':
