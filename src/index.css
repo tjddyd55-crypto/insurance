@@ -13490,8 +13490,10 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customers-page .customer-car-attachments__toggle-label{
   color: var(--text-primary);
 }
-.customers-page .customer-car-attachments__file-input{
-  display: none;
+.customers-page .customer-car-attachments__uploader{
+  margin-top: 8px;
+  min-width: 0;
+  width: 100%;
 }
 .customers-page .customer-car-attachments__body{
   margin-top: 8px;
@@ -13550,8 +13552,12 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customers-page .customer-car-attachments__actions{
   grid-column: 1 / -1;
   grid-row: 2;
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px; /* same token as .dialog-actions */
   min-width: 0;
+  max-width: 100%;
 }
 .customers-page--mobile .customer-car-attachments__row{
   grid-template-columns: minmax(0, 1fr);
@@ -13560,14 +13566,8 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   grid-column: 1;
   grid-row: 2;
 }
-.customers-page--mobile .customer-car-attachments__actions,
-.customers-page--mobile .customer-car-attachments .customer-workspace-item-actions{
+.customers-page--mobile .customer-car-attachments__actions{
   grid-row: 3;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
 }
 .customer-quick-form-dialog__fields .field--wide{
   grid-column: 1 / -1;
