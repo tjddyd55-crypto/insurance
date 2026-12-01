@@ -3659,21 +3659,28 @@
 
 .sms-ai-group-list-table th,
 .sms-ai-group-list-table td {
-  padding: 0.45rem 0.5rem;
   border-bottom: 1px solid color-mix(in srgb, var(--border-default) 88%, transparent);
   vertical-align: middle;
   background: var(--bg-surface, #fff);
+  box-sizing: border-box;
 }
 
 .sms-ai-group-list-table th {
+  height: 40px;
+  padding: 0 0.5rem;
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .sms-ai-group-list-table tbody tr {
-  min-height: 44px;
+  height: 44px;
   cursor: pointer;
+}
+
+.sms-ai-group-list-table tbody td {
+  height: 44px;
+  padding: 0 0.5rem;
 }
 
 .sms-ai-group-list-table tbody tr:hover td {
