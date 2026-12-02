@@ -15,6 +15,8 @@ import {
   tryAcquireSchedulerLock,
 } from './smsAutomationRunRepository.js'
 import { generateAiRecurringMessageBody } from './smsAiRecurringGenerationService.js'
+import { defaultSmsAiRecurringGenerationDeps } from './smsAiRecurringOpenAiDeps.js'
+import { assertAiRecurringSendPreflight } from './smsAiRecurringSendPreflight.js'
 import { resolveAiRecurringTargetCustomers } from './smsAiRecurringTargetResolver.js'
 import {
   getAiRecurringOccurrenceByKey,
@@ -66,9 +68,6 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
   }
 
   const existingOcc = await getAiRecurringOccurrenceByKey(executor, ruleId, triggerInstanceKey)
-  if (existingOcc && existingOcc.ai_status === 'GENERATED' && existingOcc.run_id) {
-    return { skipped: true, reason: 'already_completed', occurrenceId: Number(existingOcc.id) }
-  }
 
   const occurrenceIndex = Number(config.occurrenceIndex ?? 0)
   const lockDate = String(scheduledAt).slice(0, 10)
@@ -79,6 +78,45 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
   })
   if (!lockOk && options.runType === 'SCHEDULED') {
     return { skipped: true, reason: 'scheduler_lock' }
+  }
+
+  const existingBody =
+    existingOcc &&
+    existingOcc.ai_status === 'GENERATED' &&
+    String(existingOcc.message_body ?? '').trim()
+      ? String(existingOcc.message_body)
+      : null
+
+  if (existingBody) {
+    const occurrenceId = Number(existingOcc.id)
+    if (existingOcc.run_id && !options.force) {
+      const runStatus = await loadAutomationRunStatus(executor, Number(existingOcc.run_id))
+      if (runStatus === 'COMPLETED') {
+        return { skipped: true, reason: 'already_completed', occurrenceId, reusedBody: true }
+      }
+    }
+    if (config.sendMode === 'confirm' && String(existingOcc.approval_status) === 'PENDING_APPROVAL') {
+      return {
+        skipped: false,
+        pendingApproval: true,
+        occurrenceId,
+        messageBody: existingBody,
+        keywords: existingOcc.keywords_used ?? [],
+        reusedBody: true,
+      }
+    }
+    return executeAiRecurringSendPhase(executor, scope, rule, config, {
+      occurrenceId,
+      templateBody: existingBody,
+      scheduledAt,
+      triggerInstanceKey,
+      lockDate,
+      runType: options.runType ?? 'MANUAL',
+      realSend: options.realSend,
+      generationDeps: options.generationDeps,
+      preflightDeps: options.preflightDeps,
+      reusedBody: true,
+    })
   }
 
   const insertOcc = await tryInsertAiRecurringOccurrence(executor, {
@@ -137,13 +175,13 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
         text: r.normalizedText,
       })),
     },
-    options.generationDeps ?? {},
+    options.generationDeps ?? defaultSmsAiRecurringGenerationDeps,
   )
 
   if (!gen.ok) {
     await updateAiRecurringOccurrence(executor, occurrenceId, {
       aiStatus: 'FAILED',
-      failureReason: gen.message,
+      failureReason: gen.message ?? gen.code,
     })
     await touchRuleRunMeta(executor, ruleId, 'FAILED')
     return { skipped: false, failed: true, reason: gen.code, occurrenceId }
@@ -153,6 +191,7 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
     aiStatus: 'GENERATED',
     messageBody: gen.body,
     keywordsUsed: gen.selectedKeywords,
+    referenceSourceIds: refs.map((r) => r.id),
   })
 
   if (config.sendMode === 'confirm') {
@@ -174,7 +213,18 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
     lockDate,
     runType: options.runType ?? 'MANUAL',
     realSend: options.realSend,
+    generationDeps: options.generationDeps,
+    preflightDeps: options.preflightDeps,
   })
+}
+
+async function loadAutomationRunStatus(executor, runId) {
+  const r = await systemQuery(
+    executor,
+    `SELECT status FROM sms_automation_runs WHERE id = $1 LIMIT 1`,
+    [runId],
+  )
+  return r.rows[0]?.status ?? null
 }
 
 async function touchRuleRunMeta(executor, ruleId, status) {
@@ -196,6 +246,32 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
   const targets = await resolveAiRecurringTargetCustomers(executor, scope, config)
   const runMode = resolveAutomationRunMode({ realSend: ctx.realSend })
   const counts = { total: targets.customers.length, sendable: 0, excluded: 0, sent: 0, simulated: 0, failed: 0, skippedDuplicate: 0 }
+
+  const preflight = await assertAiRecurringSendPreflight({
+    executor,
+    scope,
+    runMode,
+    sendableCount: targets.sendable.length,
+    messageBody: ctx.templateBody,
+    senderNumberId: config.senderNumberId,
+    getBalance: ctx.preflightDeps?.getBalance,
+  })
+  if (!preflight.ok) {
+    await updateAiRecurringOccurrence(executor, ctx.occurrenceId, {
+      aiStatus: 'FAILED',
+      failureReason: preflight.message,
+    })
+    await touchRuleRunMeta(executor, rule.id, 'FAILED')
+    return {
+      skipped: false,
+      failed: true,
+      reason: preflight.code,
+      occurrenceId: ctx.occurrenceId,
+      failureReason: preflight.message,
+    }
+  }
+
+  const senderNumber = preflight.senderNumber
 
   const run = await createAutomationRun(executor, {
     tenantId: scope.tenantId,
@@ -290,6 +366,7 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
             customerId: customer.customerId,
             phone: String(customer.phone ?? ''),
             messageBody: rendered.messageBody,
+            senderNumber,
           })
           return { success: true }
         } catch (e) {

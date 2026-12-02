@@ -82,6 +82,21 @@
   font-size: 0.875rem;
 }
 
+.sms-automation-rules-page--pc .sms-ai-recurring-history__list,
+.sms-automation-rules-page--mobile .sms-ai-recurring-history__list {
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-history__item,
+.sms-automation-rules-page--mobile .sms-ai-recurring-history__item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
 .sms-automation-rules-page__header {
   display: flex;
   flex-wrap: wrap;

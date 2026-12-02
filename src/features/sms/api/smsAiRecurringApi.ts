@@ -1,5 +1,10 @@
 import { apiRequest } from '../../../lib/apiClient'
-import type { AiRecurringPreview, AiRecurringRule, AiReferenceMaterial } from '../types/smsAiRecurringTypes'
+import type {
+  AiRecurringOccurrenceHistory,
+  AiRecurringPreview,
+  AiRecurringRule,
+  AiReferenceMaterial,
+} from '../types/smsAiRecurringTypes'
 
 export async function fetchAiRecurringRules(token: string): Promise<AiRecurringRule[]> {
   return apiRequest<AiRecurringRule[]>('/api/sms/ai-recurring-rules', { token })
@@ -46,6 +51,27 @@ export async function fetchAiReferenceMaterials(
   if (query?.search) params.set('search', query.search)
   const qs = params.toString()
   return apiRequest<AiReferenceMaterial[]>(`/api/sms/ai-reference-materials${qs ? `?${qs}` : ''}`, { token })
+}
+
+export async function fetchAiRecurringOccurrences(
+  token: string,
+  ruleId: number,
+): Promise<AiRecurringOccurrenceHistory[]> {
+  return apiRequest<AiRecurringOccurrenceHistory[]>(`/api/sms/ai-recurring-rules/${ruleId}/occurrences`, {
+    token,
+  })
+}
+
+export async function approveAiRecurringOccurrence(
+  token: string,
+  occurrenceId: number,
+  input: { messageBody: string; realSend?: boolean },
+): Promise<Record<string, unknown>> {
+  return apiRequest(`/api/sms/ai-recurring-occurrences/${occurrenceId}/approve-send`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify(input),
+  })
 }
 
 export async function ingestAiReferencePaste(

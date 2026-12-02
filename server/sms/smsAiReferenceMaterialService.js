@@ -7,8 +7,10 @@ import {
   splitReferencePasteBlocks,
 } from './smsAiReferenceMaterialSanitize.js'
 import { jaccardSimilarity } from './smsAiRecurringTextSimilarity.js'
+import { defaultSmsAiReferenceClassifyDeps } from './smsAiRecurringOpenAiDeps.js'
 
 const MAX_AI_CLASSIFY_CALLS = 6
+const CLASSIFY_BATCH_SIZE = 8
 
 function mapMaterialRow(row) {
   return {
@@ -50,20 +52,18 @@ export async function listReferenceMaterialsForScope(executor, scope, filters = 
 /**
  * @param {typeof classifyReferenceBlock} [deps.classifyBlock]
  */
-export async function ingestReferencePaste(executor, scope, pasteText, deps = {}) {
-  const classifyBlock =
-    deps.classifyBlock ??
-    (async (block) => ({
-      insurer: 'unknown',
-      product: 'unknown',
-      topic: 'unknown',
-      conflict: false,
-    }))
+export async function ingestReferencePaste(executor, scope, pasteText, deps = defaultSmsAiReferenceClassifyDeps) {
+  const classifyDeps = {
+    classifyBlocksBatch:
+      deps.classifyBlocksBatch ?? defaultSmsAiReferenceClassifyDeps.classifyBlocksBatch,
+    classifyBlock: deps.classifyBlock ?? defaultSmsAiReferenceClassifyDeps.classifyBlock,
+  }
 
   const blocks = splitReferencePasteBlocks(pasteText)
   const summary = { created: 0, updated: 0, duplicate: 0, needsReview: 0 }
   let aiCalls = 0
 
+  const pending = []
   for (const block of blocks.slice(0, 50)) {
     const raw = block
     const sanitized = sanitizeReferencePasteText(raw)
@@ -89,10 +89,31 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = {}
       continue
     }
 
-    let meta = { insurer: 'unknown', product: 'unknown', topic: 'unknown', conflict: false }
-    if (aiCalls < MAX_AI_CLASSIFY_CALLS) {
-      aiCalls += 1
-      meta = await classifyBlock(sanitized)
+    pending.push({ raw, sanitized, rawHash, normHash })
+  }
+
+  const metaBySanitized = new Map()
+  for (let i = 0; i < pending.length && aiCalls < MAX_AI_CLASSIFY_CALLS; i += CLASSIFY_BATCH_SIZE) {
+    const slice = pending.slice(i, i + CLASSIFY_BATCH_SIZE)
+    aiCalls += 1
+    const metas = await classifyDeps.classifyBlocksBatch(slice.map((p) => p.sanitized))
+    slice.forEach((p, idx) => {
+      metaBySanitized.set(p.sanitized, metas[idx] ?? {
+        insurer: 'unknown',
+        product: 'unknown',
+        topic: 'unknown',
+        conflict: false,
+      })
+    })
+  }
+
+  for (const item of pending) {
+    const { raw, sanitized, rawHash, normHash } = item
+    let meta = metaBySanitized.get(sanitized) ?? {
+      insurer: 'unknown',
+      product: 'unknown',
+      topic: 'unknown',
+      conflict: false,
     }
 
     const similar = await findSimilarMaterial(executor, scope, sanitized, meta)
@@ -160,6 +181,11 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = {}
 }
 
 async function findSimilarMaterial(executor, scope, sanitized, meta) {
+  const insurer = String(meta.insurer ?? 'unknown').toLowerCase()
+  const product = String(meta.product ?? 'unknown').toLowerCase()
+  if (insurer === 'unknown' || product === 'unknown') {
+    return null
+  }
   const r = await systemQuery(
     executor,
     `

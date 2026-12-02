@@ -27,7 +27,7 @@ export function normalizeAiRecurringConfig(raw) {
     throw err
   }
 
-  const sendMode = String(input.sendMode ?? input.send_mode ?? 'auto').toLowerCase()
+  const sendMode = String(input.sendMode ?? input.send_mode ?? 'confirm').toLowerCase()
   if (!SEND_MODES.has(sendMode)) {
     const err = new Error('sms_ai_recurring_send_mode_invalid')
     err.status = 400

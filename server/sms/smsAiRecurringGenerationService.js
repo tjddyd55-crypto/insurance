@@ -4,6 +4,7 @@ import {
   validateGeneratedSmsBody,
 } from './smsAiRecurringContentPolicy.js'
 import { isTooSimilarToRecent } from './smsAiRecurringTextSimilarity.js'
+import { defaultSmsAiRecurringGenerationDeps } from './smsAiRecurringOpenAiDeps.js'
 
 export const AI_RECURRING_MAX_REGENERATIONS = 2
 
@@ -13,14 +14,8 @@ const DEFAULT_SYSTEM_PROMPT =
 /**
  * @param {typeof import('./smsAiRecurringGenerationService.js').generateAiRecurringMessageBody} [_deps]
  */
-export async function generateAiRecurringMessageBody(input, deps = {}) {
-  const generateText =
-    deps.generateText ??
-    (async () => {
-      const err = new Error('sms_ai_recurring_generate_not_configured')
-      err.code = 'NOT_CONFIGURED'
-      throw err
-    })
+export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiRecurringGenerationDeps) {
+  const generateText = deps.generateText ?? defaultSmsAiRecurringGenerationDeps.generateText
 
   const built = buildAiRecurringUserPrompt({
     keywords: input.keywords,

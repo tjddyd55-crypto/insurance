@@ -54,6 +54,7 @@ export async function updateAiRecurringOccurrence(executor, occurrenceId, patch)
         run_id = COALESCE($5, run_id),
         failure_reason = COALESCE($6, failure_reason),
         keywords_used = COALESCE($7, keywords_used),
+        reference_source_ids = COALESCE($8, reference_source_ids),
         updated_at = NOW()
     WHERE id = $1
     `,
@@ -65,6 +66,7 @@ export async function updateAiRecurringOccurrence(executor, occurrenceId, patch)
       patch.runId ?? null,
       patch.failureReason ?? null,
       patch.keywordsUsed ?? null,
+      patch.referenceSourceIds ?? null,
     ],
   )
 }

@@ -4,6 +4,7 @@ import { getAiRecurringRuleById } from './smsAiRecurringRuleService.js'
 import { listReferenceMaterialsForScope } from './smsAiReferenceMaterialService.js'
 import { selectReferenceMaterialsForGeneration } from './smsAiReferenceMaterialSelect.js'
 import { getKstDateString } from '../../shared/dateTimeKst.js'
+import { defaultSmsAiRecurringGenerationDeps } from './smsAiRecurringOpenAiDeps.js'
 
 /**
  * 미리보기 — 실제 발송 없음, dry-run 생성
@@ -45,7 +46,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
         text: r.normalizedText,
       })),
     },
-    options.generationDeps ?? {},
+    options.generationDeps ?? defaultSmsAiRecurringGenerationDeps,
   )
 
   const body = gen.ok ? gen.body : String(rule.messageBody ?? '')
@@ -66,5 +67,9 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
       topic: r.topic,
     })),
     generationError: gen.ok ? null : gen.message,
+    charCount: body.length,
+    estimatedCostUnits: 1,
+    disclaimer:
+      '미리보기는 예시이며 실제 회차마다 새로 생성됩니다. 미리보기로는 발송되지 않습니다.',
   }
 }

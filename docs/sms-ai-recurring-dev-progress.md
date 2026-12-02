@@ -6,50 +6,45 @@
 
 ---
 
-## 0단계 — 기존 구조 분석
+## 2차 보완 (리뷰 반영)
 
-### 재사용 SSOT
+### 서버
 
-| 영역 | 파일·모듈 | AI 정기 발송에서의 역할 |
-|------|-----------|-------------------------|
-| 자동발송 규칙·실행 | `smsAutomationRuleService.js`, `smsAutomationExecutionService.js`, `smsAutomationRunRepository.js` | `sms_automation_rules` / `runs` / `run_items` / `send_dedupes` / `scheduler_locks` 확장 |
-| 스케줄러 진입 | `smsAutomationScheduler.js`, `runScheduledSmsScheduler.js` | 분 단위 tick; AI는 `SMS_AI_RECURRING_ENABLED` 가드 후 별도 due 판정 |
-| 예약 주기 계산 참고 | `smsScheduledNextRun.js` | Asia/Seoul·요일 번호(월=1…일=7)·`buildSeoulIso` 패턴 재사용 |
-| 그룹·발송 가능 | `smsRecipientGroupService.loadSmsRecipientGroupMembers`, `smsRecipientSearchService`, `aiSmsGroupSendableSelection.partitionSmsCustomersBySendability` | AI 그룹도 저장된 member만 조회(조건 재실행 금지) |
-| 발송·dry-run | `smsAutomationSenderAdapter.js`, `smsModuleConfig.isSmsRealSendEnabled` | mock/gateway 정책 유지 |
-| 문자 유틸 | `smsMessageUtils.js` (`renderSmsTemplateDetailed`, 바이트·SMS/LMS) | `{고객명}` 치환은 발송 직전만 |
-| OpenAI | `openaiConfig.js`, `openaiClient.js` | 모델·키는 기존 설정; 테스트는 `generateFn` 주입 |
-| API | `registerSmsModuleApi.js` | `/sms/automation-rules` 옆 AI 전용·참고자료 라우트 additive |
-| UI | `SmsAutomationPage`, `SmsModuleNav`, `SmsAutomationRule*` 컴포넌트 | 유형 탭: 생일 / AI 정기 / 참고자료 |
+| 항목 | 처리 |
+|------|------|
+| OpenAI 실연결 | `smsAiRecurringOpenAiDeps.js` — `getOpenAiConfig` / `callOpenAiResponses` 기본 deps. 미설정 시 FAILED + 사유 |
+| 회차 재시도 | `GENERATED` + `message_body` 있으면 AI 재호출 없이 본문 재사용 |
+| 승인 발송 동시성 | `approval_status` 원자적 `SENDING` 선점 (`smsAiRecurringApproveService.js`) |
+| 규칙 발신번호 | `senderNumberId` → 검증된 번호 조회 후 `sendAutomationSms` 전달 |
+| 발송 전 검증 | 알리고 연동·잔액(`getBalance`+`parseSmsRemainCounts`), SIMULATED는 외부 호출 생략 |
+| 참고자료 분류 | 배치 JSON schema + 데이터 블록(`---BEGIN_REFERENCE_DATA---`) 인젝션 방어 |
+| unknown 병합 금지 | insurer/product `unknown` 이면 유사도 병합 스킵 |
+| 이력 API | `GET /sms/ai-recurring-rules/:id/occurrences` |
 
-### 신규 저장 설계 (additive)
+### 프런트
 
-- `sms_automation_rules.trigger_type` CHECK에 `AI_RECURRING` 추가
-- `sms_automation_rules.ai_recurring_config JSONB` — 키워드·주기·대상·발송방식·생성모드 등
-- `sms_automation_rules.message_body` — AI 규칙은 placeholder `{고객명}` 템플릿(실문자는 회차별 생성)
-- `sms_ai_recurring_occurrences` — 회차별 생성문·키워드·AI 상태·승인(`PENDING_APPROVAL`)·trigger_instance_key
-- `sms_ai_reference_materials` + `sms_ai_reference_material_revisions` — t912u
+- 그룹·발신번호 드롭다운, 주기 UI(요일·격주·N일/주), 확인 후 발송 기본값, 미리보기 상세·다시 생성, 이력 모달·승인 발송
+- 참고자료 상태 필터
 
-### 스케줄·멱등
+### 테스트
 
-- 회차 키: `AI_RECURRING:{ruleId}:{scheduledAtIso}` (`smsAutomationDedupe` 확장)
-- 누락 회차 일괄 발송 금지: due 판정은 **현재 시각 기준 가장 가까운 1회차만**
-- `scheduler_locks (rule_id, run_date, send_time)` + occurrence unique index 이중 방어
-
-### 위험·비침범
-
-- `smsAutomationPreviewService` 생일·기념일 분기 **변경 없음**; AI는 `smsAiRecurring*` 전용 서비스
-- `findDueAutomationRules` SQL은 `trigger_type != 'AI_RECURRING'` 필터로 생일 스케줄 유지
+- `node --test server/sms/**/*.test.js` — **232 pass** (신규 `smsAiRecurringReviewFixes.test.js` 8건 포함)
+- `vitest src/features/sms` — 기존 6건 실패 외 신규 0
+- `npm run build` — 로컬 확인 필요
 
 ---
 
-## 구현 단계 (1차 완료)
+## DEV 검수 절차
 
-1. 순수 함수: `smsAiRecurringSchedule.js`, `smsAiRecurringKeyword.js`, `smsAiRecurringTextSimilarity.js`, `smsAiRecurringContentPolicy.js`  
-2. 스키마: `AI_RECURRING`, `ai_recurring_config`, occurrences, reference materials  
-3. 서비스·API: 규칙 CRUD, 실행·미리보기, 참고자료 ingest, 승인 발송  
-4. 스케줄러: `SMS_AI_RECURRING_ENABLED` + `runDueAiRecurringRulesOnce`  
-5. 프런트: 자동문자 탭 3분할(생일 / AI 정기 / 참고자료)  
-6. 테스트: `node --test server/sms/**/*.test.js` **224 pass** (신규 0 fail), `npm run build` OK  
+1. Railway **development** 에만 `SMS_AI_RECURRING_ENABLED=true` 설정 (로컬·feature 브랜치 검증용).
+2. **실제 문자 발송·실제 OpenAI 호출 금지** — UI·API는 mock/SIMULATED 기본.
+3. OpenAI·알리고 설정은 운영 관리자 설정 그대로 재사용 (신규 API 키·모델 하드코딩 금지).
+4. 승인·이력·미리보기는 tenant/user 격리 API로만 조회.
 
-**완료 코드:** `ONEFC_AI_SMS_RECURRING_DEV_REVIEW_READY` · `ONEFC_AI_SMS_REFERENCE_MATERIAL_DEV_REVIEW_READY`
+---
+
+## 0단계 — 기존 구조 분석 (1차 기록 유지)
+
+재사용 SSOT·스키마·스케줄·위험·비침범 내용은 1차 커밋과 동일. 상세는 git history 참고.
+
+**기존 화이트톤 유지 확인:** CRM light token (`var(--*)`) 사용, 신규 dark palette 없음.
