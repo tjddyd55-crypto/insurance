@@ -28,11 +28,7 @@ import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { getAiSemanticField, getAiSemanticFieldByQueryKey } from '../../shared/ai-assistant/semanticDataCatalog.js'
 import { astHasSearchableConditions, stripMedicalHistoryFilters } from './aiSmsGroupQueryAst.js'
 import { applyAiSmsGroupMedicalFilter } from './applyAiSmsGroupMedicalFilter.js'
-import { isMedicalHistoryRecordFilter } from './classifyCustomerMedicalHistoryRecord.js'
-import {
-  isSmsAiGroupMedicalFilterEnabled,
-  SMS_AI_GROUP_MEDICAL_FILTER_DISABLED_MESSAGE,
-} from './smsAiGroupMedicalFilterConfig.js'
+import { gateSmsAiGroupMedicalFilter } from './aiSmsGroupMedicalGate.js'
 
 /**
  * @param {import('pg').Pool} pool
@@ -112,19 +108,20 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     }
   }
 
-  const medicalRequested =
-    (validated.ast.filters ?? []).some(isMedicalHistoryRecordFilter) ||
-    (validated.ast.anyOf ?? []).some((g) => (g.filters ?? []).some(isMedicalHistoryRecordFilter))
-  if (medicalRequested && !isSmsAiGroupMedicalFilterEnabled(input.env ?? process.env)) {
+  const medicalGate = gateSmsAiGroupMedicalFilter(validated.ast, input.env ?? process.env)
+  if (!medicalGate.ok) {
     return {
       ok: false,
-      code: 'MEDICAL_FILTER_DISABLED',
-      status: 403,
-      message: SMS_AI_GROUP_MEDICAL_FILTER_DISABLED_MESSAGE,
+      code: medicalGate.code,
+      status: medicalGate.status,
+      message: medicalGate.message,
     }
   }
 
-  const { ast: searchAst, medicalFilter } = stripMedicalHistoryFilters(validated.ast)
+  const { ast: searchAst, medicalFilter } = stripMedicalHistoryFilters(
+    validated.ast,
+    medicalGate.medicalFilter,
+  )
   const hasConditions = astHasSearchableConditions(searchAst) || Boolean(medicalFilter)
   if (!hasConditions) {
     return {
