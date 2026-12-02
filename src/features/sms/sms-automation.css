@@ -2,6 +2,144 @@
   /* 본문 레이아웃은 sms-module-page / sms-module__content 와 공유 */
 }
 
+.sms-automation-rules-page--pc .sms-automation-kind-tabs,
+.sms-automation-rules-page--mobile .sms-automation-kind-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-panel__layout,
+.sms-automation-rules-page--mobile .sms-ai-recurring-panel__layout {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .sms-automation-rules-page--pc .sms-ai-recurring-panel__layout {
+    grid-template-columns: minmax(220px, 280px) 1fr;
+  }
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-panel__editor,
+.sms-automation-rules-page--mobile .sms-ai-recurring-panel__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(72vh, 720px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__paste,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__paste {
+  width: 100%;
+  min-height: 160px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font: inherit;
+  resize: vertical;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__table-wrap,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__table,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__table th,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__table th,
+.sms-automation-rules-page--pc .sms-ai-reference-panel__table td,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__row--selected td,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__row--selected td {
+  background: var(--bg-soft);
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__detail,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__detail {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__detail-title,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__detail-title {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__detail-grid,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__detail-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__detail-grid {
+  grid-template-columns: 1fr;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__detail-actions,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-preview__body,
+.sms-automation-rules-page--mobile .sms-ai-recurring-preview__body {
+  white-space: pre-wrap;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-history__list,
+.sms-automation-rules-page--mobile .sms-ai-recurring-history__list {
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-history__item,
+.sms-automation-rules-page--mobile .sms-ai-recurring-history__item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
 .sms-automation-rules-page__header {
   display: flex;
   flex-wrap: wrap;

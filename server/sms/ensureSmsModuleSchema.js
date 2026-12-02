@@ -507,4 +507,129 @@ export async function ensureSmsModuleSchema(executor) {
     CREATE UNIQUE INDEX IF NOT EXISTS sms_automation_scheduler_locks_unique
     ON sms_automation_scheduler_locks (rule_id, run_date, send_time)
   `)
+
+  await executor.query(`
+    ALTER TABLE sms_automation_rules DROP CONSTRAINT IF EXISTS sms_automation_rules_trigger_type_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD CONSTRAINT sms_automation_rules_trigger_type_check CHECK (
+      trigger_type IN (
+        'BIRTHDAY',
+        'CAR_INSURANCE_EXPIRY',
+        'INSURANCE_AGE',
+        'CUSTOMER_SPECIAL_DATE',
+        'AI_RECURRING'
+      )
+    )
+  `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD COLUMN IF NOT EXISTS ai_recurring_config JSONB
+  `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD COLUMN IF NOT EXISTS next_scheduled_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD COLUMN IF NOT EXISTS last_run_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD COLUMN IF NOT EXISTS last_run_status TEXT
+  `)
+
+  await executor.query(`
+    CREATE TABLE IF NOT EXISTS sms_ai_recurring_occurrences (
+      id BIGSERIAL PRIMARY KEY,
+      tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      ga_id INTEGER REFERENCES ga_companies(id) ON DELETE SET NULL,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      rule_id BIGINT NOT NULL REFERENCES sms_automation_rules(id) ON DELETE CASCADE,
+      scheduled_at TIMESTAMPTZ NOT NULL,
+      trigger_instance_key TEXT NOT NULL,
+      occurrence_index INTEGER NOT NULL DEFAULT 0,
+      keywords_used TEXT[] NOT NULL DEFAULT '{}',
+      message_body TEXT NOT NULL DEFAULT '',
+      ai_status TEXT NOT NULL DEFAULT 'PENDING',
+      approval_status TEXT NOT NULL DEFAULT 'NONE',
+      run_id BIGINT REFERENCES sms_automation_runs(id) ON DELETE SET NULL,
+      reference_source_ids BIGINT[] NOT NULL DEFAULT '{}',
+      failure_reason TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT sms_ai_recurring_occurrences_ai_status_check CHECK (
+        ai_status IN ('PENDING', 'GENERATED', 'FAILED', 'SKIPPED')
+      ),
+      CONSTRAINT sms_ai_recurring_occurrences_approval_status_check CHECK (
+        approval_status IN ('NONE', 'PENDING_APPROVAL', 'SENDING', 'APPROVED', 'REJECTED')
+      )
+    )
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    DROP CONSTRAINT IF EXISTS sms_ai_recurring_occurrences_approval_status_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD CONSTRAINT sms_ai_recurring_occurrences_approval_status_check CHECK (
+      approval_status IN ('NONE', 'PENDING_APPROVAL', 'SENDING', 'APPROVED', 'REJECTED')
+    )
+  `)
+  await executor.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS sms_ai_recurring_occurrences_rule_scheduled
+    ON sms_ai_recurring_occurrences (rule_id, scheduled_at)
+  `)
+  await executor.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS sms_ai_recurring_occurrences_trigger_key
+    ON sms_ai_recurring_occurrences (rule_id, trigger_instance_key)
+  `)
+
+  await executor.query(`
+    CREATE TABLE IF NOT EXISTS sms_ai_reference_materials (
+      id BIGSERIAL PRIMARY KEY,
+      tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      ga_id INTEGER REFERENCES ga_companies(id) ON DELETE SET NULL,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      insurer TEXT NOT NULL DEFAULT '',
+      product TEXT NOT NULL DEFAULT '',
+      topic TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'available',
+      effective_from DATE,
+      effective_to DATE,
+      raw_text TEXT NOT NULL DEFAULT '',
+      normalized_text TEXT NOT NULL DEFAULT '',
+      raw_hash TEXT NOT NULL DEFAULT '',
+      normalized_hash TEXT NOT NULL DEFAULT '',
+      needs_review_reason TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      deleted_at TIMESTAMPTZ,
+      CONSTRAINT sms_ai_reference_materials_status_check CHECK (
+        status IN ('available', 'needs_review', 'stopped', 'expired')
+      )
+    )
+  `)
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS idx_sms_ai_reference_materials_scope
+    ON sms_ai_reference_materials (tenant_id, user_id, updated_at DESC)
+    WHERE deleted_at IS NULL
+  `)
+  await executor.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS sms_ai_reference_materials_norm_hash_scope
+    ON sms_ai_reference_materials (tenant_id, user_id, normalized_hash)
+    WHERE deleted_at IS NULL
+  `)
+
+  await executor.query(`
+    CREATE TABLE IF NOT EXISTS sms_ai_reference_material_revisions (
+      id BIGSERIAL PRIMARY KEY,
+      material_id BIGINT NOT NULL REFERENCES sms_ai_reference_materials(id) ON DELETE CASCADE,
+      prev_normalized_hash TEXT NOT NULL DEFAULT '',
+      next_normalized_hash TEXT NOT NULL DEFAULT '',
+      change_summary TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
 }

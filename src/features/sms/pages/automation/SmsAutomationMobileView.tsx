@@ -3,6 +3,9 @@ import { SmsAutomationRuleEditor } from '../../components/automation/SmsAutomati
 import { SmsAutomationRuleList } from '../../components/automation/SmsAutomationRuleList'
 import { SmsAutomationRulePreviewPanel } from '../../components/automation/SmsAutomationRulePreview'
 import { SmsAutomationSummaryCards } from '../../components/automation/SmsAutomationStatusBadge'
+import SmsAutomationKindTabs from '../../components/automation/SmsAutomationKindTabs'
+import SmsAiRecurringPanel from '../../components/automation/SmsAiRecurringPanel'
+import SmsAiReferenceMaterialsPanel from '../../components/automation/SmsAiReferenceMaterialsPanel'
 import { SmsModuleNav } from '../../components/SmsModuleNav'
 import FormButton from '../../../../components/form/FormButton'
 import type { SmsAutomationViewProps } from './SmsAutomationPCView'
@@ -17,8 +20,8 @@ function AlertBox({ error, notice }: { error: string | null; notice: string | nu
   return null
 }
 
-export default function SmsAutomationMobileView(props: SmsAutomationViewProps) {
-  const showEditor = props.isCreating || props.selectedRuleId != null
+export default function SmsAutomationMobileView({ classicState, aiState }: SmsAutomationViewProps) {
+  const showClassicEditor = classicState.isCreating || classicState.selectedRuleId != null
 
   return (
     <main className="page sms-module-page sms-module-page--mobile sms-automation-rules-page sms-automation-rules-page--mobile page--with-back">
@@ -32,55 +35,67 @@ export default function SmsAutomationMobileView(props: SmsAutomationViewProps) {
         </header>
 
         <p className="sms-automation-rules-page__subtitle">
-          고객 생일, 자동차보험 만기, 보험나이, 고객 지정 기념일 기준으로 자동 발송 규칙을 설정합니다.
+          생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 관리합니다.
         </p>
 
-        <SmsAutomationSummaryCards rules={props.rules} />
-        <AlertBox error={props.error} notice={props.notice} />
+        <SmsAutomationKindTabs section={aiState.section} onChange={aiState.setSection} variant="mobile" />
 
-        {showEditor ? (
-          <div className="sms-automation-rules-page__mobile-detail">
-            <FormButton
-              htmlType="button"
-              variant="secondary"
-              className="sms-automation-rules__back-to-list"
-              onClick={() => props.selectRule(null)}
-            >
-              목록으로
-            </FormButton>
-            <SmsAutomationRuleEditor
-              form={props.form}
-              isCreating={props.isCreating}
-              saving={props.saving}
-              onChange={props.updateForm}
-              onTriggerTypeChange={props.changeTriggerType}
-              onSave={() => void props.saveForm()}
-              onDelete={() => void props.removeSelected()}
+        {aiState.section === 'classic' ? (
+          <>
+            <SmsAutomationSummaryCards rules={classicState.rules} />
+            <AlertBox error={classicState.error} notice={classicState.notice} />
+
+            <div className="sms-automation-rules-page__mobile-actions">
+              <FormButton type="button" onClick={classicState.startCreate}>
+                새 규칙
+              </FormButton>
+            </div>
+
+            <SmsAutomationRuleList
+              rules={classicState.rules}
+              selectedRuleId={classicState.selectedRuleId}
+              loading={classicState.loading}
+              onSelect={classicState.selectRule}
+              onCreate={classicState.startCreate}
             />
-            <SmsAutomationPhonePreview
-              form={props.form}
-              preview={props.preview}
-              baseDate={props.previewBaseDate}
-              compact
-            />
-            <SmsAutomationRulePreviewPanel
-              preview={props.preview}
-              loading={props.previewLoading}
-              canPreview={!props.isCreating && props.form.id != null}
-              baseDate={props.previewBaseDate}
-              onBaseDateChange={props.setPreviewBaseDate}
-              onLoadPreview={() => void props.loadPreview()}
-            />
-          </div>
-        ) : (
-          <SmsAutomationRuleList
-            rules={props.rules}
-            selectedRuleId={props.selectedRuleId}
-            loading={props.loading}
-            onSelect={props.selectRule}
-            onCreate={props.startCreate}
-          />
-        )}
+
+            {showClassicEditor ? (
+              <>
+                <SmsAutomationRuleEditor
+                  form={classicState.form}
+                  isCreating={classicState.isCreating}
+                  saving={classicState.saving}
+                  onChange={classicState.updateForm}
+                  onTriggerTypeChange={classicState.changeTriggerType}
+                  onSave={() => void classicState.saveForm()}
+                  onDelete={() => void classicState.removeSelected()}
+                />
+                <SmsAutomationPhonePreview
+                  form={classicState.form}
+                  preview={classicState.preview}
+                  baseDate={classicState.previewBaseDate}
+                />
+                <SmsAutomationRulePreviewPanel
+                  preview={classicState.preview}
+                  loading={classicState.previewLoading}
+                  canPreview={!classicState.isCreating && classicState.form.id != null}
+                  baseDate={classicState.previewBaseDate}
+                  onBaseDateChange={classicState.setPreviewBaseDate}
+                  onLoadPreview={() => void classicState.loadPreview()}
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
+
+        {aiState.section === 'ai_recurring' ? (
+          <>
+            <AlertBox error={aiState.error} notice={aiState.notice} />
+            <SmsAiRecurringPanel state={aiState} variant="mobile" />
+          </>
+        ) : null}
+
+        {aiState.section === 'reference' ? <SmsAiReferenceMaterialsPanel variant="mobile" /> : null}
       </div>
     </main>
   )
