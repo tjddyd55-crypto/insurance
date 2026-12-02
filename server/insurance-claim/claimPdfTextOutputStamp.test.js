@@ -48,7 +48,7 @@ test('stampPdf: 레거시 placements 배열만으로 스탬프', async (t) => {
   assert.equal(reloaded.getPageCount(), 1)
 })
 
-test('buildInsuranceClaimStampPayload: 선택형 동의 없으면 checkbox 미설정', async () => {
+test('buildInsuranceClaimStampPayload: 선택형 동의는 데이터 없어도 agree만 설정', async () => {
   const fields = normalizeFieldSpecList([
     {
       fieldKey: 'consent_p1_agree_1',
@@ -72,7 +72,7 @@ test('buildInsuranceClaimStampPayload: 선택형 동의 없으면 checkbox 미�
   const { values } = await buildInsuranceClaimStampPayload(fields, request, 'consent_form', {
     consentTarget: 'insured',
   })
-  assert.equal('consent_p1_agree_1' in values, false)
+  assert.equal(values.consent_p1_agree_1, 'agree')
 })
 
 test('buildInsuranceClaimStampPayload: 레거시 동의서 checkbox는 데이터 없어도 전체 체크', async () => {

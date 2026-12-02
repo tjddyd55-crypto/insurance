@@ -1,6 +1,9 @@
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
-import { resolveConsentCheckboxValues } from './resolveConsentCheckboxValues.js'
+import {
+  isDisagreeConsentPlacement,
+  resolveConsentCheckboxValues,
+} from './resolveConsentCheckboxValues.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
 import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
 
@@ -48,12 +51,17 @@ export function applyConsentFormCheckboxValues(fields, values) {
     }
     const checkedValues = [
       ...new Set(
-        placements.map((placement) => {
-          const value = placementCheckedValue(placement)
-          return value != null && String(value).trim() !== '' ? String(value).trim() : 'true'
-        }),
+        placements
+          .filter((placement) => !isDisagreeConsentPlacement(field, placement))
+          .map((placement) => {
+            const value = placementCheckedValue(placement)
+            return value != null && String(value).trim() !== '' ? String(value).trim() : 'true'
+          }),
       ),
     ]
+    if (checkedValues.length === 0) {
+      continue
+    }
     if (checkedValues.length === 1) {
       out[key] = checkedValues[0]
     } else {
