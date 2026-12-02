@@ -84,3 +84,34 @@ export async function ingestAiReferencePaste(
     body: JSON.stringify({ pasteText }),
   })
 }
+
+export async function patchAiReferenceMaterialStatus(
+  token: string,
+  id: number,
+  status: string,
+): Promise<{ id: number; status: string }> {
+  return apiRequest(`/api/sms/ai-reference-materials/${id}/status`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ status }),
+  })
+}
+
+export async function patchAiReferenceMaterial(
+  token: string,
+  id: number,
+  body: { insurer?: string; product?: string; topic?: string; effectiveTo?: string | null },
+): Promise<AiReferenceMaterial> {
+  return apiRequest<AiReferenceMaterial>(`/api/sms/ai-reference-materials/${id}`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify(body),
+  })
+}
+
+export async function deleteAiReferenceMaterial(
+  token: string,
+  id: number,
+): Promise<{ id: number; deleted: boolean }> {
+  return apiRequest(`/api/sms/ai-reference-materials/${id}`, { method: 'DELETE', token })
+}
