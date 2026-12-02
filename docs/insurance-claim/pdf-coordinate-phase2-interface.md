@@ -19,7 +19,7 @@ DB `placements` JSON:
 
 - `placement.x`, `placement.y` = **칸 가로 중심** · **글자 baseline** (pt, 좌하단 원점).
 - `align: 'center'`, `positionAnchor: 'center'`, `width`/`height` = `DIGIT_CELL_*` (14×16pt).
-- 레거시 text 박스: `positionAnchor` 없음 → `x,y` = 박스 **좌하단** (기존 동작).
+- 레거시 text 박스: `positionAnchor` 없음 → `x,y` = 박스 **좌하단** (기존 동작). `width` 없으면 `align` 값과 무관하게 **x = 글자 왼쪽** (레거시 무시).
 
 ## digits 정책
 

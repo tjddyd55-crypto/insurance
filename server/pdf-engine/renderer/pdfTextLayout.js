@@ -55,7 +55,8 @@ export function wrapText(value, font, fontSize, maxWidthPt) {
  * 규칙:
  * - width 있고 positionAnchor≠center: placement.x = 박스 좌하단 x (레거시). 박스 안 가로 중앙.
  * - width 있고 positionAnchor=center: placement.x,y = 칸 중심 x · baseline y.
- * - width 없음: align 으로 x 앵커 (center → x 가 문자 중심).
+ * - width 없음 + positionAnchor≠center: align 무시, x = 글자 왼쪽 (레거시).
+ * - width 없음 + positionAnchor=center: align 로 x 조정 (digits).
  *
  * @param {{ x: number, y?: number, width?: number | null, height?: number | null, align?: string, positionAnchor?: string | null }} placement
  * @param {number} textWidthPt
@@ -80,8 +81,11 @@ export function computeStampSingleLineX(placement, textWidthPt) {
     return left
   }
 
-  if (align === 'center') return placement.x - textWidthPt / 2
-  if (align === 'right') return placement.x - textWidthPt
+  if (anchor === 'center') {
+    if (align === 'center') return placement.x - textWidthPt / 2
+    if (align === 'right') return placement.x - textWidthPt
+    return placement.x
+  }
   return placement.x
 }
 
@@ -92,7 +96,7 @@ export function computeStampSingleLineX(placement, textWidthPt) {
  */
 export function isStampedTextHorizontallyInsideCenteredCell(placement, textWidthPt) {
   const w = placement.width != null && placement.width > 0 ? placement.width : DIGIT_CELL_WIDTH_PT
-  if (placement.positionAnchor !== 'center' && placement.align !== 'center') {
+  if (placement.positionAnchor !== 'center') {
     return true
   }
   const cellLeft = placement.positionAnchor === 'center' ? placement.x - w / 2 : placement.x
