@@ -23,6 +23,31 @@ import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 
 /** 사용자 입력 텍스트/마크는 항상 검정으로 고정한다. */
 const STAMP_COLOR_BLACK = rgb(0, 0, 0)
+const STAMP_MASK_WHITE = rgb(1, 1, 1)
+
+function drawPlacementBackgroundMask(page, placement) {
+  if (placement.maskBackground !== true) return
+  const w = placement.width && placement.width > 0 ? placement.width : null
+  const h = placement.height && placement.height > 0 ? placement.height : null
+  if (w == null || h == null) return
+  let left
+  let bottom
+  if (placement.positionAnchor === 'center') {
+    left = placement.x - w / 2
+    bottom = placement.y - h / 2
+  } else {
+    left = placement.x
+    bottom = placement.y
+  }
+  page.drawRectangle({
+    x: left,
+    y: bottom,
+    width: w,
+    height: h,
+    color: STAMP_MASK_WHITE,
+    borderWidth: 0,
+  })
+}
 
 function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
   return effectiveFontSizePt(placement?.fontSize ?? null, overridesByFieldKey ?? {}, fieldKey)
@@ -30,6 +55,7 @@ function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
 
 function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
+  drawPlacementBackgroundMask(page, placement)
   const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
   const textWidth = font.widthOfTextAtSize(value, fontSize)
   let x = computeStampSingleLineX(placement, textWidth)
@@ -53,6 +79,7 @@ function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fi
 
 function stampMultiLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
+  drawPlacementBackgroundMask(page, placement)
   const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
   const lineHeight = fontSize * MULTI_LINE_FACTOR
   const maxWidth = placement.width && placement.width > 0 ? placement.width : null

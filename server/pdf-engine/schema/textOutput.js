@@ -119,8 +119,11 @@ export function normalizeTextOutput(raw) {
  * @returns {PlacementPrintMeta}
  */
 export function readPlacementPrintMeta(src) {
-  /** @type {PlacementPrintMeta} */
+  /** @type {PlacementPrintMeta & { maskBackground?: boolean }} */
   const meta = {}
+  if (src.maskBackground === true) {
+    meta.maskBackground = true
+  }
   const charIndex = toIntOrNull(src.charIndex)
   if (charIndex != null && charIndex >= 0) {
     meta.charIndex = charIndex
