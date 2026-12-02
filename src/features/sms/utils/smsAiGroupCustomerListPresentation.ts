@@ -35,6 +35,68 @@ export function formatSmsAiGroupRestrictionBadge(blockedReason: string | null | 
   return RESTRICTION_LABELS[blockedReason] ?? '발송 제한'
 }
 
+/** 목록 화면 페이지 크기. 선택·집계는 이 크기와 무관하게 발송 가능 고객 전체를 쓴다. */
+export const SMS_AI_GROUP_LIST_PAGE_SIZE = 50
+
+export type AiSmsGroupCustomerSplit = {
+  sendable: SmsBulkSearchCustomer[]
+  restricted: SmsBulkSearchCustomer[]
+}
+
+export function partitionAiSmsGroupCustomers(customers: SmsBulkSearchCustomer[]): AiSmsGroupCustomerSplit {
+  const seen = new Set<number>()
+  const sendable: SmsBulkSearchCustomer[] = []
+  const restricted: SmsBulkSearchCustomer[] = []
+  for (const row of customers) {
+    if (!Number.isInteger(row.customerId) || row.customerId <= 0 || seen.has(row.customerId)) {
+      continue
+    }
+    seen.add(row.customerId)
+    if (row.canSend) {
+      sendable.push(row)
+    } else {
+      restricted.push(row)
+    }
+  }
+  return { sendable, restricted }
+}
+
+export function selectedSendableCustomerIds(
+  sendableCustomers: SmsBulkSearchCustomer[],
+  excludedIds: Set<number>,
+): number[] {
+  const ids: number[] = []
+  const seen = new Set<number>()
+  for (const row of sendableCustomers) {
+    if (!row.canSend || seen.has(row.customerId) || excludedIds.has(row.customerId)) {
+      continue
+    }
+    seen.add(row.customerId)
+    ids.push(row.customerId)
+  }
+  return ids
+}
+
+export function canCreateAiSmsGroup(selectedCount: number, previewToken: string | null | undefined): boolean {
+  return selectedCount > 0 && Boolean(previewToken)
+}
+
+export function pageSlice<T>(items: T[], pageIndex: number, pageSize: number): {
+  pageItems: T[]
+  pageIndex: number
+  pageCount: number
+} {
+  const size = Math.max(1, pageSize)
+  const pageCount = Math.max(1, Math.ceil(items.length / size))
+  const safeIndex = Math.min(Math.max(pageIndex, 0), pageCount - 1)
+  const start = safeIndex * size
+  return {
+    pageItems: items.slice(start, start + size),
+    pageIndex: safeIndex,
+    pageCount,
+  }
+}
+
 export type AiSmsGroupListSelectionSummary = {
   displayedCount: number
   selectedCount: number
@@ -51,39 +113,21 @@ export function summarizeAiSmsGroupListSelection(
   customers: SmsBulkSearchCustomer[],
   excludedIds: Set<number>,
 ): AiSmsGroupListSelectionSummary {
-  const displayedCount = customers.length
-  let selectedCount = 0
-  let selectedSendableCount = 0
-  let selectedRestrictedCount = 0
-  let displayedSendableCount = 0
-  let displayedRestrictedCount = 0
-
-  for (const row of customers) {
-    if (row.canSend) {
-      displayedSendableCount += 1
-    } else {
-      displayedRestrictedCount += 1
-    }
-    if (excludedIds.has(row.customerId)) {
-      continue
-    }
-    selectedCount += 1
-    if (row.canSend) {
-      selectedSendableCount += 1
-    } else {
-      selectedRestrictedCount += 1
-    }
-  }
+  const { sendable, restricted } = partitionAiSmsGroupCustomers(customers)
+  const selectedIds = selectedSendableCustomerIds(sendable, excludedIds)
+  const selectedCount = selectedIds.length
+  const displayedSendableCount = sendable.length
+  const displayedRestrictedCount = restricted.length
 
   return {
-    displayedCount,
+    displayedCount: displayedSendableCount + displayedRestrictedCount,
     selectedCount,
-    selectedSendableCount,
-    selectedRestrictedCount,
+    selectedSendableCount: selectedCount,
+    selectedRestrictedCount: 0,
     displayedSendableCount,
     displayedRestrictedCount,
-    allDisplayedSelected: displayedCount > 0 && selectedCount === displayedCount,
+    allDisplayedSelected: displayedSendableCount > 0 && selectedCount === displayedSendableCount,
     noneDisplayedSelected: selectedCount === 0,
-    someDisplayedSelected: selectedCount > 0 && selectedCount < displayedCount,
+    someDisplayedSelected: selectedCount > 0 && selectedCount < displayedSendableCount,
   }
 }
