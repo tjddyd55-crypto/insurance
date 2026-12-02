@@ -41,6 +41,48 @@ function normalizeCompanyName(name) {
     .replace(/\s+/g, ' ')
 }
 
+/** 프리셋 적용 게이트 — 공백 제거 후 소문자 (문서·매칭 토큰 동일 규칙). */
+export function normalizeCompanyNameForPresetGate(name) {
+  return String(name ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '')
+}
+
+export function resolvePresetCompanyMatchList(preset) {
+  const presetId = preset?.presetId
+  const fromManifest = PRESET_MANIFEST.find((row) => row.presetId === presetId)?.companyMatch
+  if (Array.isArray(fromManifest) && fromManifest.length > 0) return fromManifest
+  const fromPreset = preset?.companyMatch
+  return Array.isArray(fromPreset) ? fromPreset : []
+}
+
+/**
+ * @param {object} preset
+ * @param {{ companyName?: string | null, documentType?: string | null }} context
+ */
+export function compareClaimPresetDocumentContext(preset, context = {}) {
+  const reasons = []
+  const companyName = context.companyName != null ? String(context.companyName).trim() : ''
+  if (companyName) {
+    const docNorm = normalizeCompanyNameForPresetGate(companyName)
+    const companyMatch = resolvePresetCompanyMatchList(preset)
+    const matched = companyMatch.some((token) => {
+      const tokenNorm = normalizeCompanyNameForPresetGate(token)
+      return tokenNorm && (docNorm.includes(tokenNorm) || tokenNorm.includes(docNorm))
+    })
+    if (!matched) {
+      reasons.push(`보험회사 불일치 (프리셋: ${companyMatch.join(', ')}, 문서: ${companyName})`)
+    }
+  }
+  const documentType = context.documentType != null ? String(context.documentType).trim() : ''
+  const presetDocType = preset?.documentType != null ? String(preset.documentType).trim() : ''
+  if (documentType && presetDocType && documentType !== presetDocType) {
+    reasons.push(`문서 유형 불일치 (프리셋: ${presetDocType}, 문서: ${documentType})`)
+  }
+  return { ok: reasons.length === 0, reasons }
+}
+
 export function listClaimFieldPresets() {
   return PRESET_MANIFEST.map(({ presetId, companyMatch, documentType, fileName }) => ({
     presetId,
@@ -132,11 +174,16 @@ export function compareClaimFieldsWithPreset(existing, presetFields) {
   return { missing, matched, extra, presetFieldCount: presetFields.length, existingFieldCount: existing.length }
 }
 
-export async function verifyClaimDocumentMatchesPreset(preset, pdfBuffer) {
+export async function verifyClaimDocumentMatchesPreset(preset, pdfBuffer, context = {}) {
   const fingerprint = await buildClaimPdfDocumentFingerprint(pdfBuffer)
   const sourceMeta = preset?.sourcePdf ?? {}
-  const compare = compareClaimPdfFingerprints(sourceMeta, fingerprint)
-  return { fingerprint, compare }
+  const fingerprintCompare = compareClaimPdfFingerprints(sourceMeta, fingerprint)
+  const contextCompare = compareClaimPresetDocumentContext(preset, context)
+  const reasons = [...fingerprintCompare.reasons, ...contextCompare.reasons]
+  return {
+    fingerprint,
+    compare: { ok: reasons.length === 0, reasons },
+  }
 }
 
 export function normalizePresetFields(rawFields) {

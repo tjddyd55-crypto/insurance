@@ -12,7 +12,8 @@ async function loadPdfJs() {
  */
 export async function computeClaimPdfTextContentHashes(bytes) {
   const getDocument = await loadPdfJs()
-  const loadingTask = getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false })
+  const pdfBytes = new Uint8Array(bytes)
+  const loadingTask = getDocument({ data: pdfBytes, useSystemFonts: true, isEvalSupported: false })
   const pdf = await loadingTask.promise
   const hashes = []
   for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
@@ -39,7 +40,7 @@ export async function computeClaimPdfTextContentHashes(bytes) {
  * @param {Buffer | Uint8Array} buffer
  */
 export async function buildClaimPdfDocumentFingerprint(buffer) {
-  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer)
+  const bytes = new Uint8Array(buffer)
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
   const pageCount = doc.getPageCount()
@@ -55,7 +56,7 @@ export async function buildClaimPdfDocumentFingerprint(buffer) {
   })
   let textContentHashes = []
   try {
-    textContentHashes = await computeClaimPdfTextContentHashes(bytes)
+    textContentHashes = await computeClaimPdfTextContentHashes(new Uint8Array(buffer))
   } catch {
     textContentHashes = pages.map(() => '')
   }
@@ -97,8 +98,12 @@ export function compareClaimPdfFingerprints(presetSource, uploaded) {
     if (exp.heightPt != null && Math.abs(actual.heightPt - exp.heightPt) > 0.6) {
       reasons.push(`페이지 ${exp.index + 1} 높이 불일치`)
     }
-    if (exp.textContentHash && actual.textContentHash && exp.textContentHash !== actual.textContentHash) {
-      reasons.push(`페이지 ${exp.index + 1} 텍스트 지문 불일치`)
+    if (exp.textContentHash) {
+      if (!actual.textContentHash) {
+        reasons.push(`페이지 ${exp.index + 1} 텍스트 지문 계산 실패`)
+      } else if (exp.textContentHash !== actual.textContentHash) {
+        reasons.push(`페이지 ${exp.index + 1} 텍스트 지문 불일치`)
+      }
     }
     if (exp.rotation != null && actual.rotation !== exp.rotation) {
       reasons.push(`페이지 ${exp.index + 1} 회전 불일치`)
