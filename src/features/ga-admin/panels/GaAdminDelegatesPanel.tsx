@@ -1,10 +1,11 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
-import { FormDialog } from '../../../components/dialog'
+import { FormDialog, useConfirmDialog } from '../../../components/dialog'
 import { EmptyState, LoadingState, StatusMessage } from '../../../components/feedback'
 import { FieldWrapper, FormButton, FormInput, FormSelect } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
 import {
   createGaAdminDelegate,
+  deleteGaAdminDelegate,
   listGaAdminDelegates,
   patchGaAdminDelegate,
   type EntityStatus,
@@ -32,8 +33,10 @@ function normalizeUserStatus(s: string | undefined): EntityStatus {
 
 export default function GaAdminDelegatesPanel() {
   const { token, user } = useAuth()
+  const { confirm, confirmDialog } = useConfirmDialog()
   const [rows, setRows] = useState<GaAdminDelegateRow[]>([])
   const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -127,6 +130,36 @@ export default function GaAdminDelegatesPanel() {
     setEditErr('')
   }
 
+  async function confirmDelete(row: GaAdminDelegateRow) {
+    if (!token?.trim() || row.role !== 'GA_STAFF') {
+      return
+    }
+    setActionError('')
+    const displayName = row.displayName?.trim() || '(이름 없음)'
+    const confirmed = await confirm({
+      title: '스태프 계정 영구 삭제',
+      message: [
+        `이름: ${displayName}`,
+        `로그인 ID: ${row.username}`,
+        '',
+        '계정이 영구 삭제되며, 되돌릴 수 없습니다.',
+        '삭제 후 동일 로그인 ID를 다른 계정(예: 소식지 등록자)에 다시 사용할 수 있습니다.',
+      ].join('\n'),
+      confirmLabel: '영구 삭제',
+      cancelLabel: '취소',
+      tone: 'danger',
+    })
+    if (!confirmed) {
+      return
+    }
+    try {
+      await deleteGaAdminDelegate(token, row.id)
+      await load()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : '삭제에 실패했습니다.')
+    }
+  }
+
   async function onEditSubmit(e: FormEvent) {
     e.preventDefault()
     if (!token?.trim() || !editing) return
@@ -159,6 +192,7 @@ export default function GaAdminDelegatesPanel() {
         </div>
       </div>
       {loadError ? <StatusMessage tone="error" message={loadError} /> : null}
+      {actionError ? <StatusMessage tone="error" message={actionError} /> : null}
       {isLoading ? (
         <LoadingState message="불러오는 중…" />
       ) : staffRows.length === 0 ? (
@@ -188,6 +222,15 @@ export default function GaAdminDelegatesPanel() {
                     <div className="admin-table-actions">
                       <FormButton htmlType="button" variant="secondary" onClick={() => openEdit(row)}>
                         수정
+                      </FormButton>
+                      <FormButton
+                        htmlType="button"
+                        variant="danger"
+                        className="button button--danger"
+                        onClick={() => void confirmDelete(row)}
+                        disabled={isLoading}
+                      >
+                        삭제
                       </FormButton>
                     </div>
                   </td>
@@ -267,6 +310,7 @@ export default function GaAdminDelegatesPanel() {
           </form>
         ) : null}
       </FormDialog>
+      {confirmDialog}
     </div>
   )
 }

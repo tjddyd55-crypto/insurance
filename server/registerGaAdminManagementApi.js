@@ -1,6 +1,11 @@
 import { parseGaId } from './lib/parseGaId.js'
 import { normalizeRbacRole } from './lib/rbacScope.js'
 import { safeQuery } from './utils/dbSafeQuery.js'
+import {
+  executeGaStaffHardDeleteTransaction,
+  formatStaffDeleteBlockedMessage,
+  StaffDeleteBlockedError,
+} from './services/gaStaffHardDeleteService.js'
 
 /**
  * GA_ADMIN 전용 관리 API (스태프·자기 GA scope).
@@ -21,6 +26,7 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
     parseEntityStatus,
     mapGaDelegateAdminRow,
     tryCreateGaDelegateFromRequest,
+    executeGaStaffHardDelete = executeGaStaffHardDeleteTransaction,
   } = ctx
 
   function requireGaAdminRole(req, res, next) {
@@ -273,6 +279,86 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
     } catch (error) {
       if (error?.code === '23505') {
         res.status(409).json({ message: '이미 사용 중인 아이디입니다.' })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.delete('/ga-admin/delegates/:id', requireAuth, requireGaAdminRole, async (req, res) => {
+    try {
+      const actorGaId = parseGaId(req.user?.gaId)
+      const targetId = String(req.params.id ?? '').trim()
+      if (!targetId) {
+        res.status(400).json({ message: '잘못된 ID입니다.' })
+        return
+      }
+      const actorId = String(req.user?.id ?? '').trim()
+      if (actorId && actorId === targetId) {
+        res.status(403).json({ message: '자기 자신은 삭제할 수 없습니다.' })
+        return
+      }
+
+      const existsQ = await systemQuery(
+        pool,
+        `SELECT id FROM users WHERE id = $1`,
+        [targetId],
+      )
+      if (existsQ.rowCount === 0) {
+        res.status(404).json({ message: '담당자를 찾을 수 없습니다.' })
+        return
+      }
+
+      const scopeQ = await systemQuery(
+        pool,
+        `SELECT id, role, ga_id FROM users WHERE id = $1 AND is_deleted = false`,
+        [targetId],
+      )
+      if (scopeQ.rowCount === 0) {
+        res.status(404).json({ message: '담당자를 찾을 수 없습니다.' })
+        return
+      }
+      const scopeRow = scopeQ.rows[0]
+      const targetGaId = parseGaId(scopeRow.ga_id)
+      if (targetGaId == null || targetGaId !== actorGaId) {
+        res.status(403).json({ message: '다른 GA 계정은 삭제할 수 없습니다.' })
+        return
+      }
+      if (normalizeRbacRole(scopeRow.role) !== 'GA_STAFF') {
+        res.status(403).json({ message: '스태프(GA_STAFF) 계정만 삭제할 수 있습니다.' })
+        return
+      }
+
+      await executeGaStaffHardDelete(pool, {
+        actorUserId: actorId,
+        actorRole: String(req.user?.role ?? 'GA_ADMIN'),
+        actorGaId,
+        targetUserId: targetId,
+      })
+      res.status(204).send()
+    } catch (error) {
+      if (error instanceof StaffDeleteBlockedError) {
+        res.status(409).json({
+          code: 'STAFF_DELETE_BLOCKED_DEPENDENCIES',
+          message: formatStaffDeleteBlockedMessage(error.blockers),
+          blockers: error.blockers.map(({ table, count, classification }) => ({
+            table,
+            count,
+            classification,
+          })),
+        })
+        return
+      }
+      if (error?.code === 'NOT_FOUND') {
+        res.status(404).json({ message: '담당자를 찾을 수 없습니다.' })
+        return
+      }
+      if (error?.code === 'GA_SCOPE_FORBIDDEN') {
+        res.status(403).json({ message: '다른 GA 계정은 삭제할 수 없습니다.' })
+        return
+      }
+      if (error?.code === 'ROLE_FORBIDDEN') {
+        res.status(403).json({ message: '스태프(GA_STAFF) 계정만 삭제할 수 있습니다.' })
         return
       }
       handleDbError(error, req, res)
