@@ -11,22 +11,24 @@ type Props = {
   customers: SmsBulkSearchCustomer[]
   excludedIds: Set<number>
   disabled?: boolean
+  readOnly?: boolean
   ageColumnLabel: '보험나이' | '만나이'
   headerCheckboxRef?: React.RefObject<HTMLInputElement | null>
-  headerCheckboxChecked: boolean
-  headerCheckboxIndeterminate: boolean
-  onHeaderCheckboxChange: () => void
-  onToggleExclude: (customerId: number) => void
+  headerCheckboxChecked?: boolean
+  headerCheckboxIndeterminate?: boolean
+  onHeaderCheckboxChange?: () => void
+  onToggleExclude?: (customerId: number) => void
 }
 
 export default function SmsAiGroupCustomerListTable({
   customers,
   excludedIds,
   disabled,
+  readOnly = false,
   ageColumnLabel,
   headerCheckboxRef,
-  headerCheckboxChecked,
-  headerCheckboxIndeterminate,
+  headerCheckboxChecked = false,
+  headerCheckboxIndeterminate = false,
   onHeaderCheckboxChange,
   onToggleExclude,
 }: Props) {
@@ -44,16 +46,18 @@ export default function SmsAiGroupCustomerListTable({
       <table className="sms-ai-group-list-table sms-history-table">
         <thead className="sms-ai-group-list-table__head">
           <tr>
-            <th scope="col" className="sms-ai-group-list-table__col-check">
-              <input
-                ref={headRef}
-                type="checkbox"
-                aria-label="표시된 고객 전체 선택"
-                checked={headerCheckboxChecked}
-                disabled={disabled || customers.length === 0}
-                onChange={onHeaderCheckboxChange}
-              />
-            </th>
+            {readOnly ? null : (
+              <th scope="col" className="sms-ai-group-list-table__col-check">
+                <input
+                  ref={headRef}
+                  type="checkbox"
+                  aria-label="발송 가능 고객 전체 선택"
+                  checked={headerCheckboxChecked}
+                  disabled={disabled || customers.length === 0}
+                  onChange={onHeaderCheckboxChange}
+                />
+              </th>
+            )}
             <th scope="col">고객명</th>
             <th scope="col" className="sms-ai-group-list-table__col-center">
               성별
@@ -72,27 +76,36 @@ export default function SmsAiGroupCustomerListTable({
         </thead>
         <tbody>
           {customers.map((row) => {
-            const selected = !excludedIds.has(row.customerId)
+            const selected = !readOnly && !excludedIds.has(row.customerId)
             const badge = formatSmsAiGroupRestrictionBadge(row.blockedReason)
             const age =
               row.insuranceAge != null && Number.isFinite(row.insuranceAge) ? `${row.insuranceAge}세` : '-'
             return (
               <tr
                 key={row.customerId}
-                className={selected ? '' : 'sms-ai-group-list-table__row--excluded'}
+                className={
+                  readOnly
+                    ? 'sms-ai-group-list-table__row--readonly'
+                    : selected
+                      ? ''
+                      : 'sms-ai-group-list-table__row--excluded'
+                }
                 onClick={() => {
-                  if (!disabled) onToggleExclude(row.customerId)
+                  if (readOnly || disabled) return
+                  onToggleExclude?.(row.customerId)
                 }}
               >
-                <td className="sms-ai-group-list-table__col-check" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    disabled={disabled}
-                    aria-label={`${row.name || '고객'} 선택`}
-                    onChange={() => onToggleExclude(row.customerId)}
-                  />
-                </td>
+                {readOnly ? null : (
+                  <td className="sms-ai-group-list-table__col-check" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      disabled={disabled}
+                      aria-label={`${row.name || '고객'} 선택`}
+                      onChange={() => onToggleExclude?.(row.customerId)}
+                    />
+                  </td>
+                )}
                 <td className="sms-ai-group-list-table__col-name">{row.name || '-'}</td>
                 <td className="sms-ai-group-list-table__col-center">
                   {formatCompactGender(row.gender, row.genderLabel)}
