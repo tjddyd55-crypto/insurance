@@ -899,7 +899,10 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         return
       }
       const pdfBuffer = await getClaimDocumentObject(document.storageKey)
-      const { fingerprint, compare } = await verifyClaimDocumentMatchesPreset(preset, pdfBuffer)
+      const { fingerprint, compare } = await verifyClaimDocumentMatchesPreset(preset, pdfBuffer, {
+        companyName: company?.companyName ?? '',
+        documentType: document.documentType,
+      })
       const existingRows = await listDocumentFields(pool, documentId)
       const existing = existingRows.map(claimFieldRowToDto)
       const presetFields = normalizePresetFields(preset.fields ?? [])
@@ -949,7 +952,10 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         return
       }
       const pdfBuffer = await getClaimDocumentObject(document.storageKey)
-      const { compare } = await verifyClaimDocumentMatchesPreset(preset, pdfBuffer)
+      const { compare } = await verifyClaimDocumentMatchesPreset(preset, pdfBuffer, {
+        companyName: company?.companyName ?? '',
+        documentType: document.documentType,
+      })
       if (!compare.ok) {
         res.status(409).json({
           message: '업로드된 PDF가 프리셋과 일치하지 않아 적용할 수 없습니다.',
@@ -1009,6 +1015,22 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
       }
       const fields = fieldRows.map(claimFieldRowToDto)
       const template = await getClaimDocumentObject(document.storageKey)
+      const company = await getInsuranceCompanyById(pool, document.insuranceCompanyId)
+      const preset =
+        (await loadClaimFieldPresetForCompany(company?.companyName ?? '', document.documentType)) ?? null
+      if (preset) {
+        const { compare } = await verifyClaimDocumentMatchesPreset(preset, template, {
+          companyName: company?.companyName ?? '',
+          documentType: document.documentType,
+        })
+        if (!compare.ok) {
+          res.status(409).json({
+            message: '업로드된 PDF가 프리셋과 일치하지 않아 테스트 PDF를 생성할 수 없습니다.',
+            reasons: compare.reasons,
+          })
+          return
+        }
+      }
       const request = buildVirtualClaimRequestForPresetTest(
         {
           consentAgree: req.body?.consentAgree !== false,

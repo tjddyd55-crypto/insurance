@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   buildClaimFieldPresetApplyPlan,
   compareClaimFieldsWithPreset,
+  compareClaimPresetDocumentContext,
   loadClaimFieldPresetById,
   normalizePresetFields,
   resolvePresetManifestForCompany,
@@ -13,6 +15,7 @@ import {
 import { buildClaimPdfDocumentFingerprint, compareClaimPdfFingerprints } from './claimPdfDocumentFingerprint.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const QA_SPLIT = '/workspace/t907-qa/pdf/split'
 
 test('manifest — 현대해상 claim_form 프리셋 해석', () => {
   const row = resolvePresetManifestForCompany('현대해상', 'claim_form')
@@ -44,11 +47,44 @@ test('compareClaimFieldsWithPreset — 누락/매칭 분리', () => {
   assert.deepEqual(diff.missing, ['b'])
 })
 
-test('지문 일치 — 분리 PDF 바이트', async () => {
+test('지문 일치 — 분리 PDF 바이트', async (t) => {
+  const pdfPath = `${QA_SPLIT}/hyundai_claim_form_p1.pdf`
+  if (!existsSync(pdfPath)) {
+    t.skip('QA 분리 PDF 없음')
+    return
+  }
   const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
-  const pdfPath = '/workspace/t907-qa/pdf/split/hyundai_claim_form_p1.pdf'
   const buffer = await readFile(pdfPath)
   const uploaded = await buildClaimPdfDocumentFingerprint(buffer)
   const compare = compareClaimPdfFingerprints(preset.sourcePdf, uploaded)
   assert.equal(compare.ok, true, compare.reasons?.join('; '))
+})
+
+test('compareClaimPresetDocumentContext — 보험회사 일치', async () => {
+  const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
+  const ok = compareClaimPresetDocumentContext(preset, {
+    companyName: '현대해상',
+    documentType: 'claim_form',
+  })
+  assert.equal(ok.ok, true)
+})
+
+test('compareClaimPresetDocumentContext — 보험회사 불일치', async () => {
+  const preset = await loadClaimFieldPresetById('meritz-fire.claim_form.v1')
+  const bad = compareClaimPresetDocumentContext(preset, {
+    companyName: '현대해상',
+    documentType: 'claim_form',
+  })
+  assert.equal(bad.ok, false)
+  assert.ok(bad.reasons.some((r) => r.includes('보험회사 불일치')))
+})
+
+test('compareClaimPresetDocumentContext — 문서 유형 불일치', async () => {
+  const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
+  const bad = compareClaimPresetDocumentContext(preset, {
+    companyName: '현대해상',
+    documentType: 'consent_form',
+  })
+  assert.equal(bad.ok, false)
+  assert.ok(bad.reasons.some((r) => r.includes('문서 유형 불일치')))
 })

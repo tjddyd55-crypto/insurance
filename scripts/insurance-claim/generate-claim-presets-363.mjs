@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { buildDigitPlacementsFromAnchors } from '../../server/pdf-engine/qa/digitPlacementLayout.js'
+import { computeClaimPdfTextContentHashes } from '../../server/insurance-claim/claimPdfDocumentFingerprint.js'
 
 const execFileAsync = promisify(execFile)
 const PYTHON_COORD = '/workspace/t907-qa/pdf/venv-tools/bin/python'
@@ -18,6 +19,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '../..')
 const OUT_DIR = path.join(ROOT, 'server/insurance-claim/presets')
 const SPLIT = '/workspace/t907-qa/pdf/split'
+
+const SPLIT_PDF_BY_DOC = {
+  'hyundai-marine.claim_form': path.join(SPLIT, 'hyundai_claim_form_p1.pdf'),
+  'hyundai-marine.consent_form': path.join(SPLIT, 'hyundai_consent_p2-5.pdf'),
+  'meritz-fire.claim_form': path.join(SPLIT, 'meritz_claim_form_p1.pdf'),
+  'meritz-fire.consent_form': path.join(SPLIT, 'meritz_consent_p2-4.pdf'),
+}
 const ORIG = '/workspace/t907-qa/pdf/orig'
 const LAYOUT_SCAN = '/workspace/t907-qa/pdf/363/layout-scan.json'
 
@@ -1050,21 +1058,26 @@ async function loadLayoutMeta() {
   return JSON.parse(raw)
 }
 
-function pickSourcePdf(layout, companyKey, docType) {
+async function pickSourcePdf(layout, companyKey, docType) {
   const doc = layout.documents.find((d) => d.companyKey === companyKey && d.documentType === docType)
   const orig = layout.originals[companyKey]
   if (!doc || !orig) throw new Error(`layout meta missing ${companyKey}/${docType}`)
+  const splitKey = `${companyKey}.${docType}`
+  const splitPath = SPLIT_PDF_BY_DOC[splitKey]
+  if (!splitPath) throw new Error(`split PDF map missing ${splitKey}`)
+  const splitBuffer = await readFile(splitPath)
+  const textHashes = await computeClaimPdfTextContentHashes(new Uint8Array(splitBuffer))
   return {
     originalSha256: ORIGINAL_SHA[companyKey],
     matchOriginalSha256: false,
     originalPageCount: orig.pageCount,
     splitPageCount: doc.pageCount,
-    pages: doc.pages.map((p) => ({
+    pages: doc.pages.map((p, i) => ({
       index: p.pageIndex,
       widthPt: p.widthPt,
       heightPt: p.heightPt,
       rotation: 0,
-      textContentHash: p.textContentHash,
+      textContentHash: textHashes[i] ?? '',
     })),
     splitFileSha256: doc.sha256,
     splitByteLength: doc.byteLength,
@@ -1086,7 +1099,7 @@ async function writePreset(presetId, companyKey, documentType, fields) {
       '청구 작성 UI에 동의 선택(agree/disagree) 입력 없음 — 사용자 결정 필요 (fail-closed)',
       '선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지',
     ],
-    sourcePdf: pickSourcePdf(layout, companyKey, documentType),
+    sourcePdf: await pickSourcePdf(layout, companyKey, documentType),
     fields,
   }
   const outPath = path.join(OUT_DIR, `${presetId}.json`)
