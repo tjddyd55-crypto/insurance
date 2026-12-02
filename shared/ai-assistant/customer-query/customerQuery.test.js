@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 
 import { validateCustomerQueryAst } from './validateCustomerQuery.js'
 import { resolveCustomerQueryPeriod } from './resolvePeriodToken.js'
-import { buildCustomerStructuredFilterSql } from '../../../server/lib/customerStructuredListFilters.js'
+import { buildGenericCustomerSemanticFilterSql } from '../../../server/ai-assistant/query-engine/genericCustomerQueryEngine.js'
 
 describe('customer query engine', () => {
   it('validates gender filter', () => {
@@ -67,12 +67,12 @@ describe('customer query engine', () => {
       unsupportedField: null,
     })
     assert.equal(validated.ok, true)
-    const sql = buildCustomerStructuredFilterSql(validated.ast.filters, {
+    const sql = buildGenericCustomerSemanticFilterSql(validated.ast.filters, {
       userPlaceholder: '$5',
       gaPlaceholder: '$6',
       paramStart: 7,
     })
-    assert.equal(sql.whereFragments.length, 3)
+    assert.equal(sql.whereFragments.length, 1)
     assert.match(sql.whereFragments.join(' '), /c\.gender/)
     assert.match(sql.whereFragments.join(' '), /customer_custom_fields/)
   })
@@ -92,7 +92,7 @@ describe('customer query engine', () => {
       unsupportedField: null,
     })
     assert.equal(r.ok, true)
-    const sql = buildCustomerStructuredFilterSql(r.ast.filters, {
+    const sql = buildGenericCustomerSemanticFilterSql(r.ast.filters, {
       userPlaceholder: '$1',
       gaPlaceholder: '$2',
       paramStart: 3,
@@ -114,6 +114,55 @@ describe('customer query engine', () => {
     })
     assert.equal(result.ok, true)
     assert.equal(result.ast.filters[0].value, true)
+  })
+
+  it('validates anyOf OR groups', () => {
+    const result = validateCustomerQueryAst({
+      logic: 'AND',
+      filters: [{ field: 'customer.phone', operator: 'IS_EMPTY', value: null, valueTo: null }],
+      anyOf: [
+        {
+          filters: [
+            { field: 'customer.gender', operator: 'EQ', value: 'MALE', valueTo: null },
+          ],
+        },
+        {
+          filters: [
+            { field: 'customer.gender', operator: 'EQ', value: 'FEMALE', valueTo: null },
+          ],
+        },
+      ],
+      sort: [],
+      limit: 20,
+      unsupportedField: null,
+    })
+    assert.equal(result.ok, true, result.message)
+    assert.equal(result.ast.anyOf.length, 2)
+  })
+
+  it('validates medicalHistoryRecord NOT_RECORDED only', () => {
+    const ok = validateCustomerQueryAst({
+      logic: 'AND',
+      filters: [
+        { field: 'customer.medicalHistoryRecord', operator: 'EQ', value: 'NOT_RECORDED', valueTo: null },
+      ],
+      anyOf: [],
+      sort: [],
+      limit: 20,
+      unsupportedField: null,
+    })
+    assert.equal(ok.ok, true, ok.message)
+    const bad = validateCustomerQueryAst({
+      logic: 'AND',
+      filters: [
+        { field: 'customer.medicalHistoryRecord', operator: 'EQ', value: 'RECORDED', valueTo: null },
+      ],
+      anyOf: [],
+      sort: [],
+      limit: 20,
+      unsupportedField: null,
+    })
+    assert.equal(bad.ok, false)
   })
 
   it('knows sensitive CRM fields but refuses AI query until explicitly enabled', () => {

@@ -25,6 +25,8 @@ const OPERATOR_LABELS = Object.freeze({
   PERIOD: '기간',
   INCLUDES: '포함',
   EXCLUDES: '제외',
+  IS_EMPTY: '미입력',
+  IS_NOT_EMPTY: '입력됨',
   IS_NULL: '없음',
   IS_NOT_NULL: '있음',
 })
@@ -45,6 +47,9 @@ function formatScalar(value) {
 function formatFilterValue(filter) {
   const op = String(filter.operator ?? '').toUpperCase()
   const fieldKey = String(filter.semanticKey ?? filter.field ?? '')
+  if (fieldKey === 'customer.medicalHistoryRecord') {
+    return ''
+  }
   if (
     (fieldKey === 'customer.insuranceAge' || fieldKey === 'insuranceAge' || fieldKey === 'customer.internationalAge' || fieldKey === 'internationalAge') &&
     op === 'BETWEEN'
@@ -76,37 +81,65 @@ function formatFilterValue(filter) {
   return formatScalar(filter.value)
 }
 
+function formatSingleFilterLine(filter) {
+  const semantic =
+    getAiSemanticField(filter.semanticKey ?? filter.field) ??
+    getAiSemanticField(filter.field)
+  const label = semantic?.label ?? String(filter.field ?? '조건')
+  const opLabel = OPERATOR_LABELS[String(filter.operator ?? '').toUpperCase()] ?? filter.operator
+  const valueText = formatFilterValue(filter)
+  const fieldKey = String(filter.semanticKey ?? filter.field ?? '')
+  const isAgeRange =
+    (fieldKey === 'customer.insuranceAge' ||
+      fieldKey === 'insuranceAge' ||
+      fieldKey === 'customer.internationalAge' ||
+      fieldKey === 'internationalAge') &&
+    String(filter.operator ?? '').toUpperCase() === 'BETWEEN' &&
+    valueText
+  if (fieldKey === 'customer.medicalHistoryRecord') {
+    return '병력 미기재·미확인(기존 기록 기준)'
+  }
+  if (isAgeRange) {
+    return `${label} ${valueText}`
+  }
+  if (opLabel === '없음' || opLabel === '있음' || opLabel === '미입력' || opLabel === '입력됨') {
+    return `${label} ${opLabel}`
+  }
+  if (valueText) {
+    return `${label} ${opLabel}: ${valueText}`
+  }
+  return `${label} ${opLabel}`
+}
+
+function formatFilterGroup(filters, wrapParens = false) {
+  const inner = (filters ?? []).map(formatSingleFilterLine)
+  if (!inner.length) return ''
+  if (inner.length === 1) return inner[0]
+  const joined = inner.join(' 그리고 ')
+  return wrapParens ? `(${joined})` : joined
+}
+
 /**
- * @param {object[]} filters
+ * @param {object[] | { filters?: object[]; anyOf?: { filters?: object[] }[] }} input
  * @param {{ ageBasisNote?: string | null }} [meta]
  */
-export function formatAiSmsGroupConditionLines(filters, meta = {}) {
+export function formatAiSmsGroupConditionLines(input, meta = {}) {
+  const filters = Array.isArray(input) ? input : input?.filters ?? []
+  const anyOf = Array.isArray(input) ? [] : input?.anyOf ?? []
   const lines = []
-  for (const filter of filters ?? []) {
-    const semantic =
-      getAiSemanticField(filter.semanticKey ?? filter.field) ??
-      getAiSemanticField(filter.field)
-    const label = semantic?.label ?? String(filter.field ?? '조건')
-    const opLabel = OPERATOR_LABELS[String(filter.operator ?? '').toUpperCase()] ?? filter.operator
-    const valueText = formatFilterValue(filter)
-    const fieldKey = String(filter.semanticKey ?? filter.field ?? '')
-    const isAgeRange =
-      (fieldKey === 'customer.insuranceAge' ||
-        fieldKey === 'insuranceAge' ||
-        fieldKey === 'customer.internationalAge' ||
-        fieldKey === 'internationalAge') &&
-      String(filter.operator ?? '').toUpperCase() === 'BETWEEN' &&
-      valueText
-    if (isAgeRange) {
-      lines.push(`${label} ${valueText}`)
-    } else if (opLabel === '없음' || opLabel === '있음') {
-      lines.push(`${label} ${opLabel}`)
-    } else if (valueText) {
-      lines.push(`${label} ${opLabel}: ${valueText}`)
-    } else {
-      lines.push(`${label} ${opLabel}`)
-    }
+
+  const rootText = formatFilterGroup(filters, false)
+  if (rootText) lines.push(rootText)
+
+  if (anyOf.length) {
+  const orParts = anyOf
+    .map((group) => formatFilterGroup(group?.filters ?? [], true))
+    .filter(Boolean)
+  if (orParts.length) {
+    lines.push(orParts.join(' 또는 '))
   }
+  }
+
   const note = String(meta.ageBasisNote ?? '').trim()
   if (note) {
     lines.push(`나이 기준: ${note}`)
@@ -117,7 +150,7 @@ export function formatAiSmsGroupConditionLines(filters, meta = {}) {
 }
 
 /**
- * @param {object[]} filters
+ * @param {object[] | { filters?: object[]; anyOf?: { filters?: object[] }[] }} filters
  * @param {string | null | undefined} suggestedName
  */
 export function buildDefaultAiSmsGroupName(filters, suggestedName) {

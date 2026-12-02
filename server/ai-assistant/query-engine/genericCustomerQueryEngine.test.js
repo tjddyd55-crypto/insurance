@@ -73,9 +73,10 @@ describe('generic customer semantic query engine', () => {
       { field: 'customer.gender', operator: 'EQ', value: 'male' },
       { field: 'customer.address', operator: 'CONTAINS', value: '서울' },
     ], CTX)
-    assert.equal(built.whereFragments.length, 2)
+    assert.equal(built.whereFragments.length, 1)
+    assert.match(built.whereFragments[0], / AND /)
     assert.match(built.whereFragments[0], /c\.gender/)
-    assert.match(built.whereFragments[1], /c\.address/)
+    assert.match(built.whereFragments[0], /c\.address/)
     assert.deepEqual(built.params, ['male', '%서울%'])
   })
 

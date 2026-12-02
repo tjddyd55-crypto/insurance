@@ -6,7 +6,7 @@ import {
 import { resolveCustomerVisibilitySqlForSelect } from '../lib/customerRowVisibilitySql.js'
 import { parseGaId } from '../lib/parseGaId.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
-import { buildGenericCustomerSemanticFilterSql } from '../ai-assistant/query-engine/genericCustomerQueryEngine.js'
+import { buildGenericCustomerQueryFilterSql } from '../ai-assistant/query-engine/genericCustomerQueryEngine.js'
 import { loadSmsRecipientCustomersByIds } from './smsRecipientSearchService.js'
 import {
   collectDescendingIdPages,
@@ -19,12 +19,15 @@ export const SMS_AI_GROUP_ID_PAGE_SIZE = 1000
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} pool
  * @param {import('express').Request} req
- * @param {{ customerQueryAst?: { filters?: object[] } | null }} input
+ * @param {{ customerQueryAst?: { filters?: object[]; anyOf?: { filters?: object[] }[] } | null }} input
  */
 export async function searchSmsCustomersBySemanticQuery(pool, req, input = {}) {
   const userId = String(req.user?.id ?? req.user?.userId ?? '')
   const gaId = parseGaId(req.user?.gaId)
-  const filters = Array.isArray(input.customerQueryAst?.filters) ? input.customerQueryAst.filters : []
+  const customerQueryAst = input.customerQueryAst ?? { filters: [], anyOf: [] }
+  const hasPredicate =
+    (customerQueryAst.filters ?? []).length > 0 ||
+    (customerQueryAst.anyOf ?? []).some((g) => (g.filters ?? []).length > 0)
 
   if (!userId || gaId == null) {
     return { customerIds: [], total: 0, blocked: true, reason: 'auth' }
@@ -46,8 +49,8 @@ export async function searchSmsCustomersBySemanticQuery(pool, req, input = {}) {
     gaPlaceholder: lcGaPlace,
     paramStart: plc + 3,
   })
-  const structured = filters.length
-    ? buildGenericCustomerSemanticFilterSql(filters, {
+  const structured = hasPredicate
+    ? buildGenericCustomerQueryFilterSql(customerQueryAst, {
         userPlaceholder: lcUserPlace,
         gaPlaceholder: lcGaPlace,
         paramStart: plc + 3 + filterBuilt.params.length,

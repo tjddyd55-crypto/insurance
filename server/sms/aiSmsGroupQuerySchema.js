@@ -28,6 +28,30 @@ export const SMS_AI_GROUP_QUERY_JSON_SCHEMA = {
               required: ['field', 'operator', 'value', 'valueTo'],
             },
           },
+          anyOf: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                filters: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      field: { type: 'string' },
+                      operator: { type: 'string' },
+                      value: { type: ['string', 'number', 'boolean', 'null'] },
+                      valueTo: { type: ['string', 'number', 'null'] },
+                    },
+                    required: ['field', 'operator', 'value', 'valueTo'],
+                  },
+                },
+              },
+              required: ['filters'],
+            },
+          },
           sort: {
             type: 'array',
             items: {
@@ -43,7 +67,7 @@ export const SMS_AI_GROUP_QUERY_JSON_SCHEMA = {
           limit: { type: ['number', 'null'] },
           unsupportedField: { type: ['string', 'null'] },
         },
-        required: ['logic', 'filters', 'sort', 'limit', 'unsupportedField'],
+        required: ['logic', 'filters', 'anyOf', 'sort', 'limit', 'unsupportedField'],
       },
     },
     required: [
