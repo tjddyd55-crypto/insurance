@@ -763,7 +763,7 @@ def _text_row_center(H: float, top: float, bottom: float, x0: float, x1: float, 
     return {
         "page": page,
         "x": round(cx, 2),
-        "y": _y_bottom(H, bottom),
+        "y": round(H - (top + bottom) / 2, 2),
         "width": round(x1 - x0, 2),
         "height": round(bottom - top, 2),
         "fontSize": font,
@@ -787,21 +787,24 @@ def _sig_box_center(H: float, page: int, x0: float, x1: float, top: float, botto
 
 
 def hyundai_consent_written_date_manual(H: float = HYUNDAI_H) -> dict[str, Any]:
-    """4p 동의일자 — 래스터(463–477 top) + 연 4칸 균등(108–268pt)."""
+    """4p 동의일자 — 4배 래스터 점선 박스 실측( page index 3, y=371.68 유지)."""
     page = 3
     band_top, band_bottom = 463.0, 477.0
     y_center = round(H - (band_top + band_bottom) / 2, 2)
-    year_step = (268 - 108) / 4
+    cell_h = round(band_bottom - band_top + 2, 2)
+    cell_w = 35.0
+    year_centers = [127.7, 166.3, 205.0, 244.0]
+    month_centers = [312.3, 350.7]
+    day_centers = [418.5, 458.0]
     placements: list[dict[str, Any]] = []
-    for i in range(4):
-        cx = round(108 + year_step * (i + 0.5), 2)
+    for i, cx in enumerate(year_centers):
         placements.append(
             {
                 "page": page,
                 "x": cx,
                 "y": y_center,
-                "width": round(year_step, 2),
-                "height": round(band_bottom - band_top + 2, 2),
+                "width": cell_w,
+                "height": cell_h,
                 "fontSize": FONT,
                 "align": "center",
                 "positionAnchor": "center",
@@ -809,14 +812,14 @@ def hyundai_consent_written_date_manual(H: float = HYUNDAI_H) -> dict[str, Any]:
                 "datePart": "year",
             }
         )
-    for i, (cx, w) in enumerate([(293.65, 19.3), (353.65, 19.3)]):
+    for i, cx in enumerate(month_centers):
         placements.append(
             {
                 "page": page,
                 "x": cx,
                 "y": y_center,
-                "width": w,
-                "height": round(band_bottom - band_top + 2, 2),
+                "width": cell_w,
+                "height": cell_h,
                 "fontSize": FONT,
                 "align": "center",
                 "positionAnchor": "center",
@@ -824,14 +827,14 @@ def hyundai_consent_written_date_manual(H: float = HYUNDAI_H) -> dict[str, Any]:
                 "datePart": "month",
             }
         )
-    for i, (cx, w) in enumerate([(397.65, 19.3), (467.65, 19.3)]):
+    for i, cx in enumerate(day_centers):
         placements.append(
             {
                 "page": page,
                 "x": cx,
                 "y": y_center,
-                "width": w,
-                "height": round(band_bottom - band_top + 2, 2),
+                "width": cell_w,
+                "height": cell_h,
                 "fontSize": FONT,
                 "align": "center",
                 "positionAnchor": "center",
