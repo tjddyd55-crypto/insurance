@@ -25,7 +25,7 @@ test('보험청구 전용 필드 그룹은 snapshot 데이터에서 해석한다
   assert.deepEqual(values, {
     insured_name: '피보험자',
     contractor_name: '계약자',
-    claim_claim_type: '질병',
+    claim_claim_type: 'disease',
     payment_bank_name: '국민은행',
   })
 })
@@ -173,7 +173,7 @@ test('청구서 claim_form — 기존 필드 매핑 유지', () => {
   assert.deepEqual(values, {
     insured_name: '피보험자',
     contractor_name: '계약자',
-    claim_claim_type: '질병',
+    claim_claim_type: 'disease',
     payment_bank_name: '국민은행',
   })
 })

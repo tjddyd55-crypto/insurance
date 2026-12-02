@@ -1,6 +1,8 @@
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import { resolveConsentCheckboxValues } from './resolveConsentCheckboxValues.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
+import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
 
 function isContractorSignatureField(field) {
   const key = String(field.fieldKey ?? '')
@@ -12,13 +14,27 @@ function isContractorSignatureField(field) {
 }
 
 /**
- * 동의서 PDF — checkbox 필드는 consent_form 생성 시 항상 전체 체크.
- * checkedValue 유무와 관계없이 모든 placement를 checked로 만든다.
+ * @deprecated 테스트 호환 — 운영 경로는 resolveConsentCheckboxValues 사용.
+ * 동의서 PDF — 레거시: checkbox 전체 체크. 신규 프리셋·#363 이후 사용 금지.
  */
+function isLegacyConsentCheckboxField(field) {
+  const mapping = field.dataMapping ?? {}
+  if (mapping.consentChoice === true) return false
+  const placements = Array.isArray(field.placements) ? field.placements : []
+  const checkedValues = new Set(
+    placements.map((p) => placementCheckedValue(p)).filter((v) => v != null && String(v).trim() !== ''),
+  )
+  if (checkedValues.has('agree') && checkedValues.has('disagree')) return false
+  return true
+}
+
 export function applyConsentFormCheckboxValues(fields, values) {
   const out = { ...values }
   for (const field of fields) {
     if (field.fieldType !== 'checkbox') {
+      continue
+    }
+    if (!isLegacyConsentCheckboxField(field)) {
       continue
     }
     const key = String(field.fieldKey ?? '')
@@ -52,6 +68,7 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
   const signaturePngByFieldKey = {}
   const insured = signatureData?.insuredSignature ?? null
   const contractor = signatureData?.contractorSignature ?? null
+  const guardian = signatureData?.guardianSignature ?? null
 
   for (const field of fields) {
     if (field.fieldType !== 'signature') {
@@ -61,13 +78,26 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     if (!fieldKey) {
       continue
     }
+    const label = String(field.label ?? '')
+    const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
     let meta
-    if (consentTarget === 'contractor') {
+    if (isGuardianSig && guardian) {
+      meta = guardian
+    } else if (consentTarget === 'contractor') {
       meta = contractor
     } else if (consentTarget === 'insured') {
       meta = insured
     } else {
       meta = isContractorSignatureField(field) ? contractor : insured
+    }
+    const inlineBase64 = String(meta?.inlinePngBase64 ?? '').trim()
+    if (inlineBase64) {
+      try {
+        signaturePngByFieldKey[fieldKey] = Buffer.from(inlineBase64, 'base64')
+        continue
+      } catch {
+        /* fall through to storage */
+      }
     }
     const storageKey = String(meta?.storageKey ?? '').trim()
     if (!storageKey) {
@@ -96,12 +126,22 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
   const consentTarget = options.consentTarget ?? null
   let values = resolveInsuranceClaimFieldValues(fields, request, { documentType, consentTarget })
   if (documentType === 'consent_form') {
-    values = applyConsentFormCheckboxValues(fields, values)
+    const legacyCheckboxFields = fields.filter(
+      (field) => field.fieldType === 'checkbox' && isLegacyConsentCheckboxField(field),
+    )
+    values = applyConsentFormCheckboxValues(legacyCheckboxFields, values)
+    values = resolveConsentCheckboxValues(fields, values, request)
   }
-  const signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
+  let signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
     fields,
     request.signatureData ?? {},
     documentType === 'consent_form' ? consentTarget : null,
   )
+  if (options.qaInjectVirtualSignatures === true) {
+    signaturePngByFieldKey = {
+      ...buildQaSignaturePngByFieldKey(fields),
+      ...signaturePngByFieldKey,
+    }
+  }
   return { values, signaturePngByFieldKey }
 }

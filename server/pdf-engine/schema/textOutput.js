@@ -85,6 +85,10 @@ export function normalizeTextOutput(raw) {
   const minLength = minLengthRaw == null ? null : Math.max(0, minLengthRaw)
   const maxLength = maxLengthRaw == null ? null : Math.max(0, maxLengthRaw)
 
+  const yearDigitsRaw = toIntOrNull(src.yearDigits)
+  const yearDigits =
+    yearDigitsRaw === 2 || yearDigitsRaw === 4 ? yearDigitsRaw : yearDigitsRaw == null ? null : null
+
   const out = /** @type {TextOutputConfig} */ ({ mode })
   if (mode === 'digits') {
     if (digitCount == null) {
@@ -101,6 +105,7 @@ export function normalizeTextOutput(raw) {
   if (mode === 'segments') {
     if (segmentPreset) out.segmentPreset = segmentPreset
     out.valueKind = valueKind
+    if (yearDigits != null) out.yearDigits = yearDigits
     if (minLength != null) out.minLength = minLength
     if (maxLength != null) out.maxLength = maxLength
   }

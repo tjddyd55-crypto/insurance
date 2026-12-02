@@ -35,10 +35,10 @@ DB `placements` JSON:
 - `date_ymd`: `datePart` year/month/day
 - `time_hm`: hour/minute
 
-## 동의서 체크박스 (2단계 제약 — 1단계에서 정책 변경 없음)
+## 동의서 체크박스 (#363)
 
-- 동의서 PDF의 checkbox는 **실제 동의 상태에 따라 한쪽 placement만** 출력한다.
-- 피보험자·계약자 등 **양쪽 좌표를 동시에 체크**하는 스탬프는 금지한다 (`buildInsuranceClaimStampPayload`의 consent 전체 체크 로직은 2단계에서 정책 전환 시 별도 Issue로 분리).
+- **선택형** (`dataMapping.consentChoice === true` 또는 placements에 `agree`+`disagree` 쌍): `resolveConsentCheckboxValues` — `companySpecificFields`에 `agree`/`disagree`(또는 boolean)일 때 해당 placement 하나만 체크, 없으면 미체크(fail-closed).
+- **레거시** (그 외 checkbox): `applyConsentFormCheckboxValues` — 동의 데이터 없어도 기존처럼 전체 placement 체크(운영 보험사 회귀 방지).
 
 ## 2단계 PDF 메타 (상위 관리자 지시)
 

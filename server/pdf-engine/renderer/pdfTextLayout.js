@@ -54,7 +54,8 @@ export function wrapText(value, font, fontSize, maxWidthPt) {
  *
  * 규칙:
  * - width 있고 positionAnchor≠center: placement.x = 박스 좌하단 x (레거시). 박스 안 가로 중앙.
- * - width 있고 positionAnchor=center: placement.x,y = 칸 중심 x · baseline y.
+ * - width 있고 positionAnchor=center (#362/#363 SSOT): placement.x = 칸 가로 중심, placement.y = baseline y
+ *   (PdfOverlayCanvas center 박스와 동일 — digitCell.js 주석 참고).
  * - width 없음 + positionAnchor≠center: align 무시, x = 글자 왼쪽 (레거시).
  * - width 없음 + positionAnchor=center: align 로 x 조정 (digits).
  *

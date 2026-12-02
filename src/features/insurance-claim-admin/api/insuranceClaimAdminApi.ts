@@ -160,3 +160,57 @@ export async function fetchInsuranceClaimDocumentFile(token: string, documentId:
   }
   return res.arrayBuffer()
 }
+
+export type ClaimDocumentPresetSummary = {
+  presetId: string
+  documentType: string
+  version: number
+  unresolvedNotes?: string[]
+  fieldCount: number
+  placementCount: number
+}
+
+export async function fetchInsuranceClaimDocumentPreset(
+  token: string,
+  documentId: number,
+): Promise<{
+  preset: ClaimDocumentPresetSummary | null
+  canApply: boolean
+  blockReasons: string[]
+  fieldDiff: { missing: string[]; matched: string[]; extra: string[] } | null
+}> {
+  return apiRequest(`/api/admin/insurance-claim/documents/${documentId}/preset`, { token })
+}
+
+export async function applyInsuranceClaimDocumentPreset(
+  token: string,
+  documentId: number,
+  body: { mode: 'merge_missing' | 'replace_all'; presetId?: string },
+): Promise<{
+  fields: PdfFieldSpec[]
+  addedKeys: string[]
+  preservedKeys: string[]
+  snapshotFields: PdfFieldSpec[]
+}> {
+  return apiRequest(`/api/admin/insurance-claim/documents/${documentId}/preset/apply`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    token,
+  })
+}
+
+export async function openInsuranceClaimDocumentPresetTestPdf(token: string, documentId: number): Promise<void> {
+  const res = await fetch(resolveApiUrl(`/api/admin/insurance-claim/documents/${documentId}/preset/test-pdf`), {
+    method: 'POST',
+    headers: { ...authHeader(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ consentAgree: false }),
+  })
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => ({}))) as { message?: string }
+    throw new ApiError(payload.message ?? '테스트 PDF 생성 실패', res.status)
+  }
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  window.open(url, '_blank', 'noopener,noreferrer')
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

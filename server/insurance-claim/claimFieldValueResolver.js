@@ -89,16 +89,16 @@ function formatGroupValue(group, fieldName, raw, fieldType) {
     return ''
   }
   if (group === 'claim' && (fieldName === 'claim_type' || fieldName === 'claimType' || fieldName === 'type')) {
-    if (fieldType === 'checkbox' || fieldType === 'radio') {
+    if (fieldType === 'text' || fieldType === 'textarea') {
       return CLAIM_TYPE_LABELS[raw] ?? raw
     }
-    return CLAIM_TYPE_LABELS[raw] ?? raw
+    return raw
   }
   if (group === 'payment' && (fieldName === 'account_type' || fieldName === 'accountType')) {
-    if (fieldType === 'checkbox' || fieldType === 'radio') {
+    if (fieldType === 'text' || fieldType === 'textarea') {
       return ACCOUNT_TYPE_LABELS[raw] ?? raw
     }
-    return ACCOUNT_TYPE_LABELS[raw] ?? raw
+    return raw
   }
   return raw
 }
@@ -156,6 +156,26 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
       continue
     }
 
+    if (/_signatory_name$/.test(key) || key === 'consent_p4_self_name') {
+      out[key] = valueByKey(targetPerson, 'name')
+      continue
+    }
+
+    const guardianNameMatch = key.match(/guardian_(\d+)_name$/)
+    if (guardianNameMatch) {
+      const idx = Number(guardianNameMatch[1])
+      const snap =
+        idx === 2
+          ? input.guardian2Snapshot ?? input.claimData?.guardian2 ?? null
+          : input.guardianSnapshot ?? input.claimData?.guardian1 ?? input.claimData?.guardian ?? null
+      out[key] = valueByKey(snap ?? {}, 'name')
+      continue
+    }
+    if (key === 'consent_p4_guardian_name') {
+      out[key] = valueByKey(input.guardianSnapshot ?? input.claimData?.guardian ?? {}, 'name')
+      continue
+    }
+
     out[key] = ''
   }
 
@@ -197,7 +217,11 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
 
     if (mapping.dataSourceType === 'customer' && mapping.customerFieldKey) {
       const person = pickPersonSnapshot(input, key, mapping)
-      const resolved = valueByKey(person, mapping.customerFieldKey)
+      let resolved = valueByKey(person, mapping.customerFieldKey)
+      const ck = String(mapping.customerFieldKey ?? '')
+      if (!resolved && (ck === 'ssn' || ck === 'residentRegistrationNumber')) {
+        resolved = valueByKey(person, 'ssn') || valueByKey(person, 'residentRegistrationNumber')
+      }
       out[key] =
         documentType === 'consent_form'
           ? applyConsentFormTextBlanking(key, fieldType, mapping, resolved)
