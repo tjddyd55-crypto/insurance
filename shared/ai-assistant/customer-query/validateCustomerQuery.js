@@ -103,7 +103,11 @@ export function validateCustomerQueryAst(raw) {
 
   const logic = String(obj.logic ?? 'AND').toUpperCase()
   if (!CUSTOMER_QUERY_LOGIC.includes(logic)) {
-    return { ok: false, code: 'INVALID_VALUE', message: '지원하지 않는 조건 결합 방식입니다.' }
+    return {
+      ok: false,
+      code: 'INVALID_VALUE',
+      message: '조건 해석에 실패했습니다. 다시 시도하거나 조건을 나눠 입력해 주세요.',
+    }
   }
 
   const filters = []
