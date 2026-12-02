@@ -29,6 +29,9 @@ describe('Customer workspace page tabs shell', () => {
     expect(shellCss).toMatch(/\.customer-workspace-page__tab--active[\s\S]*border-bottom:\s*none/)
     expect(shellCss).toContain('--ws-tab-height-base')
     expect(shellCss).toContain('--ws-tab-height-active')
+    expect(shellCss).toMatch(
+      /\.pc-root\s+\.customer-workspace-layout__right--page-tabs\s+\.customer-workspace-page[\s\S]*--ws-tab-height-active:\s*var\(--ws-tab-height-base\)/,
+    )
     expect(shellCss).not.toContain('--ws-tab-lift')
     expect(shellCss).toMatch(/\.customer-workspace-page__tab-scroll[\s\S]*height:\s*var\(--ws-tab-height-active\)/)
     expect(shellCss).toMatch(/\.customer-workspace-page__tab:disabled[\s\S]*--ws-tab-height-base/)
