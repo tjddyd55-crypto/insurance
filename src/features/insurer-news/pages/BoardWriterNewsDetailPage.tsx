@@ -22,6 +22,7 @@ import {
   uploadBoardWriterAttachments,
 } from '../services/publicBoardWriter.service'
 import type { NewsletterDetail } from '../types'
+import { InsurerNewsUploadPageShell } from './InsurerNewsUploadPageShell'
 
 const ZOOM_STEP = NEWS_DETAIL_VIEWER_ZOOM_STEP
 
@@ -110,10 +111,7 @@ export function BoardWriterNewsDetailPage() {
 
   if (editing && isAuthor && detail && token) {
     return (
-      <main className="page page--with-back insurer-news-page user-page">
-        <header className="page-header" style={{ marginBottom: 16 }}>
-          <h1 style={{ marginBottom: 8 }}>{boardLabel} 수정</h1>
-        </header>
+      <InsurerNewsUploadPageShell title={`${boardLabel} 수정`}>
         <InsurerNewsForm
           mode="edit"
           initial={detail}
@@ -137,7 +135,7 @@ export function BoardWriterNewsDetailPage() {
             setEditing(false)
           }}
         />
-      </main>
+      </InsurerNewsUploadPageShell>
     )
   }
 
