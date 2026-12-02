@@ -36,7 +36,12 @@ export async function listAiRecurringOccurrencesForRule(executor, scope, ruleId)
     SELECT o.*,
            run.status AS run_status,
            run.run_mode,
-           run.summary AS run_summary
+           run.total_count,
+           run.sendable_count,
+           run.excluded_count,
+           run.success_count,
+           run.failed_count,
+           run.skipped_duplicate_count
     FROM sms_ai_recurring_occurrences o
     LEFT JOIN sms_automation_runs run ON run.id = o.run_id
     WHERE o.rule_id = $1 AND o.tenant_id = $2 AND o.user_id = $3
@@ -57,22 +62,25 @@ export async function listAiRecurringOccurrencesForRule(executor, scope, ruleId)
         SELECT
           COUNT(*)::int AS total,
           COUNT(*) FILTER (WHERE send_status = 'EXCLUDED')::int AS excluded,
+          COUNT(*) FILTER (WHERE send_status = 'SENT')::int AS sent,
+          COUNT(*) FILTER (WHERE send_status = 'SIMULATED')::int AS simulated,
           COUNT(*) FILTER (WHERE send_status IN ('SENT', 'SIMULATED'))::int AS success,
           COUNT(*) FILTER (WHERE send_status = 'FAILED')::int AS failed,
-          COUNT(*) FILTER (WHERE send_status NOT IN ('EXCLUDED', 'SENT', 'SIMULATED', 'FAILED'))::int AS other
+          COUNT(*) FILTER (WHERE send_status = 'SKIPPED_DUPLICATE')::int AS skipped_duplicate
         FROM sms_automation_run_items
         WHERE run_id = $1
         `,
         [runId],
       )
-      const summary = row.run_summary && typeof row.run_summary === 'object' ? row.run_summary : {}
       const a = agg.rows[0] ?? {}
       runCounts = {
-        total: Number(summary.total ?? a.total ?? 0),
-        sendable: Number(summary.sendable ?? Math.max(0, Number(a.total) - Number(a.excluded))),
-        excluded: Number(summary.excluded ?? a.excluded ?? 0),
-        success: Number(a.success ?? 0),
-        failed: Number(a.failed ?? 0),
+        total: Number(row.total_count ?? a.total ?? 0),
+        sendable: Number(row.sendable_count ?? Math.max(0, Number(a.total) - Number(a.excluded))),
+        excluded: Number(row.excluded_count ?? a.excluded ?? 0),
+        success: Number(row.success_count ?? a.success ?? 0),
+        failed: Number(row.failed_count ?? a.failed ?? 0),
+        simulated: Number(a.simulated ?? 0),
+        skippedDuplicate: Number(row.skipped_duplicate_count ?? a.skipped_duplicate ?? 0),
       }
     }
 

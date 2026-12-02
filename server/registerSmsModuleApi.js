@@ -81,6 +81,7 @@ import {
   ingestReferencePaste,
   listReferenceMaterialsForScope,
   softDeleteReferenceMaterial,
+  updateReferenceMaterialFields,
   updateReferenceMaterialStatus,
 } from './sms/smsAiReferenceMaterialService.js'
 
@@ -1222,6 +1223,27 @@ export function registerSmsModuleApi(apiRouter, ctx) {
       const scope = await resolveSmsAuthContext(pool, req)
       const id = Number(req.params.id)
       const data = await updateReferenceMaterialStatus(pool, scope, id, String(req.body?.status ?? ''))
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.patch('/sms/ai-reference-materials/:id', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      const body = req.body ?? {}
+      const data = await updateReferenceMaterialFields(pool, scope, id, {
+        insurer: body.insurer,
+        product: body.product,
+        topic: body.topic,
+        effectiveTo: body.effectiveTo ?? body.effective_to,
+      })
       res.json({ success: true, data })
     } catch (e) {
       if (e?.status) {

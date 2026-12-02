@@ -10,15 +10,23 @@ const PII_PATTERNS = [
   [/[가-힣]{2,4}(?:\s[가-힣]{1,3})?(?=\s*(?:님|고객|성함))/g, '[이름]'],
 ]
 
-const INTERNAL_KEYWORDS =
-  /(?:수수료|시책|수당|내부\s*코드|인센티브|오버라이드|사내\s*공유)/gi
+/** 내부 영업·시책 문장 — 해당 줄 전체 제거 */
+const INTERNAL_LINE_PATTERN =
+  /(?:수수료|시책|수당|내부\s*코드|인센티브|오버라이드|사내\s*공유|내부\s*영업|내부용)/i
 
 export function sanitizeReferencePasteText(raw) {
   let text = String(raw ?? '').replace(/\r\n/g, '\n')
   for (const [re, repl] of PII_PATTERNS) {
     text = text.replace(re, repl)
   }
-  text = text.replace(INTERNAL_KEYWORDS, '[내부정보]')
+  const lines = text.split('\n').filter((line) => {
+    const trimmed = line.trim()
+    if (!trimmed) {
+      return true
+    }
+    return !INTERNAL_LINE_PATTERN.test(trimmed)
+  })
+  text = lines.join('\n')
   return text.trim()
 }
 
