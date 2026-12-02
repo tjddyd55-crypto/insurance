@@ -305,6 +305,14 @@ Windows 환경에서 `core.autocrlf=true`로 인해 `git status`에 수백 개 �
 - [ ] View 내부에 `useIsMobile` 호출이 없는가?
 - [ ] 공유 컴포넌트 내부에 `useIsMobile` 호출이 없는가? (있다면 prop으로 올림)
 
+### 8-3-1. 업무 전환 인덱스 탭 (CRM 표준)
+
+CRM 업무 화면에서 동급 업무(발송·예약·그룹 등)를 가로로 전환하는 탭은 **고객관리 우측 인덱스 탭**을 SSOT로 재사용한다.
+- 컴포넌트: `src/features/customers/components/workspace/CustomerWorkspaceTabs.tsx`
+- 스타일: `src/features/customers/components/workspace/CustomerWorkspacePageShell.css` (`customer-workspace-page__tab*`)
+- 신규 화면은 둥근 pill·단독 탭 디자인을 만들지 않는다. 문자 발송(`SmsModuleNav`)이 1차 적용 예시다.
+- 고객관리 기존 탭 마크업·동작을 바꾸지 않는다. 공통화는 import·클래스 재사용 수준으로만 한다.
+
 ### 8-4. 기존 미분리 페이지 이관 가이드
 
 당장 전부 분리하지 않는다. 다음 우선순위로 기회가 생길 때마다 옮긴다.

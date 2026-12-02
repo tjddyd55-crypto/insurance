@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SmsModuleTab } from '../types/sms.types'
 
-const ROUTE_TAB_IDS: SmsModuleTab[] = [
-  'settings',
-  'send',
-  'reservations',
-  'groups',
-  'templates',
-  'history',
-]
+const ROUTE_TAB_IDS: SmsModuleTab[] = ['send', 'reservations', 'groups', 'templates', 'history']
 
 describe('SMS module routing tabs', () => {
   it('allows /sms/templates as a direct route tab', () => {

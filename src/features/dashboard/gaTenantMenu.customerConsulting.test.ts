@@ -76,7 +76,8 @@ describe('buildAppMenuForSession — 고객 상담', () => {
     expect(sectionOfLink(menu, COVERAGE_SIMULATION_MENU_ITEM.path)).toBe(
       CUSTOMER_CONSULTING_SECTION_LABEL,
     )
-    expect(sectionOfLink(menu, '/sms/settings')).toBe('업무편의')
+    expect(sectionOfLink(menu, '/sms/send')).toBe('업무편의')
+    expect(sectionOfLink(menu, '/service-integrations')).toBe('내정보')
     expect(linkPaths(menu).filter((path) => path === PERSONAL_BINDER_MENU_ITEM.path)).toHaveLength(1)
     expect(menu.some((entry) => entry.type === 'link' && entry.label === '보장 분석')).toBe(false)
   })

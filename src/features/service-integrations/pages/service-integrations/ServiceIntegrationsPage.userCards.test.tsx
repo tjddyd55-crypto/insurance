@@ -9,6 +9,7 @@ import {
 } from '../../api/serviceIntegrationsApi'
 import type { ServiceIntegrationsViewProps } from '../../hooks/useServiceIntegrationsState'
 import ServiceIntegrationsPCView from './ServiceIntegrationsPCView'
+import { ALIGO_PANEL_IDLE_FIXTURE } from './serviceIntegrationsTestFixtures'
 
 /** USER 세션이 받는 목록. OAuth 클라이언트 ID가 없으면 Google/Naver는 미설정. */
 const USER_ENVELOPE = {
@@ -61,7 +62,7 @@ const USER_ENVELOPE = {
         secretMasked: null,
         sender: '',
         accountLabel: '',
-        settingsPath: '/sms/settings',
+        settingsPath: '/service-integrations?focus=aligo',
       },
     ] satisfies ServiceIntegrationCard[],
   },
@@ -97,11 +98,13 @@ describe('service integrations page for a USER session', () => {
         balanceText=""
         providers={providers}
         busyKey=""
+        aligo={ALIGO_PANEL_IDLE_FIXTURE}
         {...idleActions}
       />,
     )
 
     expect(html).toContain('서비스 연동')
+    expect(html).toContain('알리고 연동')
     expect(html).toContain('Google Calendar')
     expect(html).toContain('Naver Calendar')
     expect(html).toContain('미설정')
@@ -113,9 +116,11 @@ describe('service integrations page for a USER session', () => {
   it('keeps the settings path when the connect body is unwrapped', () => {
     const unwrapped = safeApiResponse({
       success: true,
-      data: { action: 'open_settings', path: '/sms/settings' },
+      data: { action: 'open_settings', path: '/service-integrations?focus=aligo' },
     })
-    expect(readServiceIntegrationConnectResult(unwrapped)).toEqual({ path: '/sms/settings' })
+    expect(readServiceIntegrationConnectResult(unwrapped)).toEqual({
+      path: '/service-integrations?focus=aligo',
+    })
   })
 
   it('shows an empty state instead of a blank body when the list is missing', () => {
@@ -127,6 +132,7 @@ describe('service integrations page for a USER session', () => {
         balanceText=""
         providers={readServiceIntegrationProviders({ success: true })}
         busyKey=""
+        aligo={ALIGO_PANEL_IDLE_FIXTURE}
         {...idleActions}
       />,
     )
@@ -143,6 +149,7 @@ describe('service integrations page for a USER session', () => {
         balanceText=""
         providers={[]}
         busyKey=""
+        aligo={ALIGO_PANEL_IDLE_FIXTURE}
         {...idleActions}
       />,
     )
