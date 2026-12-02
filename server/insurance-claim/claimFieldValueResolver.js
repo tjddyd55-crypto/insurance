@@ -176,6 +176,17 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
       continue
     }
 
+    if (/written_date/i.test(key)) {
+      const claimData = input.claimData ?? {}
+      const fromClaim =
+        valueByKey(claimData, key) ||
+        valueByKey(claimData, snakeToCamel(key)) ||
+        valueByKey(claimData, 'consentP4WrittenDate') ||
+        valueByKey(claimData, 'writtenDate')
+      out[key] = fromClaim
+      continue
+    }
+
     out[key] = ''
   }
 
