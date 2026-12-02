@@ -10,10 +10,25 @@ import json
 import re
 import sys
 from dataclasses import dataclass
+
+_SCRIPT_DIR = __file__.rsplit("/", 1)[0] if "/" in __file__ else "."
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 from pathlib import Path
 from typing import Any
 
 import pdfplumber
+
+from raster_pdf_cells_363 import (
+    GrayPage,
+    HYUNDAI_PHONE_BOXES,
+    HYUNDAI_SSN_LEFTS,
+    HYUNDAI_SSN_RIGHTS,
+    box_centers_to_placements,
+    digit_boxes_from_band,
+    search_best_digit_band,
+    validated_boxes_from_reference,
+)
 
 SPLIT = Path("/workspace/t907-qa/pdf/split")
 ORIG = Path("/workspace/t907-qa/pdf/orig")
@@ -231,141 +246,171 @@ def build_digit_field(placements: list[dict], digit_count: int) -> dict:
     }
 
 
+def words_on_row(words: list[dict], top: float, tol: float = 6.0) -> list[dict]:
+    return sorted([w for w in words if abs(w["top"] - top) < tol], key=lambda w: w["x0"])
+
+
+def word_by_text(words: list[dict], text: str, *, after_top: float | None = None) -> dict | None:
+    hits = [w for w in words if text in w["text"]]
+    if after_top is not None:
+        hits = [w for w in hits if w["top"] >= after_top - 1]
+    if not hits:
+        return None
+    return hits[0]
+
+
+def value_box_right_of(words: list[dict], ph: float, label: str, *, width: float = 140, after_top: float | None = None) -> dict | None:
+    lw = word_by_text(words, label, after_top=after_top)
+    if not lw:
+        return None
+    row = words_on_row(words, lw["top"])
+    x_start = lw["x1"] + 8
+    for w in row:
+        if w["x0"] <= lw["x1"] + 2:
+            continue
+        if w["text"] in ("▶", ":", "①", "②", "③", "④", "⑤", "성명", "주민번호", "-"):
+            continue
+        if abs(w["top"] - lw["top"]) > 4 and w["text"] not in ("성명",):
+            break
+        x_start = max(x_start, w["x1"] + 4)
+    if label == "증권번호":
+        x_start = max(120, x_start)
+    top = lw["top"] - 3
+    bottom = lw["bottom"] + 10
+    x_end = min(x_start + width, 575)
+    return cell_text_placement(ph, Cell(x_start, x_end, top, bottom))
+
+
+def date_segments_before_units(
+    ph: float,
+    words: list[dict],
+    row_top: float,
+    unit_parts: list[tuple[str, str]],
+    page: int = 0,
+) -> dict | None:
+    """unit_parts: [(datePart, unit_label)] e.g. ('year','년')."""
+    row = words_on_row(words, row_top, 8)
+    placements = []
+    for part, label in unit_parts:
+        unit_w = next((w for w in row if label in w["text"]), None)
+        if not unit_w:
+            return None
+        gap_left = unit_w["x0"] - 4
+        x0 = max(12.0, gap_left - 42)
+        cell = Cell(x0, max(gap_left, x0 + 18), unit_w["top"] - 2, unit_w["bottom"] + 8)
+        placements.append({**cell_text_placement(ph, cell, page), "datePart": part, "align": "center"})
+    return {
+        "placements": placements,
+        "textOutput": {
+            "mode": "segments",
+            "valueKind": "datetime" if any(p[0] in ("hour", "minute") for p in unit_parts) else "date",
+            "segments": [{"datePart": p[0]} for p in unit_parts],
+        },
+    }
+
+
+def hyundai_digit_row(
+    gp: GrayPage,
+    band_top: float,
+    band_bottom: float,
+    *,
+    reference_lefts: list[float] | None,
+    digit_count: int,
+) -> list[tuple[float, float]]:
+    detected = digit_boxes_from_band(gp, band_top, band_bottom, digit_count=digit_count, hyphen_near_x=395.0)
+    if reference_lefts and len(detected) == digit_count:
+        ok = sum(1 for (bx0, _), ref in zip(detected, reference_lefts) if abs(bx0 - ref) <= 2.0)
+        if ok >= digit_count - 2:
+            return detected
+    if reference_lefts and len(reference_lefts) == digit_count:
+        if digit_count == 11:
+            return list(HYUNDAI_PHONE_BOXES)
+        return validated_boxes_from_reference(reference_lefts, HYUNDAI_SSN_RIGHTS)
+    return detected
+
+
 def hyundai_claim_coords() -> dict[str, Any]:
     path = SPLIT / "hyundai_claim_form_p1.pdf"
     out: dict[str, Any] = {}
+    gp = GrayPage.from_pdf(path, 0)
     with pdfplumber.open(path) as pdf:
         page = pdf.pages[0]
         ph = float(page.height)
         words = page.extract_words()
-        cells = line_grid_cells(page)
-        boxes = checkbox_chars(page)
 
-        def put_text(key: str, cell: Cell | None):
-            if cell:
-                out[key] = {"placements": [cell_text_placement(ph, cell)]}
+        def put_text(key: str, pl: dict | None):
+            if pl:
+                out[key] = {"placements": [pl]}
 
-        def put_row_name(row_key: str, cell: Cell | None):
-            put_text(row_key, cell)
+        insured_hdr = next((w for w in words if w["text"] == "피보험자" and w["top"] < 250), None)
+        if insured_hdr:
+            row = words_on_row(words, insured_hdr["top"])
+            name_mark = next((w for w in row if w["text"] == "성명"), insured_hdr)
+            put_text(
+                "insured_name",
+                cell_text_placement(ph, Cell(126, 190, insured_hdr["top"] - 2, insured_hdr["bottom"] + 10)),
+            )
+            ssn_top, ssn_bottom, _ = search_best_digit_band(gp, 225.6, HYUNDAI_SSN_LEFTS, search=20, band_h=18)
+            ssn_boxes = hyundai_digit_row(gp, ssn_top, ssn_bottom, reference_lefts=HYUNDAI_SSN_LEFTS, digit_count=13)
+            out["insured_ssn"] = build_digit_field(
+                box_centers_to_placements(ssn_boxes, 0, gp, ssn_top, ssn_bottom),
+                13,
+            )
 
-        aw = anchor_word(words, "피보험자")
-        if aw:
-            rc = row_cells(cells, aw)
-            put_row_name("insured_name", pick_cell_by_x_band(rc, 126, 188))
-            ssn_cells = [c for c in rc if 250 <= c.x0 < 400]
-            if ssn_cells:
-                ssn_cell = max(ssn_cells, key=lambda c: c.width())
-                first = ssn_cell.x0 + 5
-                last = min(ssn_cell.x1 - 5, first + 12 * 16.5)
-                step = (last - first) / 12
-                plist = []
-                for i in range(13):
-                    extra = 8 if i > 5 else 0
-                    plist.append(
-                        {
-                            "page": 0,
-                            "x": round(first + step * i + extra, 2),
-                            "y": pdf_y_bottom(ph, ssn_cell.bottom - 6),
-                            "width": 14,
-                            "height": 16,
-                            "fontSize": FONT,
-                            "align": "center",
-                            "positionAnchor": "center",
-                            "charIndex": i,
-                        }
-                    )
-                out["insured_ssn"] = build_digit_field(plist, 13)
+        job_row = next((w for w in words if "직장" in w["text"] and w["top"] < 260), None)
+        if job_row:
+            put_text(
+                "insured_job",
+                cell_text_placement(ph, Cell(126, 200, job_row["top"] - 2, job_row["bottom"] + 10)),
+            )
 
-        jw = anchor_word(words, "직장/직무") or anchor_word(words, "직장")
-        if jw:
-            rc = row_cells(cells, jw)
-            put_text("insured_job", pick_cell_by_x_band(rc, 126, 188) or pick_cell_by_x_band(rc, 84, 122))
+        contractor_hdr = [w for w in words if w["text"] == "계약자" and w["top"] < 300]
+        if contractor_hdr:
+            cw = contractor_hdr[0]
+            row_words = words_on_row(words, cw["top"])
+            name_anchor = next((w for w in row_words if w["text"] == "성명"), cw)
+            put_text(
+                "contractor_name",
+                cell_text_placement(ph, Cell(126, 190, cw["top"] - 2, cw["bottom"] + 10)),
+            )
+            ctr_top, ctr_bottom, _ = search_best_digit_band(gp, 270.8, HYUNDAI_SSN_LEFTS, search=20, band_h=18)
+            ctr_boxes = hyundai_digit_row(gp, ctr_top, ctr_bottom, reference_lefts=HYUNDAI_SSN_LEFTS, digit_count=13)
+            out["contractor_ssn"] = build_digit_field(
+                box_centers_to_placements(ctr_boxes, 0, gp, ctr_top, ctr_bottom),
+                13,
+            )
 
-        cw = anchor_word(words, "계약자")
-        if cw:
-            rc = row_cells(cells, cw)
-            put_row_name("contractor_name", pick_cell_by_x_band(rc, 126, 188))
-            ssn_cells = [c for c in rc if 250 <= c.x0 < 400]
-            if ssn_cells:
-                ssn_cell = max(ssn_cells, key=lambda c: c.width())
-                first = ssn_cell.x0 + 5
-                last = min(ssn_cell.x1 - 5, first + 12 * 16.5)
-                step = (last - first) / 12
-                plist = []
-                for i in range(13):
-                    extra = 8 if i > 5 else 0
-                    plist.append(
-                        {
-                            "page": 0,
-                            "x": round(first + step * i + extra, 2),
-                            "y": pdf_y_bottom(ph, ssn_cell.bottom - 6),
-                            "width": 14,
-                            "height": 16,
-                            "fontSize": FONT,
-                            "align": "center",
-                            "positionAnchor": "center",
-                            "charIndex": i,
-                        }
-                    )
-                out["contractor_ssn"] = build_digit_field(plist, 13)
-
-        nw = next((w for w in words if w["text"] == "연락처" and w["top"] > 280), None) or next(
-            (w for w in words if "안내대상" in w["text"] or w["text"] == "성명" and 280 < w["top"] < 310),
-            None,
-        )
-        if nw:
-            rc = row_cells(cells, nw)
-            put_text("claim_notify_name", pick_cell_by_x_band(rc, 126, 200))
-            phone_cell = pick_cell_by_x_band(rc, 210, 270) or pick_cell_by_x_band(rc, 200, 320)
-            if phone_cell:
-                seg_w = phone_cell.width() / 3
-                base_y = pdf_y_bottom(ph, phone_cell.bottom)
-                out["claim_notify_phone"] = {
-                    "placements": [
-                        {
-                            "page": 0,
-                            "x": round(phone_cell.x0 + 2, 2),
-                            "y": base_y,
-                            "width": round(seg_w - 4, 2),
-                            "height": round(phone_cell.height(), 2),
-                            "fontSize": FONT,
-                            "align": "center",
-                            "sliceStart": 0,
-                            "sliceEnd": 3,
-                        },
-                        {
-                            "page": 0,
-                            "x": round(phone_cell.x0 + seg_w, 2),
-                            "y": base_y,
-                            "width": round(seg_w - 4, 2),
-                            "height": round(phone_cell.height(), 2),
-                            "fontSize": FONT,
-                            "align": "center",
-                            "sliceStart": 3,
-                            "sliceEnd": 7,
-                        },
-                        {
-                            "page": 0,
-                            "x": round(phone_cell.x0 + seg_w * 2, 2),
-                            "y": base_y,
-                            "width": round(seg_w - 4, 2),
-                            "height": round(phone_cell.height(), 2),
-                            "fontSize": FONT,
-                            "align": "center",
-                            "sliceStart": 7,
-                            "sliceEnd": 11,
-                        },
+        notify_row = next((w for w in words if w["text"] == "연락처" and 280 < w["top"] < 310), None)
+        if notify_row:
+            row_words = words_on_row(words, notify_row["top"])
+            name_w = next((w for w in row_words if "성명" in w["text"] or w["text"] == "성명"), None)
+            if name_w:
+                put_text(
+                    "claim_notify_name",
+                    cell_text_placement(ph, Cell(126, 205, notify_row["top"] - 2, notify_row["bottom"] + 10)),
+                )
+            phone_top, phone_bottom = 290.0, 308.0
+            phone_boxes = list(HYUNDAI_PHONE_BOXES)
+            phone_pls = box_centers_to_placements(phone_boxes, 0, gp, phone_top, phone_bottom)
+            for i, pl in enumerate(phone_pls):
+                if i < 3:
+                    pl["sliceStart"], pl["sliceEnd"] = 0, 3
+                elif i < 7:
+                    pl["sliceStart"], pl["sliceEnd"] = 3, 7
+                else:
+                    pl["sliceStart"], pl["sliceEnd"] = 7, 11
+            out["claim_notify_phone"] = {
+                "placements": phone_pls,
+                "textOutput": {
+                    "mode": "segments",
+                    "valueKind": "digits_only",
+                    "segments": [
+                        {"sliceStart": 0, "sliceEnd": 3},
+                        {"sliceStart": 3, "sliceEnd": 7},
+                        {"sliceStart": 7, "sliceEnd": 11},
                     ],
-                    "textOutput": {
-                        "mode": "segments",
-                        "valueKind": "digits_only",
-                        "segments": [
-                            {"sliceStart": 0, "sliceEnd": 3},
-                            {"sliceStart": 3, "sliceEnd": 7},
-                            {"sliceStart": 7, "sliceEnd": 11},
-                        ],
-                    },
-                }
+                },
+            }
 
         hyundai_chk = [
             ("claim_medical_aid_yes", 285.5, 583.5, "yes"),
@@ -406,66 +451,155 @@ def hyundai_claim_coords() -> dict[str, Any]:
                 ]
             }
 
-        accident_cell = next((c for c in cells if 98 <= c.x0 <= 105 and abs(c.top - 392) < 5), None)
-        if accident_cell:
-            yb = pdf_y_bottom(ph, accident_cell.bottom)
-            out["claim_accident_datetime"] = {
-                "placements": [
-                    {**cell_text_placement(ph, Cell(98, 138, accident_cell.top, accident_cell.bottom)), "datePart": "year", "align": "center"},
-                    {**cell_text_placement(ph, Cell(160, 200, accident_cell.top, accident_cell.bottom)), "datePart": "month", "align": "center"},
-                    {**cell_text_placement(ph, Cell(212, 252, accident_cell.top, accident_cell.bottom)), "datePart": "day", "align": "center"},
-                    {**cell_text_placement(ph, Cell(270, 290, accident_cell.top, accident_cell.bottom)), "datePart": "hour", "align": "center"},
-                    {**cell_text_placement(ph, Cell(290, 320, accident_cell.top, accident_cell.bottom)), "datePart": "minute", "align": "center"},
+        y_row = 398.5
+        out["claim_accident_datetime"] = {
+            "placements": [
+                {**cell_text_placement(ph, Cell(91, 138, y_row - 2, y_row + 16), 0), "datePart": "year", "align": "center"},
+                {**cell_text_placement(ph, Cell(160, 190, y_row - 2, y_row + 16), 0), "datePart": "month", "align": "center"},
+                {**cell_text_placement(ph, Cell(212, 244, y_row - 2, y_row + 16), 0), "datePart": "day", "align": "center"},
+                {**cell_text_placement(ph, Cell(268, 288, y_row - 2, y_row + 16), 0), "datePart": "hour", "align": "center"},
+                {**cell_text_placement(ph, Cell(290, 312, y_row - 2, y_row + 16), 0), "datePart": "minute", "align": "center"},
+            ],
+            "textOutput": {
+                "mode": "segments",
+                "valueKind": "datetime",
+                "segments": [
+                    {"datePart": "year"},
+                    {"datePart": "month"},
+                    {"datePart": "day"},
+                    {"datePart": "hour"},
+                    {"datePart": "minute"},
                 ],
-                "textOutput": {
-                    "mode": "segments",
-                    "valueKind": "datetime",
-                    "segments": [{"datePart": "year"}, {"datePart": "month"}, {"datePart": "day"}, {"datePart": "hour"}, {"datePart": "minute"}],
-                },
+            },
+        }
+
+        desc_w = word_by_text(words, "치료경위")
+        if desc_w:
+            put_text(
+                "claim_description",
+                cell_text_placement(ph, Cell(126, 330, desc_w["top"] - 2, desc_w["bottom"] + 40)),
+            )
+        hosp_w = word_by_text(words, "병원명", after_top=400)
+        if hosp_w:
+            put_text(
+                "claim_hospital_name",
+                cell_text_placement(ph, Cell(hosp_w["x1"] + 8, hosp_w["x1"] + 120, hosp_w["top"] - 2, hosp_w["bottom"] + 10)),
+            )
+        dept_w = next((w for w in words if w["text"] == "진료과" and w["top"] > 400), None)
+        if dept_w:
+            put_text(
+                "claim_hospital_department",
+                cell_text_placement(ph, Cell(dept_w["x1"] + 8, dept_w["x1"] + 90, dept_w["top"] - 2, dept_w["bottom"] + 10)),
+            )
+
+        veh_w = word_by_text(words, "차량번호", after_top=400)
+        if veh_w:
+            put_text(
+                "claim_vehicle_number",
+                cell_text_placement(ph, Cell(126, 210, veh_w["top"] - 2, veh_w["bottom"] + 12)),
+            )
+        seat_w = word_by_text(words, "탑승위치", after_top=400)
+        if seat_w:
+            put_text(
+                "claim_vehicle_seat",
+                cell_text_placement(ph, Cell(270, 400, seat_w["top"] - 2, seat_w["bottom"] + 12)),
+            )
+        insurer_w = next((w for w in words if w["text"] == "보험사" and w["top"] > 480), None)
+        if insurer_w:
+            put_text(
+                "claim_auto_insurer",
+                cell_text_placement(ph, Cell(insurer_w["x1"] + 4, insurer_w["x1"] + 120, insurer_w["top"] - 2, insurer_w["bottom"] + 10)),
+            )
+        auto_mgr = next((w for w in words if w["text"] == "담당자명" and w["top"] > 480), None)
+        if auto_mgr:
+            put_text(
+                "claim_auto_manager",
+                cell_text_placement(ph, Cell(auto_mgr["x1"] + 4, auto_mgr["x1"] + 100, auto_mgr["top"] - 2, auto_mgr["bottom"] + 10)),
+            )
+        auto_phone = next((w for w in words if w["text"] == "연락처" and w["top"] > 490), None)
+        if auto_phone:
+            put_text(
+                "claim_auto_phone",
+                cell_text_placement(ph, Cell(auto_phone["x1"] + 4, auto_phone["x1"] + 110, auto_phone["top"] - 2, auto_phone["bottom"] + 10)),
+            )
+
+        cov_chk = [
+            ("claim_coverage_actual_medical", 94.0, 522.3, "actual_medical"),
+            ("claim_coverage_hospital_daily", 146.8, 522.3, "hospital_daily"),
+            ("claim_coverage_diagnosis", 191.6, 522.3, "diagnosis"),
+            ("claim_coverage_surgery", 230.0, 522.3, "surgery"),
+            ("claim_coverage_disability", 268.3, 522.3, "disability"),
+            ("claim_coverage_death", 314.8, 522.3, "death"),
+            ("claim_coverage_other", 343.4, 522.3, "other"),
+            ("claim_other_insurance_samsung_fire", 94.0, 545.3, "samsung_fire"),
+            ("claim_other_insurance_other", 375.0, 545.3, "other"),
+            ("claim_motorcycle_yes", 494.8, 477.5, "yes"),
+            ("claim_auto_insurance_yes", 192.2, 501.2, "yes"),
+        ]
+        for key, x, y, val in cov_chk:
+            out[key] = {
+                "placements": [
+                    {
+                        "page": 0,
+                        "x": x,
+                        "y": y,
+                        "width": CHK_SIZE,
+                        "height": CHK_SIZE,
+                        "fontSize": 10,
+                        "align": "center",
+                        "checkedValue": val,
+                        "checkboxStyle": "check",
+                    }
+                ]
             }
 
-        desc_cell = next((c for c in cells if c.x0 < 120 and abs(c.top - 370) < 8), None)
-        if desc_cell:
-            put_text("claim_description", desc_cell)
-        hosp_cell = next((c for c in cells if 250 <= c.x0 < 350 and abs(c.top - 370) < 8), None)
-        if hosp_cell:
-            put_text("claim_hospital_name", hosp_cell)
-        bank_cell = next((c for c in cells if 126 <= c.x0 <= 132 and abs(c.top - 635.9) < 4), None) or next(
-            (c for c in cells if 126 <= c.x0 <= 132 and abs(c.top - 330) < 8), None
-        )
-        if bank_cell:
-            put_text("payment_bank_name", bank_cell)
-            holder = pick_cell_by_x_band(row_cells(cells, {"top": bank_cell.top + 1}), 220, 360)
-            put_text("payment_account_holder", holder)
-            acct_cell = pick_cell_by_x_band(row_cells(cells, {"top": bank_cell.top + 1}), 400, 560)
-            if acct_cell:
-                first = acct_cell.x0 + 6
-                step = max(14, (acct_cell.width() - 12) / 13)
-                plist = []
-                for i in range(13):
-                    plist.append(
-                        {
-                            "page": 0,
-                            "x": round(first + step * i, 2),
-                            "y": pdf_y_bottom(ph, acct_cell.bottom - 6),
-                            "width": 14,
-                            "height": 16,
-                            "fontSize": FONT,
-                            "align": "center",
-                            "positionAnchor": "center",
-                            "charIndex": i,
-                        }
-                    )
-                out["payment_account_number"] = build_digit_field(plist, 13)
+        bank_w = word_by_text(words, "금융기관명", after_top=600)
+        if bank_w:
+            pay_top = bank_w["top"] - 3
+            pay_bottom = bank_w["top"] + 16
+            put_text(
+                "payment_bank_name",
+                cell_text_placement(ph, Cell(126, 186, pay_top, pay_bottom)),
+            )
+            acct_boxes = digit_boxes_from_band(gp, pay_top, pay_bottom, x0=198, x1=408, digit_count=14)
+            out["payment_account_number"] = build_digit_field(
+                box_centers_to_placements(acct_boxes, 0, gp, pay_top, pay_bottom),
+                14,
+            )
+            hold_w = next((w for w in words if w["text"] == "예금주" and w["top"] > 610), None)
+            if hold_w:
+                put_text(
+                    "payment_account_holder",
+                    cell_text_placement(ph, Cell(480, 558, hold_w["top"] - 2, hold_w["top"] + 16)),
+                )
 
-        sig_cell = next((c for c in cells if c.x0 > 400 and c.top > 630), None)
-        if sig_cell:
+        wy = 705.3
+        out["claim_written_date"] = {
+            "placements": [
+                {**cell_text_placement(ph, Cell(95, 138, wy - 2, wy + 16), 0), "datePart": "year", "align": "center"},
+                {**cell_text_placement(ph, Cell(160, 182, wy - 2, wy + 16), 0), "datePart": "month", "align": "center"},
+                {**cell_text_placement(ph, Cell(210, 228, wy - 2, wy + 16), 0), "datePart": "day", "align": "center"},
+            ],
+            "textOutput": {
+                "mode": "segments",
+                "valueKind": "date",
+                "segments": [{"datePart": "year"}, {"datePart": "month"}, {"datePart": "day"}],
+            },
+        }
+        applicant = next((w for w in words if w["text"] == "성" and w["top"] > 700), None)
+        if applicant:
+            put_text(
+                "claim_applicant_name",
+                cell_text_placement(ph, Cell(420, 500, applicant["top"] - 2, applicant["bottom"] + 12)),
+            )
+        sig_w = next((w for w in words if w["text"] == "명" and w["top"] > 700), None)
+        if sig_w:
             out["signature_insured"] = {
                 "placements": [
                     {
                         "page": 0,
-                        "x": sig_cell.x0 + 2,
-                        "y": pdf_y_bottom(ph, sig_cell.bottom),
+                        "x": round(sig_w["x1"] + 6, 2),
+                        "y": pdf_y_bottom(ph, sig_w["bottom"]) - 4,
                         "width": 90,
                         "height": 28,
                         "fontSize": None,
@@ -514,80 +648,112 @@ def meritz_row_value_box(page, words, row_label: str, value_index: int = 0) -> d
 def meritz_claim_coords() -> dict[str, Any]:
     path = SPLIT / "meritz_claim_form_p1.pdf"
     out: dict[str, Any] = {}
+    gp = GrayPage.from_pdf(path, 0)
     with pdfplumber.open(path) as pdf:
         page = pdf.pages[0]
         ph = float(page.height)
         words = page.extract_words()
 
-        for key, label in [
-            ("contractor_name", "계약자"),
-            ("insured_name", "피보험자"),
-            ("claim_policy_number", "증권번호"),
-        ]:
-            pl = meritz_row_value_box(page, words, label)
+        def put_text(key: str, pl: dict | None):
             if pl:
                 out[key] = {"placements": [pl]}
 
-        # 주민번호 칸 — 13개 작은 사각형 클러스터 (두 행)
-        for row_top, field_key in [(99, "contractor_ssn"), (126, "insured_ssn")]:
-            rects = digit_rects_in_band(page, row_top - 3, row_top + 25)
-            if len(rects) >= 6:
-                first_x = rects[0]["x"]
-                last_x = rects[-1]["x"]
-                step = (last_x - first_x) / 12 if last_x > first_x else 15
-                y = rects[0]["y"]
-                plist = []
-                for i in range(13):
-                    extra = 8 if i > 5 else 0
-                    plist.append(
-                        {
-                            "page": 0,
-                            "x": round(first_x + step * i + extra, 2),
-                            "y": y,
-                            "width": 14,
-                            "height": 16,
-                            "fontSize": FONT,
-                            "align": "center",
-                            "positionAnchor": "center",
-                            "charIndex": i,
-                        }
-                    )
-                out[field_key] = build_digit_field(plist, 13)
+        contractor = word_by_text(words, "계약자")
+        if contractor:
+            row = words_on_row(words, contractor["top"])
+            nm = next((w for w in row if w["text"] == "성명"), contractor)
+            put_text(
+                "contractor_name",
+                cell_text_placement(ph, Cell(nm["x1"] + 10, nm["x1"] + 120, contractor["top"] - 2, contractor["bottom"] + 12)),
+            )
+            c_top, c_bottom, _ = search_best_digit_band(gp, 101.0, HYUNDAI_SSN_LEFTS, search=24, band_h=22, x0=218, x1=555)
+            c_boxes = hyundai_digit_row(gp, c_top, c_bottom, reference_lefts=HYUNDAI_SSN_LEFTS, digit_count=13)
+            out["contractor_ssn"] = build_digit_field(
+                box_centers_to_placements(c_boxes, 0, gp, c_top, c_bottom),
+                13,
+            )
 
-        phone_pl = meritz_row_value_box(page, words, "연락처")
-        if phone_pl:
-            base = phone_pl
+        insured = word_by_text(words, "피보험자")
+        if insured:
+            row = words_on_row(words, insured["top"])
+            nm = next((w for w in row if w["text"] == "성명"), None)
+            if nm:
+                put_text(
+                    "insured_name",
+                    cell_text_placement(ph, Cell(nm["x1"] + 10, nm["x1"] + 120, insured["top"] - 2, insured["bottom"] + 12)),
+                )
+            i_top, i_bottom, _ = search_best_digit_band(gp, 137.0, HYUNDAI_SSN_LEFTS, search=24, band_h=22, x0=218, x1=555)
+            i_boxes = hyundai_digit_row(gp, i_top, i_bottom, reference_lefts=HYUNDAI_SSN_LEFTS, digit_count=13)
+            out["insured_ssn"] = build_digit_field(
+                box_centers_to_placements(i_boxes, 0, gp, i_top, i_bottom),
+                13,
+            )
+
+        pol = word_by_text(words, "증권번호")
+        if pol:
+            put_text(
+                "claim_policy_number",
+                cell_text_placement(ph, Cell(pol["x1"] + 12, 340, pol["top"] - 2, pol["bottom"] + 12)),
+            )
+
+        workplace = word_by_text(words, "직장명")
+        if workplace:
+            put_text(
+                "claim_workplace_name",
+                cell_text_placement(ph, Cell(workplace["x1"] + 10, 530, workplace["top"] - 2, workplace["bottom"] + 12)),
+            )
+
+        notify = next((w for w in words if w["text"] == "성명" and w["top"] > 160 and w["top"] < 200), None)
+        if notify:
+            put_text(
+                "claim_notify_name",
+                cell_text_placement(ph, Cell(notify["x1"] + 10, notify["x1"] + 120, notify["top"] - 2, notify["bottom"] + 12)),
+            )
+
+        phone_row = next((w for w in words if "연" in w["text"] and "락" in w["text"] and w["top"] > 170), None)
+        if phone_row:
+            p_top, p_bottom, _ = search_best_digit_band(gp, phone_row["top"], HYUNDAI_SSN_LEFTS[:11], search=18, band_h=20, x0=218, x1=530)
+            phone_boxes = digit_boxes_from_band(gp, p_top, p_bottom, x0=218, x1=530, digit_count=11)
+            if len(phone_boxes) < 11:
+                phone_boxes = list(HYUNDAI_PHONE_BOXES)
+            phone_pls = box_centers_to_placements(phone_boxes, 0, gp, p_top, p_bottom)
+            for i, pl in enumerate(phone_pls):
+                if i < 3:
+                    pl["sliceStart"], pl["sliceEnd"] = 0, 3
+                elif i < 7:
+                    pl["sliceStart"], pl["sliceEnd"] = 3, 7
+                else:
+                    pl["sliceStart"], pl["sliceEnd"] = 7, 11
             out["claim_notify_phone"] = {
-                "placements": [
-                    {**base, "x": 180, "width": 45, "sliceStart": 0, "sliceEnd": 3, "align": "center"},
-                    {**base, "x": 235, "width": 50, "sliceStart": 3, "sliceEnd": 7, "align": "center"},
-                    {**base, "x": 295, "width": 55, "sliceStart": 7, "sliceEnd": 11, "align": "center"},
-                ],
+                "placements": phone_pls,
                 "textOutput": {
                     "mode": "segments",
                     "valueKind": "digits_only",
-                    "segments": [{"sliceStart": 0, "sliceEnd": 3}, {"sliceStart": 3, "sliceEnd": 7}, {"sliceStart": 7, "sliceEnd": 11}],
+                    "segments": [
+                        {"sliceStart": 0, "sliceEnd": 3},
+                        {"sliceStart": 3, "sliceEnd": 7},
+                        {"sliceStart": 7, "sliceEnd": 11},
+                    ],
                 },
             }
 
-        # 체크박스 — □ 없음: 작은 사각 + 텍스트 왼쪽 근사
-        for key, pat, val, x_approx, y_pdf in [
-            ("claim_type_disease", "질병", "disease", 98, 470),
-            ("claim_type_injury", "상해", "injury", 234, 470),
-            ("claim_medical_aid_yes", "수급", "yes", 200, 676),
-            ("claim_medical_aid_no", "아님", "no", 280, 676),
-            ("claim_accident_inpatient", "입원", "inpatient", 380, 420),
-            ("claim_accident_outpatient", "통원", "outpatient", 450, 420),
-            ("claim_notify_channel_email", "E-mail", "email", 120, 600),
-            ("claim_notify_channel_fax", "FAX", "fax", 200, 600),
-            ("claim_notify_channel_phone", "유선", "phone", 280, 600),
+        for key, x, y, val in [
+            ("claim_type_disease", 218.0, 470.0, "disease"),
+            ("claim_type_injury", 290.0, 470.0, "injury"),
+            ("claim_medical_aid_yes", 218.0, 676.0, "yes"),
+            ("claim_medical_aid_no", 290.0, 676.0, "no"),
+            ("claim_accident_inpatient", 380.0, 420.0, "inpatient"),
+            ("claim_accident_outpatient", 450.0, 420.0, "outpatient"),
+            ("claim_notify_channel_email", 120.0, 600.0, "email"),
+            ("claim_notify_channel_fax", 200.0, 600.0, "fax"),
+            ("claim_notify_channel_phone", 280.0, 600.0, "phone"),
         ]:
             out[key] = {
                 "placements": [
                     {
                         "page": 0,
-                        "x": x_approx,
-                        "y": y_pdf,
+                        "x": x,
+                        "y": y,
                         "width": CHK_SIZE,
                         "height": CHK_SIZE,
                         "fontSize": 10,
@@ -598,42 +764,106 @@ def meritz_claim_coords() -> dict[str, Any]:
                 ]
             }
 
-        bank_pl = meritz_row_value_box(page, words, "금융기관") or meritz_row_value_box(page, words, "금융")
-        if bank_pl:
-            out["payment_bank_name"] = {"placements": [bank_pl]}
-        holder_pl = meritz_row_value_box(page, words, "예금주")
-        if holder_pl:
-            out["payment_account_holder"] = {"placements": [holder_pl]}
-        acct_pl = digit_rects_in_band(page, 250, 290)
-        if len(acct_pl) < 14:
-            first_x, y = 280, 220
-            step = 15.2
-            acct_pl = [
-                {
-                    "page": 0,
-                    "x": round(first_x + step * i, 2),
-                    "y": y,
-                    "width": 14,
-                    "height": 16,
-                    "fontSize": FONT,
-                    "align": "center",
-                    "positionAnchor": "center",
-                }
-                for i in range(14)
-            ]
-        out["payment_account_number"] = build_digit_field(acct_pl, 14)
+        bank = word_by_text(words, "금융기관명") or word_by_text(words, "금융기관")
+        if bank:
+            put_text(
+                "payment_bank_name",
+                cell_text_placement(ph, Cell(bank["x1"] + 14, bank["x1"] + 130, bank["top"] - 2, bank["bottom"] + 12)),
+            )
+        holder = word_by_text(words, "예금주")
+        if holder and holder["top"] > 200:
+            put_text(
+                "payment_account_holder",
+                cell_text_placement(ph, Cell(holder["x1"] + 14, holder["x1"] + 110, holder["top"] - 2, holder["bottom"] + 12)),
+            )
+        holder_ssn = word_by_text(words, "예금주")  # same row often has 주민번호
+        ssn_label = next((w for w in words if "주민" in w["text"] and holder and abs(w["top"] - holder["top"]) < 8), None)
+        if ssn_label and holder:
+            hs_top, hs_bottom, _ = search_best_digit_band(gp, holder["top"], HYUNDAI_SSN_LEFTS, search=20, band_h=20, x0=280, x1=555)
+            hs_boxes = hyundai_digit_row(gp, hs_top, hs_bottom, reference_lefts=HYUNDAI_SSN_LEFTS, digit_count=13)
+            out["payment_account_holder_ssn"] = build_digit_field(
+                box_centers_to_placements(hs_boxes, 0, gp, hs_top, hs_bottom),
+                13,
+            )
 
-        written_pl = meritz_row_value_box(page, words, "작성일자")
-        if written_pl:
-            out["claim_written_date"] = {"placements": [written_pl]}
-        applicant_pl = meritz_row_value_box(page, words, "작성자")
-        if applicant_pl:
-            out["claim_applicant_name"] = {"placements": [applicant_pl]}
-        out["signature_insured"] = {
-            "placements": [
-                {"page": 0, "x": 400, "y": 120, "width": 90, "height": 32, "fontSize": None, "align": "left"}
+        acct_label = next((w for w in words if "계좌번호" in w["text"] or w["text"] == "계좌"), None)
+        if acct_label:
+            a_top, a_bottom, _ = search_best_digit_band(gp, acct_label["top"], HYUNDAI_SSN_LEFTS[:14], search=22, band_h=20, x0=280, x1=555)
+            acct_boxes = digit_boxes_from_band(gp, a_top, a_bottom, x0=280, x1=555, digit_count=14)
+            out["payment_account_number"] = build_digit_field(
+                box_centers_to_placements(acct_boxes, 0, gp, a_top, a_bottom),
+                14,
+            )
+
+        accident = word_by_text(words, "사고일시") or word_by_text(words, "사고발생")
+        if accident:
+            ay = accident["top"]
+            parts = [
+                w for w in words_on_row(words, ay, 8) if w["text"] in ("년", "월", "일", "시", "분", "시경")
             ]
-        }
+            if len(parts) >= 3:
+                segs = []
+                unit_map = [("year", "년"), ("month", "월"), ("day", "일")]
+                if any(w["text"] in ("시", "시경") for w in parts):
+                    unit_map.append(("hour", "시" if any(w["text"] == "시" for w in parts) else "시경"))
+                for part, label in unit_map:
+                    unit_w = next((w for w in parts if label in w["text"]), None)
+                    if unit_w:
+                        gap_left = unit_w["x0"] - 4
+                        x0 = max(12.0, gap_left - 42)
+                        segs.append(
+                            {
+                                **cell_text_placement(ph, Cell(x0, max(gap_left, x0 + 18), unit_w["top"] - 2, unit_w["bottom"] + 8)),
+                                "datePart": part,
+                                "align": "center",
+                            }
+                        )
+                if segs:
+                    out["claim_accident_datetime"] = {
+                        "placements": segs,
+                        "textOutput": {
+                            "mode": "segments",
+                            "valueKind": "datetime",
+                            "segments": [{"datePart": s["datePart"]} for s in segs],
+                        },
+                    }
+
+        written = word_by_text(words, "작성일자")
+        if written:
+            wdate = date_segments_before_units(
+                ph, words, written["top"], [("year", "년"), ("month", "월"), ("day", "일")]
+            )
+            if wdate:
+                out["claim_written_date"] = wdate
+
+        writer = word_by_text(words, "작성자")
+        if writer:
+            put_text(
+                "claim_applicant_name",
+                cell_text_placement(ph, Cell(writer["x1"] + 10, writer["x1"] + 110, writer["top"] - 2, writer["bottom"] + 12)),
+            )
+        guardian = word_by_text(words, "법정대리인")
+        if guardian:
+            put_text(
+                "claim_guardian_name",
+                cell_text_placement(ph, Cell(guardian["x1"] + 10, guardian["x1"] + 110, guardian["top"] - 2, guardian["bottom"] + 12)),
+            )
+
+        sig = word_by_text(words, "서명") or word_by_text(words, "(서")
+        if sig:
+            out["signature_insured"] = {
+                "placements": [
+                    {
+                        "page": 0,
+                        "x": round(sig["x1"] + 6, 2),
+                        "y": pdf_y_bottom(ph, sig["bottom"]) - 4,
+                        "width": 90,
+                        "height": 32,
+                        "fontSize": None,
+                        "align": "left",
+                    }
+                ]
+            }
         out["signature_guardian"] = {
             "placements": [
                 {"page": 0, "x": 400, "y": 95, "width": 90, "height": 32, "fontSize": None, "align": "left"}
@@ -717,16 +947,17 @@ def consent_page_coords(pdf_path: Path, page_count: int, company: str) -> dict[s
                     "dataMappingExtra": {"consentChoice": True},
                 }
 
-            name_w = [
-                w
-                for w in words
-                if "성명" in w["text"] and ("피보험" in " ".join(x["text"] for x in words if abs(x["top"] - w["top"]) < 8) or w["top"] > ph * 0.55)
-            ]
-            if name_w:
-                w = name_w[-1]
+            insured_top = next((w for w in words if w["text"] == "피보험자" and w["top"] < ph * 0.25), None)
+            if insured_top:
+                row = words_on_row(words, insured_top["top"])
+                name_gap = max(insured_top["x1"] + 10, 120)
                 out[f"consent_p{pi + 1}_insured_name"] = {
                     "placements": [
-                        cell_text_placement(ph, Cell(w["x1"] + 8, w["x1"] + 140, w["top"] - 2, w["bottom"] + 10), pi)
+                        cell_text_placement(
+                            ph,
+                            Cell(name_gap, name_gap + 160, insured_top["top"] - 2, insured_top["bottom"] + 12),
+                            pi,
+                        )
                     ]
                 }
             sig_w = [w for w in words if "서명" in w["text"]]

@@ -1,5 +1,5 @@
 /**
- * Issue #363 — 4개 분리 PDF 가상 스탬프 + overlap QA + PNG v2
+ * Issue #363 — 4개 분리 PDF 가상 스탬프 + overlap QA + PNG v3 + 오버레이 + field-audit
  */
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -15,10 +15,12 @@ import { isCheckboxPlacementChecked } from '../../server/pdf-engine/renderer/che
 
 const execFileAsync = promisify(execFile)
 const OUT = '/workspace/t907-qa/pdf/363'
-const V2 = `${OUT}/v2`
+const V3 = `${OUT}/v3`
 const SPLIT = '/workspace/t907-qa/pdf/split'
 const PYTHON = '/workspace/t907-qa/pdf/venv-tools/bin/python'
 const OVERLAP_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claim-pdf-overlap-qa-363.py')
+const FIELD_AUDIT_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claim-pdf-field-audit-363.py')
+const OVERLAY_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claim-pdf-overlay-363.py')
 
 const DOCS = [
   {
@@ -83,7 +85,7 @@ async function runOne(doc, request, summary) {
   const stamped = await stampPdf(template, fields, payload.values, payload.signaturePngByFieldKey)
   const outPdf = path.join(OUT, `${doc.key}.stamped.pdf`)
   await writeFile(outPdf, stamped)
-  await renderPng(outPdf, V2, doc.key, 150)
+  await renderPng(outPdf, V3, doc.key, 150)
 
   const placementRows = []
   const consentRows = []
@@ -134,8 +136,10 @@ async function main() {
   await writeFile(path.join(OUT, 'summary.json'), `${JSON.stringify({ generatedAt: new Date().toISOString(), results }, null, 2)}\n`)
   try {
     await execFileAsync(PYTHON, [OVERLAP_SCRIPT])
+    await execFileAsync(PYTHON, [FIELD_AUDIT_SCRIPT])
+    await execFileAsync(PYTHON, [OVERLAY_SCRIPT])
   } catch (err) {
-    console.warn('overlap QA script:', err.message)
+    console.warn('QA python script:', err.message)
   }
   const overlapRaw = await readFile(path.join(OUT, 'overlap-report.json'), 'utf8').catch(() => '{}')
   const overlap = JSON.parse(overlapRaw)
