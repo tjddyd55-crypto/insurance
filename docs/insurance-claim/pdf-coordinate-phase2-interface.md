@@ -41,7 +41,16 @@ DB `placements` JSON:
 | 현대해상 | 8p | 595.44 × 841.68 | 0 (MediaBox=CropBox) |
 | 메리츠화재 | 5p | 595 × 842 | 0 |
 
-좌표 원점: PDF **좌하단**, pt 단위. CropBox/MediaBox·회전은 기존 `PdfOverlayCanvas`와 동일.
+좌표 원점: PDF **좌하단**, pt 단위.
+
+## 페이지 회전·CropBox (1단계 검증 결론 — 엔진 정책)
+
+| 영역 | 회전 `/Rotate` | CropBox ≠ MediaBox |
+|------|----------------|---------------------|
+| `stampPdf` (pdf-lib) | **미보정** — placement (x,y) 를 페이지 user space 에 그대로 `drawText` | **미보정** |
+| `PdfOverlayCanvas` (pdfjs) | 미리보기는 `getViewport` 로 회전 반영 렌더; 저장 좌표는 viewport 폭·높이에 선형 매핑 | 별도 CropBox 오프셋 보정 **없음** |
+
+회전·CropBox 양식은 2단계 원본(현대해상·메리츠, rot 0, MediaBox=CropBox)이 기본 전제다. 회전 페이지 좌표는 미리보기와 스탬프가 어긋날 수 있으므로 **2단계에서 rot≠0 원본을 다룰 때는 별도 Issue**로 엔진·에디터 정합 작업이 필요하다.
 
 ## 완료 코드
 

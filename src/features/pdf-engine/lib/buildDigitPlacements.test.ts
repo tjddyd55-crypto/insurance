@@ -23,6 +23,24 @@ describe('buildDigitPlacementsFromAnchors', () => {
   })
 })
 
+describe('13-digit SSN grid with gap after index 5', () => {
+  it('matches server qa digitPlacementLayout contract', () => {
+    const placements = buildDigitPlacementsFromAnchors({
+      page: 0,
+      firstX: 72,
+      firstY: 700,
+      lastX: 72 + 12 * 14,
+      lastY: 700,
+      fontSize: 11,
+      digitCount: 13,
+      gapAfterIndex: 5,
+      extraGapPt: 8,
+    })
+    expect(placements).toHaveLength(13)
+    expect(placements[6].x).toBe(72 + 6 * 14 + 8)
+  })
+})
+
 describe('translatePlacements', () => {
   it('shifts all coordinates', () => {
     const src = buildDigitPlacementsFromAnchors({
