@@ -15,6 +15,7 @@ import {
   checkboxMarkFontSizePt,
   isCheckboxPlacementChecked,
 } from './checkboxStampLogic.js'
+import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 
 /** @typedef {import('../schema/fieldSpec.js').FieldSpec} FieldSpec */
 /** @typedef {FieldSpec['placements'][number]} Placement */
@@ -260,7 +261,18 @@ export async function stampPdf(
       if (!page) {
         continue
       }
-      stamp({ page, font, placement, value, overridesByFieldKey: overrides, fieldKey: field.fieldKey })
+      const placementValue = resolvePlacementStampText(value, field, placement)
+      if (shouldSkipEmpty(field.fieldType, placementValue)) {
+        continue
+      }
+      stamp({
+        page,
+        font,
+        placement,
+        value: placementValue,
+        overridesByFieldKey: overrides,
+        fieldKey: field.fieldKey,
+      })
     }
   }
 

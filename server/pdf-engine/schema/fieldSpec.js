@@ -34,6 +34,7 @@ export const ALLOWED_FIELD_TYPES = Object.freeze([
 
 import { INPUT_ROLES, parseInputRoleString } from './inputRole.js'
 import { normalizeFieldDataMapping, parseFieldDataMapping } from './fieldDataMapping.js'
+import { normalizeTextOutput, readPlacementPrintMeta, validateTextOutputField } from './textOutput.js'
 
 /** @deprecated 저장 시 항상 null — 전자계약 플로우는 inputRole 만 사용한다. */
 export const ALLOWED_CUSTOMER_MAPPINGS = Object.freeze([])
@@ -64,6 +65,10 @@ const MAX_OPTION_LENGTH = 120
  *   optionValue: string | null,
  *   checkedValue: string | null,
  *   checkboxStyle: 'check' | 'lines',
+ *   charIndex?: number | null,
+ *   sliceStart?: number | null,
+ *   sliceEnd?: number | null,
+ *   datePart?: string | null,
  * }} Placement
  */
 
@@ -80,6 +85,7 @@ const MAX_OPTION_LENGTH = 120
  *   customerMapping: null,
  *   options: string[] | null,
  *   placements: Placement[],
+ *   textOutput?: import('./textOutput.js').TextOutputConfig | null,
  * }} FieldSpec
  */
 
@@ -145,6 +151,8 @@ function normalizePlacement(raw) {
   const checkedValue = checkedFromRaw ?? optionFromRaw
   const optionValue = optionFromRaw ?? checkedFromRaw
 
+  const printMeta = readPlacementPrintMeta(src)
+
   return {
     page,
     x: Math.round(x * 100) / 100,
@@ -156,6 +164,7 @@ function normalizePlacement(raw) {
     optionValue,
     checkedValue,
     checkboxStyle: normalizeCheckboxStyle(src.checkboxStyle),
+    ...printMeta,
   }
 }
 
@@ -298,7 +307,14 @@ export function normalizeFieldSpec(raw, fallbackOrder = 0) {
     src.dataMapping ?? src.customerMapping ?? null,
   )
 
-  return {
+  let textOutput = null
+  if (src.textOutput != null) {
+    const normalized = normalizeTextOutput(src.textOutput)
+    textOutput = normalized.mode === 'text' ? null : normalized
+  }
+
+  /** @type {FieldSpec} */
+  const field = {
     fieldKey,
     label,
     fieldType: /** @type {FieldSpec['fieldType']} */ (fieldTypeRaw),
@@ -310,7 +326,14 @@ export function normalizeFieldSpec(raw, fallbackOrder = 0) {
     customerMapping: null,
     options,
     placements,
+    textOutput,
   }
+
+  if (fieldTypeRaw === 'text' || fieldTypeRaw === 'textarea') {
+    validateTextOutputField(field)
+  }
+
+  return field
 }
 
 /**

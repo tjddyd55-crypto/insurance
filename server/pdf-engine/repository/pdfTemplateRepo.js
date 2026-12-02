@@ -12,6 +12,7 @@
  */
 
 import { serializeFieldDataMapping } from '../schema/fieldDataMapping.js'
+import { serializePlacementsColumn, parsePlacementsColumn } from '../schema/placementsColumn.js'
 
 /** @typedef {import('../schema/fieldSpec.js').FieldSpec} FieldSpec */
 
@@ -230,7 +231,7 @@ export async function replaceTemplateFields(pool, templateId, fields) {
           f.inputRole ?? 'customer',
           mappingSerialized,
           optionsJson,
-          JSON.stringify(f.placements ?? []),
+          JSON.stringify(serializePlacementsColumn(f.placements ?? [], f.textOutput)),
         ],
       )
     }

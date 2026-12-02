@@ -137,6 +137,7 @@ export default function InsuranceClaimDocumentEditorPage() {
       {!loading && pdfBuffer ? (
         <PdfCoordinateEditor
           editorVariant="compact"
+          enableClaimTextOutput
           pdfBuffer={pdfBuffer}
           pageCount={pageCount}
           fields={fields}
