@@ -34,17 +34,19 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
     preview,
     groupName,
     setGroupName,
-    visibleCustomers,
-    listedSendable,
-    listedRestricted,
+    sendableCustomers,
+    restrictedCustomers,
+    selectedCount,
+    canCreate,
     listOpen,
-    setListOpen,
+    listMode,
+    openCustomerList,
     runPreview,
     createGroup,
     toggleExclude,
     excludedIds,
-    selectAllDisplayed,
-    selectNoneDisplayed,
+    selectAllSendable,
+    selectNoneSendable,
   } = aiState
 
   return (
@@ -81,43 +83,55 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
             ))}
           </ul>
           <p className="sms-ai-group-panel__counts">
-            총 {preview.totalCount}명 · 미리보기 {visibleCustomers.length}명 · 발송 가능 {listedSendable}명 · 제한 {listedRestricted}명
+            총 {preview.totalCount}명 · 발송 가능 {preview.sendableCount}명 · 제한 {preview.restrictedCount}명
           </p>
+          {sendableCustomers.length === 0 ? (
+            <p className="sms-module__muted">발송 가능한 고객이 없습니다. 제한 고객은 그룹에 넣을 수 없습니다.</p>
+          ) : null}
           {preview.cappedMessage ? <p className="sms-module__muted">{preview.cappedMessage}</p> : null}
           <label className="sms-ai-group-panel__name">
             그룹명
             <FormInput value={groupName} disabled={busy} onChange={(e) => setGroupName(e.target.value)} />
           </label>
           <div className="sms-ai-group-panel__actions">
-            <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => setListOpen(true)}>
+            <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => openCustomerList('sendable')}>
               고객 목록 보기
             </FormButton>
-            <FormButton
-              htmlType="button"
-              disabled={busy || visibleCustomers.length === 0 || !preview.previewToken}
-              onClick={() => void createGroup()}
-            >
-              그룹 생성
+            {preview.restrictedCount > 0 ? (
+              <FormButton
+                htmlType="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => openCustomerList('restricted')}
+              >
+                제한 고객 {preview.restrictedCount}명 보기
+              </FormButton>
+            ) : null}
+            <FormButton htmlType="button" disabled={busy || !canCreate} onClick={() => void createGroup()}>
+              그룹 생성 ({selectedCount}명)
             </FormButton>
           </div>
         </div>
       ) : null}
       <SmsAiGroupCustomerListModal
         open={listOpen}
-        customers={preview?.customers ?? []}
+        mode={listMode}
+        sendableCustomers={sendableCustomers}
+        restrictedCustomers={restrictedCustomers}
         excludedIds={excludedIds}
         disabled={busy}
         layout={layout}
         totalCount={preview?.totalCount ?? 0}
-        listedCount={preview?.listedCount}
-        capped={preview?.capped}
-        cappedMessage={preview?.cappedMessage}
+        sendableCount={preview?.sendableCount ?? sendableCustomers.length}
+        restrictedCount={preview?.restrictedCount ?? restrictedCustomers.length}
         appliedConditions={preview?.appliedConditions ?? []}
-        onClose={() => setListOpen(false)}
-        onConfirm={() => setListOpen(false)}
+        onClose={() => aiState.setListOpen(false)}
+        onConfirm={() => aiState.setListOpen(false)}
+        onShowSendable={() => aiState.setListMode('sendable')}
+        onShowRestricted={() => aiState.setListMode('restricted')}
         onToggleExclude={toggleExclude}
-        onSelectAllDisplayed={selectAllDisplayed}
-        onSelectNoneDisplayed={selectNoneDisplayed}
+        onSelectAllSendable={selectAllSendable}
+        onSelectNoneSendable={selectNoneSendable}
       />
     </section>
   )

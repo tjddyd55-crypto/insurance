@@ -7,9 +7,14 @@ import { resolveCustomerVisibilitySqlForSelect } from '../lib/customerRowVisibil
 import { parseGaId } from '../lib/parseGaId.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
 import { buildGenericCustomerSemanticFilterSql } from '../ai-assistant/query-engine/genericCustomerQueryEngine.js'
-import { loadSmsRecipientCustomersByIds, MAX_SEARCH_RESULTS } from './smsRecipientSearchService.js'
+import { loadSmsRecipientCustomersByIds } from './smsRecipientSearchService.js'
+import {
+  collectDescendingIdPages,
+  partitionSmsCustomersBySendability,
+} from './aiSmsGroupSendableSelection.js'
 
-export const SMS_AI_GROUP_SEARCH_LIMIT = MAX_SEARCH_RESULTS
+/** ID 조회 페이지 크기. 결과 상한이 아니며, 페이지를 이어 전체 id 를 모은다. */
+export const SMS_AI_GROUP_ID_PAGE_SIZE = 1000
 
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} pool
@@ -71,26 +76,31 @@ export async function searchSmsCustomersBySemanticQuery(pool, req, input = {}) {
     return { customerIds: [], total: 0, blocked: false, semanticKeys: structured.semanticKeys ?? [] }
   }
 
-  const limitPlace = `$${plc + 3 + filterParams.length}`
-  const listParams = [...vis.params, userId, gaId, ...filterParams, SMS_AI_GROUP_SEARCH_LIMIT]
-  // GROUP BY c.id (not DISTINCT + leftover ORDER BY) so Postgres accepts the id-only select.
-  const result = await safeQuery(
-    pool,
-    `
-    SELECT c.id
-    FROM customers c
-    ${summaryJoin}
-    WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-    GROUP BY c.id
-    ORDER BY c.id DESC
-    LIMIT ${limitPlace}::integer
-    `,
-    listParams,
-  )
-
-  const customerIds = result.rows
-    .map((row) => Number(row.id))
-    .filter((id) => Number.isInteger(id) && id > 0)
+  const customerIds = await collectDescendingIdPages(async (cursor, pageSize) => {
+    const params = [...vis.params, userId, gaId, ...filterParams]
+    let cursorClause = ''
+    if (cursor != null) {
+      params.push(cursor)
+      cursorClause = ` AND c.id < $${params.length}`
+    }
+    params.push(pageSize)
+    const limitPlace = `$${params.length}`
+    // GROUP BY c.id (not DISTINCT + leftover ORDER BY) so Postgres accepts the id-only select.
+    const result = await safeQuery(
+      pool,
+      `
+      SELECT c.id
+      FROM customers c
+      ${summaryJoin}
+      WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}${cursorClause}
+      GROUP BY c.id
+      ORDER BY c.id DESC
+      LIMIT ${limitPlace}::integer
+      `,
+      params,
+    )
+    return result.rows.map((row) => Number(row.id))
+  }, SMS_AI_GROUP_ID_PAGE_SIZE)
 
   return {
     customerIds,
@@ -108,13 +118,14 @@ export async function searchSmsCustomersBySemanticQuery(pool, req, input = {}) {
  * @param {number[]} customerIds
  */
 export async function summarizeSmsAiGroupCustomers(executor, scope, customerIds) {
-  const customers = await loadSmsRecipientCustomersByIds(executor, scope, customerIds)
-  const sendable = customers.filter((c) => c.canSend).length
-  const restricted = customers.length - sendable
+  const loaded = await loadSmsRecipientCustomersByIds(executor, scope, customerIds)
+  const split = partitionSmsCustomersBySendability(loaded)
   return {
-    customers,
-    totalCount: customers.length,
-    sendableCount: sendable,
-    restrictedCount: restricted,
+    customers: loaded,
+    sendableCustomers: split.sendable,
+    restrictedCustomers: split.restricted,
+    totalCount: split.sendableCount + split.restrictedCount,
+    sendableCount: split.sendableCount,
+    restrictedCount: split.restrictedCount,
   }
 }
