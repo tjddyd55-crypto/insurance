@@ -123,7 +123,7 @@ export function extractExistenceFilters(customerQuery) {
   const rest = []
   for (const filter of filters) {
     const op = String(filter.operator ?? '').toUpperCase()
-    if (op === 'IS_NULL' || op === 'IS_NOT_NULL') {
+    if (op === 'IS_NULL' || op === 'IS_NOT_NULL' || op === 'IS_EMPTY' || op === 'IS_NOT_EMPTY') {
       existence.push({ ...filter, operator: op })
     } else {
       rest.push(filter)

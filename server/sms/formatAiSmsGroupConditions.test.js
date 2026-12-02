@@ -24,6 +24,28 @@ test('formats gender and insurance age lines', () => {
   assert.match(lines.join(' '), /50/)
 })
 
+test('formats OR groups with readable labels', () => {
+  const lines = formatAiSmsGroupConditionLines({
+    filters: [{ field: 'customer.phone', semanticKey: 'customer.phone', operator: 'IS_EMPTY', value: null }],
+    anyOf: [
+      {
+        filters: [
+          { field: 'customer.gender', semanticKey: 'customer.gender', operator: 'EQ', value: 'male' },
+          { field: 'customer.internationalAge', semanticKey: 'customer.internationalAge', operator: 'BETWEEN', value: 40, valueTo: 120 },
+        ],
+      },
+      {
+        filters: [
+          { field: 'customer.gender', semanticKey: 'customer.gender', operator: 'EQ', value: 'female' },
+          { field: 'customer.internationalAge', semanticKey: 'customer.internationalAge', operator: 'BETWEEN', value: 50, valueTo: 120 },
+        ],
+      },
+    ],
+  })
+  assert.match(lines.join(' '), /또는/)
+  assert.match(lines.join(' '), /연락처/)
+})
+
 test('buildDefaultAiSmsGroupName prefers suggestion', () => {
   const name = buildDefaultAiSmsGroupName(
   [{ field: 'customer.gender', semanticKey: 'customer.gender', operator: 'EQ', value: 'male' }],

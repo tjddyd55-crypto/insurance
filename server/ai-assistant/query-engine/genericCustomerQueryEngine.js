@@ -24,6 +24,8 @@ const SAFE_OPERATOR_SET = new Set([
   'AFTER',
   'BETWEEN',
   'PERIOD',
+  'IS_EMPTY',
+  'IS_NOT_EMPTY',
   'IS_NULL',
   'IS_NOT_NULL',
   'INCLUDES',
@@ -79,6 +81,8 @@ function typeAllowedOperators(semantic) {
     const allowed = new Set(semantic.query.operators.map((op) => String(op).toUpperCase()))
     // Presence checks are implemented for all scalar types; catalog operator
     // lists sometimes omit them (e.g. businessNumber "정보가 있는").
+    allowed.add('IS_EMPTY')
+    allowed.add('IS_NOT_EMPTY')
     allowed.add('IS_NULL')
     allowed.add('IS_NOT_NULL')
     return allowed
@@ -132,6 +136,17 @@ function columnExpression(semantic, alias) {
 }
 
 function compileSpecialVirtualField(semantic, filter, ctx, state) {
+  if (semantic.key === 'customer.vehicleProfile') {
+    const op = normalizeOperator(filter.operator, semantic)
+    assertOperatorAllowed(semantic, op)
+    if (op !== 'IS_EMPTY' && op !== 'IS_NOT_EMPTY') {
+      fail('SEMANTIC_OPERATOR_NOT_ALLOWED', '자동차 정보(종합)은 비어 있음/있음 조건만 지원합니다.', {
+        semanticKey: semantic.key,
+        operator: op,
+      })
+    }
+    return compileVehicleProfilePredicate(op, ctx)
+  }
   if (!['customer.company', 'customer.primaryInsurer', 'customer.labels'].includes(semantic.key)) {
     return null
   }
@@ -174,13 +189,49 @@ function renderScopePredicates(predicates, ctx) {
   )
 }
 
+function normalizePresenceOperator(op) {
+  if (op === 'IS_EMPTY') return 'IS_NULL'
+  if (op === 'IS_NOT_EMPTY') return 'IS_NOT_NULL'
+  return op
+}
+
+function compileVehicleProfilePredicate(op, ctx) {
+  const userPlace = ctx.userPlaceholder
+  const gaPlace = ctx.gaPlaceholder
+  const hasCarRecord = `EXISTS (
+    SELECT 1
+    FROM customer_cars gc_car_vp
+    WHERE gc_car_vp.customer_id = c.id
+      AND gc_car_vp.user_id = ${userPlace}::text
+      AND gc_car_vp.ga_id = ${gaPlace}::integer
+      AND (
+        COALESCE(TRIM(gc_car_vp.car_number::text), '') <> ''
+        OR COALESCE(TRIM(gc_car_vp.car_type::text), '') <> ''
+        OR COALESCE(TRIM(gc_car_vp.car_model::text), '') <> ''
+        OR COALESCE(TRIM(gc_car_vp.car_year::text), '') <> ''
+        OR gc_car_vp.renewal_date IS NOT NULL
+      )
+  )`
+  const legacyFilled = `(
+    COALESCE(TRIM(c.car_number::text), '') <> ''
+    OR COALESCE(TRIM(c.car_type::text), '') <> ''
+    OR COALESCE(TRIM(c.car_model::text), '') <> ''
+    OR COALESCE(TRIM(c.car_year::text), '') <> ''
+    OR c.renewal_date IS NOT NULL
+  )`
+  const hasAnyVehicle = `(${hasCarRecord} OR ${legacyFilled})`
+  const presence = normalizePresenceOperator(op)
+  return presence === 'IS_NOT_NULL' ? hasAnyVehicle : `NOT ${hasAnyVehicle}`
+}
+
 function compileScalarPredicate(expr, semantic, op, filter, state) {
-  if (op === 'IS_NULL') {
+  const presence = normalizePresenceOperator(op)
+  if (presence === 'IS_NULL') {
     return semantic.valueType === 'string' || semantic.valueType === 'json'
       ? `COALESCE(TRIM(${expr}::text), '') = ''`
       : `${expr} IS NULL`
   }
-  if (op === 'IS_NOT_NULL') {
+  if (presence === 'IS_NOT_NULL') {
     return semantic.valueType === 'string' || semantic.valueType === 'json'
       ? `COALESCE(TRIM(${expr}::text), '') <> ''`
       : `${expr} IS NOT NULL`
@@ -282,6 +333,11 @@ function compileInternationalAgePredicate(filter, state, todayYmd = getKstDateSt
 
 function compileOneSemanticFilter(filter, ctx, state) {
   const { semantic, relation } = resolveSemanticField(filter.semanticKey ?? filter.field)
+  if (semantic.key === 'customer.medicalHistoryRecord') {
+    fail('SEMANTIC_FIELD_NOT_QUERYABLE', '병력 기록 분류는 SQL 조건으로 직접 조회하지 않습니다.', {
+      semanticKey: semantic.key,
+    })
+  }
   const special = compileSpecialVirtualField(semantic, filter, ctx, state)
   if (special) {
     return { fragment: special, semanticKey: semantic.key }
@@ -349,22 +405,68 @@ function compileOneSemanticFilter(filter, ctx, state) {
  * Build safe customer-centric SQL predicates from semantic catalog definitions.
  * User text never becomes an identifier/table/column. Only catalog metadata does.
  */
+function joinAndFragments(fragments) {
+  if (!fragments.length) return null
+  if (fragments.length === 1) return fragments[0]
+  return `(${fragments.join(' AND ')})`
+}
+
+function compileFilterList(filters, ctx, state, semanticKeys) {
+  const fragments = []
+  for (const filter of filters ?? []) {
+    const built = compileOneSemanticFilter(filter, ctx, state)
+    fragments.push(built.fragment)
+    semanticKeys.push(built.semanticKey)
+  }
+  return joinAndFragments(fragments)
+}
+
 export function buildGenericCustomerSemanticFilterSql(filters, ctx) {
   const state = {
     nextIndex: Number(ctx.paramStart) || 1,
     params: [],
   }
-  const whereFragments = []
   const semanticKeys = []
+  const joined = compileFilterList(filters, ctx, state, semanticKeys)
+  return {
+    whereFragments: joined ? [joined] : [],
+    params: state.params,
+    nextIdx: state.nextIndex,
+    semanticKeys,
+  }
+}
 
-  for (const filter of filters ?? []) {
-    const built = compileOneSemanticFilter(filter, ctx, state)
-    whereFragments.push(built.fragment)
-    semanticKeys.push(built.semanticKey)
+/**
+ * @param {{ filters?: object[]; anyOf?: { filters?: object[] }[] } | null} customerQueryAst
+ */
+export function buildGenericCustomerQueryFilterSql(customerQueryAst, ctx) {
+  const state = {
+    nextIndex: Number(ctx.paramStart) || 1,
+    params: [],
+  }
+  const semanticKeys = []
+  const topLevel = []
+  const rootFilters = customerQueryAst?.filters ?? []
+  const rootJoined = compileFilterList(rootFilters, ctx, state, semanticKeys)
+  if (rootJoined) topLevel.push(rootJoined)
+
+  const groups = Array.isArray(customerQueryAst?.anyOf) ? customerQueryAst.anyOf : []
+  if (groups.length) {
+    const orParts = []
+    for (const group of groups) {
+      const part = compileFilterList(group?.filters ?? [], ctx, state, semanticKeys)
+      if (part) orParts.push(part)
+    }
+    if (orParts.length === 1) {
+      topLevel.push(orParts[0])
+    } else if (orParts.length > 1) {
+      topLevel.push(`(${orParts.join(' OR ')})`)
+    }
   }
 
+  const predicate = topLevel.length === 1 ? topLevel[0] : topLevel.length > 1 ? `(${topLevel.join(' AND ')})` : null
   return {
-    whereFragments,
+    whereFragments: predicate ? [predicate] : [],
     params: state.params,
     nextIdx: state.nextIndex,
     semanticKeys,

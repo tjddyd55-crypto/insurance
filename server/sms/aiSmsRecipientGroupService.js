@@ -26,6 +26,9 @@ import {
 } from './normalizeAiSmsGroupQuery.js'
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { getAiSemanticField, getAiSemanticFieldByQueryKey } from '../../shared/ai-assistant/semanticDataCatalog.js'
+import { astHasSearchableConditions, stripMedicalHistoryFilters } from './aiSmsGroupQueryAst.js'
+import { applyAiSmsGroupMedicalFilter } from './applyAiSmsGroupMedicalFilter.js'
+import { gateSmsAiGroupMedicalFilter } from './aiSmsGroupMedicalGate.js'
 
 /**
  * @param {import('pg').Pool} pool
@@ -59,7 +62,10 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     todayYmd: getKstDateString(),
   })
   const split = extractExistenceFilters(normalizedQuery)
-  const validated = extractCustomerQueryFromIntent({ customerQuery: split.customerQuery })
+  const rawQueryForValidation = split.customerQuery
+    ? { ...split.customerQuery, anyOf: normalizedQuery?.anyOf ?? [] }
+    : { logic: 'AND', filters: [], anyOf: normalizedQuery?.anyOf ?? [], sort: [], limit: 20 }
+  const validated = extractCustomerQueryFromIntent({ customerQuery: rawQueryForValidation })
   if (!validated.ok) {
     const unsupported = body.customerQuery?.unsupportedField
     return {
@@ -102,7 +108,22 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     }
   }
 
-  if (!validated.ast.filters.length) {
+  const medicalGate = gateSmsAiGroupMedicalFilter(validated.ast, input.env ?? process.env)
+  if (!medicalGate.ok) {
+    return {
+      ok: false,
+      code: medicalGate.code,
+      status: medicalGate.status,
+      message: medicalGate.message,
+    }
+  }
+
+  const { ast: searchAst, medicalFilter } = stripMedicalHistoryFilters(
+    validated.ast,
+    medicalGate.medicalFilter,
+  )
+  const hasConditions = astHasSearchableConditions(searchAst) || Boolean(medicalFilter)
+  if (!hasConditions) {
     return {
       ok: false,
       code: 'NO_FILTERS',
@@ -112,7 +133,7 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
   }
 
   const search = await searchSmsCustomersBySemanticQuery(pool, req, {
-    customerQueryAst: validated.ast,
+    customerQueryAst: searchAst,
   })
   if (search.blocked) {
     return {
@@ -123,25 +144,44 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     }
   }
 
-  if (search.total === 0) {
+  let matchedCustomerIds = search.customerIds
+  let medicalMeta = null
+  if (medicalFilter) {
+    const partitioned = await applyAiSmsGroupMedicalFilter(pool, search.customerIds)
+    medicalMeta = {
+      classificationCounts: partitioned.medicalClassificationCounts,
+      needsReviewCustomerIds: partitioned.needsReviewIds,
+    }
+    const allowed = new Set(partitioned.notRecordedIds)
+    matchedCustomerIds = search.customerIds.filter((id) => allowed.has(id))
+  }
+
+  if (matchedCustomerIds.length === 0) {
     return {
       ok: true,
       status: 200,
       empty: true,
-      appliedConditions: formatAiSmsGroupConditionLines(validated.ast.filters, {
+      appliedConditions: formatAiSmsGroupConditionLines(validated.ast, {
         ageBasisNote: body.ageBasisNote,
       }),
+      medicalClassificationCounts: medicalMeta?.classificationCounts ?? null,
+      needsReviewCount: medicalMeta?.needsReviewCustomerIds?.length ?? 0,
+      needsReviewCustomers: [],
       totalCount: 0,
       sendableCount: 0,
       restrictedCount: 0,
-      suggestedGroupName: buildDefaultAiSmsGroupName(validated.ast.filters, body.suggestedGroupName),
+      suggestedGroupName: buildDefaultAiSmsGroupName(validated.ast, body.suggestedGroupName),
       customers: [],
       previewToken: null,
       capped: false,
     }
   }
 
-  const summary = await summarizeSmsAiGroupCustomers(pool, scope, search.customerIds)
+  const summary = await summarizeSmsAiGroupCustomers(pool, scope, matchedCustomerIds)
+  let needsReviewCustomers = []
+  if (medicalMeta?.needsReviewCustomerIds?.length) {
+    needsReviewCustomers = await loadSmsRecipientCustomersByIds(pool, scope, medicalMeta.needsReviewCustomerIds)
+  }
   const sendableCustomerIds = sendableIdsForPreviewToken(summary.customers)
   const preview = createAiSmsGroupPreviewToken(
     { userId: scope.userId, tenantId: scope.tenantId, customerIds: sendableCustomerIds },
@@ -152,14 +192,18 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     ok: true,
     status: 200,
     empty: false,
-    appliedConditions: formatAiSmsGroupConditionLines(validated.ast.filters, {
+    appliedConditions: formatAiSmsGroupConditionLines(validated.ast, {
       ageBasisNote: body.ageBasisNote,
     }),
-    totalCount: search.total,
+    totalCount: medicalFilter ? matchedCustomerIds.length : search.total,
+    semanticMatchCount: search.total,
+    medicalClassificationCounts: medicalMeta?.classificationCounts ?? null,
+    needsReviewCount: needsReviewCustomers.length,
+    needsReviewCustomers,
     listedCount: summary.totalCount,
     sendableCount: summary.sendableCount,
     restrictedCount: summary.restrictedCount,
-    suggestedGroupName: buildDefaultAiSmsGroupName(validated.ast.filters, body.suggestedGroupName),
+    suggestedGroupName: buildDefaultAiSmsGroupName(validated.ast, body.suggestedGroupName),
     customers: summary.customers,
     previewToken: preview.token,
     capped: Boolean(search.capped),

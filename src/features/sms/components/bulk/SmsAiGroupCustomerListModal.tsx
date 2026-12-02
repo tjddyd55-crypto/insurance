@@ -12,13 +12,15 @@ import {
 import SmsAiGroupCustomerListMobileRow from './SmsAiGroupCustomerListMobileRow'
 import SmsAiGroupCustomerListTable from './SmsAiGroupCustomerListTable'
 
-type ListMode = 'sendable' | 'restricted'
+type ListMode = 'sendable' | 'restricted' | 'needs_review'
 
 type SmsAiGroupCustomerListModalProps = {
   open: boolean
   mode: ListMode
   sendableCustomers: SmsBulkSearchCustomer[]
   restrictedCustomers: SmsBulkSearchCustomer[]
+  needsReviewCustomers?: SmsBulkSearchCustomer[]
+  needsReviewCount?: number
   excludedIds: Set<number>
   disabled?: boolean
   layout: 'pc' | 'mobile'
@@ -40,6 +42,8 @@ export default function SmsAiGroupCustomerListModal({
   mode,
   sendableCustomers,
   restrictedCustomers,
+  needsReviewCustomers = [],
+  needsReviewCount = 0,
   excludedIds,
   disabled,
   layout,
@@ -60,9 +64,14 @@ export default function SmsAiGroupCustomerListModal({
     () => summarizeAiSmsGroupListSelection(sendableCustomers, excludedIds),
     [excludedIds, sendableCustomers],
   )
-  const readOnly = mode === 'restricted'
-  const activeCustomers = readOnly ? restrictedCustomers : sendableCustomers
-  const listKey = `${mode}:${sendableCustomers.length}:${restrictedCustomers.length}`
+  const readOnly = mode === 'restricted' || mode === 'needs_review'
+  const activeCustomers =
+    mode === 'restricted'
+      ? restrictedCustomers
+      : mode === 'needs_review'
+        ? needsReviewCustomers
+        : sendableCustomers
+  const listKey = `${mode}:${sendableCustomers.length}:${restrictedCustomers.length}:${needsReviewCustomers.length}`
   const [pageState, setPageState] = useState({ key: listKey, page: 0 })
   const page = pageState.key === listKey ? pageState.page : 0
   const paging = pageSlice(activeCustomers, page, SMS_AI_GROUP_LIST_PAGE_SIZE)
@@ -94,16 +103,18 @@ export default function SmsAiGroupCustomerListModal({
         <header className="sms-ai-group-list-modal__header">
           <div className="sms-ai-group-list-modal__title-row">
             <h2 className="sms-ai-group-list-modal__title">
-              {readOnly ? '제한 고객' : '발송 가능 고객'}
+              {mode === 'needs_review' ? '병력 확인 필요 고객' : readOnly ? '제한 고객' : '발송 가능 고객'}
             </h2>
             <FormButton htmlType="button" variant="secondary" aria-label="닫기" onClick={onClose}>
               ×
             </FormButton>
           </div>
           <p className="sms-module__muted sms-ai-group-list-modal__guide">
-            {readOnly
-              ? '발송 제한 고객은 그룹에 넣을 수 없습니다. 사유만 확인할 수 있습니다.'
-              : '발송 가능 고객만 선택할 수 있습니다. 체크를 해제하면 그룹에서 빠집니다. 주민번호 등 민감 정보는 표시하지 않습니다.'}
+            {mode === 'needs_review'
+              ? '병력 기록이 모호해 자동 포함되지 않은 고객입니다. 읽기 전용으로만 확인할 수 있으며 그룹에는 넣지 않습니다. 의료 원문은 표시하지 않습니다.'
+              : readOnly
+                ? '발송 제한 고객은 그룹에 넣을 수 없습니다. 사유만 확인할 수 있습니다.'
+                : '발송 가능 고객만 선택할 수 있습니다. 체크를 해제하면 그룹에서 빠집니다. 주민번호 등 민감 정보는 표시하지 않습니다.'}
             {!readOnly && paging.pageCount > 1
               ? ' 목록이 여러 페이지여도 전체 선택과 해제는 발송 가능 고객 전체에 적용됩니다.'
               : ''}
@@ -147,7 +158,11 @@ export default function SmsAiGroupCustomerListModal({
         <div className="sms-ai-group-list-modal__body">
           {activeCustomers.length === 0 ? (
             <p className="sms-module__muted sms-ai-group-list-modal__empty">
-              {readOnly ? '제한 고객이 없습니다.' : '발송 가능한 고객이 없습니다.'}
+              {mode === 'needs_review'
+              ? '확인 필요 고객이 없습니다.'
+              : readOnly
+                ? '제한 고객이 없습니다.'
+                : '발송 가능한 고객이 없습니다.'}
             </p>
           ) : layout === 'pc' ? (
             <SmsAiGroupCustomerListTable
@@ -207,7 +222,11 @@ export default function SmsAiGroupCustomerListModal({
 
         <footer className="sms-ai-group-list-modal__footer">
           <span className="sms-ai-group-list-modal__footer-count">
-            {readOnly ? `제한 ${restrictedCount}명` : `선택 ${selection.selectedCount}명`}
+            {mode === 'needs_review'
+              ? `확인 필요 ${needsReviewCount}명`
+              : readOnly
+                ? `제한 ${restrictedCount}명`
+                : `선택 ${selection.selectedCount}명`}
           </span>
           <div className="sms-ai-group-list-modal__footer-actions">
             {readOnly ? (

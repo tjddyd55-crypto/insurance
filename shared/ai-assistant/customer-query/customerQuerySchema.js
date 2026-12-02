@@ -18,6 +18,8 @@ export const CUSTOMER_QUERY_OPERATORS = Object.freeze([
   'AFTER',
   'BETWEEN',
   'PERIOD',
+  'IS_EMPTY',
+  'IS_NOT_EMPTY',
   'IS_NULL',
   'IS_NOT_NULL',
   'INCLUDES',
