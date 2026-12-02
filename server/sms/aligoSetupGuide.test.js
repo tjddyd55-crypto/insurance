@@ -8,16 +8,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.join(__dirname, '../..')
 
 test('sms settings uses AligoSetupGuide with IP copy and external links', () => {
-  const bodySrc = readFileSync(path.join(root, 'src/features/sms/components/SmsModuleBody.tsx'), 'utf8')
+  const integrationPanelSrc = readFileSync(
+    path.join(root, 'src/features/sms/components/settings/SmsAligoIntegrationPanel.tsx'),
+    'utf8',
+  )
   const guideSrc = readFileSync(
     path.join(root, 'src/features/sms/components/settings/AligoSetupGuide.tsx'),
     'utf8',
   )
   const configSrc = readFileSync(path.join(root, 'src/features/sms/config/aligoSetup.config.ts'), 'utf8')
 
-  assert.match(bodySrc, /AligoSetupGuide/)
-  assert.match(bodySrc, /outboundServerIps/)
-  assert.doesNotMatch(bodySrc, /function GuideBox/)
+  assert.match(integrationPanelSrc, /AligoSetupGuide/)
+  assert.match(integrationPanelSrc, /outboundServerIps/)
+  assert.doesNotMatch(integrationPanelSrc, /function GuideBox/)
   assert.match(guideSrc, /navigator\.clipboard/)
   assert.match(guideSrc, /rel="noopener noreferrer"/)
   assert.match(guideSrc, /ALIGO_SETUP_CHECKLIST/)
