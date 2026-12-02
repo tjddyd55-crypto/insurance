@@ -35,6 +35,7 @@ export const ALLOWED_FIELD_TYPES = Object.freeze([
 import { INPUT_ROLES, parseInputRoleString } from './inputRole.js'
 import { normalizeFieldDataMapping, parseFieldDataMapping } from './fieldDataMapping.js'
 import { normalizeTextOutput, readPlacementPrintMeta, validateTextOutputField } from './textOutput.js'
+import { normalizePlacementPositionAnchor } from './digitCell.js'
 
 /** @deprecated 저장 시 항상 null — 전자계약 플로우는 inputRole 만 사용한다. */
 export const ALLOWED_CUSTOMER_MAPPINGS = Object.freeze([])
@@ -152,6 +153,9 @@ function normalizePlacement(raw) {
   const optionValue = optionFromRaw ?? checkedFromRaw
 
   const printMeta = readPlacementPrintMeta(src)
+  const positionAnchor = normalizePlacementPositionAnchor(
+    src.positionAnchor ?? src.position_anchor,
+  )
 
   return {
     page,
@@ -165,6 +169,7 @@ function normalizePlacement(raw) {
     checkedValue,
     checkboxStyle: normalizeCheckboxStyle(src.checkboxStyle),
     ...printMeta,
+    ...(positionAnchor ? { positionAnchor } : {}),
   }
 }
 

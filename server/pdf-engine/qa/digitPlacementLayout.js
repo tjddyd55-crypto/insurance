@@ -1,6 +1,10 @@
 /**
  * digits 칸 좌표 자동 계산 (QA·node:test용 — 프론트 buildDigitPlacements 와 동일 규칙).
  */
+import {
+  DIGIT_CELL_HEIGHT_PT,
+  DIGIT_CELL_WIDTH_PT,
+} from '../schema/digitCell.js'
 
 /**
  * @param {{
@@ -18,15 +22,16 @@
 export function buildDigitPlacementsFromAnchors(draft) {
   const count = Math.max(1, Math.floor(draft.digitCount))
   if (count === 1) {
-    return [
+      return [
       {
         page: draft.page,
         x: draft.firstX,
         y: draft.firstY,
-        width: null,
-        height: null,
+        width: DIGIT_CELL_WIDTH_PT,
+        height: DIGIT_CELL_HEIGHT_PT,
         fontSize: draft.fontSize,
         align: 'center',
+        positionAnchor: 'center',
         optionValue: null,
         charIndex: 0,
       },
@@ -48,10 +53,11 @@ export function buildDigitPlacementsFromAnchors(draft) {
       page: draft.page,
       x: Math.round((draft.firstX + baseStepX * i + xOffset) * 100) / 100,
       y: Math.round((draft.firstY + baseStepY * i) * 100) / 100,
-      width: null,
-      height: null,
+      width: DIGIT_CELL_WIDTH_PT,
+      height: DIGIT_CELL_HEIGHT_PT,
       fontSize: draft.fontSize,
       align: 'center',
+      positionAnchor: 'center',
       optionValue: null,
       charIndex: i,
     })

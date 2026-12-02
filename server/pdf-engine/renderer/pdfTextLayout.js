@@ -2,6 +2,8 @@
  * PDF 텍스트 줄바꿈·영역 초과 검사 — stampPdf 와 레이아웃 사전 검증에서 공통 사용.
  */
 
+import { DIGIT_CELL_WIDTH_PT } from '../schema/digitCell.js'
+
 export const DEFAULT_FONT_SIZE_PT = 11
 /** stampPdf 의 stampMultiLine 과 동일 */
 export const MULTI_LINE_FACTOR = 1.35
@@ -46,6 +48,58 @@ export function wrapText(value, font, fontSize, maxWidthPt) {
 /**
  * @typedef {{ ok: boolean, message?: string, fieldLabel?: string, fieldKey?: string }} PdfLayoutAssertResult
  */
+
+/**
+ * 단일 줄 drawText 의 x (좌측 시작). y 는 placement.y = baseline.
+ *
+ * 규칙:
+ * - width 있고 positionAnchor≠center: placement.x = 박스 좌하단 x (레거시). 박스 안 가로 중앙.
+ * - width 있고 positionAnchor=center: placement.x,y = 칸 중심 x · baseline y.
+ * - width 없음: align 으로 x 앵커 (center → x 가 문자 중심).
+ *
+ * @param {{ x: number, y?: number, width?: number | null, height?: number | null, align?: string, positionAnchor?: string | null }} placement
+ * @param {number} textWidthPt
+ */
+export function computeStampSingleLineX(placement, textWidthPt) {
+  const align = typeof placement.align === 'string' ? placement.align : 'left'
+  const w = placement.width
+  const anchor = placement.positionAnchor === 'center' ? 'center' : 'corner'
+
+  if (w != null && w > 0 && anchor !== 'center') {
+    const remain = w - textWidthPt
+    if (remain <= 0) return placement.x
+    return placement.x + remain / 2
+  }
+
+  if (w != null && w > 0 && anchor === 'center') {
+    const left = placement.x - w / 2
+    const remain = w - textWidthPt
+    if (remain <= 0) return left
+    if (align === 'right') return left + remain
+    if (align === 'center') return left + remain / 2
+    return left
+  }
+
+  if (align === 'center') return placement.x - textWidthPt / 2
+  if (align === 'right') return placement.x - textWidthPt
+  return placement.x
+}
+
+/**
+ * @param {{ x: number, width?: number | null, positionAnchor?: string | null }} placement
+ * @param {number} textWidthPt
+ * @returns {boolean}
+ */
+export function isStampedTextHorizontallyInsideCenteredCell(placement, textWidthPt) {
+  const w = placement.width != null && placement.width > 0 ? placement.width : DIGIT_CELL_WIDTH_PT
+  if (placement.positionAnchor !== 'center' && placement.align !== 'center') {
+    return true
+  }
+  const cellLeft = placement.positionAnchor === 'center' ? placement.x - w / 2 : placement.x
+  const cellRight = placement.positionAnchor === 'center' ? placement.x + w / 2 : placement.x + w
+  const drawX = computeStampSingleLineX(placement, textWidthPt)
+  return drawX >= cellLeft - 0.01 && drawX + textWidthPt <= cellRight + 0.01
+}
 
 export function effectiveFontSizePt(baseFromPlacement, overridesByFieldKey, fieldKey) {
   const o = overridesByFieldKey?.[fieldKey]

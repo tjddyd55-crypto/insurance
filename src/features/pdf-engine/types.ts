@@ -80,6 +80,10 @@ export interface PdfPlacement {
   sliceEnd?: number | null
   /** segments 모드: 날짜·시간 구성요소. */
   datePart?: PdfDatePart | null
+  /**
+   * corner(기본): x,y = 박스 좌하단. center: x,y = 박스 가로 중심 + 글자 baseline(digits 칸).
+   */
+  positionAnchor?: 'center' | null
 }
 
 export type PdfFieldDataSourceType = 'manual' | 'customer'

@@ -11,11 +11,15 @@ import { PDFDocument, rgb, degrees } from 'pdf-lib'
 import { stampPdf } from '../../server/pdf-engine/renderer/stampPdf.js'
 import { normalizeFieldSpecList } from '../../server/pdf-engine/schema/fieldSpec.js'
 import { buildDigitPlacementsFromAnchors } from '../../server/pdf-engine/qa/digitPlacementLayout.js'
+import {
+  DIGIT_CELL_HEIGHT_PT,
+  DIGIT_CELL_WIDTH_PT,
+} from '../../server/pdf-engine/schema/digitCell.js'
 
 const execFileAsync = promisify(execFile)
 const OUT_DIR = '/workspace/t907-qa/pdf/362'
-const BOX_W = 14
-const BOX_H = 16
+const BOX_W = DIGIT_CELL_WIDTH_PT
+const BOX_H = DIGIT_CELL_HEIGHT_PT
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '../..')
@@ -47,6 +51,7 @@ async function hasFont() {
   return false
 }
 
+/** placement (x,y) = 칸 가로 중심 · 글자 baseline — QA 테두리도 동일 앵커 */
 function drawCellBox(page, x, y, w = BOX_W, h = BOX_H) {
   page.drawRectangle({
     x: x - w / 2,

@@ -7,6 +7,7 @@ import { embedKoreanFont } from './fontProvider.js'
 import {
   DEFAULT_FONT_SIZE_PT,
   MULTI_LINE_FACTOR,
+  computeStampSingleLineX,
   effectiveFontSizePt,
   wrapText,
 } from './pdfTextLayout.js'
@@ -31,17 +32,9 @@ function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fi
   if (!value) return
   const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
   const textWidth = font.widthOfTextAtSize(value, fontSize)
-  let x = placement.x
+  let x = computeStampSingleLineX(placement, textWidth)
   let y = placement.y
-  if (placement.width && placement.width > 0) {
-    const remain = placement.width - textWidth
-    if (remain <= 0) {
-      x = placement.x
-    } else {
-      x = placement.x + remain / 2
-    }
-  }
-  if (placement.height && placement.height > 0) {
+  if (placement.height && placement.height > 0 && placement.positionAnchor !== 'center') {
     y = placement.y + (placement.height - fontSize) / 2 + fontSize * 0.15
   }
   page.drawText(value, {

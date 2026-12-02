@@ -267,6 +267,7 @@ export function PdfCoordinateEditor({
           y: p.y,
           width: p.width,
           height: p.height,
+          positionAnchor: p.positionAnchor ?? null,
           label: composedLabel,
           selected: isActiveField && (isActivePlacement || f.placements.length === 1),
         })

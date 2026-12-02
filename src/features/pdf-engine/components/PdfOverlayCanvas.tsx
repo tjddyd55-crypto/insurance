@@ -93,6 +93,8 @@ export interface OverlayMark {
    * true 이면 stampPdf 라디오와 동일: placement 박스 안에 빨간 테두리 원만 추가(저장 필드 타입 변경 없음).
    */
   stampRadioOutline?: boolean
+  /** 박스 마커 — x,y 앵커. 기본 corner(좌하단). digits 는 center. */
+  positionAnchor?: 'center' | null
 }
 
 export interface OverlayPick {
@@ -344,8 +346,9 @@ export function PdfOverlayCanvas({
            박스의 "위쪽 모서리" 는 cyBottom - heightPx. */
         const widthPx = ((m.width as number) / pageSize.widthPt) * markCanvas.width
         const heightPx = ((m.height as number) / pageSize.heightPt) * markCanvas.height
-        const boxX = cx
-        const boxY = cyBottom - heightPx
+        const anchorCenter = m.positionAnchor === 'center'
+        const boxX = anchorCenter ? cx - widthPx / 2 : cx
+        const boxY = anchorCenter ? cyBottom - heightPx / 2 : cyBottom - heightPx
 
         if (m.stampRadioOutline) {
           const cxPx = boxX + widthPx / 2

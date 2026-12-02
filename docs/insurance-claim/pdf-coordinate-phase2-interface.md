@@ -15,6 +15,12 @@ DB `placements` JSON:
 - **레거시**: placement 배열만
 - **확장**: `{ "placements": [...], "textOutput": { "mode": "digits", ... } }`
 
+## digits 좌표 앵커 SSOT
+
+- `placement.x`, `placement.y` = **칸 가로 중심** · **글자 baseline** (pt, 좌하단 원점).
+- `align: 'center'`, `positionAnchor: 'center'`, `width`/`height` = `DIGIT_CELL_*` (14×16pt).
+- 레거시 text 박스: `positionAnchor` 없음 → `x,y` = 박스 **좌하단** (기존 동작).
+
 ## digits 정책
 
 - 값은 `valueKind: digits_only` 시 비숫자 제거 후 처리 (주민·전화·계좌 등).

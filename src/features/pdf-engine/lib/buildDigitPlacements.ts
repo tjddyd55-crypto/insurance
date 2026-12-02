@@ -1,5 +1,8 @@
 import type { PdfPlacement, PdfTextOutputConfig } from '../types'
 
+export const DIGIT_CELL_WIDTH_PT = 14
+export const DIGIT_CELL_HEIGHT_PT = 16
+
 export type DigitPlacementDraft = {
   page: number
   firstX: number
@@ -24,10 +27,11 @@ export function buildDigitPlacementsFromAnchors(draft: DigitPlacementDraft): Pdf
         page: draft.page,
         x: draft.firstX,
         y: draft.firstY,
-        width: null,
-        height: null,
+        width: DIGIT_CELL_WIDTH_PT,
+        height: DIGIT_CELL_HEIGHT_PT,
         fontSize: draft.fontSize,
         align: 'center',
+        positionAnchor: 'center',
         optionValue: null,
         charIndex: 0,
       },
@@ -49,10 +53,11 @@ export function buildDigitPlacementsFromAnchors(draft: DigitPlacementDraft): Pdf
       page: draft.page,
       x: Math.round((draft.firstX + baseStepX * i + xOffset) * 100) / 100,
       y: Math.round((draft.firstY + baseStepY * i) * 100) / 100,
-      width: null,
-      height: null,
+      width: DIGIT_CELL_WIDTH_PT,
+      height: DIGIT_CELL_HEIGHT_PT,
       fontSize: draft.fontSize,
       align: 'center',
+      positionAnchor: 'center',
       optionValue: null,
       charIndex: i,
     })
