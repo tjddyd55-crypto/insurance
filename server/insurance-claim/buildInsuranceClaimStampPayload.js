@@ -1,5 +1,6 @@
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import { resolveConsentCheckboxValues } from './resolveConsentCheckboxValues.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
 
 function isContractorSignatureField(field) {
@@ -12,8 +13,8 @@ function isContractorSignatureField(field) {
 }
 
 /**
- * 동의서 PDF — checkbox 필드는 consent_form 생성 시 항상 전체 체크.
- * checkedValue 유무와 관계없이 모든 placement를 checked로 만든다.
+ * @deprecated 테스트 호환 — 운영 경로는 resolveConsentCheckboxValues 사용.
+ * 동의서 PDF — 레거시: checkbox 전체 체크. 신규 프리셋·#363 이후 사용 금지.
  */
 export function applyConsentFormCheckboxValues(fields, values) {
   const out = { ...values }
@@ -96,7 +97,7 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
   const consentTarget = options.consentTarget ?? null
   let values = resolveInsuranceClaimFieldValues(fields, request, { documentType, consentTarget })
   if (documentType === 'consent_form') {
-    values = applyConsentFormCheckboxValues(fields, values)
+    values = resolveConsentCheckboxValues(fields, values, request)
   }
   const signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
     fields,

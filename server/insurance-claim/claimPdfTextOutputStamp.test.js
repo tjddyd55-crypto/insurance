@@ -48,6 +48,29 @@ test('stampPdf: 레거시 placements 배열만으로 스탬프', async (t) => {
   assert.equal(reloaded.getPageCount(), 1)
 })
 
+test('buildInsuranceClaimStampPayload: consent_form 동의 없으면 checkbox 미설정', async () => {
+  const fields = normalizeFieldSpecList([
+    {
+      fieldKey: 'consent_p1_agree_1',
+      label: '동의',
+      fieldType: 'checkbox',
+      required: false,
+      orderIndex: 0,
+      placements: [{ page: 0, x: 1, y: 1, checkedValue: 'agree' }],
+    },
+  ])
+  const request = {
+    insuredSnapshot: { name: '가상', ssn: '', phone: '', address: '', job: '' },
+    contractorSameAsInsured: true,
+    claimData: {},
+    paymentData: {},
+  }
+  const { values } = await buildInsuranceClaimStampPayload(fields, request, 'consent_form', {
+    consentTarget: 'insured',
+  })
+  assert.equal('consent_p1_agree_1' in values, false)
+})
+
 test('buildInsuranceClaimStampPayload: 레거시 필드 정의로 values 생성', async () => {
   const fields = normalizeFieldSpecList([
     {

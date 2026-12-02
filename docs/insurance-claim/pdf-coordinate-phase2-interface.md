@@ -35,10 +35,11 @@ DB `placements` JSON:
 - `date_ymd`: `datePart` year/month/day
 - `time_hm`: hour/minute
 
-## 동의서 체크박스 (2단계 제약 — 1단계에서 정책 변경 없음)
+## 동의서 체크박스 (#363 — fail-closed)
 
-- 동의서 PDF의 checkbox는 **실제 동의 상태에 따라 한쪽 placement만** 출력한다.
-- 피보험자·계약자 등 **양쪽 좌표를 동시에 체크**하는 스탬프는 금지한다 (`buildInsuranceClaimStampPayload`의 consent 전체 체크 로직은 2단계에서 정책 전환 시 별도 Issue로 분리).
+- `resolveConsentCheckboxValues` 가 `claimData.companySpecificFields` / 필드 키 기준 동의 상태를 읽고, **동의함(`agree`) placement만** 체크한다.
+- 동의 상태가 없으면 **임의 체크 금지** (값 미설정 → 스탬프 생략).
+- 비동의·거부 값은 체크하지 않는다. `applyConsentFormCheckboxValues` 는 레거시 테스트용으로만 유지.
 
 ## 2단계 PDF 메타 (상위 관리자 지시)
 
