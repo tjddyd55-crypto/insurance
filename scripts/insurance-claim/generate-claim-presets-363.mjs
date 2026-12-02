@@ -1095,8 +1095,7 @@ async function writePreset(presetId, companyKey, documentType, fields) {
     unresolvedNotes: [
       '메리츠 청구서: 점선·표 선 없는 영역 일부 좌표는 pdfplumber 추정 — 육안 보정 필요',
       'overlap QA(2025-12-02): diff 기준 잔여 겹침 ~37건(동의서 성명·주민 digit 근접) — v2 PNG 육안 추가 보정',
-      '청구 UI 동의 agree/disagree 입력 없음 — companySpecificFields 수동·후속 UI 필요',
-      '청구 작성 UI에 동의 선택(agree/disagree) 입력 없음 — 사용자 결정 필요 (fail-closed)',
+      '모든 동의 항목 기본 동의 체크(성용님 결정 2026-12-02)',
       '선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지',
     ],
     sourcePdf: await pickSourcePdf(layout, companyKey, documentType),

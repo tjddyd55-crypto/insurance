@@ -65,12 +65,6 @@ export function virtualValueForPresetField(field, options = {}) {
       return 'yes'
     }
     if (mapping.consentChoice === true || (checked.includes('agree') && checked.includes('disagree'))) {
-      const mode = options.consentAgree
-      if (mode === 'none') return null
-      if (mode === 'mixed') {
-        const idx = options.fieldIndex ?? 0
-        return idx % 2 === 0 ? 'agree' : 'disagree'
-      }
       return 'agree'
     }
     if (isMultiCheckboxField(field)) {

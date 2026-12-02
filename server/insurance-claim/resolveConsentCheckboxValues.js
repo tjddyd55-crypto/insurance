@@ -1,51 +1,7 @@
 /**
- * 동의서 checkbox — 선택형(agree/disagree) 필드만 fail-closed; 레거시는 호출부에서 별도 처리.
+ * 동의서 checkbox — 선택형(agree/disagree) 필드는 항상 동의 칸만 체크; 레거시는 호출부에서 별도 처리.
  */
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
-
-function readClaimDataConsentValue(request, field) {
-  const mapping = field.dataMapping ?? {}
-  const consentKey =
-    (typeof mapping.consentClaimDataKey === 'string' && mapping.consentClaimDataKey.trim()) ||
-    (typeof mapping.claimDataKey === 'string' && mapping.claimDataKey.trim()) ||
-    ''
-
-  const claimData = request?.claimData ?? {}
-  const companyFields =
-    claimData.companySpecificFields &&
-    typeof claimData.companySpecificFields === 'object' &&
-    !Array.isArray(claimData.companySpecificFields)
-      ? claimData.companySpecificFields
-      : {}
-
-  const fieldKey = String(field.fieldKey ?? '')
-  const candidates = [consentKey, fieldKey, fieldKey.replace(/^consent_/, '')].filter(Boolean)
-
-  function readByKey(record, key) {
-    if (!record || typeof record !== 'object') return null
-    const snake = key
-    const camel = key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase())
-    for (const candidate of [key, snake, camel]) {
-      const v = record[candidate]
-      if (v != null && String(v).trim() !== '') {
-        return v
-      }
-    }
-    return null
-  }
-
-  for (const key of candidates) {
-    const fromCompany = readByKey(companyFields, key)
-    if (fromCompany != null) {
-      return fromCompany
-    }
-    const fromClaim = readByKey(claimData, key)
-    if (fromClaim != null) {
-      return fromClaim
-    }
-  }
-  return null
-}
 
 function isConsentChoiceField(field) {
   const mapping = field.dataMapping ?? {}
@@ -61,27 +17,32 @@ function isConsentChoiceField(field) {
   return values.has('agree') && values.has('disagree')
 }
 
-function normalizeConsentChoice(raw) {
-  if (raw === true || raw === 1) return 'agree'
-  if (raw === false || raw === 0) return 'disagree'
-  if (raw == null) return null
-  const s = String(raw).trim().toLowerCase()
-  if (!s) return null
-  if (s === 'false' || s === 'no' || s === '0' || s === 'disagree' || s === 'n' || s === '동의하지' || s === '비동의') {
-    return 'disagree'
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec} field
+ * @param {object} placement
+ */
+export function isDisagreeConsentPlacement(field, placement) {
+  const cv = placementCheckedValue(placement)
+  if (cv) {
+    const lower = String(cv).trim().toLowerCase()
+    if (lower === 'disagree' || /미동의|동의하지/.test(String(cv))) {
+      return true
+    }
   }
-  if (s === 'true' || s === 'yes' || s === 'y' || s === 'agree' || s === '동의' || s === '동의함') {
-    return 'agree'
+  const key = String(field.fieldKey ?? '')
+  const label = String(field.label ?? '')
+  if (/disagree|미동의|동의하지/i.test(`${key} ${label}`)) {
+    return true
   }
-  return null
+  return false
 }
 
 /**
  * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec[]} fields
  * @param {Record<string, string>} values
- * @param {object} request
+ * @param {object} [_request]
  */
-export function resolveConsentCheckboxValues(fields, values, request) {
+export function resolveConsentCheckboxValues(fields, values, _request) {
   const out = { ...values }
   for (const field of fields) {
     if (field.fieldType !== 'checkbox') {
@@ -99,20 +60,20 @@ export function resolveConsentCheckboxValues(fields, values, request) {
       continue
     }
 
-    const choice = normalizeConsentChoice(readClaimDataConsentValue(request, field))
-    if (choice == null) {
+    const agreePlacement = placements.find((placement) => placementCheckedValue(placement) === 'agree')
+    if (agreePlacement) {
+      const checkedValue = placementCheckedValue(agreePlacement)
+      out[key] =
+        checkedValue != null && String(checkedValue).trim() !== '' ? String(checkedValue).trim() : 'agree'
       continue
     }
 
-    const matching = placements.filter((placement) => {
-      const cv = placementCheckedValue(placement)
-      return cv === choice
-    })
-    if (matching.length !== 1) {
-      continue
+    const eligible = placements.filter((placement) => !isDisagreeConsentPlacement(field, placement))
+    if (eligible.length === 1) {
+      const checkedValue = placementCheckedValue(eligible[0])
+      out[key] =
+        checkedValue != null && String(checkedValue).trim() !== '' ? String(checkedValue).trim() : 'agree'
     }
-    const checkedValue = placementCheckedValue(matching[0])
-    out[key] = checkedValue != null && String(checkedValue).trim() !== '' ? String(checkedValue).trim() : choice
   }
   return out
 }

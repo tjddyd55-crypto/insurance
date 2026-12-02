@@ -113,29 +113,33 @@ test('체크박스 단일 선택 — yes만 저장 시 yes placement 하나만 �
   assert.equal(placementCheckedValue(checked[0]), 'yes')
 })
 
-test('동의 선택 agree/disagree — 폼 저장 키로 resolve', async () => {
-  const preset = await loadClaimFieldPresetById('hyundai-marine.consent_form.v1')
-  const fields = normalizePresetFields(preset.fields)
-  const agreeRequest = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
-  const disagreeRequest = buildVirtualClaimRequestForPresetTest({ consentAgree: 'none' }, fields)
+test('동의서 프리셋 — 선택형 필드는 agree만 체크·disagree placement 0', async () => {
+  const consentPresetIds = ['hyundai-marine.consent_form.v1', 'meritz-fire.consent_form.v1']
+  for (const presetId of consentPresetIds) {
+    const preset = await loadClaimFieldPresetById(presetId)
+    const fields = normalizePresetFields(preset.fields)
+    const request = buildVirtualClaimRequestForPresetTest({}, fields)
+    const payload = await buildInsuranceClaimStampPayload(fields, request, 'consent_form', {
+      consentTarget: 'insured',
+    })
 
-  const agreePayload = await buildInsuranceClaimStampPayload(fields, agreeRequest, 'consent_form', {
-    consentTarget: 'insured',
-  })
-  const disagreePayload = await buildInsuranceClaimStampPayload(fields, disagreeRequest, 'consent_form', {
-    consentTarget: 'insured',
-  })
+    for (const field of fields) {
+      if (field.fieldType !== 'checkbox') continue
+      const isChoice =
+        field.dataMapping?.consentChoice === true ||
+        (field.placements ?? []).some((p) => placementCheckedValue(p) === 'agree') &&
+          (field.placements ?? []).some((p) => placementCheckedValue(p) === 'disagree')
+      if (!isChoice) continue
 
-  const choice = fields.find((f) => f.dataMapping?.consentChoice === true)
-  assert.ok(choice)
-  const agreeChecked = choice.placements.filter((p) =>
-    isCheckboxPlacementChecked(agreePayload.values[choice.fieldKey], p),
-  )
-  assert.equal(agreeChecked.length, 1)
-  assert.equal(placementCheckedValue(agreeChecked[0]), 'agree')
-
-  const disagreeChecked = choice.placements.filter((p) =>
-    isCheckboxPlacementChecked(disagreePayload.values[choice.fieldKey], p),
-  )
-  assert.equal(disagreeChecked.length, 0)
+      const raw = payload.values[field.fieldKey]
+      const placements = field.placements ?? []
+      const checked = placements.filter((p) => isCheckboxPlacementChecked(raw, p))
+      const disagreeChecked = placements.filter(
+        (p) => placementCheckedValue(p) === 'disagree' && isCheckboxPlacementChecked(raw, p),
+      )
+      assert.equal(disagreeChecked.length, 0, `${presetId} ${field.fieldKey} must not check disagree`)
+      assert.equal(checked.length, 1, `${presetId} ${field.fieldKey} must check exactly one (agree)`)
+      assert.equal(placementCheckedValue(checked[0]), 'agree')
+    }
+  }
 })
