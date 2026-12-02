@@ -15,7 +15,7 @@ import { isCheckboxPlacementChecked } from '../../server/pdf-engine/renderer/che
 
 const execFileAsync = promisify(execFile)
 const OUT = '/workspace/t907-qa/pdf/363'
-const V3 = `${OUT}/v3`
+const V4 = `${OUT}/v4`
 const SPLIT = '/workspace/t907-qa/pdf/split'
 const PYTHON = '/workspace/t907-qa/pdf/venv-tools/bin/python'
 const OVERLAP_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claim-pdf-overlap-qa-363.py')
@@ -85,7 +85,7 @@ async function runOne(doc, request, summary) {
   const stamped = await stampPdf(template, fields, payload.values, payload.signaturePngByFieldKey)
   const outPdf = path.join(OUT, `${doc.key}.stamped.pdf`)
   await writeFile(outPdf, stamped)
-  await renderPng(outPdf, V3, doc.key, 150)
+  await renderPng(outPdf, V4, doc.key, 150)
 
   const placementRows = []
   const consentRows = []

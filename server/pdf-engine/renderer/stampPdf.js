@@ -34,8 +34,13 @@ function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fi
   const textWidth = font.widthOfTextAtSize(value, fontSize)
   let x = computeStampSingleLineX(placement, textWidth)
   let y = placement.y
-  if (placement.height && placement.height > 0 && placement.positionAnchor !== 'center') {
-    y = placement.y + (placement.height - fontSize) / 2 + fontSize * 0.15
+  if (placement.height && placement.height > 0) {
+    if (placement.positionAnchor === 'center') {
+      const cellBottom = placement.y - placement.height / 2
+      y = cellBottom + (placement.height - fontSize) / 2 + fontSize * 0.15
+    } else {
+      y = placement.y + (placement.height - fontSize) / 2 + fontSize * 0.15
+    }
   }
   page.drawText(value, {
     x,

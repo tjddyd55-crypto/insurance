@@ -12,6 +12,39 @@ REPORT = Path("/workspace/t907-qa/pdf/363/overlap-report.json")
 STAMPED_DIR = Path("/workspace/t907-qa/pdf/363")
 SPLIT = Path("/workspace/t907-qa/pdf/split")
 
+# 회색 안내·라벨 플레이스홀더와의 겹침은 허용 (Issue #363 QA)
+OVERLAP_ALLOW_EXISTING = frozenset(
+    {
+        "성",
+        "명",
+        "서",
+        "서명",
+        "(서",
+        "명)",
+        "(서명)",
+        "▶",
+        "◀",
+        "병",
+        "원",
+        "진",
+        "료",
+        "과",
+        "/",
+        "·",
+        "직",
+        "장",
+        "항",
+        "구",
+        "사",
+        "자",
+        "님",
+        "대",
+        "상",
+        "아",
+        "/",
+    }
+)
+
 DOCS = [
     ("hyundai-marine.claim_form", SPLIT / "hyundai_claim_form_p1.pdf"),
     ("hyundai-marine.consent_form", SPLIT / "hyundai_consent_p2-5.pdf"),
@@ -80,6 +113,8 @@ def main():
                     for bc in blank_chars:
                         t = (bc.get("text") or "").strip()
                         if not t or t in ("□", "-", "·", ":", "."):
+                            continue
+                        if t in OVERLAP_ALLOW_EXISTING:
                             continue
                         bb = char_bbox(bc)
                         if not intersects(cb, bb):

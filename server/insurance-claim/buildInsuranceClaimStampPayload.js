@@ -84,6 +84,15 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     } else {
       meta = isContractorSignatureField(field) ? contractor : insured
     }
+    const inlineBase64 = String(meta?.inlinePngBase64 ?? '').trim()
+    if (inlineBase64) {
+      try {
+        signaturePngByFieldKey[fieldKey] = Buffer.from(inlineBase64, 'base64')
+        continue
+      } catch {
+        /* fall through to storage */
+      }
+    }
     const storageKey = String(meta?.storageKey ?? '').trim()
     if (!storageKey) {
       continue

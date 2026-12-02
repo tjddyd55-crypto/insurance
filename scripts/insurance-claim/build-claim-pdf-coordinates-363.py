@@ -19,6 +19,12 @@ from typing import Any
 
 import pdfplumber
 
+from manual_claim_coords_363 import (
+    hyundai_claim_coords_manual,
+    hyundai_consent_header_manual,
+    merge_manual_coords,
+    meritz_claim_coords_manual,
+)
 from raster_pdf_cells_363 import (
     GrayPage,
     HYUNDAI_PHONE_BOXES,
@@ -608,7 +614,7 @@ def hyundai_claim_coords() -> dict[str, Any]:
                 ]
             }
 
-    return out
+    return merge_manual_coords(out, hyundai_claim_coords_manual())
 
 
 def meritz_row_value_box(page, words, row_label: str, value_index: int = 0) -> dict | None:
@@ -870,7 +876,7 @@ def meritz_claim_coords() -> dict[str, Any]:
             ]
         }
 
-    return out
+    return merge_manual_coords(out, meritz_claim_coords_manual())
 
 
 def consent_page_coords(pdf_path: Path, page_count: int, company: str) -> dict[str, Any]:
@@ -947,19 +953,22 @@ def consent_page_coords(pdf_path: Path, page_count: int, company: str) -> dict[s
                     "dataMappingExtra": {"consentChoice": True},
                 }
 
-            insured_top = next((w for w in words if w["text"] == "피보험자" and w["top"] < ph * 0.25), None)
-            if insured_top:
-                row = words_on_row(words, insured_top["top"])
-                name_gap = max(insured_top["x1"] + 10, 120)
-                out[f"consent_p{pi + 1}_insured_name"] = {
-                    "placements": [
-                        cell_text_placement(
-                            ph,
-                            Cell(name_gap, name_gap + 160, insured_top["top"] - 2, insured_top["bottom"] + 12),
-                            pi,
-                        )
-                    ]
-                }
+            if company == "hyundai":
+                out.update(hyundai_consent_header_manual(pi, ph))
+            else:
+                insured_top = next((w for w in words if w["text"] == "피보험자" and w["top"] < ph * 0.25), None)
+                if insured_top:
+                    row = words_on_row(words, insured_top["top"])
+                    name_gap = max(insured_top["x1"] + 10, 120)
+                    out[f"consent_p{pi + 1}_insured_name"] = {
+                        "placements": [
+                            cell_text_placement(
+                                ph,
+                                Cell(name_gap, name_gap + 160, insured_top["top"] - 2, insured_top["bottom"] + 12),
+                                pi,
+                            )
+                        ]
+                    }
             sig_w = [w for w in words if "서명" in w["text"]]
             if sig_w:
                 w = sig_w[0]

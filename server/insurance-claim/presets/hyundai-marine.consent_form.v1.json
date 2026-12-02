@@ -175,10 +175,58 @@
       "placements": [
         {
           "page": 0,
-          "x": 123,
-          "y": 731.14,
-          "width": 154,
-          "height": 23.94,
+          "x": 86,
+          "y": 739.68,
+          "width": 67,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_insured_birth_gender",
+      "label": "1p 생년월일/성별/사업자번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 5,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "생년월일",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 289,
+          "y": 739.68,
+          "width": 120,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_claim_number",
+      "label": "1p 사고번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 6,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 469,
+          "y": 739.68,
+          "width": 88,
+          "height": 16,
           "fontSize": 11,
           "align": "left"
         }
@@ -189,7 +237,7 @@
       "label": "1p 동의일",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 5,
+      "orderIndex": 7,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -211,7 +259,7 @@
       "label": "1p 본인 서명",
       "fieldType": "signature",
       "required": true,
-      "orderIndex": 6,
+      "orderIndex": 8,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -233,7 +281,7 @@
       "label": "1p 법정대리인 서명",
       "fieldType": "signature",
       "required": false,
-      "orderIndex": 7,
+      "orderIndex": 9,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -255,7 +303,7 @@
       "label": "2p 수집이용 1 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 8,
+      "orderIndex": 10,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -291,7 +339,7 @@
       "label": "2p 수집이용 2 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 9,
+      "orderIndex": 11,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -327,7 +375,7 @@
       "label": "2p 피보험자 성명",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 10,
+      "orderIndex": 12,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "customer",
@@ -339,10 +387,58 @@
       "placements": [
         {
           "page": 1,
-          "x": 123,
-          "y": 731.14,
-          "width": 154,
-          "height": 23.94,
+          "x": 86,
+          "y": 739.68,
+          "width": 67,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_insured_birth_gender",
+      "label": "2p 생년월일/성별/사업자번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 13,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "생년월일",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 289,
+          "y": 739.68,
+          "width": 120,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_claim_number",
+      "label": "2p 사고번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 14,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 469,
+          "y": 739.68,
+          "width": 88,
+          "height": 16,
           "fontSize": 11,
           "align": "left"
         }
@@ -353,7 +449,7 @@
       "label": "2p 동의일",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 11,
+      "orderIndex": 15,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -375,7 +471,7 @@
       "label": "2p 본인 서명",
       "fieldType": "signature",
       "required": true,
-      "orderIndex": 12,
+      "orderIndex": 16,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -397,7 +493,7 @@
       "label": "2p 법정대리인 서명",
       "fieldType": "signature",
       "required": false,
-      "orderIndex": 13,
+      "orderIndex": 17,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -419,7 +515,7 @@
       "label": "3p 수집이용 1 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 14,
+      "orderIndex": 18,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -455,7 +551,7 @@
       "label": "3p 수집이용 2 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 15,
+      "orderIndex": 19,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -491,7 +587,7 @@
       "label": "3p 수집이용 3 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 16,
+      "orderIndex": 20,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -527,7 +623,7 @@
       "label": "3p 피보험자 성명",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 17,
+      "orderIndex": 21,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "customer",
@@ -539,10 +635,58 @@
       "placements": [
         {
           "page": 2,
-          "x": 123,
-          "y": 731.14,
-          "width": 154,
-          "height": 23.94,
+          "x": 86,
+          "y": 739.68,
+          "width": 67,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_insured_birth_gender",
+      "label": "3p 생년월일/성별/사업자번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 22,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "생년월일",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 289,
+          "y": 739.68,
+          "width": 120,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_claim_number",
+      "label": "3p 사고번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 23,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 469,
+          "y": 739.68,
+          "width": 88,
+          "height": 16,
           "fontSize": 11,
           "align": "left"
         }
@@ -553,7 +697,7 @@
       "label": "3p 동의일",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 18,
+      "orderIndex": 24,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -575,7 +719,7 @@
       "label": "3p 본인 서명",
       "fieldType": "signature",
       "required": true,
-      "orderIndex": 19,
+      "orderIndex": 25,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -597,7 +741,7 @@
       "label": "3p 법정대리인 서명",
       "fieldType": "signature",
       "required": false,
-      "orderIndex": 20,
+      "orderIndex": 26,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -619,7 +763,7 @@
       "label": "4p 수집이용 1 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 21,
+      "orderIndex": 27,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -655,7 +799,7 @@
       "label": "4p 수집이용 2 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 22,
+      "orderIndex": 28,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -691,7 +835,7 @@
       "label": "4p 수집이용 3 동의함",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 23,
+      "orderIndex": 29,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual",
@@ -727,7 +871,7 @@
       "label": "4p 피보험자 성명",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 24,
+      "orderIndex": 30,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "customer",
@@ -739,10 +883,58 @@
       "placements": [
         {
           "page": 3,
-          "x": 123,
-          "y": 731.14,
-          "width": 154,
-          "height": 23.94,
+          "x": 86,
+          "y": 739.68,
+          "width": 67,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_insured_birth_gender",
+      "label": "4p 생년월일/성별/사업자번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 31,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "생년월일",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 289,
+          "y": 739.68,
+          "width": 120,
+          "height": 16,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_claim_number",
+      "label": "4p 사고번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 32,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 469,
+          "y": 739.68,
+          "width": 88,
+          "height": 16,
           "fontSize": 11,
           "align": "left"
         }
@@ -753,7 +945,7 @@
       "label": "4p 동의일",
       "fieldType": "text",
       "required": false,
-      "orderIndex": 25,
+      "orderIndex": 33,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -775,7 +967,7 @@
       "label": "4p 본인 서명",
       "fieldType": "signature",
       "required": true,
-      "orderIndex": 26,
+      "orderIndex": 34,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -797,7 +989,7 @@
       "label": "4p 법정대리인 서명",
       "fieldType": "signature",
       "required": false,
-      "orderIndex": 27,
+      "orderIndex": 35,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"

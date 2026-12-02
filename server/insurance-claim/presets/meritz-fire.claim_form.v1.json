@@ -47,9 +47,9 @@
       "placements": [
         {
           "page": 0,
-          "x": 97.5,
-          "y": 721.04,
-          "width": 104,
+          "x": 93,
+          "y": 725.1,
+          "width": 114,
           "height": 22,
           "fontSize": 11,
           "align": "left"
@@ -74,10 +74,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 264.15,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 242.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -85,10 +85,10 @@
         },
         {
           "page": 0,
-          "x": 288.15,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 266.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -96,10 +96,10 @@
         },
         {
           "page": 0,
-          "x": 311.85,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 290.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -107,10 +107,10 @@
         },
         {
           "page": 0,
-          "x": 335.6,
-          "y": 736,
-          "width": 19.2,
-          "height": 24,
+          "x": 314.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -118,10 +118,10 @@
         },
         {
           "page": 0,
-          "x": 359.6,
-          "y": 736,
-          "width": 19.2,
-          "height": 24,
+          "x": 338.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -129,10 +129,10 @@
         },
         {
           "page": 0,
-          "x": 383.4,
-          "y": 736,
-          "width": 19.2,
-          "height": 24,
+          "x": 362.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -140,10 +140,10 @@
         },
         {
           "page": 0,
-          "x": 411.15,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 399.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -151,10 +151,10 @@
         },
         {
           "page": 0,
-          "x": 434.85,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 423.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -162,10 +162,10 @@
         },
         {
           "page": 0,
-          "x": 458.85,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 447.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -173,10 +173,10 @@
         },
         {
           "page": 0,
-          "x": 482.6,
-          "y": 736,
-          "width": 19.2,
-          "height": 24,
+          "x": 471.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -184,10 +184,10 @@
         },
         {
           "page": 0,
-          "x": 506.4,
-          "y": 736,
-          "width": 19.2,
-          "height": 24,
+          "x": 495.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -195,10 +195,10 @@
         },
         {
           "page": 0,
-          "x": 530.3,
-          "y": 736,
-          "width": 19,
-          "height": 24,
+          "x": 519.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -206,10 +206,10 @@
         },
         {
           "page": 0,
-          "x": 554.15,
-          "y": 736,
-          "width": 19.3,
-          "height": 24,
+          "x": 543.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -240,10 +240,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 120,
-          "y": 670,
-          "width": 100,
-          "height": 14,
+          "x": 93,
+          "y": 698.1,
+          "width": 114,
+          "height": 22,
           "fontSize": 11,
           "align": "left"
         }
@@ -266,10 +266,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 264.15,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 242.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -277,10 +277,10 @@
         },
         {
           "page": 0,
-          "x": 288.15,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 266.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -288,10 +288,10 @@
         },
         {
           "page": 0,
-          "x": 311.85,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 290.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -299,10 +299,10 @@
         },
         {
           "page": 0,
-          "x": 335.6,
-          "y": 700,
-          "width": 19.2,
-          "height": 24,
+          "x": 314.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -310,10 +310,10 @@
         },
         {
           "page": 0,
-          "x": 359.6,
-          "y": 700,
-          "width": 19.2,
-          "height": 24,
+          "x": 338.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -321,10 +321,10 @@
         },
         {
           "page": 0,
-          "x": 383.4,
-          "y": 700,
-          "width": 19.2,
-          "height": 24,
+          "x": 362.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -332,10 +332,10 @@
         },
         {
           "page": 0,
-          "x": 411.15,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 399.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -343,10 +343,10 @@
         },
         {
           "page": 0,
-          "x": 434.85,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 423.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -354,10 +354,10 @@
         },
         {
           "page": 0,
-          "x": 458.85,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 447.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -365,10 +365,10 @@
         },
         {
           "page": 0,
-          "x": 482.6,
-          "y": 700,
-          "width": 19.2,
-          "height": 24,
+          "x": 471.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -376,10 +376,10 @@
         },
         {
           "page": 0,
-          "x": 506.4,
-          "y": 700,
-          "width": 19.2,
-          "height": 24,
+          "x": 495.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -387,10 +387,10 @@
         },
         {
           "page": 0,
-          "x": 530.3,
-          "y": 700,
-          "width": 19,
-          "height": 24,
+          "x": 519.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -398,10 +398,10 @@
         },
         {
           "page": 0,
-          "x": 554.15,
-          "y": 700,
-          "width": 19.3,
-          "height": 24,
+          "x": 543.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
@@ -428,10 +428,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 107.5,
-          "y": 667.04,
-          "width": 229.5,
-          "height": 22,
+          "x": 100,
+          "y": 749.5,
+          "width": 77,
+          "height": 30.5,
           "fontSize": 11,
           "align": "left"
         }
@@ -454,9 +454,9 @@
       "placements": [
         {
           "page": 0,
-          "x": 233.65,
-          "y": 635,
-          "width": 19.3,
+          "x": 242.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -467,9 +467,9 @@
         },
         {
           "page": 0,
-          "x": 260.85,
-          "y": 635,
-          "width": 19.3,
+          "x": 267.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -480,9 +480,9 @@
         },
         {
           "page": 0,
-          "x": 288.05,
-          "y": 635,
-          "width": 19.3,
+          "x": 292.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -493,9 +493,9 @@
         },
         {
           "page": 0,
-          "x": 315.25,
-          "y": 635,
-          "width": 19.3,
+          "x": 329.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -506,9 +506,9 @@
         },
         {
           "page": 0,
-          "x": 342.45,
-          "y": 635,
-          "width": 19.3,
+          "x": 353.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -519,9 +519,9 @@
         },
         {
           "page": 0,
-          "x": 369.65,
-          "y": 635,
-          "width": 19.3,
+          "x": 377.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -532,9 +532,9 @@
         },
         {
           "page": 0,
-          "x": 396.85,
-          "y": 635,
-          "width": 19.3,
+          "x": 401.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -545,9 +545,9 @@
         },
         {
           "page": 0,
-          "x": 424.05,
-          "y": 635,
-          "width": 19.3,
+          "x": 438.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -558,9 +558,9 @@
         },
         {
           "page": 0,
-          "x": 451.25,
-          "y": 635,
-          "width": 19.3,
+          "x": 462.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -571,9 +571,9 @@
         },
         {
           "page": 0,
-          "x": 478.45,
-          "y": 635,
-          "width": 19.3,
+          "x": 486.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -584,9 +584,9 @@
         },
         {
           "page": 0,
-          "x": 505.65,
-          "y": 635,
-          "width": 19.3,
+          "x": 510.9,
+          "y": 628.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -616,54 +616,6 @@
       }
     },
     {
-      "fieldKey": "claim_type_disease",
-      "label": "질병",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 7,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 218,
-          "y": 470,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "disease",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_injury",
-      "label": "상해",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 8,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 290,
-          "y": 470,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "injury",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
       "fieldKey": "payment_bank_name",
       "label": "금융기관",
       "fieldType": "text",
@@ -677,10 +629,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 80,
-          "y": 206.04,
-          "width": 110,
-          "height": 22,
+          "x": 69,
+          "y": 779,
+          "width": 76,
+          "height": 36,
           "fontSize": 11,
           "align": "left"
         }
@@ -700,9 +652,9 @@
       "placements": [
         {
           "page": 0,
-          "x": 295.65,
-          "y": 255,
-          "width": 19.3,
+          "x": 91.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -711,9 +663,9 @@
         },
         {
           "page": 0,
-          "x": 313.73,
-          "y": 255,
-          "width": 19.3,
+          "x": 115.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -722,9 +674,9 @@
         },
         {
           "page": 0,
-          "x": 331.8,
-          "y": 255,
-          "width": 19.3,
+          "x": 139.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -733,9 +685,9 @@
         },
         {
           "page": 0,
-          "x": 349.88,
-          "y": 255,
-          "width": 19.3,
+          "x": 163.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -744,9 +696,9 @@
         },
         {
           "page": 0,
-          "x": 367.96,
-          "y": 255,
-          "width": 19.3,
+          "x": 186.9,
+          "y": 194.1,
+          "width": 20,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -755,9 +707,9 @@
         },
         {
           "page": 0,
-          "x": 386.03,
-          "y": 255,
-          "width": 19.3,
+          "x": 209.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -766,9 +718,9 @@
         },
         {
           "page": 0,
-          "x": 404.11,
-          "y": 255,
-          "width": 19.3,
+          "x": 233.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -777,9 +729,9 @@
         },
         {
           "page": 0,
-          "x": 422.19,
-          "y": 255,
-          "width": 19.3,
+          "x": 257.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -788,9 +740,9 @@
         },
         {
           "page": 0,
-          "x": 440.27,
-          "y": 255,
-          "width": 19.3,
+          "x": 281.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -799,9 +751,9 @@
         },
         {
           "page": 0,
-          "x": 458.34,
-          "y": 255,
-          "width": 19.3,
+          "x": 306.9,
+          "y": 194.1,
+          "width": 24,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -810,9 +762,9 @@
         },
         {
           "page": 0,
-          "x": 476.42,
-          "y": 255,
-          "width": 19.3,
+          "x": 331.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -821,9 +773,9 @@
         },
         {
           "page": 0,
-          "x": 494.5,
-          "y": 255,
-          "width": 19.3,
+          "x": 355.9,
+          "y": 194.1,
+          "width": 22,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -832,9 +784,9 @@
         },
         {
           "page": 0,
-          "x": 512.57,
-          "y": 255,
-          "width": 19.3,
+          "x": 380.9,
+          "y": 194.1,
+          "width": 24,
           "height": 22,
           "fontSize": 11,
           "align": "center",
@@ -843,19 +795,41 @@
         },
         {
           "page": 0,
-          "x": 530.65,
-          "y": 255,
-          "width": 19.3,
+          "x": 407.4,
+          "y": 194.1,
+          "width": 25,
           "height": 22,
           "fontSize": 11,
           "align": "center",
           "positionAnchor": "center",
           "charIndex": 13
+        },
+        {
+          "page": 0,
+          "x": 432.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 14
+        },
+        {
+          "page": 0,
+          "x": 457.4,
+          "y": 194.1,
+          "width": 23,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 15
         }
       ],
       "textOutput": {
         "mode": "digits",
-        "digitCount": 14,
+        "digitCount": 16,
         "valueKind": "digits_only",
         "digitAlign": "left"
       }
@@ -873,30 +847,30 @@
       "placements": [
         {
           "page": 0,
-          "x": 126.59,
-          "y": 66.04,
-          "width": 36,
-          "height": 18,
+          "x": 123,
+          "y": 715,
+          "width": 43.6,
+          "height": 29,
           "fontSize": 11,
           "align": "center",
           "datePart": "year"
         },
         {
           "page": 0,
-          "x": 158.63,
-          "y": 66.04,
-          "width": 36,
-          "height": 18,
+          "x": 178,
+          "y": 715,
+          "width": 20.6,
+          "height": 29,
           "fontSize": 11,
           "align": "center",
           "datePart": "month"
         },
         {
           "page": 0,
-          "x": 54.99,
-          "y": 67.04,
-          "width": 36,
-          "height": 18,
+          "x": 211,
+          "y": 715,
+          "width": 16.7,
+          "height": 29,
           "fontSize": 11,
           "align": "center",
           "datePart": "day"
@@ -935,10 +909,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 280.99,
-          "y": 63.04,
-          "width": 94,
-          "height": 22,
+          "x": 443,
+          "y": 429,
+          "width": 54,
+          "height": 16,
           "fontSize": 11,
           "align": "left"
         }
@@ -957,10 +931,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 528.99,
-          "y": 71.04,
-          "width": 90,
-          "height": 32,
+          "x": 540,
+          "y": 319,
+          "width": 48,
+          "height": 26,
           "fontSize": null,
           "align": "left"
         }
@@ -989,11 +963,107 @@
       ]
     },
     {
+      "fieldKey": "claim_type_disease",
+      "label": "claim_type_disease",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 47,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 218,
+          "y": 470,
+          "width": 11,
+          "height": 11,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disease",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_type_injury",
+      "label": "claim_type_injury",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 48,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 290,
+          "y": 470,
+          "width": 11,
+          "height": 11,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "injury",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_medical_aid_yes",
+      "label": "claim_medical_aid_yes",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 49,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 218,
+          "y": 676,
+          "width": 11,
+          "height": 11,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_medical_aid_no",
+      "label": "claim_medical_aid_no",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 50,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 290,
+          "y": 676,
+          "width": 11,
+          "height": 11,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
       "fieldKey": "claim_notify_channel_email",
       "label": "claim_notify_channel_email",
-      "fieldType": "text",
+      "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 52,
+      "orderIndex": 51,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -1013,9 +1083,33 @@
       ]
     },
     {
+      "fieldKey": "claim_notify_channel_fax",
+      "label": "claim_notify_channel_fax",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 52,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 200,
+          "y": 600,
+          "width": 11,
+          "height": 11,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "fax",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
       "fieldKey": "claim_notify_channel_phone",
       "label": "claim_notify_channel_phone",
-      "fieldType": "text",
+      "fieldType": "checkbox",
       "required": false,
       "orderIndex": 53,
       "inputRole": "customer",
@@ -1050,9 +1144,9 @@
       "placements": [
         {
           "page": 0,
-          "x": 436,
-          "y": 672.04,
-          "width": 91,
+          "x": 427,
+          "y": 671.1,
+          "width": 138,
           "height": 22,
           "fontSize": 11,
           "align": "left"
@@ -1072,10 +1166,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 200,
-          "y": 655,
-          "width": 120,
-          "height": 14,
+          "x": 93,
+          "y": 645,
+          "width": 114,
+          "height": 21.1,
           "fontSize": 11,
           "align": "left"
         }
@@ -1094,17 +1188,169 @@
       "placements": [
         {
           "page": 0,
-          "x": 200,
-          "y": 628,
-          "width": 140,
-          "height": 14,
+          "x": 242.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
           "fontSize": 11,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 267.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 292.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 329.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 353.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 4,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 377.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 5,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 401.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 6,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 438.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 7,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 462.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 8,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 486.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 9,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 510.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 10,
+          "sliceStart": 7,
+          "sliceEnd": 11
         }
       ],
       "orderIndex": 103,
       "inputRole": "customer",
-      "required": false
+      "required": false,
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "segments": [
+          {
+            "sliceStart": 0,
+            "sliceEnd": 3
+          },
+          {
+            "sliceStart": 3,
+            "sliceEnd": 7
+          },
+          {
+            "sliceStart": 7,
+            "sliceEnd": 11
+          }
+        ]
+      }
     },
     {
       "fieldKey": "claim_notify_name",
@@ -1120,9 +1366,9 @@
       "placements": [
         {
           "page": 0,
-          "x": 97.5,
-          "y": 640.04,
-          "width": 104,
+          "x": 93,
+          "y": 617.1,
+          "width": 114,
           "height": 22,
           "fontSize": 11,
           "align": "left"
@@ -1133,26 +1379,138 @@
       "required": false
     },
     {
-      "fieldKey": "claim_notify_channel_fax",
-      "label": "FAX 안내",
+      "fieldKey": "claim_medical_aid",
+      "label": "의료급여",
       "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 105,
+      "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
       },
       "placements": [
         {
           "page": 0,
-          "x": 200,
-          "y": 600,
-          "width": 11,
-          "height": 11,
+          "x": 220,
+          "y": 683.1,
+          "width": 9,
+          "height": 10,
           "fontSize": 10,
           "align": "center",
-          "checkedValue": "fax",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 290,
+          "y": 683.1,
+          "width": 9,
+          "height": 10,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "no",
           "checkboxStyle": "check"
         }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_ampm",
+      "label": "오전/오후",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 106,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 464.9,
+          "y": 418.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "am",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 516.9,
+          "y": 418.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "pm",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_extra_email",
+      "label": "추가안내 E-mail",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 138,
+          "y": 601,
+          "width": 154,
+          "height": 8,
+          "fontSize": 11,
+          "align": "left"
+        }
       ],
-      "orderIndex": 105,
+      "orderIndex": 107,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_notify_extra_fax",
+      "label": "추가안내 FAX",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 335,
+          "y": 601,
+          "width": 92,
+          "height": 8,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 108,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_notify_extra_phone",
+      "label": "추가안내 유선",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 473,
+          "y": 601,
+          "width": 114,
+          "height": 8,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 109,
       "inputRole": "customer",
       "required": false
     },
@@ -1176,7 +1534,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 106,
+      "orderIndex": 110,
       "inputRole": "customer",
       "required": false
     },
@@ -1200,7 +1558,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 107,
+      "orderIndex": 111,
       "inputRole": "customer",
       "required": false
     },
@@ -1224,7 +1582,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 108,
+      "orderIndex": 112,
       "inputRole": "customer",
       "required": false
     },
@@ -1248,7 +1606,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 109,
+      "orderIndex": 113,
       "inputRole": "customer",
       "required": false
     },
@@ -1272,7 +1630,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 110,
+      "orderIndex": 114,
       "inputRole": "customer",
       "required": false
     },
@@ -1296,7 +1654,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 111,
+      "orderIndex": 115,
       "inputRole": "customer",
       "required": false
     },
@@ -1320,7 +1678,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 112,
+      "orderIndex": 116,
       "inputRole": "customer",
       "required": false
     },
@@ -1344,7 +1702,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 113,
+      "orderIndex": 117,
       "inputRole": "customer",
       "required": false
     },
@@ -1359,46 +1717,150 @@
       "placements": [
         {
           "page": 0,
-          "x": 129,
-          "y": 417.54,
-          "width": 36,
-          "height": 18,
+          "x": 85.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
           "datePart": "year"
         },
         {
           "page": 0,
-          "x": 192,
-          "y": 417.54,
-          "width": 36,
-          "height": 18,
+          "x": 109.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 133.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 157.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 196.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
           "datePart": "month"
         },
         {
           "page": 0,
-          "x": 255,
-          "y": 417.54,
-          "width": 36,
-          "height": 18,
+          "x": 220.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "x": 259.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
           "datePart": "day"
         },
         {
           "page": 0,
-          "x": 318,
-          "y": 417.54,
-          "width": 36,
-          "height": 18,
+          "x": 283.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
           "fontSize": 11,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "day"
+        },
+        {
+          "page": 0,
+          "x": 322.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
           "datePart": "hour"
+        },
+        {
+          "page": 0,
+          "x": 346.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "hour"
+        },
+        {
+          "page": 0,
+          "x": 385.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "minute"
+        },
+        {
+          "page": 0,
+          "x": 409.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "minute"
         }
       ],
-      "orderIndex": 114,
+      "orderIndex": 118,
       "inputRole": "customer",
       "required": false,
       "textOutput": {
@@ -1416,57 +1878,12 @@
           },
           {
             "datePart": "hour"
+          },
+          {
+            "datePart": "minute"
           }
         ]
       }
-    },
-    {
-      "fieldKey": "claim_accident_ampm_am",
-      "label": "오전",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 330,
-          "y": 400,
-          "width": 12,
-          "height": 12,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "am",
-          "checkboxStyle": "check"
-        }
-      ],
-      "orderIndex": 115,
-      "inputRole": "customer",
-      "required": false
-    },
-    {
-      "fieldKey": "claim_accident_ampm_pm",
-      "label": "오후",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 370,
-          "y": 400,
-          "width": 12,
-          "height": 12,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "pm",
-          "checkboxStyle": "check"
-        }
-      ],
-      "orderIndex": 116,
-      "inputRole": "customer",
-      "required": false
     },
     {
       "fieldKey": "claim_description",
@@ -1487,7 +1904,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 117,
+      "orderIndex": 119,
       "inputRole": "customer",
       "required": false
     },
@@ -1509,7 +1926,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 118,
+      "orderIndex": 120,
       "inputRole": "customer",
       "required": false
     },
@@ -1531,7 +1948,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 119,
+      "orderIndex": 121,
       "inputRole": "customer",
       "required": false
     },
@@ -1553,7 +1970,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 120,
+      "orderIndex": 122,
       "inputRole": "customer",
       "required": false
     },
@@ -1575,7 +1992,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 121,
+      "orderIndex": 123,
       "inputRole": "customer",
       "required": false
     },
@@ -1599,31 +2016,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 122,
-      "inputRole": "customer",
-      "required": false
-    },
-    {
-      "fieldKey": "claim_auto_insurance_yes",
-      "label": "자동차보험 처리 예",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 200,
-          "y": 290,
-          "width": 12,
-          "height": 12,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ],
-      "orderIndex": 123,
+      "orderIndex": 124,
       "inputRole": "customer",
       "required": false
     },
@@ -1645,7 +2038,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 124,
+      "orderIndex": 126,
       "inputRole": "customer",
       "required": false
     },
@@ -1667,7 +2060,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 125,
+      "orderIndex": 127,
       "inputRole": "customer",
       "required": false
     },
@@ -1689,31 +2082,7 @@
           "align": "left"
         }
       ],
-      "orderIndex": 126,
-      "inputRole": "customer",
-      "required": false
-    },
-    {
-      "fieldKey": "claim_intake_additional",
-      "label": "추가접수",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 120,
-          "y": 250,
-          "width": 12,
-          "height": 12,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "additional",
-          "checkboxStyle": "check"
-        }
-      ],
-      "orderIndex": 127,
+      "orderIndex": 128,
       "inputRole": "customer",
       "required": false
     },
@@ -1737,31 +2106,7 @@
           "checkboxStyle": "check"
         }
       ],
-      "orderIndex": 128,
-      "inputRole": "customer",
-      "required": false
-    },
-    {
-      "fieldKey": "claim_auto_debit_yes",
-      "label": "자동이체요청",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 120,
-          "y": 230,
-          "width": 12,
-          "height": 12,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ],
-      "orderIndex": 129,
+      "orderIndex": 130,
       "inputRole": "customer",
       "required": false
     },
@@ -1779,15 +2124,15 @@
       "placements": [
         {
           "page": 0,
-          "x": 280,
-          "y": 200,
-          "width": 140,
-          "height": 14,
+          "x": 333,
+          "y": 541,
+          "width": 119,
+          "height": 21,
           "fontSize": 11,
           "align": "left"
         }
       ],
-      "orderIndex": 130,
+      "orderIndex": 132,
       "inputRole": "customer",
       "required": false
     },
@@ -1801,15 +2146,15 @@
       "placements": [
         {
           "page": 0,
-          "x": 120,
-          "y": 200,
-          "width": 120,
-          "height": 14,
+          "x": 510,
+          "y": 338.2,
+          "width": 77,
+          "height": 42,
           "fontSize": 11,
           "align": "left"
         }
       ],
-      "orderIndex": 131,
+      "orderIndex": 133,
       "inputRole": "customer",
       "required": false
     },
@@ -1824,60 +2169,12 @@
       "placements": [
         {
           "page": 0,
-          "x": 317.99,
-          "y": 211.16,
-          "width": 90,
-          "height": 21,
+          "x": 191,
+          "y": 658,
+          "width": 82,
+          "height": 32,
           "fontSize": 11,
           "align": "left"
-        }
-      ],
-      "orderIndex": 132,
-      "inputRole": "customer",
-      "required": false
-    },
-    {
-      "fieldKey": "claim_medical_aid_yes",
-      "label": "의료급여 수급권자",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 218,
-          "y": 676,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ],
-      "orderIndex": 133,
-      "inputRole": "customer",
-      "required": false
-    },
-    {
-      "fieldKey": "claim_medical_aid_no",
-      "label": "의료급여 비대상",
-      "fieldType": "checkbox",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 290,
-          "y": 676,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "no",
-          "checkboxStyle": "check"
         }
       ],
       "orderIndex": 134,

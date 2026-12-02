@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pdfplumber
 
-OUT = Path("/workspace/t907-qa/pdf/363/v3")
+OUT = Path("/workspace/t907-qa/pdf/363/v4")
 SUMMARY = Path("/workspace/t907-qa/pdf/363/placement-summary.json")
 SPLIT = Path("/workspace/t907-qa/pdf/split")
 AUDIT_PATH = OUT / "field-audit.json"
