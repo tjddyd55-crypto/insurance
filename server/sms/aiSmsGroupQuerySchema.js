@@ -13,7 +13,7 @@ export const SMS_AI_GROUP_QUERY_JSON_SCHEMA = {
         type: ['object', 'null'],
         additionalProperties: false,
         properties: {
-          logic: { type: 'string' },
+          logic: { type: 'string', enum: ['AND'] },
           filters: {
             type: 'array',
             items: {
