@@ -1,4 +1,4 @@
-import { getKstDateString } from '../../shared/dateTimeKst.js'
+import { formatKstDate, getKstDateString } from '../../shared/dateTimeKst.js'
 import { renderSmsTemplateDetailed } from './smsMessageUtils.js'
 import {
   processSendableAutomationTarget,
@@ -27,7 +27,7 @@ import {
 import { getAiRecurringRuleById } from './smsAiRecurringRuleService.js'
 import { selectReferenceMaterialsForGeneration } from './smsAiReferenceMaterialSelect.js'
 import { listReferenceMaterialsForScope } from './smsAiReferenceMaterialService.js'
-import { isAiRecurringDueNow } from './smsAiRecurringSchedule.js'
+import { buildSeoulScheduledIso, isAiRecurringDueNow } from './smsAiRecurringSchedule.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 
 /**
@@ -53,10 +53,16 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
   let scheduledAt = options.scheduledAt
   if (!scheduledAt) {
     const due = isAiRecurringDueNow(config, today, rule.sendTime)
-    if (!due.due) {
+    if (due.due) {
+      scheduledAt = due.scheduledAt
+    } else if (options.runType === 'MANUAL') {
+      scheduledAt = buildSeoulScheduledIso(today, rule.sendTime)
+      if (!scheduledAt) {
+        return { skipped: true, reason: 'invalid_schedule' }
+      }
+    } else {
       return { skipped: true, reason: 'not_due' }
     }
-    scheduledAt = due.scheduledAt
   }
 
   const triggerInstanceKey = buildTriggerInstanceKey('AI_RECURRING', {
@@ -70,7 +76,7 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
   const existingOcc = await getAiRecurringOccurrenceByKey(executor, ruleId, triggerInstanceKey)
 
   const occurrenceIndex = Number(config.occurrenceIndex ?? 0)
-  const lockDate = String(scheduledAt).slice(0, 10)
+  const lockDate = formatKstDate(scheduledAt)
   const lockOk = await tryAcquireSchedulerLock(executor, {
     ruleId,
     runDate: lockDate,

@@ -78,6 +78,11 @@ export async function loadActiveSmsProviderAccount(executor, scope) {
   return r.rows[0] ?? null
 }
 
+/** @param {unknown} status */
+export function isSmsSenderVerifiedForSend(status) {
+  return String(status) === 'verified'
+}
+
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} executor
  * @param {{ tenantId: number; userId: string; senderNumber: string; requireVerified?: boolean }} params
@@ -101,7 +106,7 @@ export async function assertOwnedSenderNumber(executor, params) {
     err.publicMessage = '등록되지 않은 발신번호입니다. 문자 설정에서 발신번호를 등록해 주세요.'
     throw err
   }
-  if (params.requireVerified !== false && String(row.status) !== 'verified') {
+  if (params.requireVerified !== false && !isSmsSenderVerifiedForSend(row.status)) {
     const err = new Error('sms_sender_not_verified')
     err.status = 400
     err.publicMessage = '테스트 발송으로 검증된 발신번호만 사용할 수 있습니다.'

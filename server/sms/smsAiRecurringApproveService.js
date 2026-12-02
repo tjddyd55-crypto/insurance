@@ -1,3 +1,4 @@
+import { formatKstDate } from '../../shared/dateTimeKst.js'
 import { validateGeneratedSmsBody } from './smsAiRecurringContentPolicy.js'
 import { executeAiRecurringSendPhase } from './smsAiRecurringExecutionService.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
@@ -57,7 +58,7 @@ export async function approveAndSendAiRecurringOccurrence(executor, scope, occur
     sendTime: String(row.send_time).slice(0, 5),
     aiRecurring: row.ai_recurring_config,
   }
-  const lockDate = String(row.scheduled_at).slice(0, 10)
+  const lockDate = formatKstDate(row.scheduled_at)
 
   try {
     const data = await executeAiRecurringSendPhase(executor, scope, rule, rule.aiRecurring, {
