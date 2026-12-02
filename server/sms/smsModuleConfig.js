@@ -35,6 +35,11 @@ export function isSmsAutomationSchedulerEnabled() {
   return normalizeBooleanEnv(process.env.SMS_AUTOMATION_SCHEDULER_ENABLED)
 }
 
+/** @default false — AI 정기 자동문자 스케줄 실행 (fail-closed) */
+export function isSmsAiRecurringEnabled() {
+  return normalizeBooleanEnv(process.env.SMS_AI_RECURRING_ENABLED)
+}
+
 const PRODUCTION_PROVIDER_REQUIRED_MESSAGE =
   'SMS_MODULE_ENABLED=true 인 production 환경에서는 SMS_MODULE_PROVIDER=gateway 또는 aligo_gateway 또는 aligo가 필요합니다. mock은 사용할 수 없습니다.'
 
