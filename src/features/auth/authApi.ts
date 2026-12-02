@@ -822,6 +822,23 @@ export async function patchGaAdminDelegate(
   }
 }
 
+export async function deleteGaAdminDelegate(token: string, id: string): Promise<void> {
+  try {
+    await apiRequest<unknown>(`/api/ga-admin/delegates/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      token,
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      throw new Error(error.message || '연결된 데이터 때문에 삭제할 수 없습니다.')
+    }
+    if (error instanceof ApiError && error.status === 404) {
+      throw new Error('담당자를 찾을 수 없습니다.')
+    }
+    throw error
+  }
+}
+
 /** SUPER_ADMIN — GA 상세의 GA_ADMIN 계정 (비밀번호 미노출) */
 export interface SuperAdminGaAdminAccountRow {
   id: string
