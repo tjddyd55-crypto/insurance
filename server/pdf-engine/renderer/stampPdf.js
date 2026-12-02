@@ -6,10 +6,9 @@ import { PDFDocument, rgb } from 'pdf-lib'
 import { embedKoreanFont } from './fontProvider.js'
 import {
   DEFAULT_FONT_SIZE_PT,
-  MULTI_LINE_FACTOR,
+  computeMultilineStampPlan,
   computeStampSingleLineX,
   effectiveFontSizePt,
-  wrapText,
 } from './pdfTextLayout.js'
 import {
   CHECKBOX_MARK_GLYPH,
@@ -24,15 +23,33 @@ import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 /** 사용자 입력 텍스트/마크는 항상 검정으로 고정한다. */
 const STAMP_COLOR_BLACK = rgb(0, 0, 0)
 const STAMP_MASK_WHITE = rgb(1, 1, 1)
+const CELL_PAD_FOR_MASK = 2
 
-function drawPlacementBackgroundMask(page, placement) {
+function drawPlacementBackgroundMask(page, placement, options = {}) {
   if (placement.maskBackground !== true) return
   const w = placement.width && placement.width > 0 ? placement.width : null
   const h = placement.height && placement.height > 0 ? placement.height : null
   if (w == null || h == null) return
   let left
   let bottom
-  if (placement.positionAnchor === 'center') {
+  if (options.textareaBaseline === true) {
+    const fontSize =
+      placement.fontSize && placement.fontSize > 0 ? placement.fontSize : DEFAULT_FONT_SIZE_PT
+    const padTop = fontSize * 0.85 + CELL_PAD_FOR_MASK
+    const topPad = fontSize * 0.35
+    left = placement.x
+    bottom = placement.y - h + padTop
+    const maskH = h + topPad
+    page.drawRectangle({
+      x: left,
+      y: bottom,
+      width: w,
+      height: maskH,
+      color: STAMP_MASK_WHITE,
+      borderWidth: 0,
+    })
+    return
+  } else if (placement.positionAnchor === 'center') {
     left = placement.x - w / 2
     bottom = placement.y - h / 2
   } else {
@@ -79,15 +96,17 @@ function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fi
 
 function stampMultiLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
-  drawPlacementBackgroundMask(page, placement)
-  const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const lineHeight = fontSize * MULTI_LINE_FACTOR
-  const maxWidth = placement.width && placement.width > 0 ? placement.width : null
-  const maxLines =
-    placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : null
-
-  const lines = wrapText(value, font, fontSize, maxWidth)
-  const drawLines = maxLines != null ? lines.slice(0, maxLines) : lines
+  const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
+  const textareaMask =
+    placement.maskBackground === true &&
+    placement.positionAnchor !== 'center'
+  drawPlacementBackgroundMask(page, { ...placement, fontSize: fontSizePt }, { textareaBaseline: textareaMask })
+  const { fontSize, drawLines, lineHeight } = computeMultilineStampPlan({
+    font,
+    value,
+    placement,
+    fontSizePt,
+  })
 
   drawLines.forEach((line, idx) => {
     page.drawText(line, {

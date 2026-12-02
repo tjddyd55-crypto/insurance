@@ -119,10 +119,21 @@ export function normalizeTextOutput(raw) {
  * @returns {PlacementPrintMeta}
  */
 export function readPlacementPrintMeta(src) {
-  /** @type {PlacementPrintMeta & { maskBackground?: boolean }} */
+  /** @type {PlacementPrintMeta & { maskBackground?: boolean, autoShrink?: boolean, minFontSize?: number, maxLines?: number }} */
   const meta = {}
   if (src.maskBackground === true) {
     meta.maskBackground = true
+  }
+  if (src.autoShrink === true) {
+    meta.autoShrink = true
+  }
+  const minFontSize = toIntOrNull(src.minFontSize)
+  if (minFontSize != null && minFontSize > 0) {
+    meta.minFontSize = minFontSize
+  }
+  const maxLines = toIntOrNull(src.maxLines)
+  if (maxLines != null && maxLines > 0) {
+    meta.maxLines = maxLines
   }
   const charIndex = toIntOrNull(src.charIndex)
   if (charIndex != null && charIndex >= 0) {
