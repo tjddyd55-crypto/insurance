@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { formatKstDate } from '../../shared/dateTimeKst.js'
 import { buildAiRecurringUserPrompt, REFERENCE_DATA_BEGIN } from './smsAiRecurringPrompt.js'
 import { runAiRecurringRuleOccurrence } from './smsAiRecurringExecutionService.js'
 import { approveAndSendAiRecurringOccurrence } from './smsAiRecurringApproveService.js'
@@ -7,6 +8,95 @@ import { ingestReferencePaste } from './smsAiReferenceMaterialService.js'
 import { listAiRecurringOccurrencesForRule } from './smsAiRecurringOccurrenceHistoryService.js'
 import { assertAiRecurringSendPreflight } from './smsAiRecurringSendPreflight.js'
 import { generateAiRecurringMessageBody } from './smsAiRecurringGenerationService.js'
+
+test('formatKstDate — UTC late evening maps to next KST calendar day (lockDate SSOT)', () => {
+  assert.equal(formatKstDate(new Date('2026-12-01T23:30:00Z')), '2026-12-02')
+  assert.equal(formatKstDate('2026-12-01T23:30:00.000Z'), '2026-12-02')
+  assert.equal(formatKstDate('2026-06-02T10:00:00+09:00'), '2026-06-02')
+})
+
+test('manual run does not end with not_due when outside scheduler window', async () => {
+  const state = {
+    rule: {
+      id: 2,
+      tenant_id: 1,
+      user_id: 'u1',
+      deleted_at: null,
+      trigger_type: 'AI_RECURRING',
+      rule_name: '일간',
+      is_active: true,
+      send_time: '10:00',
+      message_body: '{고객명}',
+      created_at: new Date(),
+      updated_at: new Date(),
+      next_scheduled_at: null,
+      last_run_at: null,
+      last_run_status: null,
+      ai_recurring_config: {
+        keywords: ['보험'],
+        keywordMode: 'rotate',
+        style: 'friendly',
+        length: 'normal',
+        scheduleType: 'daily',
+        sendTime: '10:00',
+        sendMode: 'auto',
+        generationMode: 'keyword',
+        targetType: 'all_sendable',
+        senderNumberId: 9,
+        startDate: '2020-01-01',
+        occurrenceIndex: 0,
+      },
+    },
+  }
+
+  const executor = {
+    query: async (text) => {
+      const sql = String(text)
+      if (sql.includes('FROM sms_automation_rules') && sql.includes('deleted_at IS NULL')) {
+        return { rowCount: 1, rows: [state.rule] }
+      }
+      if (sql.includes('FROM sms_ai_recurring_occurrences') && sql.includes('trigger_instance_key')) {
+        return { rowCount: 0, rows: [] }
+      }
+      if (sql.includes('INSERT INTO sms_ai_recurring_occurrences')) {
+        return { rowCount: 1, rows: [{ id: 88 }] }
+      }
+      if (sql.includes('scheduler_locks')) {
+        return { rowCount: 1, rows: [{ id: 1 }] }
+      }
+      if (sql.includes('message_body') && sql.includes('ORDER BY')) {
+        return { rowCount: 0, rows: [] }
+      }
+      if (sql.includes('UPDATE sms_ai_recurring_occurrences')) {
+        return { rowCount: 1, rows: [] }
+      }
+      if (sql.includes('UPDATE sms_automation_rules')) {
+        return { rowCount: 1, rows: [] }
+      }
+      return { rowCount: 0, rows: [] }
+    },
+  }
+
+  const result = await runAiRecurringRuleOccurrence(
+    executor,
+    { tenantId: 1, userId: 'u1', gaId: null },
+    2,
+    {
+      runType: 'MANUAL',
+      generationDeps: {
+        generateText: async () => {
+          const err = new Error('OPENAI_DISABLED')
+          err.code = 'OPENAI_DISABLED'
+          throw err
+        },
+      },
+    },
+  )
+
+  assert.notEqual(result.reason, 'not_due')
+  assert.equal(result.failed, true)
+  assert.equal(result.occurrenceId, 88)
+})
 
 test('prompt places injection phrase only inside reference data delimiter block', () => {
   const { prompt } = buildAiRecurringUserPrompt({

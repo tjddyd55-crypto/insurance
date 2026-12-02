@@ -3,7 +3,7 @@ import { parseSmsRemainCounts } from './smsBalanceFormat.js'
 import { isSmsRealSendEnabled } from './smsModuleConfig.js'
 import { resolveSmsProvider } from './smsProviderFactory.js'
 import { loadDecryptedAligoCredentials, getSmsSettings } from './smsSettingsService.js'
-import { loadActiveSmsProviderAccount } from './smsScope.js'
+import { isSmsSenderVerifiedForSend, loadActiveSmsProviderAccount } from './smsScope.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 
 const PROMO_HINT = /(?:할인|이벤트|특가|한정|무료\s*체험|프로모션)/i
@@ -32,7 +32,7 @@ export async function resolveVerifiedSenderForRule(executor, scope, senderNumber
   if (!row) {
     return { ok: false, code: 'sender_not_registered', message: '등록되지 않은 발신번호입니다.' }
   }
-  if (String(row.status) !== 'verified') {
+  if (!isSmsSenderVerifiedForSend(row.status)) {
     return { ok: false, code: 'sender_not_verified', message: '검증된 발신번호만 사용할 수 있습니다.' }
   }
   return { ok: true, senderNumber: String(row.sender_number), senderNumberId: id }
