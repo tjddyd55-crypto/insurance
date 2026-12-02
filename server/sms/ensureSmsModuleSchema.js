@@ -563,8 +563,18 @@ export async function ensureSmsModuleSchema(executor) {
         ai_status IN ('PENDING', 'GENERATED', 'FAILED', 'SKIPPED')
       ),
       CONSTRAINT sms_ai_recurring_occurrences_approval_status_check CHECK (
-        approval_status IN ('NONE', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED')
+        approval_status IN ('NONE', 'PENDING_APPROVAL', 'SENDING', 'APPROVED', 'REJECTED')
       )
+    )
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    DROP CONSTRAINT IF EXISTS sms_ai_recurring_occurrences_approval_status_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD CONSTRAINT sms_ai_recurring_occurrences_approval_status_check CHECK (
+      approval_status IN ('NONE', 'PENDING_APPROVAL', 'SENDING', 'APPROVED', 'REJECTED')
     )
   `)
   await executor.query(`

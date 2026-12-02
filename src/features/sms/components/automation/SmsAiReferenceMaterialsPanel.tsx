@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import FormButton from '../../../../components/form/FormButton'
+import FormSelect from '../../../../components/form/FormSelect'
 import { useAuth } from '../../../auth/AuthProvider'
 import { fetchAiReferenceMaterials, ingestAiReferencePaste } from '../../api/smsAiRecurringApi'
 import type { AiReferenceMaterial } from '../../types/smsAiRecurringTypes'
@@ -15,6 +16,7 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState('')
   const rootMod =
     variant === 'pc' ? 'sms-automation-rules-page--pc' : 'sms-automation-rules-page--mobile'
 
@@ -22,13 +24,17 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
     if (!token?.trim()) return
     setLoading(true)
     try {
-      setRows(await fetchAiReferenceMaterials(token))
+      setRows(
+        await fetchAiReferenceMaterials(token, {
+          status: statusFilter || undefined,
+        }),
+      )
     } catch (e) {
       setError(e instanceof Error ? e.message : '목록 조회 실패')
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, statusFilter])
 
   useEffect(() => {
     void reload()
@@ -67,6 +73,17 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
       <FormButton type="button" onClick={() => void handleIngest()}>
         분석·저장
       </FormButton>
+      <FormSelect
+        className="sms-automation-rules__control"
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        options={[
+          { value: '', label: '상태 전체' },
+          { value: 'available', label: '사용 가능' },
+          { value: 'needs_review', label: '확인 필요' },
+          { value: 'stopped', label: '사용 중지' },
+        ]}
+      />
 
       <div className="sms-ai-reference-panel__table-wrap">
         {loading ? <p className="sms-automation-rules__muted">불러오는 중…</p> : null}

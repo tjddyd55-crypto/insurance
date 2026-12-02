@@ -70,6 +70,32 @@ export type AiRecurringPreview = {
   keywords: string[]
   messageType: 'SMS' | 'LMS'
   byteLength: number
+  charCount?: number
+  estimatedCostUnits?: number
+  disclaimer?: string
   referenceSources: Array<{ id: number; insurer: string; product: string; topic: string }>
   generationError: string | null
+}
+
+export type AiRecurringOccurrenceHistory = {
+  id: number
+  scheduledAt: string
+  keywordsUsed: string[]
+  messageBody: string
+  aiStatus: string
+  failureReason: string | null
+  approvalStatus: string
+  runId: number | null
+  runStatus: string | null
+  runMode: string | null
+  runCounts: {
+    total: number
+    sendable: number
+    excluded: number
+    success: number
+    failed: number
+  } | null
+  messageType: 'SMS' | 'LMS' | null
+  byteLength: number
+  estimatedCostUnits: number | null
 }

@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import {
+  approveAiRecurringOccurrence,
   createAiRecurringRule,
   deleteAiRecurringRule,
+  fetchAiRecurringOccurrences,
   fetchAiRecurringRules,
   previewAiRecurringRule,
   updateAiRecurringRule,
 } from '../api/smsAiRecurringApi'
-import type { AiRecurringConfig, AiRecurringPreview, AiRecurringRule } from '../types/smsAiRecurringTypes'
+import { fetchSmsRecipientGroups } from '../api/smsRecipientGroupsApi'
+import { fetchSmsSenders } from '../api/smsApi'
+import type {
+  AiRecurringConfig,
+  AiRecurringOccurrenceHistory,
+  AiRecurringPreview,
+  AiRecurringRule,
+} from '../types/smsAiRecurringTypes'
+import type { SmsSender } from '../types/sms.types'
+import type { SmsRecipientGroupSummary } from '../types/smsBulkRecipient.types'
 
 export type SmsAutomationSection = 'classic' | 'ai_recurring' | 'reference'
 
@@ -27,7 +38,7 @@ export function createDefaultAiRecurringConfig(): AiRecurringConfig {
     anchorStartDate: today,
     startDate: today,
     endDate: null,
-    sendMode: 'auto',
+    sendMode: 'confirm',
     generationMode: 'mixed',
     referencePeriodDays: 30,
     targetType: 'manual_group',
@@ -52,6 +63,11 @@ export function useSmsAiRecurringState() {
   const [config, setConfig] = useState<AiRecurringConfig>(() => createDefaultAiRecurringConfig())
   const [preview, setPreview] = useState<AiRecurringPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+  const [groups, setGroups] = useState<SmsRecipientGroupSummary[]>([])
+  const [senders, setSenders] = useState<SmsSender[]>([])
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [occurrences, setOccurrences] = useState<AiRecurringOccurrenceHistory[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const reload = useCallback(async () => {
     if (!token?.trim()) {
@@ -71,10 +87,24 @@ export function useSmsAiRecurringState() {
   }, [token])
 
   useEffect(() => {
-    if (section === 'ai_recurring') {
-      void reload()
+    if (section !== 'ai_recurring' || !token?.trim()) {
+      return
     }
-  }, [section, reload])
+    void reload()
+    void (async () => {
+      try {
+        const [groupRows, senderRows] = await Promise.all([
+          fetchSmsRecipientGroups(token),
+          fetchSmsSenders(token),
+        ])
+        setGroups(groupRows)
+        setSenders(senderRows.filter((s) => s.status === 'verified'))
+      } catch {
+        setGroups([])
+        setSenders([])
+      }
+    })()
+  }, [section, reload, token])
 
   const selectRule = useCallback(
     (id: number | null) => {
@@ -149,6 +179,32 @@ export function useSmsAiRecurringState() {
     }
   }, [token, selectedId, reload])
 
+  const loadHistory = useCallback(async () => {
+    if (!token?.trim() || !selectedId) return
+    setHistoryLoading(true)
+    try {
+      setOccurrences(await fetchAiRecurringOccurrences(token, selectedId))
+      setHistoryOpen(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '이력 조회에 실패했습니다.')
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [token, selectedId])
+
+  const approveOccurrence = useCallback(
+    async (occurrenceId: number, messageBody: string, simulated: boolean) => {
+      if (!token?.trim()) return
+      await approveAiRecurringOccurrence(token, occurrenceId, {
+        messageBody,
+        realSend: !simulated,
+      })
+      setNotice(simulated ? '모의 발송을 완료했습니다.' : '실발송을 요청했습니다.')
+      await loadHistory()
+    },
+    [token, loadHistory],
+  )
+
   const loadPreview = useCallback(async () => {
     if (!token?.trim() || !selectedId) return
     setPreviewLoading(true)
@@ -185,6 +241,14 @@ export function useSmsAiRecurringState() {
     saveRule,
     removeRule,
     loadPreview,
+    groups,
+    senders,
+    historyOpen,
+    setHistoryOpen,
+    occurrences,
+    historyLoading,
+    loadHistory,
+    approveOccurrence,
     clearNotice: () => setNotice(null),
     reload,
   }
