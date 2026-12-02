@@ -1,23 +1,22 @@
 import { isMedicalHistoryRecordFilter } from './classifyCustomerMedicalHistoryRecord.js'
 
-export function stripMedicalHistoryFilters(ast) {
+/** 루트 AND filters 에서만 병력 조건을 분리한다( anyOf 는 gate 에서 먼저 거절 ). */
+export function stripMedicalHistoryFilters(ast, medicalFilter = null) {
   if (!ast) {
     return { ast: { logic: 'AND', filters: [], anyOf: [], sort: [], limit: 20 }, medicalFilter: null }
   }
-  const medicalFilter =
-    (ast.filters ?? []).find((f) => isMedicalHistoryRecordFilter(f)) ?? null
+  const resolvedMedical =
+    medicalFilter ??
+    (ast.filters ?? []).find((f) => isMedicalHistoryRecordFilter(f)) ??
+    null
   const filters = (ast.filters ?? []).filter((f) => !isMedicalHistoryRecordFilter(f))
-  const anyOf = (ast.anyOf ?? []).map((group) => ({
-    ...group,
-    filters: (group.filters ?? []).filter((f) => !isMedicalHistoryRecordFilter(f)),
-  }))
   return {
     ast: {
       ...ast,
       filters,
-      anyOf,
+      anyOf: ast.anyOf ?? [],
     },
-    medicalFilter,
+    medicalFilter: resolvedMedical,
   }
 }
 
