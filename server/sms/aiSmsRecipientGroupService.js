@@ -147,7 +147,7 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
   let matchedCustomerIds = search.customerIds
   let medicalMeta = null
   if (medicalFilter) {
-    const partitioned = await applyAiSmsGroupMedicalFilter(pool, search.customerIds)
+    const partitioned = await applyAiSmsGroupMedicalFilter(pool, scope, search.customerIds)
     medicalMeta = {
       classificationCounts: partitioned.medicalClassificationCounts,
       needsReviewCustomerIds: partitioned.needsReviewIds,

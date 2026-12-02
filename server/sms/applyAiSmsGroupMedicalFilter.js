@@ -5,11 +5,12 @@ import {
 import { loadCustomerMedicalHistoryRows } from './loadCustomerMedicalHistoryRows.js'
 
 /**
- * @param {import('pg').Pool | import('pg').PoolClient} pool
+ * @param {import('pg').Pool | import('pg').PoolClient} executor
+ * @param {{ tenantId: number; userId: string }} scope
  * @param {number[]} candidateIds
  */
-export async function applyAiSmsGroupMedicalFilter(pool, candidateIds) {
-  const rows = await loadCustomerMedicalHistoryRows(pool, candidateIds)
+export async function applyAiSmsGroupMedicalFilter(executor, scope, candidateIds) {
+  const rows = await loadCustomerMedicalHistoryRows(executor, scope, candidateIds)
   const notRecorded = []
   const needsReview = []
   const recordedExcluded = []
