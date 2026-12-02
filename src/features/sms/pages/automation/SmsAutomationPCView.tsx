@@ -3,10 +3,17 @@ import { SmsAutomationRuleEditor } from '../../components/automation/SmsAutomati
 import { SmsAutomationRuleList } from '../../components/automation/SmsAutomationRuleList'
 import { SmsAutomationRulePreviewPanel } from '../../components/automation/SmsAutomationRulePreview'
 import { SmsAutomationSummaryCards } from '../../components/automation/SmsAutomationStatusBadge'
+import SmsAutomationKindTabs from '../../components/automation/SmsAutomationKindTabs'
+import SmsAiRecurringPanel from '../../components/automation/SmsAiRecurringPanel'
+import SmsAiReferenceMaterialsPanel from '../../components/automation/SmsAiReferenceMaterialsPanel'
 import { SmsModuleNav } from '../../components/SmsModuleNav'
 import type { UseSmsAutomationRulesStateResult } from '../../hooks/useSmsAutomationRulesState'
+import type { useSmsAiRecurringState } from '../../hooks/useSmsAiRecurringState'
 
-export type SmsAutomationViewProps = UseSmsAutomationRulesStateResult
+export type SmsAutomationViewProps = {
+  classicState: UseSmsAutomationRulesStateResult
+  aiState: ReturnType<typeof useSmsAiRecurringState>
+}
 
 function AlertBox({ error, notice }: { error: string | null; notice: string | null }) {
   if (error) {
@@ -18,8 +25,8 @@ function AlertBox({ error, notice }: { error: string | null; notice: string | nu
   return null
 }
 
-export default function SmsAutomationPCView(props: SmsAutomationViewProps) {
-  const showEditor = props.isCreating || props.selectedRuleId != null
+export default function SmsAutomationPCView({ classicState, aiState }: SmsAutomationViewProps) {
+  const showClassicEditor = classicState.isCreating || classicState.selectedRuleId != null
 
   return (
     <main className="page sms-module-page sms-module-page--pc sms-automation-rules-page sms-automation-rules-page--pc page--with-back">
@@ -32,63 +39,76 @@ export default function SmsAutomationPCView(props: SmsAutomationViewProps) {
           <div>
             <h1 className="sms-automation-rules-page__title">자동문자</h1>
             <p className="sms-automation-rules-page__subtitle">
-              고객 생일, 자동차보험 만기, 보험나이, 고객 지정 기념일 기준으로 자동 발송 규칙을 설정합니다.
+              생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 한 메뉴에서 관리합니다.
             </p>
           </div>
         </header>
 
-        <SmsAutomationSummaryCards rules={props.rules} />
-        <AlertBox error={props.error} notice={props.notice} />
+        <SmsAutomationKindTabs section={aiState.section} onChange={aiState.setSection} variant="pc" />
 
-        <div className="sms-automation-rules-page__layout sms-automation-rules-page__layout--pc">
-          <SmsAutomationRuleList
-            rules={props.rules}
-            selectedRuleId={props.selectedRuleId}
-            loading={props.loading}
-            onSelect={props.selectRule}
-            onCreate={props.startCreate}
-          />
-          <div className="sms-automation-rules-page__detail">
-            {showEditor ? (
-              <SmsAutomationRuleEditor
-                form={props.form}
-                isCreating={props.isCreating}
-                saving={props.saving}
-                onChange={props.updateForm}
-                onTriggerTypeChange={props.changeTriggerType}
-                onSave={() => void props.saveForm()}
-                onDelete={() => void props.removeSelected()}
+        {aiState.section === 'classic' ? (
+          <>
+            <SmsAutomationSummaryCards rules={classicState.rules} />
+            <AlertBox error={classicState.error} notice={classicState.notice} />
+            <div className="sms-automation-rules-page__layout sms-automation-rules-page__layout--pc">
+              <SmsAutomationRuleList
+                rules={classicState.rules}
+                selectedRuleId={classicState.selectedRuleId}
+                loading={classicState.loading}
+                onSelect={classicState.selectRule}
+                onCreate={classicState.startCreate}
               />
-            ) : (
-              <div className="sms-automation-rules__empty-detail">
-                <p>좌측에서 규칙을 선택하거나 새 규칙을 추가하세요.</p>
+              <div className="sms-automation-rules-page__detail">
+                {showClassicEditor ? (
+                  <SmsAutomationRuleEditor
+                    form={classicState.form}
+                    isCreating={classicState.isCreating}
+                    saving={classicState.saving}
+                    onChange={classicState.updateForm}
+                    onTriggerTypeChange={classicState.changeTriggerType}
+                    onSave={() => void classicState.saveForm()}
+                    onDelete={() => void classicState.removeSelected()}
+                  />
+                ) : (
+                  <div className="sms-automation-rules__empty-detail">
+                    <p>좌측에서 규칙을 선택하거나 새 규칙을 추가하세요.</p>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          {showEditor ? (
-            <SmsAutomationPhonePreview
-              form={props.form}
-              preview={props.preview}
-              baseDate={props.previewBaseDate}
-            />
-          ) : (
-            <aside className="sms-automation-rules__phone-preview-panel sms-automation-rules__phone-preview-panel--placeholder">
-              <h2 className="sms-automation-rules__panel-title">휴대폰 미리보기</h2>
-              <p className="sms-automation-rules__muted">규칙을 선택하면 문자 예시가 표시됩니다.</p>
-            </aside>
-          )}
-        </div>
-
-        {showEditor ? (
-          <SmsAutomationRulePreviewPanel
-            preview={props.preview}
-            loading={props.previewLoading}
-            canPreview={!props.isCreating && props.form.id != null}
-            baseDate={props.previewBaseDate}
-            onBaseDateChange={props.setPreviewBaseDate}
-            onLoadPreview={() => void props.loadPreview()}
-          />
+              {showClassicEditor ? (
+                <SmsAutomationPhonePreview
+                  form={classicState.form}
+                  preview={classicState.preview}
+                  baseDate={classicState.previewBaseDate}
+                />
+              ) : (
+                <aside className="sms-automation-rules__phone-preview-panel sms-automation-rules__phone-preview-panel--placeholder">
+                  <h2 className="sms-automation-rules__panel-title">휴대폰 미리보기</h2>
+                  <p className="sms-automation-rules__muted">규칙을 선택하면 문자 예시가 표시됩니다.</p>
+                </aside>
+              )}
+            </div>
+            {showClassicEditor ? (
+              <SmsAutomationRulePreviewPanel
+                preview={classicState.preview}
+                loading={classicState.previewLoading}
+                canPreview={!classicState.isCreating && classicState.form.id != null}
+                baseDate={classicState.previewBaseDate}
+                onBaseDateChange={classicState.setPreviewBaseDate}
+                onLoadPreview={() => void classicState.loadPreview()}
+              />
+            ) : null}
+          </>
         ) : null}
+
+        {aiState.section === 'ai_recurring' ? (
+          <>
+            <AlertBox error={aiState.error} notice={aiState.notice} />
+            <SmsAiRecurringPanel state={aiState} variant="pc" />
+          </>
+        ) : null}
+
+        {aiState.section === 'reference' ? <SmsAiReferenceMaterialsPanel variant="pc" /> : null}
       </div>
     </main>
   )

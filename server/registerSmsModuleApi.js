@@ -67,6 +67,22 @@ import {
   listAutomationRunSummaries,
   runAutomationRule,
 } from './sms/smsAutomationExecutionService.js'
+import {
+  createAiRecurringRule,
+  deleteAiRecurringRule,
+  listAiRecurringRules,
+  updateAiRecurringRule,
+} from './sms/smsAiRecurringRuleService.js'
+import { previewAiRecurringMessage } from './sms/smsAiRecurringPreviewService.js'
+import { runAiRecurringRuleOccurrence } from './sms/smsAiRecurringExecutionService.js'
+import { approveAndSendAiRecurringOccurrence } from './sms/smsAiRecurringApproveService.js'
+import { listAiRecurringOccurrencesForRule } from './sms/smsAiRecurringOccurrenceHistoryService.js'
+import {
+  ingestReferencePaste,
+  listReferenceMaterialsForScope,
+  softDeleteReferenceMaterial,
+  updateReferenceMaterialStatus,
+} from './sms/smsAiReferenceMaterialService.js'
 
 function smsApiError(res, err) {
   const status = Number(err?.status ?? 500)
@@ -1006,6 +1022,221 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         limit: req.query.limit,
         offset: req.query.offset,
       })
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.get('/sms/ai-recurring-rules', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const data = await listAiRecurringRules(pool, scope)
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/ai-recurring-rules', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const data = await createAiRecurringRule(pool, scope, req.body ?? {})
+      res.status(201).json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.patch('/sms/ai-recurring-rules/:id', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ success: false, message: '잘못된 규칙 ID입니다.', code: 'sms_ai_recurring_invalid_id' })
+        return
+      }
+      const data = await updateAiRecurringRule(pool, scope, id, req.body ?? {})
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.delete('/sms/ai-recurring-rules/:id', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ success: false, message: '잘못된 규칙 ID입니다.', code: 'sms_ai_recurring_invalid_id' })
+        return
+      }
+      const data = await deleteAiRecurringRule(pool, scope, id)
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/ai-recurring-rules/:id/preview', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ success: false, message: '잘못된 규칙 ID입니다.', code: 'sms_ai_recurring_invalid_id' })
+        return
+      }
+      const data = await previewAiRecurringMessage(pool, scope, id, {
+        baseDate: req.body?.baseDate,
+      })
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/ai-recurring-rules/:id/run', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ success: false, message: '잘못된 규칙 ID입니다.', code: 'sms_ai_recurring_invalid_id' })
+        return
+      }
+      const data = await runAiRecurringRuleOccurrence(pool, scope, id, {
+        realSend: req.body?.realSend === true,
+        runType: 'MANUAL',
+        force: req.body?.force === true,
+      })
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.get('/sms/ai-recurring-rules/:id/occurrences', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ success: false, message: '잘못된 규칙 ID입니다.', code: 'sms_ai_recurring_invalid_id' })
+        return
+      }
+      const data = await listAiRecurringOccurrencesForRule(pool, scope, id)
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/ai-recurring-occurrences/:id/approve-send', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const occurrenceId = Number(req.params.id)
+      const messageBody = String(req.body?.messageBody ?? '').trim()
+      if (!Number.isInteger(occurrenceId) || occurrenceId <= 0 || !messageBody) {
+        res.status(400).json({ success: false, message: '승인 발송 정보가 올바르지 않습니다.', code: 'sms_ai_recurring_approve_invalid' })
+        return
+      }
+      const data = await approveAndSendAiRecurringOccurrence(pool, scope, occurrenceId, {
+        messageBody,
+        realSend: req.body?.realSend === true,
+        length: req.body?.length,
+      })
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.get('/sms/ai-reference-materials', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const data = await listReferenceMaterialsForScope(pool, scope, {
+        status: req.query.status,
+        search: req.query.search,
+      })
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/sms/ai-reference-materials/ingest', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const paste = String(req.body?.pasteText ?? req.body?.text ?? '')
+      const data = await ingestReferencePaste(pool, scope, paste)
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.patch('/sms/ai-reference-materials/:id/status', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      const data = await updateReferenceMaterialStatus(pool, scope, id, String(req.body?.status ?? ''))
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.delete('/sms/ai-reference-materials/:id', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      const data = await softDeleteReferenceMaterial(pool, scope, id)
       res.json({ success: true, data })
     } catch (e) {
       if (e?.status) {

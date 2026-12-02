@@ -5,6 +5,7 @@ const TRIGGER_TO_REFERENCE_TYPE = {
   CAR_INSURANCE_EXPIRY: 'CAR',
   INSURANCE_AGE: 'INSURANCE_AGE',
   CUSTOMER_SPECIAL_DATE: 'SPECIAL_DATE',
+  AI_RECURRING: 'AI_RECURRING',
 }
 
 function extractMonthDayFromYmd(ymd) {
@@ -66,6 +67,17 @@ export function buildTriggerInstanceKey(triggerType, context) {
       }
       const title = String(context.referenceTitle ?? '').trim().slice(0, 40)
       return title ? `SPECIAL_DATE:TITLE:${title}:${md}` : `SPECIAL_DATE:UNKNOWN:${md}`
+    }
+    case 'AI_RECURRING': {
+      const scheduledAt = String(context.scheduledAt ?? context.referenceDate ?? '').trim()
+      if (!scheduledAt) {
+        return null
+      }
+      const ruleId = Number(context.ruleId)
+      if (!Number.isInteger(ruleId) || ruleId <= 0) {
+        return null
+      }
+      return `AI_RECURRING:${ruleId}:${scheduledAt}`
     }
     default:
       return null
