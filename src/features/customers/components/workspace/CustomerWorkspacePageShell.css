@@ -1,6 +1,8 @@
 /* PC 고객 workspace — 파일철 인덱스(스케치) + 본문 한 장 */
 
-.customer-workspace-page {
+/* 탭 토큰: 고객 workspace shell + 문자(SmsModuleNav) 등 동일 인덱스 탭 재사용처 */
+.customer-workspace-page,
+.sms-module__index-tabs {
   --customer-workspace-page-surface: #ffffff;
   --ws-page-surface: var(--customer-workspace-page-surface);
   --ws-page-gutter: 16px;
@@ -15,7 +17,9 @@
   --ws-tab-gap: 4px;
   --ws-tab-radius: 8px;
   --ws-tab-active-radius: 10px;
+}
 
+.customer-workspace-page {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;

@@ -67,6 +67,7 @@
 
 .sms-module__index-tabs .customer-workspace-page__tabs {
   margin: 0;
+  padding: 0 var(--ws-page-gutter);
 }
 
 .sms-module__index-tabs--mobile .customer-workspace-page__tab-scroll {
