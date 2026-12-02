@@ -3691,6 +3691,10 @@
   opacity: 0.55;
 }
 
+.sms-ai-group-list-table__row--readonly {
+  cursor: default;
+}
+
 .sms-ai-group-list-table__col-check {
   width: 2.25rem;
   text-align: center;
@@ -3762,6 +3766,28 @@
 
 .sms-ai-group-list-modal__mobile-row--excluded {
   opacity: 0.55;
+}
+
+.sms-ai-group-list-modal__mobile-row--readonly {
+  cursor: default;
+}
+
+.sms-ai-group-list-modal__mobile-row--readonly .sms-ai-group-list-modal__mobile-line2,
+.sms-ai-group-list-modal__mobile-row--readonly .sms-ai-group-list-modal__mobile-line3 {
+  padding-left: 0;
+}
+
+.sms-ai-group-list-modal__pager {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--border-default);
+  background: var(--bg-surface, #fff);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
 }
 
 .sms-ai-group-list-modal__mobile-line1 {

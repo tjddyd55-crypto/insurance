@@ -15,6 +15,11 @@ import {
   verifyAiSmsGroupPreviewToken,
 } from './aiSmsGroupPreviewToken.js'
 import { searchSmsCustomersBySemanticQuery, summarizeSmsAiGroupCustomers } from './semanticSmsCustomerSearch.js'
+import { loadSmsRecipientCustomersByIds } from './smsRecipientSearchService.js'
+import {
+  resolveAiSmsGroupSaveCustomerIds,
+  sendableIdsForPreviewToken,
+} from './aiSmsGroupSendableSelection.js'
 import {
   extractExistenceFilters,
   normalizeAiSmsGroupCustomerQuery,
@@ -137,8 +142,9 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
   }
 
   const summary = await summarizeSmsAiGroupCustomers(pool, scope, search.customerIds)
+  const sendableCustomerIds = sendableIdsForPreviewToken(summary.customers)
   const preview = createAiSmsGroupPreviewToken(
-    { userId: scope.userId, tenantId: scope.tenantId, customerIds: summary.customers.map((c) => c.customerId) },
+    { userId: scope.userId, tenantId: scope.tenantId, customerIds: sendableCustomerIds },
     input.env,
   )
 
@@ -158,10 +164,20 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
     previewToken: preview.token,
     capped: Boolean(search.capped),
     cappedMessage: search.capped
-      ? `조건에 맞는 고객이 많아 최대 ${search.customerIds.length}명까지만 미리보기에 포함됩니다.`
+      ? `조건에 맞는 고객 ${search.total}명 중 ${search.customerIds.length}명의 발송 여부를 확인했습니다.`
       : null,
     parserUsage: parsed.usage ?? null,
   }
+}
+
+function aiGroupSaveRejectionMessage(code) {
+  if (code === 'SMS_AI_GROUP_RESTRICTED') {
+    return '발송 제한 고객은 그룹에 넣을 수 없습니다. 조건을 다시 분석해 주세요.'
+  }
+  if (code === 'SMS_AI_GROUP_NOT_ACCESSIBLE') {
+    return '선택한 고객을 확인할 수 없습니다. 조건을 다시 분석해 주세요.'
+  }
+  return '그룹에 넣을 고객이 없습니다. 조건을 확인해 주세요.'
 }
 
 /**
@@ -212,10 +228,20 @@ export async function createSmsAiRecipientGroup(pool, scope, input) {
     })
   }
 
+  const loaded = await loadSmsRecipientCustomersByIds(pool, scope, customerIds)
+  const eligibleById = new Map(loaded.map((customer) => [customer.customerId, customer]))
+  const decision = resolveAiSmsGroupSaveCustomerIds({ requestedIds: customerIds, eligibleById })
+  if (!decision.ok) {
+    const err = new Error(decision.code.toLowerCase())
+    err.status = 400
+    err.publicMessage = aiGroupSaveRejectionMessage(decision.code)
+    throw err
+  }
+
   const row = await createSmsRecipientGroup(pool, scope, {
     name,
     description: String(input.description ?? 'AI 그룹 만들기로 생성').trim(),
-    customerIds,
+    customerIds: decision.customerIds,
   })
 
   if (idempotencyKey) {

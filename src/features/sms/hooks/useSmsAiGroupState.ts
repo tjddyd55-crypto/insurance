@@ -6,6 +6,11 @@ import {
   type SmsAiGroupPreviewResult,
 } from '../api/smsAiRecipientGroupApi'
 import type { SmsBulkSearchCustomer } from '../types/smsBulkRecipient.types'
+import {
+  canCreateAiSmsGroup,
+  partitionAiSmsGroupCustomers,
+  selectedSendableCustomerIds,
+} from '../utils/smsAiGroupCustomerListPresentation'
 
 function randomIdempotencyKey() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -23,23 +28,24 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
   const [groupName, setGroupName] = useState('')
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set())
   const [listOpen, setListOpen] = useState(false)
+  const [listMode, setListMode] = useState<'sendable' | 'restricted'>('sendable')
   const idempotencyKeyRef = useRef<string>(randomIdempotencyKey())
 
-  const visibleCustomers = useMemo(() => {
-    if (!preview?.customers?.length) return []
-    return preview.customers.filter((c) => !excludedIds.has(c.customerId))
-  }, [excludedIds, preview])
-
-  const listedSendable = useMemo(
-    () => visibleCustomers.filter((c) => c.canSend).length,
-    [visibleCustomers],
+  const partitioned = useMemo(
+    () => partitionAiSmsGroupCustomers(preview?.customers ?? []),
+    [preview],
   )
-  const listedRestricted = visibleCustomers.length - listedSendable
+  const selectedCustomerIds = useMemo(
+    () => selectedSendableCustomerIds(partitioned.sendable, excludedIds),
+    [excludedIds, partitioned.sendable],
+  )
+  const canCreate = canCreateAiSmsGroup(selectedCustomerIds.length, preview?.previewToken)
 
   const resetPreview = useCallback(() => {
     setPreview(null)
     setGroupName('')
     setExcludedIds(new Set())
+    setListMode('sendable')
     idempotencyKeyRef.current = randomIdempotencyKey()
   }, [])
 
@@ -57,6 +63,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
       setPreview(result)
       setGroupName(result.suggestedGroupName)
       setExcludedIds(new Set())
+      setListMode('sendable')
       idempotencyKeyRef.current = randomIdempotencyKey()
       if (result.empty) {
         setError('조건에 맞는 고객이 없습니다. 조건을 바꿔 다시 시도해 주세요.')
@@ -69,7 +76,15 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     }
   }, [queryText, token])
 
+  const sendableIdSet = useMemo(
+    () => new Set(partitioned.sendable.map((customer) => customer.customerId)),
+    [partitioned.sendable],
+  )
+
   const toggleExclude = useCallback((customerId: number) => {
+    if (!sendableIdSet.has(customerId)) {
+      return
+    }
     setExcludedIds((prev) => {
       const next = new Set(prev)
       if (next.has(customerId)) {
@@ -79,16 +94,20 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
       }
       return next
     })
-  }, [])
+  }, [sendableIdSet])
 
-  const selectAllDisplayed = useCallback(() => {
+  const selectAllSendable = useCallback(() => {
     setExcludedIds(new Set())
   }, [])
 
-  const selectNoneDisplayed = useCallback(() => {
-    const ids = preview?.customers?.map((c) => c.customerId) ?? []
-    setExcludedIds(new Set(ids))
-  }, [preview?.customers])
+  const selectNoneSendable = useCallback(() => {
+    setExcludedIds(new Set(partitioned.sendable.map((customer) => customer.customerId)))
+  }, [partitioned.sendable])
+
+  const openCustomerList = useCallback((mode: 'sendable' | 'restricted') => {
+    setListMode(mode)
+    setListOpen(true)
+  }, [])
 
   const createGroup = useCallback(async () => {
     if (!token?.trim() || !preview?.previewToken) return
@@ -97,9 +116,9 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
       setError('그룹명을 입력해 주세요.')
       return
     }
-    const customerIds = visibleCustomers.map((c) => c.customerId)
-    if (customerIds.length === 0) {
-      setError('그룹에 넣을 고객이 없습니다.')
+    const customerIds = selectedCustomerIds
+    if (!canCreate) {
+      setError('그룹에 넣을 발송 가능 고객이 없습니다.')
       return
     }
     setBusy(true)
@@ -123,7 +142,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     } finally {
       setBusy(false)
     }
-  }, [groupName, options, preview, resetPreview, token, visibleCustomers])
+  }, [canCreate, groupName, options, preview, resetPreview, selectedCustomerIds, token])
 
   return {
     queryText,
@@ -134,17 +153,21 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     preview,
     groupName,
     setGroupName,
-    visibleCustomers,
-    listedSendable,
-    listedRestricted,
+    sendableCustomers: partitioned.sendable,
+    restrictedCustomers: partitioned.restricted,
+    selectedCount: selectedCustomerIds.length,
+    canCreate,
     listOpen,
     setListOpen,
+    listMode,
+    setListMode,
+    openCustomerList,
     excludedIds,
     runPreview,
     createGroup,
     toggleExclude,
-    selectAllDisplayed,
-    selectNoneDisplayed,
+    selectAllSendable,
+    selectNoneSendable,
     resetPreview,
   }
 }

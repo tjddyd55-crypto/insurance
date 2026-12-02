@@ -16,6 +16,7 @@ import { customerCarRecordToFormItem } from '../../utils/customerCarsSaveUtils'
 import { resolveCustomerCarsForPicker } from '../../utils/resolveCustomerCarsForDisplay'
 import { CustomerQuickFormDialog } from './CustomerQuickFormDialog'
 import { getCustomerCarQuickCrudValidationError } from './customerQuickCrudValidation'
+import { CustomerCarAttachmentsSection } from '../CustomerCarAttachmentsSection'
 
 function normalizeCarYearInput(value: string): string {
   return value.replace(/\D/g, '').slice(0, 4)
@@ -155,7 +156,8 @@ export function CustomerCarsQuickSection({
       }
       const ok = await confirm({
         title: '자동차 정보 삭제',
-        message: '이 자동차 정보를 삭제할까요?',
+        message:
+          '이 자동차 정보를 삭제할까요? 연결된 첨부파일도 함께 삭제되며 복구할 수 없습니다.',
         confirmLabel: '삭제',
         tone: 'danger',
       })
@@ -217,6 +219,14 @@ export function CustomerCarsQuickSection({
                   <span className="customer-detail-read__field-value">{dashOr(car.renewalDate)}</span>
                 </div>
               </div>
+              {car.id != null ? (
+                <CustomerCarAttachmentsSection
+                  customerId={customer.id}
+                  carId={car.id}
+                  token={token}
+                  disabled={!canMutate}
+                />
+              ) : null}
               {canMutate && car.id != null ? (
                 <div className="customer-quick-crud-card__actions">
                   <FormButton

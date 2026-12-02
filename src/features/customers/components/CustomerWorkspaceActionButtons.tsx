@@ -37,6 +37,7 @@ type WorkspaceItemActionsProps = {
   children: ReactNode
   /** memo: 본문 우측 inline / consultation: 본문 아래 stacked */
   layout?: 'inline' | 'stacked'
+  className?: string
 }
 
 /** outlet·modal·페이지 shell에 scope 클래스 부여 */
@@ -155,10 +156,11 @@ export function CustomerWorkspaceSectionHead({
 export function CustomerWorkspaceItemActions({
   children,
   layout = 'inline',
+  className,
 }: WorkspaceItemActionsProps) {
-  const wrapperClassName =
+  const baseClass =
     layout === 'stacked'
       ? CUSTOMER_WORKSPACE_ITEM_ACTIONS_STACKED_CLASS
       : CUSTOMER_WORKSPACE_ITEM_ACTIONS_CLASS
-  return <div className={wrapperClassName}>{children}</div>
+  return <div className={mergeWorkspaceActionClass(baseClass, className)}>{children}</div>
 }
