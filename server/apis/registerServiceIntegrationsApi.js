@@ -161,7 +161,7 @@ export function registerServiceIntegrationsApi(apiRouter, { pool, requireAuth, h
           secretMasked: stored?.has_secret ? SECRET_MASK : null,
           sender: provider.kind === 'aligo' ? aligoSettings?.defaultSender ?? '' : '',
           accountLabel: provider.kind === 'aligo' ? aligoSettings?.aligoUserId ?? '' : '',
-          settingsPath: provider.kind === 'aligo' ? '/sms/settings' : null,
+          settingsPath: provider.kind === 'aligo' ? '/service-integrations?focus=aligo' : null,
         }
       })
       res.json({ success: true, data: { providers } })
@@ -186,7 +186,7 @@ export function registerServiceIntegrationsApi(apiRouter, { pool, requireAuth, h
       return
     }
     if (provider.kind === 'aligo') {
-      res.json({ success: true, data: { action: 'open_settings', path: '/sms/settings' } })
+      res.json({ success: true, data: { action: 'open_settings', path: '/service-integrations?focus=aligo' } })
       return
     }
     if (provider.key === GOOGLE_CALENDAR_CARD_KEY || (provider.key === GOOGLE_DRIVE_CARD_KEY && isGoogleDriveEnabled())) {

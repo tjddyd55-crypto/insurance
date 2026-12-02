@@ -120,7 +120,6 @@ export interface SmsOptOut {
 }
 
 export type SmsModuleTab =
-  | 'settings'
   | 'send'
   | 'reservations'
   | 'groups'

@@ -202,7 +202,9 @@ export function useServiceIntegrationsState(): ServiceIntegrationsViewProps {
           return
         }
         if (result.path) {
-          navigate(result.path)
+          const path =
+            result.path === '/sms/settings' ? '/service-integrations?focus=aligo' : result.path
+          navigate(path)
           return
         }
         setNotice('연동 요청을 보냈습니다.')
@@ -230,6 +232,10 @@ export function useServiceIntegrationsState(): ServiceIntegrationsViewProps {
   }, [busyKey, load, token])
 
   const onOpenSettings = useCallback((provider: ServiceIntegrationCard) => {
+    if (provider.kind === 'aligo' || provider.settingsPath === '/sms/settings') {
+      navigate('/service-integrations?focus=aligo')
+      return
+    }
     if (provider.settingsPath) {
       navigate(provider.settingsPath)
     }

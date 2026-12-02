@@ -7,26 +7,20 @@ import SmsModuleMobileView from './sms/SmsModuleMobileView'
 import SmsModulePCView from './sms/SmsModulePCView'
 import '../sms-module.css'
 
-const ROUTE_TAB_IDS: SmsModuleTab[] = [
-  'settings',
-  'send',
-  'reservations',
-  'groups',
-  'templates',
-  'history',
-]
+const ROUTE_TAB_IDS: SmsModuleTab[] = ['send', 'reservations', 'groups', 'templates', 'history']
 
 const LEGACY_TAB_PATH: Record<string, string> = {
   bulk: '/sms/groups',
   scheduled: '/sms/reservations',
-  'opt-outs': '/sms/settings',
+  settings: '/service-integrations?focus=aligo',
+  'opt-outs': '/service-integrations?focus=aligo',
 }
 
 function parseTab(raw: string | undefined): SmsModuleTab {
   if (raw && ROUTE_TAB_IDS.includes(raw as SmsModuleTab)) {
     return raw as SmsModuleTab
   }
-  return 'settings'
+  return 'send'
 }
 
 export default function SmsModulePage() {

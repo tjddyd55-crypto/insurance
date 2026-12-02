@@ -45,7 +45,7 @@ export type SmsModuleViewProps = SmsModuleState & {
 
 const AUTH_REQUIRED_MESSAGE = '로그인이 필요합니다. 다시 로그인해 주세요.'
 
-export function useSmsModuleState(initialTab: SmsModuleTab = 'settings') {
+export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
   const { token } = useAuth()
   const [tab, setTab] = useState<SmsModuleTab>(initialTab)
 

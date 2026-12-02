@@ -60,6 +60,19 @@
   border: 1px solid var(--hint-border, #fcd34d);
 }
 
+.sms-module__index-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sms-module__index-tabs .customer-workspace-page__tabs {
+  margin: 0;
+}
+
+.sms-module__index-tabs--mobile .customer-workspace-page__tab-scroll {
+  padding-bottom: 0;
+}
+
 .sms-module__tabs {
   display: flex;
   flex-wrap: wrap;
