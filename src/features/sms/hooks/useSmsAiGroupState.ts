@@ -28,7 +28,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
   const [groupName, setGroupName] = useState('')
   const [excludedIds, setExcludedIds] = useState<Set<number>>(() => new Set())
   const [listOpen, setListOpen] = useState(false)
-  const [listMode, setListMode] = useState<'sendable' | 'restricted'>('sendable')
+  const [listMode, setListMode] = useState<'sendable' | 'restricted' | 'needs_review'>('sendable')
   const idempotencyKeyRef = useRef<string>(randomIdempotencyKey())
 
   const partitioned = useMemo(
@@ -104,7 +104,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     setExcludedIds(new Set(partitioned.sendable.map((customer) => customer.customerId)))
   }, [partitioned.sendable])
 
-  const openCustomerList = useCallback((mode: 'sendable' | 'restricted') => {
+  const openCustomerList = useCallback((mode: 'sendable' | 'restricted' | 'needs_review') => {
     setListMode(mode)
     setListOpen(true)
   }, [])
@@ -155,6 +155,9 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     setGroupName,
     sendableCustomers: partitioned.sendable,
     restrictedCustomers: partitioned.restricted,
+    needsReviewCustomers: preview?.needsReviewCustomers ?? [],
+    needsReviewCount: preview?.needsReviewCount ?? 0,
+    medicalClassificationCounts: preview?.medicalClassificationCounts ?? null,
     selectedCount: selectedCustomerIds.length,
     canCreate,
     listOpen,

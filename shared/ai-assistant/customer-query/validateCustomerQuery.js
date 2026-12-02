@@ -4,20 +4,25 @@ import {
   CUSTOMER_QUERY_PERIOD_TOKENS,
   getCustomerQueryField,
 } from './customerQuerySchema.js'
+import {
+  CUSTOMER_QUERY_MAX_ANY_OF_GROUPS,
+  CUSTOMER_QUERY_MAX_FILTERS_PER_GROUP,
+  CUSTOMER_QUERY_MAX_TOTAL_FILTERS,
+} from './customerQueryLimits.js'
 import { getAiSemanticField, getAiSemanticFieldByQueryKey } from '../semanticDataCatalog.js'
 import { resolveCustomerQueryPeriod } from './resolvePeriodToken.js'
 
 function inferOperators(semantic) {
   if (semantic.query?.operators?.length) return [...semantic.query.operators]
   switch (semantic.valueType) {
-    case 'boolean': return ['EQ', 'IS_NULL', 'IS_NOT_NULL']
+    case 'boolean': return ['EQ', 'IS_EMPTY', 'IS_NOT_EMPTY', 'IS_NULL', 'IS_NOT_NULL']
     case 'integer':
     case 'number': return ['EQ', 'GT', 'GTE', 'LT', 'LTE', 'BETWEEN', 'IS_NULL', 'IS_NOT_NULL']
     case 'date':
     case 'datetime': return ['EQ', 'BEFORE', 'AFTER', 'BETWEEN', 'PERIOD', 'IS_NULL', 'IS_NOT_NULL']
     case 'enum': return ['EQ', 'IN', 'IS_NULL', 'IS_NOT_NULL']
     case 'json': return ['EQ', 'CONTAINS', 'IS_NULL', 'IS_NOT_NULL']
-    default: return ['EQ', 'CONTAINS', 'STARTS_WITH', 'ENDS_WITH', 'IS_NULL', 'IS_NOT_NULL']
+    default: return ['EQ', 'CONTAINS', 'STARTS_WITH', 'ENDS_WITH', 'IS_EMPTY', 'IS_NOT_EMPTY', 'IS_NULL', 'IS_NOT_NULL']
   }
 }
 
@@ -59,8 +64,34 @@ function resolveFieldDefinition(rawField) {
   }
 }
 
+function validateOneFilterItem(item) {
+  const fieldKey = String(item?.semanticKey ?? item?.field ?? '').trim()
+  const def = resolveFieldDefinition(fieldKey)
+  if (!def) return { ok: false, code: 'UNKNOWN_FIELD', field: fieldKey, message: '현재 고객정보에는 해당 조건으로 조회할 수 있는 항목이 없습니다.' }
+  if (!def.searchable) return { ok: false, code: 'UNSUPPORTED_FIELD', field: fieldKey, message: def.label + ' 항목은 AI 범용 조회 대상이 아닙니다.' }
+
+  const operator = String(item?.operator ?? '').trim().toUpperCase()
+  if (!CUSTOMER_QUERY_OPERATORS.includes(operator) || !def.operators.includes(operator)) {
+    return { ok: false, code: 'INVALID_OPERATOR', field: fieldKey, message: def.label + ' 조건의 연산자가 올바르지 않습니다.' }
+  }
+
+  const normalized = normalizeFilterValue(def, operator, item)
+  if (!normalized.ok) return normalized
+  return {
+    ok: true,
+    filter: {
+      field: def.semanticKey,
+      semanticKey: def.semanticKey,
+      originalField: fieldKey,
+      operator,
+      value: normalized.value,
+      valueTo: normalized.valueTo ?? null,
+    },
+  }
+}
+
 export function validateCustomerQueryAst(raw) {
-  if (raw == null) return { ok: true, ast: { logic: 'AND', filters: [], sort: [], limit: 20 } }
+  if (raw == null) return { ok: true, ast: { logic: 'AND', filters: [], anyOf: [], sort: [], limit: 20 } }
   const obj = typeof raw === 'object' ? raw : null
   if (!obj) return { ok: false, code: 'INVALID_VALUE', message: 'customerQuery 형식이 올바르지 않습니다.' }
 
@@ -72,31 +103,44 @@ export function validateCustomerQueryAst(raw) {
 
   const logic = String(obj.logic ?? 'AND').toUpperCase()
   if (!CUSTOMER_QUERY_LOGIC.includes(logic)) {
-    return { ok: false, code: 'INVALID_VALUE', message: '지원하지 않는 조건 결합 방식입니다.' }
+    return {
+      ok: false,
+      code: 'INVALID_VALUE',
+      message: '조건 해석에 실패했습니다. 다시 시도하거나 조건을 나눠 입력해 주세요.',
+    }
   }
 
   const filters = []
   for (const item of Array.isArray(obj.filters) ? obj.filters : []) {
-    const fieldKey = String(item?.semanticKey ?? item?.field ?? '').trim()
-    const def = resolveFieldDefinition(fieldKey)
-    if (!def) return { ok: false, code: 'UNKNOWN_FIELD', field: fieldKey, message: '현재 고객정보에는 해당 조건으로 조회할 수 있는 항목이 없습니다.' }
-    if (!def.searchable) return { ok: false, code: 'UNSUPPORTED_FIELD', field: fieldKey, message: def.label + ' 항목은 AI 범용 조회 대상이 아닙니다.' }
+    const validatedFilter = validateOneFilterItem(item)
+    if (!validatedFilter.ok) return validatedFilter
+    filters.push(validatedFilter.filter)
+  }
 
-    const operator = String(item?.operator ?? '').trim().toUpperCase()
-    if (!CUSTOMER_QUERY_OPERATORS.includes(operator) || !def.operators.includes(operator)) {
-      return { ok: false, code: 'INVALID_OPERATOR', field: fieldKey, message: def.label + ' 조건의 연산자가 올바르지 않습니다.' }
+  const anyOf = []
+  const rawAnyOf = Array.isArray(obj.anyOf) ? obj.anyOf : []
+  if (rawAnyOf.length > CUSTOMER_QUERY_MAX_ANY_OF_GROUPS) {
+    return { ok: false, code: 'QUERY_TOO_COMPLEX', message: 'OR 조건 그룹이 너무 많습니다. 조건을 나눠 주세요.' }
+  }
+  for (const group of rawAnyOf) {
+    const groupFilters = []
+    const items = Array.isArray(group?.filters) ? group.filters : []
+    if (items.length > CUSTOMER_QUERY_MAX_FILTERS_PER_GROUP) {
+      return { ok: false, code: 'QUERY_TOO_COMPLEX', message: '조건 수가 너무 많습니다. 조건을 나눠 주세요.' }
     }
+    for (const item of items) {
+      const validatedFilter = validateOneFilterItem(item)
+      if (!validatedFilter.ok) return validatedFilter
+      groupFilters.push(validatedFilter.filter)
+    }
+    if (groupFilters.length) {
+      anyOf.push({ filters: groupFilters })
+    }
+  }
 
-    const normalized = normalizeFilterValue(def, operator, item)
-    if (!normalized.ok) return normalized
-    filters.push({
-      field: def.semanticKey,
-      semanticKey: def.semanticKey,
-      originalField: fieldKey,
-      operator,
-      value: normalized.value,
-      valueTo: normalized.valueTo ?? null,
-    })
+  const totalFilterCount = filters.length + anyOf.reduce((sum, group) => sum + group.filters.length, 0)
+  if (totalFilterCount > CUSTOMER_QUERY_MAX_TOTAL_FILTERS) {
+    return { ok: false, code: 'QUERY_TOO_COMPLEX', message: '조건 수가 너무 많습니다. 조건을 나눠 주세요.' }
   }
 
   const limitRaw = obj.limit
@@ -110,11 +154,26 @@ export function validateCustomerQueryAst(raw) {
       }).filter(Boolean)
     : []
 
-  return { ok: true, ast: { logic: 'AND', filters, sort, limit } }
+  return { ok: true, ast: { logic: 'AND', filters, anyOf, sort, limit } }
 }
 
 function normalizeFilterValue(def, operator, item) {
-  if (operator === 'IS_NULL' || operator === 'IS_NOT_NULL') return { ok: true, value: null, valueTo: null }
+  if (
+    operator === 'IS_NULL' ||
+    operator === 'IS_NOT_NULL' ||
+    operator === 'IS_EMPTY' ||
+    operator === 'IS_NOT_EMPTY'
+  ) {
+    return { ok: true, value: null, valueTo: null }
+  }
+
+  if (def.semanticKey === 'customer.medicalHistoryRecord') {
+    const token = String(item?.value ?? '').trim().toUpperCase()
+    if (operator !== 'EQ' || token !== 'NOT_RECORDED') {
+      return { ok: false, code: 'INVALID_VALUE', message: '병력 조건은 기존 기록상 병력 미기재(NOT_RECORDED)만 지원합니다.' }
+    }
+    return { ok: true, value: 'NOT_RECORDED', valueTo: null }
+  }
   const valueRaw = item?.value
   const valueToRaw = item?.valueTo ?? item?.value_to ?? null
 

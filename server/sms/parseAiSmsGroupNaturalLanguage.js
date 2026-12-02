@@ -4,11 +4,19 @@ import { callOpenAiResponses, formatOpenAiFailureReason } from '../ai-assistant/
 import { SMS_AI_GROUP_QUERY_JSON_SCHEMA } from './aiSmsGroupQuerySchema.js'
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 
-const SMS_AI_GROUP_PARSE_SYSTEM = `You convert Korean natural-language customer targeting requests into structured customerQuery filters for ONE FC SMS recipient group creation.
+export const SMS_AI_GROUP_PARSE_SYSTEM = `You convert Korean natural-language customer targeting requests into structured customerQuery filters for ONE FC SMS recipient group creation.
 
 Rules:
 - Output ONLY structured filters from the catalog below. Never invent fields or SQL.
-- AND semantics only. Every user condition must appear as a filter when supported.
+- customerQuery.logic must ALWAYS be the string "AND". Never use "OR" or any other value for logic.
+- Express OR only via customerQuery.anyOf (each item is one alternative group with filters[] combined by AND inside the group).
+- Default combination is AND via customerQuery.filters.
+- Use customerQuery.anyOf for OR between alternative groups. Each anyOf item has filters[] (AND inside the group).
+- Example OR: "40세 이상 남성 또는 50세 이상 여성" → anyOf:[{filters:[male, age40+]},{filters:[female, age50+]}].
+- Example mixed: "(A 또는 B) 이면서 C" → filters:[C], anyOf:[{filters:[A]},{filters:[B]}].
+- Empty phone/address/email uses IS_EMPTY; has value uses IS_NOT_EMPTY (also IS_NULL/IS_NOT_NULL when catalog lists them).
+- "연락처 없음" → customer.phone IS_EMPTY. "자동차 정보 없음" → customer.vehicleProfile IS_EMPTY.
+- "병력 미기재" → customer.medicalHistoryRecord EQ NOT_RECORDED (기존 CRM 기록 기준, 실제 건강 상태 아님).
 - If a concept is missing from the catalog, set customerQuery.unsupportedField to that concept and return empty filters.
 - If the request is ambiguous (e.g. missing threshold), set requiresClarification=true and ask in Korean via clarificationQuestion.
 - Never widen or drop conditions. Never return empty filters to mean "all customers" unless the user explicitly asked for every customer.

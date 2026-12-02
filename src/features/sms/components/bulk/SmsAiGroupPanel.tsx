@@ -36,6 +36,8 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
     setGroupName,
     sendableCustomers,
     restrictedCustomers,
+    needsReviewCustomers,
+    needsReviewCount,
     selectedCount,
     canCreate,
     listOpen,
@@ -84,7 +86,13 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
           </ul>
           <p className="sms-ai-group-panel__counts">
             총 {preview.totalCount}명 · 발송 가능 {preview.sendableCount}명 · 제한 {preview.restrictedCount}명
+            {needsReviewCount > 0 ? ` · 확인 필요 ${needsReviewCount}명` : ''}
           </p>
+          {preview.medicalClassificationCounts ? (
+            <p className="sms-module__muted sms-ai-group-panel__medical-hint">
+              병력 미기재·미확인(기존 기록 기준) 분류 — 기재 없음 {preview.medicalClassificationCounts.notRecorded}명 · 확인 필요 {preview.medicalClassificationCounts.needsReview}명 · 기재 제외 {preview.medicalClassificationCounts.recordedExcluded}명
+            </p>
+          ) : null}
           {sendableCustomers.length === 0 ? (
             <p className="sms-module__muted">발송 가능한 고객이 없습니다. 제한 고객은 그룹에 넣을 수 없습니다.</p>
           ) : null}
@@ -107,6 +115,16 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
                 제한 고객 {preview.restrictedCount}명 보기
               </FormButton>
             ) : null}
+            {needsReviewCount > 0 ? (
+              <FormButton
+                htmlType="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => openCustomerList('needs_review')}
+              >
+                확인 필요 {needsReviewCount}명
+              </FormButton>
+            ) : null}
             <FormButton htmlType="button" disabled={busy || !canCreate} onClick={() => void createGroup()}>
               그룹 생성 ({selectedCount}명)
             </FormButton>
@@ -118,6 +136,8 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
         mode={listMode}
         sendableCustomers={sendableCustomers}
         restrictedCustomers={restrictedCustomers}
+        needsReviewCustomers={needsReviewCustomers}
+        needsReviewCount={needsReviewCount}
         excludedIds={excludedIds}
         disabled={busy}
         layout={layout}

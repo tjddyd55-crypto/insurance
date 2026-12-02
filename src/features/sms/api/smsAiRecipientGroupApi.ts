@@ -8,6 +8,12 @@ function requireSmsToken(token: string): string {
   return token.trim()
 }
 
+export type SmsAiGroupMedicalClassificationCounts = {
+  notRecorded: number
+  needsReview: number
+  recordedExcluded: number
+}
+
 export type SmsAiGroupPreviewResult = {
   empty: boolean
   appliedConditions: string[]
@@ -20,6 +26,10 @@ export type SmsAiGroupPreviewResult = {
   previewToken: string | null
   capped?: boolean
   cappedMessage?: string | null
+  semanticMatchCount?: number
+  medicalClassificationCounts?: SmsAiGroupMedicalClassificationCounts | null
+  needsReviewCount?: number
+  needsReviewCustomers?: SmsBulkSearchCustomer[]
 }
 
 export async function previewSmsAiRecipientGroup(
