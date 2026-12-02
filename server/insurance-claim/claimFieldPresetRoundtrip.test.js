@@ -88,6 +88,9 @@ for (const presetId of PRESET_IDS) {
         assert.ok(String(resolved[key] ?? '').trim() !== '', `empty customer-mapped ${key}`)
         continue
       }
+      if (/guardian|법정대리인/.test(`${key} ${field.label ?? ''}`) && field.required !== true) {
+        if (!String(resolved[key] ?? '').trim()) continue
+      }
       assertNonEmptyResolved(field, resolved[key])
     }
   })

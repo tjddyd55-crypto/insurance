@@ -89,16 +89,16 @@ function formatGroupValue(group, fieldName, raw, fieldType) {
     return ''
   }
   if (group === 'claim' && (fieldName === 'claim_type' || fieldName === 'claimType' || fieldName === 'type')) {
-    if (fieldType === 'checkbox' || fieldType === 'radio') {
+    if (fieldType === 'text' || fieldType === 'textarea') {
       return CLAIM_TYPE_LABELS[raw] ?? raw
     }
-    return CLAIM_TYPE_LABELS[raw] ?? raw
+    return raw
   }
   if (group === 'payment' && (fieldName === 'account_type' || fieldName === 'accountType')) {
-    if (fieldType === 'checkbox' || fieldType === 'radio') {
+    if (fieldType === 'text' || fieldType === 'textarea') {
       return ACCOUNT_TYPE_LABELS[raw] ?? raw
     }
-    return ACCOUNT_TYPE_LABELS[raw] ?? raw
+    return raw
   }
   return raw
 }

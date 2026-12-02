@@ -81,6 +81,26 @@ def _digit_boxes_lr(H: float, top: float, bottom: float, pairs: list[tuple[float
     return out
 
 
+def _textarea_baseline(H: float, top: float, bottom: float, x0: float, x1: float, *, font: float = 11, page: int = 0):
+    """stampMultiLine: placement.y 는 첫 줄 baseline."""
+    return {
+        "page": page,
+        "x": round(x0 + 3, 2),
+        "y": round(H - top - 10, 2),
+        "width": round(x1 - x0 - 6, 2),
+        "height": round(bottom - top, 2),
+        "fontSize": font,
+        "align": "left",
+    }
+
+
+def _chk_box(H: float, x0: float, x1: float, top: float, bottom: float, checked: str, *, page: int = 0):
+    w = max(8, min(12, x1 - x0))
+    h = max(8, min(10, bottom - top))
+    cx = (x0 + x1) / 2
+    return _chk(H, cx - w / 2, top, bottom, checked, w=w, h=h, page=page)
+
+
 def _chk(H: float, x0: float, top: float, bottom: float, checked: str, *, w: float = 9.0, h: float = 10.0, page: int = 0):
     return {
         "page": page,
@@ -178,18 +198,17 @@ def hyundai_claim_coords_manual() -> dict[str, Any]:
             _center_seg(H, 392.0, 414.5, 117, 140, date_part="year"),
             _center_seg(H, 392.0, 414.5, 160, 190, date_part="month"),
             _center_seg(H, 392.0, 414.5, 212, 245, date_part="day"),
-            _center_seg(H, 392.0, 414.5, 270, 302, date_part="hour"),
-            _center_seg(H, 392.0, 414.5, 290, 312, date_part="minute"),
+            _center_seg(H, 392.0, 414.5, 248, 300, date_part="hour"),
         ],
         "textOutput": {
             "mode": "segments",
             "valueKind": "datetime",
+            "yearDigits": 2,
             "segments": [
                 {"datePart": "year"},
                 {"datePart": "month"},
                 {"datePart": "day"},
                 {"datePart": "hour"},
-                {"datePart": "minute"},
             ],
         },
     }
@@ -214,15 +233,22 @@ def hyundai_claim_coords_manual() -> dict[str, Any]:
     }
 
     o["claim_description"] = {
-        "placements": [_text_row(H, 437.2, 469.2, 125, 330, font=FONT)],
+        "placements": [_textarea_baseline(H, 437.2, 469.2, 125, 330, font=9)],
         "fieldTypeHint": "textarea",
     }
     half = (437.2 + 469.2) / 2
     o["claim_hospital_name"] = {"placements": [_text_row(H, 437.2, half, 405, 590)]}
     o["claim_hospital_department"] = {"placements": [_text_row(H, half, 469.2, 405, 590)]}
 
-    o["claim_vehicle_number"] = {"placements": [_text_row(H, 469.2, 494.2, 125, 210)]}
-    o["claim_vehicle_seat"] = {"placements": [_text_row(H, 469.2, 494.2, 270, 400)]}
+    o["claim_vehicle_number"] = {"placements": [_text_row(H, 469.2, 494.2, 125, 205, font=9)]}
+    o["claim_vehicle_seat"] = {
+        "placements": [
+            _chk(H, 252.9, 477.0, 486.4, "driver", w=8, h=9),
+            _chk(H, 291.0, 477.0, 486.4, "passenger", w=8, h=9),
+            _chk(H, 329.2, 477.0, 486.4, "rear", w=8, h=9),
+            _chk(H, 367.3, 477.0, 486.4, "walking", w=8, h=9),
+        ]
+    }
     o["claim_motorcycle"] = {
         "placements": [
             _chk(H, 494.8, 477.5, 486.4, "yes", w=7.9, h=9.0),
@@ -235,9 +261,9 @@ def hyundai_claim_coords_manual() -> dict[str, Any]:
             _chk(H, 192.2, 501.2, 511.1, "no"),
         ]
     }
-    o["claim_auto_insurer"] = {"placements": [_text_row(H, 494.2, 515.5, 125, 250)]}
-    o["claim_auto_manager"] = {"placements": [_text_row(H, 494.2, 515.5, 260, 380)]}
-    o["claim_auto_phone"] = {"placements": [_text_row(H, 494.2, 515.5, 390, 520)]}
+    o["claim_auto_insurer"] = {"placements": [_text_row(H, 494.2, 515.5, 264, 305, font=9)]}
+    o["claim_auto_manager"] = {"placements": [_text_row(H, 494.2, 515.5, 367, 417, font=9)]}
+    o["claim_auto_phone"] = {"placements": [_text_row(H, 494.2, 515.5, 469, 518, font=9)]}
 
     o["claim_medical_aid"] = {
         "placements": [
@@ -290,13 +316,14 @@ def hyundai_claim_coords_manual() -> dict[str, Any]:
 
     o["claim_written_date"] = {
         "placements": [
-            _center_seg(H, 698.8, 721.4, 116, 139, date_part="year"),
+            _center_seg(H, 698.8, 721.4, 116, 140, date_part="year"),
             _center_seg(H, 698.8, 721.4, 160, 185, date_part="month"),
             _center_seg(H, 698.8, 721.4, 205, 231, date_part="day"),
         ],
         "textOutput": {
             "mode": "segments",
             "valueKind": "date",
+            "yearDigits": 2,
             "segments": [{"datePart": "year"}, {"datePart": "month"}, {"datePart": "day"}],
         },
     }
@@ -318,9 +345,9 @@ def hyundai_claim_coords_manual() -> dict[str, Any]:
             {
                 "page": 0,
                 "x": 495,
-                "y": _y_bottom(H, 721.4),
-                "width": 88,
-                "height": round(721.4 - 698.8, 2),
+                "y": round(H - 721.4, 2),
+                "width": 90,
+                "height": 22,
                 "fontSize": None,
                 "align": "left",
             }
@@ -378,8 +405,10 @@ MERITZ_ACCT_PAIRS = [
 
 
 def meritz_claim_coords_manual() -> dict[str, Any]:
+    """meritz_p1_layout.txt SSOT — PDF y = H - top (baseline/하단은 필드별 규칙)."""
     H = MERITZ_H
     o: dict[str, Any] = {}
+    F9 = 9
 
     o["contractor_name"] = {"placements": [_text_row(H, 94.9, 116.9, 90, 210)]}
     o["contractor_ssn"] = {
@@ -391,15 +420,15 @@ def meritz_claim_coords_manual() -> dict[str, Any]:
         "placements": _digit_boxes_lr(H, 121.9, 143.9, MERITZ_SSN_PAIRS),
         "textOutput": {"mode": "digits", "digitCount": 13, "valueKind": "digits_only", "digitAlign": "left"},
     }
-    o["claim_policy_number"] = {"placements": [_text_row(H, 62, 92.5, 97, 180)]}
+    o["claim_policy_number"] = {"placements": [_text_row(H, 148.9, 170.9, 97, 180)]}
     o["claim_workplace_name"] = {"placements": [_text_row(H, 148.9, 170.9, 424, 568)]}
     o["claim_medical_aid"] = {
         "placements": [
-            _chk(H, 220, 148.9, 158.9, "yes"),
-            _chk(H, 290, 148.9, 158.9, "no"),
+            _chk_box(H, 218, 230, 148.9, 165.9, "yes"),
+            _chk_box(H, 290, 302, 148.9, 165.9, "no"),
         ]
     }
-    o["claim_victim_name"] = {"placements": [_text_row(H, 175.9, 197.0, 90, 210)]}
+    o["claim_victim_name"] = {"placements": [_text_row(H, 174.0, 197.0, 90, 210)]}
     victim_phone = _digit_boxes_lr(H, 175.9, 197.0, MERITZ_PHONE_PAIRS[:11])
     for i, pl in enumerate(victim_phone):
         if i < 3:
@@ -441,29 +470,81 @@ def meritz_claim_coords_manual() -> dict[str, Any]:
             ],
         },
     }
-    o["claim_notify_extra_email"] = {"placements": [_text_row(H, 233, 241, 135, 295)]}
-    o["claim_notify_extra_fax"] = {"placements": [_text_row(H, 233, 241, 332, 430)]}
-    o["claim_notify_extra_phone"] = {"placements": [_text_row(H, 233, 241, 470, 590)]}
 
-    # datetime with datePart metadata
-    year_pls = _digit_boxes_lr(H, 401.9, 423.9, [(74.9, 96.9), (98.9, 120.9), (122.9, 144.9), (146.9, 168.9)])
-    month_pls = _digit_boxes_lr(H, 401.9, 423.9, [(185.9, 207.9), (209.9, 231.9)])
-    day_pls = _digit_boxes_lr(H, 401.9, 423.9, [(248.9, 270.9), (272.9, 294.9)])
-    hour_pls = _digit_boxes_lr(H, 401.9, 423.9, [(311.9, 333.9), (335.9, 357.9)])
-    min_pls = _digit_boxes_lr(H, 401.9, 423.9, [(374.9, 396.9), (398.9, 420.9)])
-    for pl in year_pls:
-        pl["datePart"] = "year"
-    for pl in month_pls:
-        pl["datePart"] = "month"
-    for pl in day_pls:
-        pl["datePart"] = "day"
-    for pl in hour_pls:
-        pl["datePart"] = "hour"
-    for i, pl in enumerate(min_pls):
-        pl["datePart"] = "minute"
-        pl["charIndex"] = i
+    o["claim_notify_extra"] = {
+        "placements": [
+            _chk_box(H, 100, 108, 233, 241, "email"),
+            _chk_box(H, 287, 295, 233, 241, "fax"),
+            _chk_box(H, 424, 432, 233, 241, "phone"),
+        ]
+    }
+    o["claim_notify_extra_email"] = {"placements": [_text_row(H, 233, 241, 135, 280, font=F9)]}
+    o["claim_notify_extra_fax"] = {"placements": [_text_row(H, 233, 241, 332, 420, font=F9)]}
+    o["claim_notify_extra_phone"] = {"placements": [_text_row(H, 233, 241, 470, 585, font=F9)]}
+
+    o["claim_other_insurance_status"] = {
+        "placements": [
+            _chk_box(H, 334, 342, 277.5, 285.5, "yes"),
+            _chk_box(H, 424, 432, 277.5, 285.5, "no"),
+        ]
+    }
+    other_cos = [
+        (64, "samsung_fire"),
+        (110, "hyundai_marine"),
+        (156, "db_insurance"),
+        (202, "kb_insurance"),
+        (241, "hanwha"),
+        (287, "heungkuk"),
+        (334, "lotte"),
+        (379, "nh"),
+        (424, "meritz"),
+    ]
+    o["claim_other_insurance"] = {
+        "placements": [_chk(H, x, 293.5, 301.5, v, w=8, h=8) for x, v in other_cos]
+    }
+    o["claim_other_insurance_other"] = {"placements": [_text_row(H, 293.5, 301.5, 458, 562, font=F9)]}
+
+    o["claim_type"] = {
+        "placements": [
+            _chk_box(H, 74, 98, 356, 376, "disease"),
+            _chk_box(H, 209, 234, 356, 376, "injury"),
+            _chk_box(H, 333, 358, 356, 376, "compensation"),
+            _chk_box(H, 463, 488, 356, 376, "property"),
+        ]
+    }
+    detail_xs = [77, 126.2, 175.3, 224.5, 273.7, 322.8, 372]
+    detail_vals = ["inpatient", "outpatient", "surgery", "diagnosis", "death", "disability", "driver"]
+    o["claim_treatment_detail"] = {
+        "placements": [_chk(H, x, 385, 393, v, w=8, h=8) for x, v in zip(detail_xs, detail_vals)]
+    }
+
+    dt_pairs = (
+        [(74.9, 96.9), (98.9, 120.9), (122.9, 144.9), (146.9, 168.9)]
+        + [(185.9, 207.9), (209.9, 231.9)]
+        + [(248.9, 270.9), (272.9, 294.9)]
+        + [(311.9, 333.9), (335.9, 357.9)]
+        + [(374.9, 396.9), (398.9, 420.9)]
+    )
+    dt_pls = _digit_boxes_lr(H, 401.9, 423.9, dt_pairs)
+    part_map = (
+        [("year", 0)]
+        + [("year", 1)]
+        + [("year", 2)]
+        + [("year", 3)]
+        + [("month", 0)]
+        + [("month", 1)]
+        + [("day", 0)]
+        + [("day", 1)]
+        + [("hour", 0)]
+        + [("hour", 1)]
+        + [("minute", 0)]
+        + [("minute", 1)]
+    )
+    for pl, (part, ci) in zip(dt_pls, part_map):
+        pl["datePart"] = part
+        pl["charIndex"] = ci
     o["claim_accident_datetime"] = {
-        "placements": year_pls + month_pls + day_pls + hour_pls + min_pls,
+        "placements": dt_pls,
         "textOutput": {
             "mode": "segments",
             "valueKind": "datetime",
@@ -478,15 +559,53 @@ def meritz_claim_coords_manual() -> dict[str, Any]:
     }
     o["claim_accident_ampm"] = {
         "placements": [
-            _chk(H, 464.9, 401.9, 423.9, "am", w=22, h=22),
-            _chk(H, 516.9, 401.9, 423.9, "pm", w=22, h=22),
+            _chk_box(H, 464.9, 486.9, 401.9, 423.9, "am"),
+            _chk_box(H, 516.9, 538.9, 401.9, 423.9, "pm"),
         ]
     }
 
-    o["payment_bank_name"] = {"placements": [_text_row(H, 27, 63, 66, 148)]}
-    o["payment_account_holder"] = {"placements": [_text_row(H, 152, 184, 188, 276)]}
-    o["payment_account_holder_ssn"] = {"placements": [_text_row(H, 280, 301, 330, 455)]}
-    o["payment_account_relation"] = {"placements": [_text_row(H, 461.8, 503.8, 507, 590)]}
+    o["claim_description"] = {
+        "placements": [_textarea_baseline(H, 432, 458, 65, 310, font=F9)],
+        "fieldTypeHint": "textarea",
+    }
+    o["claim_accident_place"] = {"placements": [_text_row(H, 432, 458, 356, 590, font=F9)]}
+    o["claim_diagnosis"] = {"placements": [_text_row(H, 458, 480, 65, 310, font=F9)]}
+    o["claim_hospital_name"] = {"placements": [_text_row(H, 458, 480, 356, 436, font=F9)]}
+    o["claim_hospital_department"] = {"placements": [_text_row(H, 458, 480, 458, 554, font=F9)]}
+
+    o["claim_motorcycle"] = {
+        "placements": [
+            _chk_box(H, 110, 118, 487, 495, "yes"),
+            _chk_box(H, 145, 153, 487, 495, "no"),
+        ]
+    }
+    o["claim_auto_insurance"] = {
+        "placements": [
+            _chk_box(H, 363, 371, 487, 495, "yes"),
+            _chk_box(H, 404, 412, 487, 495, "no"),
+        ]
+    }
+    o["claim_auto_insurer"] = {"placements": [_text_row(H, 480, 500, 527, 592, font=F9)]}
+    o["claim_vehicle_number"] = {"placements": [_text_row(H, 502, 518, 105, 312, font=F9)]}
+    o["claim_vehicle_seat"] = {
+        "placements": [
+            _chk(H, 363, 507, 515, "driver", w=8, h=8),
+            _chk(H, 404, 507, 515, "passenger", w=8, h=8),
+            _chk(H, 447, 507, 515, "rear", w=8, h=8),
+            _chk(H, 492, 507, 515, "walking", w=8, h=8),
+            _chk(H, 537, 507, 515, "other", w=8, h=8),
+        ]
+    }
+
+    o["claim_intake_additional"] = {"placements": [_text_row(H, 522, 545, 65, 310, font=F9)]}
+    o["claim_partial"] = {"placements": [_text_row(H, 520, 545, 356, 590, font=F9)], "fieldTypeHint": "text"}
+
+    o["claim_auto_debit"] = {"placements": [_chk_box(H, 118, 143, 584, 599, "yes")]}
+
+    o["payment_bank_name"] = {"placements": [_text_row(H, 612, 634, 66, 148, font=F9)]}
+    o["payment_account_holder"] = {"placements": [_text_row(H, 612, 634, 188, 272, font=F9)]}
+    o["payment_account_holder_ssn"] = {"placements": [_text_row(H, 612, 634, 311, 458, font=F9)]}
+    o["payment_account_relation"] = {"placements": [_text_row(H, 612, 634, 507, 590, font=F9)]}
     acct_pls = _digit_boxes_lr(H, 636.9, 658.9, MERITZ_ACCT_PAIRS)
     o["payment_account_number"] = {
         "placements": acct_pls,
@@ -495,9 +614,9 @@ def meritz_claim_coords_manual() -> dict[str, Any]:
 
     o["claim_written_date"] = {
         "placements": [
-            _center_seg(H, 98, 127, 120, 169.6, date_part="year"),
-            _center_seg(H, 98, 127, 175, 201.6, date_part="month"),
-            _center_seg(H, 98, 127, 208, 230.7, date_part="day"),
+            _center_seg(H, 759, 768, 130, 167, date_part="year"),
+            _center_seg(H, 759, 768, 180, 200, date_part="month"),
+            _center_seg(H, 759, 768, 211, 229, date_part="day"),
         ],
         "textOutput": {
             "mode": "segments",
@@ -505,15 +624,28 @@ def meritz_claim_coords_manual() -> dict[str, Any]:
             "segments": [{"datePart": "year"}, {"datePart": "month"}, {"datePart": "day"}],
         },
     }
-    o["claim_applicant_name"] = {"placements": [_text_row(H, 397, 413, 440, 500)]}
+    o["claim_applicant_name"] = {
+        "placements": [
+            {
+                "page": 0,
+                "x": 405,
+                "y": _y_bottom(H, 773),
+                "width": 84,
+                "height": 21,
+                "fontSize": FONT,
+                "align": "center",
+            }
+        ]
+    }
+    o["claim_guardian_name"] = {"placements": [_text_row(H, 753, 761, 276, 336, font=F9)]}
     o["signature_insured"] = {
         "placements": [
             {
                 "page": 0,
-                "x": 540,
-                "y": _y_bottom(H, 523),
-                "width": 48,
-                "height": 26,
+                "x": 472,
+                "y": round(H - 773, 2),
+                "width": 84,
+                "height": 22,
                 "fontSize": None,
                 "align": "left",
             }

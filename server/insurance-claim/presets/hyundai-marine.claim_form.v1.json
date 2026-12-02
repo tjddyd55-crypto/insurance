@@ -908,28 +908,19 @@
         },
         {
           "page": 0,
-          "x": 273,
+          "x": 251,
           "y": 427.18,
-          "width": 26,
+          "width": 46,
           "height": 22.5,
           "fontSize": 11,
           "align": "center",
           "datePart": "hour"
-        },
-        {
-          "page": 0,
-          "x": 293,
-          "y": 427.18,
-          "width": 16,
-          "height": 22.5,
-          "fontSize": 11,
-          "align": "center",
-          "datePart": "minute"
         }
       ],
       "textOutput": {
         "mode": "segments",
         "valueKind": "datetime",
+        "yearDigits": 2,
         "segments": [
           {
             "datePart": "year"
@@ -942,9 +933,6 @@
           },
           {
             "datePart": "hour"
-          },
-          {
-            "datePart": "minute"
           }
         ]
       }
@@ -1080,10 +1068,10 @@
         {
           "page": 0,
           "x": 128,
-          "y": 372.48,
+          "y": 394.48,
           "width": 199,
           "height": 32,
-          "fontSize": 11,
+          "fontSize": 9,
           "align": "left"
         }
       ]
@@ -1406,11 +1394,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 128,
+          "x": 267,
           "y": 326.18,
-          "width": 119,
+          "width": 35,
           "height": 21.3,
-          "fontSize": 11,
+          "fontSize": 9,
           "align": "left"
         }
       ]
@@ -1428,11 +1416,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 263,
+          "x": 370,
           "y": 326.18,
-          "width": 114,
+          "width": 44,
           "height": 21.3,
-          "fontSize": 11,
+          "fontSize": 9,
           "align": "left"
         }
       ]
@@ -1450,11 +1438,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 393,
+          "x": 472,
           "y": 326.18,
-          "width": 124,
+          "width": 43,
           "height": 21.3,
-          "fontSize": 11,
+          "fontSize": 9,
           "align": "left"
         }
       ]
@@ -1474,9 +1462,9 @@
           "page": 0,
           "x": 128,
           "y": 347.48,
-          "width": 79,
+          "width": 74,
           "height": 25,
-          "fontSize": 11,
+          "fontSize": 9,
           "align": "left"
         }
       ]
@@ -1484,7 +1472,7 @@
     {
       "fieldKey": "claim_vehicle_seat",
       "label": "탑승위치",
-      "fieldType": "text",
+      "fieldType": "checkbox",
       "required": false,
       "orderIndex": 28,
       "inputRole": "customer",
@@ -1494,12 +1482,47 @@
       "placements": [
         {
           "page": 0,
-          "x": 273,
-          "y": 347.48,
-          "width": 124,
-          "height": 25,
-          "fontSize": 11,
-          "align": "left"
+          "x": 252.9,
+          "y": 355.28,
+          "width": 8,
+          "height": 9,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "driver",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 291,
+          "y": 355.28,
+          "width": 8,
+          "height": 9,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "passenger",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 329.2,
+          "y": 355.28,
+          "width": 8,
+          "height": 9,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "rear",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 367.3,
+          "y": 355.28,
+          "width": 8,
+          "height": 9,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "walking",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1611,7 +1634,7 @@
           "page": 0,
           "x": 119,
           "y": 120.28,
-          "width": 17,
+          "width": 18,
           "height": 22.6,
           "fontSize": 11,
           "align": "center",
@@ -1641,6 +1664,7 @@
       "textOutput": {
         "mode": "segments",
         "valueKind": "date",
+        "yearDigits": 2,
         "segments": [
           {
             "datePart": "year"
@@ -1695,8 +1719,8 @@
           "page": 0,
           "x": 495,
           "y": 120.28,
-          "width": 88,
-          "height": 22.6,
+          "width": 90,
+          "height": 22,
           "fontSize": null,
           "align": "left"
         }

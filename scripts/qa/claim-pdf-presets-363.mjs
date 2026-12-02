@@ -15,7 +15,8 @@ import { resolvePlacementStampText } from '../../server/pdf-engine/renderer/reso
 
 const execFileAsync = promisify(execFile)
 const OUT = '/workspace/t907-qa/pdf/363'
-const V5 = `${OUT}/v5`
+const QA_VERSION = process.env.CLAIM_PDF_QA_VERSION ?? 'v6'
+const VOUT = `${OUT}/${QA_VERSION}`
 const SPLIT = '/workspace/t907-qa/pdf/split'
 const PYTHON = '/workspace/t907-qa/pdf/venv-tools/bin/python'
 const OVERLAP_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claim-pdf-overlap-qa-363.py')
@@ -110,7 +111,7 @@ async function runOne(doc, summary, stampedAudit) {
   const stamped = await stampPdf(template, fields, payload.values, payload.signaturePngByFieldKey)
   const outPdf = path.join(OUT, `${doc.key}.stamped.pdf`)
   await writeFile(outPdf, stamped)
-  await renderPng(outPdf, V5, doc.key, 150)
+  await renderPng(outPdf, VOUT, doc.key, 150)
 
   const placementRows = []
   const consentRows = []
@@ -182,17 +183,52 @@ async function runOne(doc, summary, stampedAudit) {
   return { key: doc.key, fields: fields.length, placements: placementCount, outPdf, falseCount }
 }
 
+function auditTopRegionLeak(placementRows, pageHeights) {
+  const leaks = []
+  for (const row of placementRows) {
+    if (row.kind === 'checkbox' || row.kind === 'signature') continue
+    const ph = pageHeights[row.page ?? 0] ?? 842
+    const topFromBottom = ph - row.y - (row.height ?? 12)
+    const headerPersonal = /^(contractor_|insured_|claim_policy_number)/.test(String(row.fieldKey ?? ''))
+    if (topFromBottom < 90 && !headerPersonal) {
+      leaks.push({ fieldKey: row.fieldKey, top: round2(topFromBottom), x: row.x, y: row.y })
+    }
+  }
+  return leaks
+}
+
+function round2(n) {
+  return Math.round(n * 100) / 100
+}
+
 async function main() {
   await mkdir(OUT, { recursive: true })
-  await mkdir(V5, { recursive: true })
+  await mkdir(VOUT, { recursive: true })
   const summary = { placementsByDoc: {}, consentChecksByDoc: {} }
   const stampedAudit = []
   const results = []
   for (const doc of DOCS) {
     results.push(await runOne(doc, summary, stampedAudit))
   }
+  const pageHeights = { 'meritz-fire.claim_form': 842, 'hyundai-marine.claim_form': 841.68 }
+  const topLeaks = []
+  for (const [docKey, rows] of Object.entries(summary.placementsByDoc)) {
+    const company = docKey.split('.')[0]
+    const ph =
+      docKey === 'hyundai-marine.claim_form'
+        ? 841.68
+        : docKey === 'meritz-fire.claim_form'
+          ? 842
+          : 842
+    topLeaks.push(...auditTopRegionLeak(rows, { 0: ph }).map((r) => ({ document: docKey, ...r })))
+  }
   await writeFile(
-    path.join(V5, 'stamped-fields.json'),
+    path.join(VOUT, 'top-region-leaks.json'),
+    `${JSON.stringify({ thresholdTop: 90, leaks: topLeaks }, null, 2)}\n`,
+  )
+
+  await writeFile(
+    path.join(VOUT, 'stamped-fields.json'),
     `${JSON.stringify({ generatedAt: new Date().toISOString(), fields: stampedAudit }, null, 2)}\n`,
   )
   const summaryPath = path.join(OUT, 'placement-summary.json')

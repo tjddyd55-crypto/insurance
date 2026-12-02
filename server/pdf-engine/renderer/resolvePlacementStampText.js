@@ -64,7 +64,17 @@ export function resolvePlacementStampText(fullValue, field, placement) {
   if (placement.datePart && DATE_PARTS.includes(placement.datePart)) {
     const parts = parseDateTimeParts(raw)
     if (!parts) return ''
-    return parts[placement.datePart] ?? ''
+    let partVal = parts[placement.datePart] ?? ''
+    if (placement.datePart === 'year') {
+      const yearDigits = textOutput.yearDigits
+      if (yearDigits === 2) {
+        partVal = partVal.slice(-2)
+      }
+    }
+    if (placement.charIndex != null && placement.charIndex >= 0) {
+      return partVal[placement.charIndex] ?? ''
+    }
+    return partVal
   }
 
   if (mode === 'digits' || placement.charIndex != null) {

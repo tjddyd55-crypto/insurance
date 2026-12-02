@@ -43,6 +43,25 @@ function inferFieldTypeFromPatch(fieldKey, patch, base) {
   return 'text'
 }
 
+const DROP_MERITZ_CLAIM_KEYS = new Set([
+  'claim_type_disease',
+  'claim_type_injury',
+  'claim_type_compensation',
+  'claim_type_property',
+  'claim_notify_channel_fax',
+  'claim_notify_channel_email',
+  'claim_notify_channel_phone',
+  'claim_accident_surgery',
+  'claim_accident_diagnosis',
+  'claim_accident_death',
+  'claim_accident_disability',
+  'claim_accident_driver',
+  'claim_accident_inpatient',
+  'claim_accident_outpatient',
+  'claim_auto_insurance_yes',
+  'claim_auto_debit_yes',
+])
+
 const DROP_LEGACY_CHECKBOX_KEYS = new Set([
     'claim_medical_aid_yes',
     'claim_medical_aid_no',
@@ -83,6 +102,10 @@ function stripLegacyCheckboxFields(fields) {
   return fields.filter((f) => !DROP_LEGACY_CHECKBOX_KEYS.has(String(f.fieldKey ?? '')))
 }
 
+function stripMeritzClaimFields(fields) {
+  return fields.filter((f) => !DROP_MERITZ_CLAIM_KEYS.has(String(f.fieldKey ?? '')))
+}
+
 function applyCoordinatePatches(fields, patches) {
   if (!patches || typeof patches !== 'object') return stripLegacyCheckboxFields(fields)
   const byKey = new Map(fields.map((f) => [f.fieldKey, f]))
@@ -109,6 +132,9 @@ function applyCoordinatePatches(fields, patches) {
     if (patch.textOutput) merged.textOutput = patch.textOutput
     if (patch.clearTextOutput) {
       delete merged.textOutput
+    }
+    if (patch.fieldTypeHint) {
+      merged.fieldType = patch.fieldTypeHint
     }
     if (patch.dataMappingExtra) {
       merged.dataMapping = { ...(merged.dataMapping ?? {}), ...patch.dataMappingExtra }
@@ -466,16 +492,12 @@ function buildHyundaiClaimForm() {
       dataMapping: { dataSourceType: 'manual' },
       placements: [txtPlacement(page, 125, 360, 90)],
     },
-    {
-      fieldKey: 'claim_vehicle_seat',
-      label: '탑승위치',
-      fieldType: 'text',
-      required: false,
-      orderIndex: next(),
-      inputRole: 'customer',
-      dataMapping: { dataSourceType: 'manual' },
-      placements: [txtPlacement(page, 270, 360, 120)],
-    },
+    mergedCheckboxField('claim_vehicle_seat', '탑승위치', page, [
+      chkPlacement(page, 252.9, 360, 'driver'),
+      chkPlacement(page, 291, 360, 'passenger'),
+      chkPlacement(page, 329.2, 360, 'rear'),
+      chkPlacement(page, 367.3, 360, 'walking'),
+    ], next()),
     mergedCheckboxField('claim_auto_debit', '자동이체', page, [chkPlacement(page, 126.6, 235.3, 'yes')], next()),
     {
       fieldKey: 'payment_bank_name',
@@ -716,26 +738,6 @@ function buildMeritzClaimForm() {
     },
     phoneField('claim_notify_phone', '보상 안내 연락처', page, 200, 620, next()),
     {
-      fieldKey: 'claim_type_disease',
-      label: '질병',
-      fieldType: 'checkbox',
-      required: false,
-      orderIndex: next(),
-      inputRole: 'customer',
-      dataMapping: { dataSourceType: 'manual' },
-      placements: [chkPlacement(page, 120, 500, 'disease')],
-    },
-    {
-      fieldKey: 'claim_type_injury',
-      label: '상해',
-      fieldType: 'checkbox',
-      required: false,
-      orderIndex: next(),
-      inputRole: 'customer',
-      dataMapping: { dataSourceType: 'manual' },
-      placements: [chkPlacement(page, 180, 500, 'injury')],
-    },
-    {
       fieldKey: 'payment_bank_name',
       label: '금융기관',
       fieldType: 'text',
@@ -831,36 +833,68 @@ function buildMeritzClaimFormExpanded() {
     { fieldKey: 'claim_notify_name', label: '보상안내대상자 성명', fieldType: 'text', dataMapping: cust('name', '성명'), placements: [txtPlacement(page, 200, 622, 120)], orderIndex: next(), inputRole: 'customer', required: false },
     mergedCheckboxField('claim_medical_aid', '의료급여', page, [chk(page, 220, 676, 'yes'), chk(page, 290, 676, 'no')], next()),
     mergedCheckboxField('claim_accident_ampm', '오전/오후', page, [chk(page, 464.9, 400, 'am'), chk(page, 516.9, 400, 'pm')], next()),
+    mergedCheckboxField('claim_notify_extra', '추가안내방법', page, [
+      chk(page, 104, 600, 'email'),
+      chk(page, 291, 600, 'fax'),
+      chk(page, 428, 600, 'phone'),
+    ], next()),
     { fieldKey: 'claim_notify_extra_email', label: '추가안내 E-mail', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 135, 600, 150)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_notify_extra_fax', label: '추가안내 FAX', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 332, 600, 90)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_notify_extra_phone', label: '추가안내 유선', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 470, 600, 110)], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_other_insurance', label: '타보험사', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 120, 540, 'other')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_type_compensation', label: '배상', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 300, 470, 'compensation')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_type_property', label: '재물', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 380, 470, 'property')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_surgery', label: '수술', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 120, 430, 'surgery')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_diagnosis', label: '진단', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 180, 430, 'diagnosis')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_death', label: '사망', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 240, 430, 'death')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_disability', label: '장해', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 300, 430, 'disability')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_driver', label: '운전자', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 360, 430, 'driver')], orderIndex: next(), inputRole: 'customer', required: false },
+    mergedCheckboxField('claim_other_insurance_status', '타보험 해당', page, [
+      chk(page, 338, 540, 'yes'),
+      chk(page, 428, 540, 'no'),
+    ], next()),
+    mergedCheckboxField('claim_other_insurance', '타보험사', page, [
+      chk(page, 64, 540, 'samsung_fire'),
+      chk(page, 110, 540, 'hyundai_marine'),
+      chk(page, 156, 540, 'db_insurance'),
+      chk(page, 202, 540, 'kb_insurance'),
+      chk(page, 241, 540, 'hanwha'),
+      chk(page, 287, 540, 'heungkuk'),
+      chk(page, 334, 540, 'lotte'),
+      chk(page, 379, 540, 'nh'),
+      chk(page, 424, 540, 'meritz'),
+    ], next()),
+    { fieldKey: 'claim_other_insurance_other', label: '타보험 기타', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 458, 540, 110)], orderIndex: next(), inputRole: 'customer', required: false },
+    mergedCheckboxField('claim_type', '사고유형', page, [
+      chk(page, 86, 470, 'disease'),
+      chk(page, 221, 470, 'injury'),
+      chk(page, 345, 470, 'compensation'),
+      chk(page, 475, 470, 'property'),
+    ], next()),
+    mergedCheckboxField('claim_treatment_detail', '세부유형', page, [
+      chk(page, 77, 430, 'inpatient'),
+      chk(page, 126.2, 430, 'outpatient'),
+      chk(page, 175.3, 430, 'surgery'),
+      chk(page, 224.5, 430, 'diagnosis'),
+      chk(page, 273.7, 430, 'death'),
+      chk(page, 322.8, 430, 'disability'),
+      chk(page, 372, 430, 'driver'),
+    ], next()),
     { fieldKey: 'claim_accident_datetime', label: '사고일시', fieldType: 'text', dataMapping: { ...manual, claimDataKey: 'treatmentDate' }, placements: [txtPlacement(page, 120, 400, 200)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_description', label: '사고경위', fieldType: 'text', dataMapping: { ...manual, claimDataKey: 'claimDescription' }, placements: [txtPlacement(page, 120, 370, 300)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_accident_place', label: '사고장소', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 350, 300)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_diagnosis', label: '진단명', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 330, 200)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_hospital_name', label: '최초내원병원', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 310, 200)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_hospital_department', label: '진료과', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 330, 310, 120)], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_motorcycle', label: '이륜차', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 120, 290, 'yes')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_auto_insurance_yes', label: '자동차보험 처리 예', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 200, 290, 'yes')], orderIndex: next(), inputRole: 'customer', required: false },
+    mergedCheckboxField('claim_motorcycle', '이륜차', page, [chk(page, 114, 290, 'yes'), chk(page, 149, 290, 'no')], next()),
+    mergedCheckboxField('claim_auto_insurance', '자동차보험 처리', page, [chk(page, 367, 290, 'yes'), chk(page, 408, 290, 'no')], next()),
     { fieldKey: 'claim_auto_insurer', label: '처리보험사', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 280, 290, 120)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_vehicle_number', label: '차량번호', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 270, 120)], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_vehicle_seat', label: '탑승위치', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 260, 270, 120)], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_intake_additional', label: '추가접수', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 120, 250, 'additional')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_partial', label: '일부청구', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 200, 250, 'partial')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_auto_debit_yes', label: '자동이체요청', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 120, 230, 'yes')], orderIndex: next(), inputRole: 'customer', required: false },
+    mergedCheckboxField('claim_vehicle_seat', '탑승위치', page, [
+      chk(page, 363, 270, 'driver'),
+      chk(page, 404, 270, 'passenger'),
+      chk(page, 447, 270, 'rear'),
+      chk(page, 492, 270, 'walking'),
+      chk(page, 537, 270, 'other'),
+    ], next()),
+    { fieldKey: 'claim_intake_additional', label: '추가접수', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 250, 200)], orderIndex: next(), inputRole: 'customer', required: false },
+    { fieldKey: 'claim_partial', label: '일부청구', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 360, 250, 200)], orderIndex: next(), inputRole: 'customer', required: false },
+    mergedCheckboxField('claim_auto_debit', '자동이체 요청', page, [chk(page, 130, 230, 'yes')], next()),
     { fieldKey: 'payment_account_holder_ssn', label: '예금주 주민번호', fieldType: 'text', dataMapping: cust('ssn', '주민번호'), placements: [txtPlacement(page, 280, 200, 140)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'payment_account_relation', label: '피보험자와의 관계', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 200, 120)], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'payment_account_holder', label: '예금주명', fieldType: 'text', dataMapping: { ...manual, claimDataKey: 'accountHolder' }, placements: [txtPlacement(page, 200, 220, 100)], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_inpatient', label: '입원', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 380, 420, 'inpatient')], orderIndex: next(), inputRole: 'customer', required: false },
-    { fieldKey: 'claim_accident_outpatient', label: '통원', fieldType: 'checkbox', dataMapping: manual, placements: [chk(page, 450, 420, 'outpatient')], orderIndex: next(), inputRole: 'customer', required: false },
     { fieldKey: 'claim_guardian_name', label: '법정대리인', fieldType: 'text', dataMapping: manual, placements: [txtPlacement(page, 120, 160, 120)], orderIndex: next(), inputRole: 'customer', required: false },
   ]
   const merged = new Map([...buildMeritzClaimForm(), ...extra].map((f) => [f.fieldKey, f]))
@@ -1012,7 +1046,10 @@ async function main() {
     'meritz-fire.claim_form.v1',
     'meritz-fire',
     'claim_form',
-    applyCoordinatePatches(buildMeritzClaimFormExpanded(), coord['meritz-fire.claim_form']),
+    applyCoordinatePatches(
+      stripMeritzClaimFields(buildMeritzClaimFormExpanded()),
+      coord['meritz-fire.claim_form'],
+    ),
   )
   stats.meritzConsent = await writePreset(
     'meritz-fire.consent_form.v1',

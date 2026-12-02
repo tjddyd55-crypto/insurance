@@ -743,33 +743,6 @@ def meritz_claim_coords() -> dict[str, Any]:
                 },
             }
 
-        for key, x, y, val in [
-            ("claim_type_disease", 218.0, 470.0, "disease"),
-            ("claim_type_injury", 290.0, 470.0, "injury"),
-            ("claim_medical_aid_yes", 218.0, 676.0, "yes"),
-            ("claim_medical_aid_no", 290.0, 676.0, "no"),
-            ("claim_accident_inpatient", 380.0, 420.0, "inpatient"),
-            ("claim_accident_outpatient", 450.0, 420.0, "outpatient"),
-            ("claim_notify_channel_email", 120.0, 600.0, "email"),
-            ("claim_notify_channel_fax", 200.0, 600.0, "fax"),
-            ("claim_notify_channel_phone", 280.0, 600.0, "phone"),
-        ]:
-            out[key] = {
-                "placements": [
-                    {
-                        "page": 0,
-                        "x": x,
-                        "y": y,
-                        "width": CHK_SIZE,
-                        "height": CHK_SIZE,
-                        "fontSize": 10,
-                        "align": "center",
-                        "checkedValue": val,
-                        "checkboxStyle": "check",
-                    }
-                ]
-            }
-
         bank = word_by_text(words, "금융기관명") or word_by_text(words, "금융기관")
         if bank:
             put_text(

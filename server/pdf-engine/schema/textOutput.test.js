@@ -89,6 +89,36 @@ test('segments: 주민 앞6·뒤7 (숫자만)', () => {
   assert.equal(resolvePlacementStampText(digits, field, field.placements[1]), '2222222')
 })
 
+test('segments: datePart + charIndex 한 글자', () => {
+  const field = normalizeFieldSpec({
+    fieldKey: 'acc_dt',
+    label: '사고일시',
+    fieldType: 'text',
+    required: false,
+    orderIndex: 0,
+    textOutput: { mode: 'segments', valueKind: 'datetime' },
+    placements: [
+      { page: 0, x: 1, y: 1, datePart: 'year', charIndex: 0, align: 'center' },
+      { page: 0, x: 2, y: 1, datePart: 'year', charIndex: 3, align: 'center' },
+    ],
+  })
+  assert.equal(resolvePlacementStampText('2025-12-02T14:35', field, field.placements[0]), '2')
+  assert.equal(resolvePlacementStampText('2025-12-02T14:35', field, field.placements[1]), '5')
+})
+
+test('segments: yearDigits 2 연도만 2자리', () => {
+  const field = normalizeFieldSpec({
+    fieldKey: 'written',
+    label: '작성일',
+    fieldType: 'text',
+    required: false,
+    orderIndex: 0,
+    textOutput: { mode: 'segments', yearDigits: 2 },
+    placements: [{ page: 0, x: 1, y: 1, datePart: 'year', align: 'left' }],
+  })
+  assert.equal(resolvePlacementStampText('2025-12-02', field, field.placements[0]), '25')
+})
+
 test('segments: 날짜 연월일', () => {
   const field = normalizeFieldSpec({
     fieldKey: 'acc_date',

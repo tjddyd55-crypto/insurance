@@ -29,7 +29,14 @@ function isMultiCheckboxField(field) {
     return false
   }
   const key = String(field.fieldKey ?? '')
-  if (/notify_channel|coverage|other_insurance|treatment_inpatient/.test(key)) {
+  if (
+    /notify_target|^claim_type$|other_insurance_status|claim_accident_ampm|claim_vehicle_seat|claim_motorcycle|claim_auto_insurance|claim_medical_aid|claim_intake$|claim_planner_sms/.test(
+      key,
+    )
+  ) {
+    return false
+  }
+  if (/notify_channel|coverage|^claim_other_insurance$|treatment_detail|notify_extra$/.test(key)) {
     return true
   }
   return values.length > 2
@@ -102,7 +109,7 @@ export function virtualValueForPresetField(field, options = {}) {
     return '12가3456'
   }
   if (/vehicle_seat|탑승/.test(fieldKey)) {
-    return '운전석'
+    return 'driver'
   }
   if (/auto_insurer|보험회사/.test(fieldKey)) {
     return '가상손보'
@@ -133,6 +140,24 @@ export function virtualValueForPresetField(field, options = {}) {
   }
   if (/account_holder/.test(fieldKey)) {
     return '가상홍길동'
+  }
+  if (/intake_additional|추가접수/.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return 'VM-363-ADD-001'
+  }
+  if (/claim_partial|일부청구/.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '일부청구 QA'
+  }
+  if (/other_insurance_other|타보험 기타/.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '가상단체보험'
+  }
+  if (/diagnosis|진단명/.test(fieldKey)) {
+    return '가상요통'
+  }
+  if (/accident_place|사고장소/.test(fieldKey)) {
+    return '가상사고장소'
+  }
+  if (/guardian|법정대리인/.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return null
   }
 
   return '가상값'
