@@ -4,7 +4,7 @@ import { listAiGenericCustomerReadFields } from '../semanticDataCatalog.js'
 function inferOperators(field) {
   if (field.query?.operators?.length) return field.query.operators
   switch (field.valueType) {
-    case 'boolean': return ['EQ', 'IS_NULL', 'IS_NOT_NULL']
+    case 'boolean': return ['EQ', 'IS_EMPTY', 'IS_NOT_EMPTY', 'IS_NULL', 'IS_NOT_NULL']
     case 'integer':
     case 'number': return ['EQ', 'GT', 'GTE', 'LT', 'LTE', 'BETWEEN', 'IS_NULL', 'IS_NOT_NULL']
     case 'date':
@@ -14,7 +14,7 @@ function inferOperators(field) {
     case 'relation':
       if (field.key === 'customer.labels') return ['INCLUDES', 'EXCLUDES']
       return ['EQ', 'CONTAINS']
-    default: return ['EQ', 'CONTAINS', 'STARTS_WITH', 'ENDS_WITH', 'IS_NULL', 'IS_NOT_NULL']
+    default: return ['EQ', 'CONTAINS', 'STARTS_WITH', 'ENDS_WITH', 'IS_EMPTY', 'IS_NOT_EMPTY', 'IS_NULL', 'IS_NOT_NULL']
   }
 }
 
@@ -26,7 +26,7 @@ export function formatCustomerQuerySchemaForPrompt() {
     })
     .join('\n')
 
-  return `CUSTOMER semantic customerQuery (structured filters, AND only):
+  return `CUSTOMER semantic customerQuery (structured filters; filters[]=AND, anyOf[]=OR groups of AND filters):
 ${fields}
 Operators: ${CUSTOMER_QUERY_OPERATORS.join(', ')}
 Date PERIOD tokens: ${CUSTOMER_QUERY_PERIOD_TOKENS.join(', ')}
@@ -47,7 +47,8 @@ Rules:
 - If the requested concept is not listed, set unsupportedField to the concept and return empty filters.
 - LIST/COUNT with semantic filters → requiredToolKey customer.list.
 - Single customer name/phone lookup may still use customer.search.
-- Put all structured conditions in customerQuery.filters[].`
+- Put structured AND conditions in customerQuery.filters[].
+- Put OR alternatives in customerQuery.anyOf[].filters[] (each group is AND).`
 }
 
 export function formatCustomerQueryableFieldsHelp() {
