@@ -1,6 +1,7 @@
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { isSmsAutomationSchedulerEnabled, isSmsRealSendEnabled } from './smsModuleConfig.js'
 import { runAutomationRule } from './smsAutomationExecutionService.js'
+import { runDueAiRecurringRulesOnce } from './smsAiRecurringScheduler.js'
 import { tryAcquireSchedulerLock } from './smsAutomationRunRepository.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 
@@ -34,6 +35,7 @@ export async function findDueAutomationRules(executor, options = {}) {
     WHERE deleted_at IS NULL
       AND is_active = true
       AND send_time = $1
+      AND trigger_type <> 'AI_RECURRING'
     ORDER BY id ASC
     `,
     [sendTime],
@@ -95,11 +97,14 @@ export async function runDueAutomationRulesOnce(executor, options = {}) {
     }
   }
 
+  const aiRecurring = await runDueAiRecurringRulesOnce(executor)
+
   return {
     baseDate,
     sendTime,
     checked: dueRules.length,
     results,
+    aiRecurring,
   }
 }
 

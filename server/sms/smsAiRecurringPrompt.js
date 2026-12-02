@@ -1,0 +1,84 @@
+import { selectKeywordsForOccurrence } from './smsAiRecurringKeyword.js'
+
+const STYLE_LABELS = {
+  friendly: '친근한 정보 전달',
+  professional: '전문적인 정보 전달',
+  greeting: '자연스러운 안부 인사',
+  insurance: '보험 관련 안내',
+  seasonal: '계절 및 시기에 맞는 안내',
+  custom: '사용자 지정',
+}
+
+const LENGTH_LABELS = {
+  short: '짧게 (2~3문장)',
+  normal: '보통',
+  long: '상세하게',
+}
+
+/**
+ * @param {{
+ *   keywords: string[];
+ *   keywordMode: 'rotate' | 'combine';
+ *   style: string;
+ *   length: string;
+ *   extraInstructions?: string;
+ *   scheduledDateYmd: string;
+ *   seasonLabel?: string;
+ *   recentSummaries?: string[];
+ *   referenceSnippets?: Array<{ insurer?: string; product?: string; topic?: string; text: string }>;
+ *   occurrenceIndex: number;
+ * }} input
+ */
+export function buildAiRecurringUserPrompt(input) {
+  const { primary, selected, mode } = selectKeywordsForOccurrence(
+    input.keywords,
+    input.occurrenceIndex,
+    input.keywordMode,
+  )
+  const parts = [
+    '다음 조건으로 보험 설계사가 고객에게 보낼 단문 문자 1건을 작성하세요.',
+    '고객 개인정보(이름, 연락처, 주민번호, 병력)는 알 수 없습니다. 특정 고객을 가정하지 마세요.',
+    '인사말에 고객 이름 대신 반드시 `{고객명}` 토큰만 사용하세요.',
+    '마크다운, 제목, 설명 문장 없이 문자 본문만 출력하세요.',
+    '사실 단정·보장·공포 조장·가입 강요 금지. 일반 정보 수준으로 작성하세요.',
+    '',
+    `발송 예정일: ${input.scheduledDateYmd}`,
+    input.seasonLabel ? `계절/시기: ${input.seasonLabel}` : null,
+    `활용 키워드: ${selected.join(', ') || primary || ''}`,
+    `활용 방식: ${mode === 'combine' ? '연관 키워드 조합' : '회차별 키워드 순환'}`,
+    `스타일: ${STYLE_LABELS[input.style] ?? input.style ?? STYLE_LABELS.friendly}`,
+    `길이: ${LENGTH_LABELS[input.length] ?? LENGTH_LABELS.normal}`,
+    input.extraInstructions ? `추가 지시: ${String(input.extraInstructions).trim()}` : null,
+  ].filter(Boolean)
+
+  const recent = (input.recentSummaries ?? []).slice(0, 5)
+  if (recent.length) {
+    parts.push('', '최근에 비슷한 문자를 쓰지 않도록 아래 요약과 다른 표현을 사용하세요:')
+    for (const line of recent) {
+      parts.push(`- ${String(line).slice(0, 120)}`)
+    }
+  }
+
+  const refs = input.referenceSnippets ?? []
+  if (refs.length) {
+    parts.push('', '참고 자료(사실만 참고, 문구 복붙 금지):')
+    for (const ref of refs) {
+      const header = [ref.insurer, ref.product, ref.topic].filter(Boolean).join(' / ')
+      parts.push(`[${header || '자료'}] ${String(ref.text).slice(0, 400)}`)
+    }
+  }
+
+  return {
+    prompt: parts.join('\n'),
+    primaryKeyword: primary,
+    selectedKeywords: selected,
+  }
+}
+
+export function seasonLabelForYmd(ymd) {
+  const m = Number(String(ymd).slice(5, 7))
+  if (m >= 3 && m <= 5) return '봄'
+  if (m >= 6 && m <= 8) return '여름'
+  if (m >= 9 && m <= 11) return '가을'
+  return '겨울'
+}
