@@ -5,8 +5,9 @@
   "version": 1,
   "status": "dev_review",
   "unresolvedNotes": [
-    "메리츠 청구서 일부 좌표는 빈 양식 기준 추정 — 관리자 육안 보정 필요",
-    "동의 체크는 claimData.companySpecificFields[consent_*] 값이 true/동의함일 때만 출력"
+    "메리츠 청구서: 점선·표 선 없는 영역 일부 좌표는 pdfplumber 추정 — 육안 보정 필요",
+    "청구 작성 UI에 동의 선택(agree/disagree) 입력 없음 — 사용자 결정 필요 (fail-closed)",
+    "선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지"
   ],
   "sourcePdf": {
     "originalSha256": "9cd9c4bf1a5009914c82a42183a0c4a7429ef82e02e5a1126c4a5ba429127ee5",
@@ -48,9 +49,21 @@
       "orderIndex": 1,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 0,
+          "x": 417,
+          "y": 400,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 0,
           "x": 515,
@@ -72,9 +85,21 @@
       "orderIndex": 2,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 0,
+          "x": 417,
+          "y": 300,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 0,
           "x": 515,
@@ -96,9 +121,21 @@
       "orderIndex": 3,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 0,
+          "x": 417,
+          "y": 200,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 0,
           "x": 515,
@@ -208,9 +245,21 @@
       "orderIndex": 8,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 417,
+          "y": 380,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 1,
           "x": 515,
@@ -232,9 +281,21 @@
       "orderIndex": 9,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 417,
+          "y": 280,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 1,
           "x": 515,
@@ -256,9 +317,21 @@
       "orderIndex": 10,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 417,
+          "y": 180,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 1,
           "x": 515,
@@ -368,9 +441,21 @@
       "orderIndex": 15,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 2,
+          "x": 417,
+          "y": 360,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 2,
           "x": 515,
@@ -392,9 +477,21 @@
       "orderIndex": 16,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 2,
+          "x": 417,
+          "y": 260,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 2,
           "x": 515,
@@ -416,9 +513,21 @@
       "orderIndex": 17,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 2,
+          "x": 417,
+          "y": 160,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 2,
           "x": 515,
@@ -440,9 +549,21 @@
       "orderIndex": 18,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 2,
+          "x": 417,
+          "y": 120,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 2,
           "x": 515,
@@ -464,9 +585,21 @@
       "orderIndex": 19,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "manual"
+        "dataSourceType": "manual",
+        "consentChoice": true
       },
       "placements": [
+        {
+          "page": 2,
+          "x": 417,
+          "y": 80,
+          "width": 12,
+          "height": 12,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check"
+        },
         {
           "page": 2,
           "x": 515,
@@ -493,10 +626,10 @@
       "placements": [
         {
           "page": 2,
-          "x": 420,
-          "y": 120,
+          "x": 544.7,
+          "y": 405.8,
           "width": 90,
-          "height": 30,
+          "height": 28,
           "fontSize": null,
           "align": "left"
         }
@@ -564,6 +697,72 @@
           "width": 90,
           "height": 30,
           "fontSize": null,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_insured_name",
+      "label": "consent_p1_insured_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 24,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 148.72,
+          "y": 430.8,
+          "width": 126,
+          "height": 22,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_insured_name",
+      "label": "consent_p2_insured_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 25,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 161.72,
+          "y": 159.8,
+          "width": 126,
+          "height": 22,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_insured_name",
+      "label": "consent_p3_insured_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 26,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 451,
+          "y": 308.8,
+          "width": 126,
+          "height": 22,
+          "fontSize": 11,
           "align": "left"
         }
       ]

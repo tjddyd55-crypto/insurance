@@ -16,10 +16,24 @@ function isContractorSignatureField(field) {
  * @deprecated 테스트 호환 — 운영 경로는 resolveConsentCheckboxValues 사용.
  * 동의서 PDF — 레거시: checkbox 전체 체크. 신규 프리셋·#363 이후 사용 금지.
  */
+function isLegacyConsentCheckboxField(field) {
+  const mapping = field.dataMapping ?? {}
+  if (mapping.consentChoice === true) return false
+  const placements = Array.isArray(field.placements) ? field.placements : []
+  const checkedValues = new Set(
+    placements.map((p) => placementCheckedValue(p)).filter((v) => v != null && String(v).trim() !== ''),
+  )
+  if (checkedValues.has('agree') && checkedValues.has('disagree')) return false
+  return true
+}
+
 export function applyConsentFormCheckboxValues(fields, values) {
   const out = { ...values }
   for (const field of fields) {
     if (field.fieldType !== 'checkbox') {
+      continue
+    }
+    if (!isLegacyConsentCheckboxField(field)) {
       continue
     }
     const key = String(field.fieldKey ?? '')
@@ -97,6 +111,10 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
   const consentTarget = options.consentTarget ?? null
   let values = resolveInsuranceClaimFieldValues(fields, request, { documentType, consentTarget })
   if (documentType === 'consent_form') {
+    const legacyCheckboxFields = fields.filter(
+      (field) => field.fieldType === 'checkbox' && isLegacyConsentCheckboxField(field),
+    )
+    values = applyConsentFormCheckboxValues(legacyCheckboxFields, values)
     values = resolveConsentCheckboxValues(fields, values, request)
   }
   const signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(

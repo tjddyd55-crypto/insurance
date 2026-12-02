@@ -35,11 +35,10 @@ DB `placements` JSON:
 - `date_ymd`: `datePart` year/month/day
 - `time_hm`: hour/minute
 
-## 동의서 체크박스 (#363 — fail-closed)
+## 동의서 체크박스 (#363)
 
-- `resolveConsentCheckboxValues` 가 `claimData.companySpecificFields` / 필드 키 기준 동의 상태를 읽고, **동의함(`agree`) placement만** 체크한다.
-- 동의 상태가 없으면 **임의 체크 금지** (값 미설정 → 스탬프 생략).
-- 비동의·거부 값은 체크하지 않는다. `applyConsentFormCheckboxValues` 는 레거시 테스트용으로만 유지.
+- **선택형** (`dataMapping.consentChoice === true` 또는 placements에 `agree`+`disagree` 쌍): `resolveConsentCheckboxValues` — `companySpecificFields`에 `agree`/`disagree`(또는 boolean)일 때 해당 placement 하나만 체크, 없으면 미체크(fail-closed).
+- **레거시** (그 외 checkbox): `applyConsentFormCheckboxValues` — 동의 데이터 없어도 기존처럼 전체 placement 체크(운영 보험사 회귀 방지).
 
 ## 2단계 PDF 메타 (상위 관리자 지시)
 
