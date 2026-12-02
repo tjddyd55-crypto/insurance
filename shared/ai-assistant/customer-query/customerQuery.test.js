@@ -116,6 +116,25 @@ describe('customer query engine', () => {
     assert.equal(result.ast.filters[0].value, true)
   })
 
+  it('rejects root logic OR without rewriting query', () => {
+    const raw = {
+      logic: 'OR',
+      filters: [
+        { field: 'customer.gender', operator: 'EQ', value: 'MALE', valueTo: null },
+        { field: 'customer.insuranceAge', operator: 'GTE', value: 40, valueTo: null },
+      ],
+      anyOf: [],
+      sort: [],
+      limit: 20,
+      unsupportedField: null,
+    }
+    const r = validateCustomerQueryAst(raw)
+    assert.equal(r.ok, false)
+    assert.equal(r.code, 'INVALID_VALUE')
+    assert.match(r.message, /조건 해석에 실패했습니다/)
+    assert.equal('ast' in r, false)
+  })
+
   it('validates anyOf OR groups', () => {
     const result = validateCustomerQueryAst({
       logic: 'AND',

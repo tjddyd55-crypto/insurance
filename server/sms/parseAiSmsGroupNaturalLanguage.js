@@ -4,10 +4,12 @@ import { callOpenAiResponses, formatOpenAiFailureReason } from '../ai-assistant/
 import { SMS_AI_GROUP_QUERY_JSON_SCHEMA } from './aiSmsGroupQuerySchema.js'
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 
-const SMS_AI_GROUP_PARSE_SYSTEM = `You convert Korean natural-language customer targeting requests into structured customerQuery filters for ONE FC SMS recipient group creation.
+export const SMS_AI_GROUP_PARSE_SYSTEM = `You convert Korean natural-language customer targeting requests into structured customerQuery filters for ONE FC SMS recipient group creation.
 
 Rules:
 - Output ONLY structured filters from the catalog below. Never invent fields or SQL.
+- customerQuery.logic must ALWAYS be the string "AND". Never use "OR" or any other value for logic.
+- Express OR only via customerQuery.anyOf (each item is one alternative group with filters[] combined by AND inside the group).
 - Default combination is AND via customerQuery.filters.
 - Use customerQuery.anyOf for OR between alternative groups. Each anyOf item has filters[] (AND inside the group).
 - Example OR: "40세 이상 남성 또는 50세 이상 여성" → anyOf:[{filters:[male, age40+]},{filters:[female, age50+]}].
