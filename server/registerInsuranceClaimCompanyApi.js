@@ -1009,9 +1009,12 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
       }
       const fields = fieldRows.map(claimFieldRowToDto)
       const template = await getClaimDocumentObject(document.storageKey)
-      const request = buildVirtualClaimRequestForPresetTest({
-        consentAgree: req.body?.consentAgree !== false,
-      })
+      const request = buildVirtualClaimRequestForPresetTest(
+        {
+          consentAgree: req.body?.consentAgree !== false,
+        },
+        fields,
+      )
       const documentType = document.documentType === 'consent_form' ? 'consent_form' : 'claim_form'
       const payload = await buildInsuranceClaimStampPayload(fields, request, documentType, {
         consentTarget: documentType === 'consent_form' ? 'insured' : null,

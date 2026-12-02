@@ -43,10 +43,7 @@ function inferFieldTypeFromPatch(fieldKey, patch, base) {
   return 'text'
 }
 
-function applyCoordinatePatches(fields, patches) {
-  if (!patches || typeof patches !== 'object') return fields
-  const byKey = new Map(fields.map((f) => [f.fieldKey, f]))
-  const DROP_LEGACY_CHECKBOX_KEYS = new Set([
+const DROP_LEGACY_CHECKBOX_KEYS = new Set([
     'claim_medical_aid_yes',
     'claim_medical_aid_no',
     'claim_group_insurance_yes',
@@ -81,6 +78,14 @@ function applyCoordinatePatches(fields, patches) {
     'claim_accident_ampm_am',
     'claim_accident_ampm_pm',
   ])
+
+function stripLegacyCheckboxFields(fields) {
+  return fields.filter((f) => !DROP_LEGACY_CHECKBOX_KEYS.has(String(f.fieldKey ?? '')))
+}
+
+function applyCoordinatePatches(fields, patches) {
+  if (!patches || typeof patches !== 'object') return stripLegacyCheckboxFields(fields)
+  const byKey = new Map(fields.map((f) => [f.fieldKey, f]))
   for (const key of DROP_LEGACY_CHECKBOX_KEYS) {
     byKey.delete(key)
   }
@@ -113,7 +118,9 @@ function applyCoordinatePatches(fields, patches) {
     }
     byKey.set(fieldKey, merged)
   }
-  return [...byKey.values()].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+  return stripLegacyCheckboxFields(
+    [...byKey.values()].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)),
+  )
 }
 
 function cust(key, label, useSecondary = false) {
@@ -131,7 +138,43 @@ function txtPlacement(page, x, y, width = 140, height = 14, fontSize = 11, align
   return { page, x, y, width, height, fontSize, align }
 }
 
-function chkPlacement(page, x, y, checkedValue = 'agree') {
+const CHECKED_VALUE_LABELS = {
+  yes: '예',
+  no: '아니오',
+  agree: '동의함',
+  disagree: '동의하지 않음',
+  insured: '피보험자',
+  contractor: '계약자',
+  sms: '문자',
+  phone: '전화',
+  mail: '우편',
+  email: '이메일',
+  new: '신규',
+  additional: '추가',
+  disease: '질병',
+  injury: '상해',
+  traffic: '교통사고',
+  inpatient: '입원',
+  outpatient: '통원',
+  am: '오전',
+  pm: '오후',
+  actual_medical: '실손의료비',
+  hospital_daily: '입원일당',
+  diagnosis: '진단비',
+  surgery: '수술비',
+  disability: '후유장해',
+  death: '사망',
+  other: '기타',
+  samsung_fire: '삼성화재',
+  meritz: '메리츠',
+}
+
+function chkPlacement(page, x, y, checkedValue = 'agree', optionLabel = null) {
+  const label =
+    optionLabel ??
+  (typeof checkedValue === 'string' && CHECKED_VALUE_LABELS[checkedValue]
+      ? CHECKED_VALUE_LABELS[checkedValue]
+      : null)
   return {
     page,
     x,
@@ -142,6 +185,7 @@ function chkPlacement(page, x, y, checkedValue = 'agree') {
     align: 'center',
     checkedValue,
     checkboxStyle: 'check',
+    ...(label ? { optionLabel: label } : {}),
   }
 }
 

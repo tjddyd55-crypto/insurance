@@ -197,7 +197,11 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
 
     if (mapping.dataSourceType === 'customer' && mapping.customerFieldKey) {
       const person = pickPersonSnapshot(input, key, mapping)
-      const resolved = valueByKey(person, mapping.customerFieldKey)
+      let resolved = valueByKey(person, mapping.customerFieldKey)
+      const ck = String(mapping.customerFieldKey ?? '')
+      if (!resolved && (ck === 'ssn' || ck === 'residentRegistrationNumber')) {
+        resolved = valueByKey(person, 'ssn') || valueByKey(person, 'residentRegistrationNumber')
+      }
       out[key] =
         documentType === 'consent_form'
           ? applyConsentFormTextBlanking(key, fieldType, mapping, resolved)

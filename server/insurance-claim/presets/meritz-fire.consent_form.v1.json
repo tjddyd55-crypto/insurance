@@ -64,7 +64,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 0,
@@ -75,7 +76,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -100,7 +102,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 0,
@@ -111,7 +114,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -136,7 +140,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 0,
@@ -147,7 +152,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -260,7 +266,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 1,
@@ -271,7 +278,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -296,7 +304,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 1,
@@ -307,7 +316,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -332,7 +342,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 1,
@@ -343,7 +354,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -456,7 +468,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 2,
@@ -467,7 +480,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -492,7 +506,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 2,
@@ -503,7 +518,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -528,7 +544,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 2,
@@ -539,7 +556,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -564,7 +582,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 2,
@@ -575,7 +594,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },
@@ -600,7 +620,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disagree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
         },
         {
           "page": 2,
@@ -611,7 +632,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "agree",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
         }
       ]
     },

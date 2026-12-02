@@ -10,6 +10,7 @@ export const CUSTOMER_PDF_FIELD_OPTIONS = Object.freeze([
   { key: 'phone', label: '연락처' },
   { key: 'birthDate', label: '생년월일' },
   { key: 'residentRegistrationNumber', label: '주민번호' },
+  { key: 'ssn', label: '주민번호(청구 스냅샷)' },
   { key: 'gender', label: '성별' },
   { key: 'insuranceAge', label: '보험나이' },
   { key: 'address', label: '주소' },

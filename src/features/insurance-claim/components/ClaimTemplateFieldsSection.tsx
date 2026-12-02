@@ -1,7 +1,13 @@
 import { FormInput, FormSelect, FormTextarea, type FormInputFormat } from '../../../components/form'
 import type { ClaimTemplateFieldSpec } from '../utils/claimTemplateFormFields'
 import ClaimRequestPersonCustomerSearch from './ClaimRequestPersonCustomerSearch'
-import { resolveTemplateFieldType } from '../utils/claimTemplateFormFields'
+import {
+  isMultiSelectCheckboxTemplateField,
+  parseMultiCheckboxValue,
+  resolveTemplateFieldType,
+  templateCheckboxPlacementOptions,
+  toggleMultiCheckboxValue,
+} from '../utils/claimTemplateFormFields'
 
 type Props = {
   fields: ClaimTemplateFieldSpec[]
@@ -88,6 +94,47 @@ function renderFieldInput(
   }
 
   if (fieldType === 'checkbox') {
+    const placementOptions = templateCheckboxPlacementOptions(field)
+  if (placementOptions.length > 1) {
+    if (isMultiSelectCheckboxTemplateField(field)) {
+      const selected = new Set(parseMultiCheckboxValue(value))
+      return (
+        <div className="claim-template-field__checkbox-group" role="group" aria-label={field.label}>
+          {placementOptions.map((option) => (
+            <label key={option.value} className="claim-template-field__checkbox">
+              <input
+                type="checkbox"
+                checked={selected.has(option.value)}
+                disabled={disabled}
+                onChange={(event) =>
+                  onChange(toggleMultiCheckboxValue(value, option.value, event.target.checked))
+                }
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+      )
+    }
+    return (
+      <div className="claim-template-field__radio-group" role="radiogroup" aria-label={field.label}>
+        {placementOptions.map((option) => (
+          <label key={option.value} className="claim-template-field__radio">
+            <input
+              type="radio"
+              name={field.fieldKey}
+              value={option.value}
+              checked={value === option.value}
+              disabled={disabled}
+              onChange={() => onChange(option.value)}
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+    )
+  }
+
     const checked = value === 'true' || value === '1' || value === 'yes'
     return (
       <label className="claim-template-field__checkbox">
@@ -163,8 +210,15 @@ function TemplateFieldGrid({
         const fieldType = resolveTemplateFieldType(field)
         const value = getFieldValue(field)
         if (fieldType === 'checkbox') {
+          const placementOptions = templateCheckboxPlacementOptions(field)
           return (
             <div key={field.fieldKey} className="insurance-claim-form__field claim-template-field">
+              {placementOptions.length > 1 ? (
+                <span className="insurance-claim-form__label">
+                  {field.label}
+                  {field.required ? ' *' : ''}
+                </span>
+              ) : null}
               {renderFieldInput(field, value, disabled, (next) => onFieldChange(field, next))}
             </div>
           )

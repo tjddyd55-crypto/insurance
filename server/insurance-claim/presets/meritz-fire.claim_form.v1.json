@@ -963,126 +963,6 @@
       ]
     },
     {
-      "fieldKey": "claim_type_disease",
-      "label": "claim_type_disease",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 47,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 218,
-          "y": 470,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "disease",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_injury",
-      "label": "claim_type_injury",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 48,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 290,
-          "y": 470,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "injury",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_medical_aid_yes",
-      "label": "claim_medical_aid_yes",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 49,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 218,
-          "y": 676,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_medical_aid_no",
-      "label": "claim_medical_aid_no",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 50,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 290,
-          "y": 676,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "no",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_channel_email",
-      "label": "claim_notify_channel_email",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 51,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 120,
-          "y": 600,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "email",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
       "fieldKey": "claim_notify_channel_fax",
       "label": "claim_notify_channel_fax",
       "fieldType": "checkbox",
@@ -1102,30 +982,6 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "fax",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_channel_phone",
-      "label": "claim_notify_channel_phone",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 53,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 280,
-          "y": 600,
-          "width": 11,
-          "height": 11,
-          "fontSize": 10,
-          "align": "center",
-          "checkedValue": "phone",
           "checkboxStyle": "check"
         }
       ]
@@ -1531,7 +1387,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "other",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "기타"
         }
       ],
       "orderIndex": 110,
@@ -1603,7 +1460,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "surgery",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "수술비"
         }
       ],
       "orderIndex": 113,
@@ -1627,7 +1485,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "diagnosis",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "진단비"
         }
       ],
       "orderIndex": 114,
@@ -1651,7 +1510,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "death",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "사망"
         }
       ],
       "orderIndex": 115,
@@ -1675,7 +1535,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disability",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "후유장해"
         }
       ],
       "orderIndex": 116,
@@ -2013,7 +1874,8 @@
           "fontSize": 10,
           "align": "center",
           "checkedValue": "yes",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionLabel": "예"
         }
       ],
       "orderIndex": 124,

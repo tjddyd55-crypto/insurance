@@ -21,13 +21,26 @@ function readClaimDataConsentValue(request, field) {
   const fieldKey = String(field.fieldKey ?? '')
   const candidates = [consentKey, fieldKey, fieldKey.replace(/^consent_/, '')].filter(Boolean)
 
+  function readByKey(record, key) {
+    if (!record || typeof record !== 'object') return null
+    const snake = key
+    const camel = key.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase())
+    for (const candidate of [key, snake, camel]) {
+      const v = record[candidate]
+      if (v != null && String(v).trim() !== '') {
+        return v
+      }
+    }
+    return null
+  }
+
   for (const key of candidates) {
-    const fromCompany = companyFields[key]
-    if (fromCompany != null && String(fromCompany).trim() !== '') {
+    const fromCompany = readByKey(companyFields, key)
+    if (fromCompany != null) {
       return fromCompany
     }
-    const fromClaim = claimData[key]
-    if (fromClaim != null && String(fromClaim).trim() !== '') {
+    const fromClaim = readByKey(claimData, key)
+    if (fromClaim != null) {
       return fromClaim
     }
   }

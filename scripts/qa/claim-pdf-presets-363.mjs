@@ -10,12 +10,12 @@ import { stampPdf } from '../../server/pdf-engine/renderer/stampPdf.js'
 import { buildInsuranceClaimStampPayload } from '../../server/insurance-claim/buildInsuranceClaimStampPayload.js'
 import { loadClaimFieldPresetById, normalizePresetFields } from '../../server/insurance-claim/claimFieldPresetService.js'
 import { buildVirtualClaimRequestForPresetTest } from '../../server/insurance-claim/claimFieldPresetVirtualRequest.js'
-import { placementCheckedValue } from '../../server/pdf-engine/renderer/checkboxStampLogic.js'
 import { isCheckboxPlacementChecked } from '../../server/pdf-engine/renderer/checkboxStampLogic.js'
+import { resolvePlacementStampText } from '../../server/pdf-engine/renderer/resolvePlacementStampText.js'
 
 const execFileAsync = promisify(execFile)
 const OUT = '/workspace/t907-qa/pdf/363'
-const V4 = `${OUT}/v4`
+const V5 = `${OUT}/v5`
 const SPLIT = '/workspace/t907-qa/pdf/split'
 const PYTHON = '/workspace/t907-qa/pdf/venv-tools/bin/python'
 const OVERLAP_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'claim-pdf-overlap-qa-363.py')
@@ -75,35 +75,92 @@ async function renderPng(pdfPath, outDir, prefix, dpi = 150) {
   }
 }
 
-async function runOne(doc, request, summary) {
+function isFieldStamped(field, rawVal, payload) {
+  const fieldType = field.fieldType
+  if (fieldType === 'signature') {
+    const buf = payload.signaturePngByFieldKey[field.fieldKey]
+    return Boolean(buf?.length)
+  }
+  if (fieldType === 'checkbox') {
+    const pls = field.placements ?? []
+    if (pls.length === 0) {
+      return rawVal != null && String(rawVal).trim() !== ''
+    }
+    return pls.some((p) => isCheckboxPlacementChecked(rawVal, p))
+  }
+  if (field.dataMapping?.dataSourceType === 'customer') {
+    return rawVal != null && String(rawVal).trim() !== ''
+  }
+  const pls = field.placements ?? []
+  if (pls.length === 0) {
+    return rawVal != null && String(rawVal).trim() !== ''
+  }
+  return pls.some((p) => String(resolvePlacementStampText(rawVal ?? '', field, p)).trim() !== '')
+}
+
+async function runOne(doc, summary, stampedAudit) {
   const preset = await loadClaimFieldPresetById(doc.presetId)
   const fields = normalizePresetFields(preset.fields)
+  const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
   const template = await readFile(doc.pdf)
   const payload = await buildInsuranceClaimStampPayload(fields, request, doc.documentType, {
     consentTarget: doc.documentType === 'consent_form' ? 'insured' : null,
+    qaInjectVirtualSignatures: true,
   })
   const stamped = await stampPdf(template, fields, payload.values, payload.signaturePngByFieldKey)
   const outPdf = path.join(OUT, `${doc.key}.stamped.pdf`)
   await writeFile(outPdf, stamped)
-  await renderPng(outPdf, V4, doc.key, 150)
+  await renderPng(outPdf, V5, doc.key, 150)
 
   const placementRows = []
   const consentRows = []
+  const fieldRows = []
   for (const field of fields) {
     const fieldKey = field.fieldKey
     const pls = field.placements ?? []
     const rawVal = payload.values[fieldKey]
+    const stampedOk = isFieldStamped(field, rawVal, payload)
+    let reason = null
+    if (!stampedOk && field.fieldType === 'checkbox' && field.dataMapping?.consentChoice === true) {
+      reason = 'consent fail-closed when unset (expected in mixed mode only)'
+    }
+    if (
+      !stampedOk &&
+      doc.documentType === 'consent_form' &&
+      field.fieldType === 'text' &&
+      field.dataMapping?.customerFieldKey !== 'name' &&
+      field.dataMapping?.dataSourceType !== 'customer'
+    ) {
+      reason = 'consent_form manual text blanking (by design; name only)'
+    }
+    if (
+      !stampedOk &&
+      doc.documentType === 'consent_form' &&
+      field.fieldType === 'text' &&
+      field.dataMapping?.customerFieldKey &&
+      field.dataMapping.customerFieldKey !== 'name'
+    ) {
+      reason = 'consent_form customer field blanking (by design; name only)'
+    }
+    fieldRows.push({
+      document: doc.key,
+      fieldKey,
+      fieldType: field.fieldType,
+      stamped: stampedOk,
+      ...(reason ? { reason } : {}),
+    })
     if (field.fieldType === 'checkbox' && field.dataMapping?.consentChoice === true) {
-      const checked = pls.filter((p) => isCheckboxPlacementChecked(p, rawVal))
+      const checked = pls.filter((p) => isCheckboxPlacementChecked(rawVal, p))
       consentRows.push({ fieldKey, checkedCount: checked.length, values: rawVal ?? null })
     }
     for (const p of pls) {
       const include =
         field.fieldType === 'checkbox'
-          ? isCheckboxPlacementChecked(p, rawVal)
-          : rawVal != null && String(rawVal).trim() !== ''
-      if (!include && field.fieldType !== 'text') continue
-      if (field.fieldType === 'text' && (rawVal == null || String(rawVal).trim() === '')) continue
+          ? isCheckboxPlacementChecked(rawVal, p)
+          : field.fieldType === 'signature'
+            ? stampedOk
+            : String(resolvePlacementStampText(rawVal ?? '', field, p)).trim() !== ''
+      if (!include) continue
       placementRows.push({
         fieldKey,
         page: p.page ?? 0,
@@ -118,19 +175,26 @@ async function runOne(doc, request, summary) {
   }
   summary.placementsByDoc[doc.key] = placementRows
   summary.consentChecksByDoc[doc.key] = consentRows
+  stampedAudit.push(...fieldRows)
 
   const placementCount = fields.reduce((n, f) => n + (f.placements?.length ?? 0), 0)
-  return { key: doc.key, fields: fields.length, placements: placementCount, outPdf }
+  const falseCount = fieldRows.filter((r) => !r.stamped).length
+  return { key: doc.key, fields: fields.length, placements: placementCount, outPdf, falseCount }
 }
 
 async function main() {
   await mkdir(OUT, { recursive: true })
-  const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'mixed' })
+  await mkdir(V5, { recursive: true })
   const summary = { placementsByDoc: {}, consentChecksByDoc: {} }
+  const stampedAudit = []
   const results = []
   for (const doc of DOCS) {
-    results.push(await runOne(doc, request, summary))
+    results.push(await runOne(doc, summary, stampedAudit))
   }
+  await writeFile(
+    path.join(V5, 'stamped-fields.json'),
+    `${JSON.stringify({ generatedAt: new Date().toISOString(), fields: stampedAudit }, null, 2)}\n`,
+  )
   const summaryPath = path.join(OUT, 'placement-summary.json')
   await writeFile(summaryPath, `${JSON.stringify(summary, null, 2)}\n`)
   await writeFile(path.join(OUT, 'summary.json'), `${JSON.stringify({ generatedAt: new Date().toISOString(), results }, null, 2)}\n`)

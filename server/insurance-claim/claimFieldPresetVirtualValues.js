@@ -1,0 +1,139 @@
+/**
+ * 프리셋 QA용 필드별 가상 입력값 생성 (폼 저장 값 형식과 동일).
+ */
+
+import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
+
+const VIRTUAL_CLAIM_NUMBER = '2025-VM-000363'
+
+function placementCheckedValues(field) {
+  const placements = Array.isArray(field.placements) ? field.placements : []
+  return [
+    ...new Set(
+      placements
+        .map((p) => placementCheckedValue(p))
+        .filter((v) => v != null && String(v).trim() !== ''),
+    ),
+  ]
+}
+
+function isMultiCheckboxField(field) {
+  const values = placementCheckedValues(field)
+  if (values.length <= 2 && values.includes('yes') && values.includes('no')) {
+    return false
+  }
+  if (values.includes('agree') && values.includes('disagree')) {
+    return false
+  }
+  if (values.includes('am') && values.includes('pm')) {
+    return false
+  }
+  const key = String(field.fieldKey ?? '')
+  if (/notify_channel|coverage|other_insurance|treatment_inpatient/.test(key)) {
+    return true
+  }
+  return values.length > 2
+}
+
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec} field
+ * @param {{ consentAgree?: boolean | 'mixed' | 'none', fieldIndex?: number }} [options]
+ */
+export function virtualValueForPresetField(field, options = {}) {
+  const fieldType = String(field.fieldType ?? 'text')
+  const fieldKey = String(field.fieldKey ?? '')
+  const mapping = field.dataMapping ?? {}
+
+  if (fieldType === 'signature') {
+    return null
+  }
+
+  if (mapping.dataSourceType === 'customer') {
+    return null
+  }
+
+  if (fieldType === 'checkbox') {
+    const checked = placementCheckedValues(field)
+    if (checked.length === 0) {
+      return 'yes'
+    }
+    if (mapping.consentChoice === true || (checked.includes('agree') && checked.includes('disagree'))) {
+      const mode = options.consentAgree
+      if (mode === 'none') return null
+      if (mode === 'mixed') {
+        const idx = options.fieldIndex ?? 0
+        return idx % 2 === 0 ? 'agree' : 'disagree'
+      }
+      return 'agree'
+    }
+    if (isMultiCheckboxField(field)) {
+      return JSON.stringify(checked.slice(0, Math.min(2, checked.length)))
+    }
+    return checked[0] ?? 'yes'
+  }
+
+  if (/claim_number|consent_.*claim_number/i.test(fieldKey)) {
+    return VIRTUAL_CLAIM_NUMBER
+  }
+
+  if (field.textOutput?.mode === 'segments' && field.textOutput?.valueKind === 'datetime') {
+    return '2025-12-02T14:35:00'
+  }
+
+  if (/written_date|accident_datetime|사고.*일시|작성일/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '2025-12-02T14:35:00'
+  }
+
+  if (fieldType === 'date') {
+    return '2025-12-02'
+  }
+
+  if (fieldType === 'textarea' || /description|경위|content/i.test(fieldKey)) {
+    return '가상 치료경위: QA 검증용 다줄\n2025-12-02 내원 후 통통 치료.'
+  }
+
+  if (/hospital_name|병원/.test(fieldKey)) {
+    return '가상대학병원'
+  }
+  if (/hospital_department|진료과/.test(fieldKey)) {
+    return '가상내과'
+  }
+  if (/vehicle_number|차량번호/.test(fieldKey)) {
+    return '12가3456'
+  }
+  if (/vehicle_seat|탑승/.test(fieldKey)) {
+    return '운전석'
+  }
+  if (/auto_insurer|보험회사/.test(fieldKey)) {
+    return '가상손보'
+  }
+  if (/auto_manager|담당/.test(fieldKey)) {
+    return '가상담당'
+  }
+  if (/auto_phone/.test(fieldKey)) {
+    return '0212345678'
+  }
+  if (/victim_phone|피해자.*연락|victim.*phone/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '01012345678'
+  }
+  if (/notify_extra_email/.test(fieldKey)) {
+    return 'virtual@test.example'
+  }
+  if (/notify_extra_fax/.test(fieldKey)) {
+    return '0212345678'
+  }
+  if (/notify_extra_phone/.test(fieldKey)) {
+    return '0319876543'
+  }
+  if (/bank_name/.test(fieldKey)) {
+    return '가상은행'
+  }
+  if (/account_number/.test(fieldKey)) {
+    return '00123456789012'
+  }
+  if (/account_holder/.test(fieldKey)) {
+    return '가상홍길동'
+  }
+
+  return '가상값'
+}

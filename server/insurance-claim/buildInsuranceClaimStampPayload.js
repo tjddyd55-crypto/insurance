@@ -2,6 +2,7 @@ import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
 import { resolveConsentCheckboxValues } from './resolveConsentCheckboxValues.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
+import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
 
 function isContractorSignatureField(field) {
   const key = String(field.fieldKey ?? '')
@@ -126,10 +127,16 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
     values = applyConsentFormCheckboxValues(legacyCheckboxFields, values)
     values = resolveConsentCheckboxValues(fields, values, request)
   }
-  const signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
+  let signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
     fields,
     request.signatureData ?? {},
     documentType === 'consent_form' ? consentTarget : null,
   )
+  if (options.qaInjectVirtualSignatures === true) {
+    signaturePngByFieldKey = {
+      ...buildQaSignaturePngByFieldKey(fields),
+      ...signaturePngByFieldKey,
+    }
+  }
   return { values, signaturePngByFieldKey }
 }

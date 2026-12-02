@@ -7,7 +7,7 @@ from pathlib import Path
 
 import fitz
 
-OUT = Path("/workspace/t907-qa/pdf/363/v4")
+OUT = Path("/workspace/t907-qa/pdf/363/v5")
 SUMMARY = Path("/workspace/t907-qa/pdf/363/placement-summary.json")
 SPLIT = Path("/workspace/t907-qa/pdf/split")
 SPLIT_MAP = {

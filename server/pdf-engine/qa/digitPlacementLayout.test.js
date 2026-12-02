@@ -4,6 +4,23 @@ import {
   buildDigitPlacementsFromAnchors,
   translatePlacements,
 } from './digitPlacementLayout.js'
+import { DIGIT_CELL_HEIGHT_PT, DIGIT_CELL_WIDTH_PT } from '../schema/digitCell.js'
+
+test('digits 칸 — center 앵커·편집기 오버레이 박스와 동일 치수', () => {
+  const placements = buildDigitPlacementsFromAnchors({
+    page: 0,
+    firstX: 72,
+    firstY: 700,
+    lastX: 86,
+    lastY: 700,
+    fontSize: 11,
+    digitCount: 1,
+  })
+  assert.equal(placements[0].positionAnchor, 'center')
+  assert.equal(placements[0].width, DIGIT_CELL_WIDTH_PT)
+  assert.equal(placements[0].height, DIGIT_CELL_HEIGHT_PT)
+  assert.equal(placements[0].align, 'center')
+})
 
 test('13칸 gapAfterIndex=5 간격', () => {
   const placements = buildDigitPlacementsFromAnchors({
