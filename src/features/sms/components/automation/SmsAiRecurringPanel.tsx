@@ -24,7 +24,6 @@ function KeywordFields({
       {keywords.map((kw, idx) => (
         <div key={idx} className="sms-ai-recurring__keyword-row">
           <FormInput
-            label={`키워드 ${idx + 1}`}
             value={kw}
             onChange={(e) => {
               const next = [...keywords]
@@ -126,6 +125,122 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                   options={[
                     { value: 'auto', label: 'AI 작성 후 자동 발송' },
                     { value: 'confirm', label: 'AI 작성 후 확인 및 발송' },
+                  ]}
+                />
+              </label>
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">발송 주기</span>
+                <FormSelect
+                  value={state.config.scheduleType}
+                  onChange={(e) =>
+                    state.setConfig({
+                      ...state.config,
+                      scheduleType: e.target.value as AiRecurringConfig['scheduleType'],
+                    })
+                  }
+                  options={[
+                    { value: 'daily', label: '매일' },
+                    { value: 'weekly', label: '매주' },
+                    { value: 'biweekly', label: '격주' },
+                    { value: 'monthly', label: '매월' },
+                    { value: 'every_n_days', label: 'N일마다' },
+                    { value: 'every_n_weeks', label: 'N주마다' },
+                  ]}
+                />
+              </label>
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">발송 시간 (HH:mm)</span>
+                <FormInput
+                  value={state.config.sendTime}
+                  onChange={(e) => state.setConfig({ ...state.config, sendTime: e.target.value })}
+                />
+              </label>
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">시작일</span>
+                <FormInput
+                  type="date"
+                  value={state.config.startDate}
+                  onChange={(e) => state.setConfig({ ...state.config, startDate: e.target.value })}
+                />
+              </label>
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">종료일 (선택)</span>
+                <FormInput
+                  type="date"
+                  value={state.config.endDate ?? ''}
+                  onChange={(e) =>
+                    state.setConfig({ ...state.config, endDate: e.target.value.trim() || null })
+                  }
+                />
+              </label>
+              {state.config.scheduleType === 'monthly' ? (
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">매월 발송일 (29~31은 말일 보정)</span>
+                  <FormInput
+                    type="number"
+                    value={String(state.config.monthDay)}
+                    onChange={(e) =>
+                      state.setConfig({ ...state.config, monthDay: Number(e.target.value) || 1 })
+                    }
+                  />
+                </label>
+              ) : null}
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">대상</span>
+                <FormSelect
+                  value={state.config.targetType}
+                  onChange={(e) =>
+                    state.setConfig({
+                      ...state.config,
+                      targetType: e.target.value as AiRecurringConfig['targetType'],
+                    })
+                  }
+                  options={[
+                    { value: 'manual_group', label: '수동 그룹' },
+                    { value: 'ai_group', label: 'AI 그룹' },
+                    { value: 'all_sendable', label: '전체 발송 가능 고객' },
+                  ]}
+                />
+              </label>
+              {state.config.targetType !== 'all_sendable' ? (
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">그룹 ID</span>
+                  <FormInput
+                    type="number"
+                    value={state.config.groupId ? String(state.config.groupId) : ''}
+                    onChange={(e) =>
+                      state.setConfig({ ...state.config, groupId: Number(e.target.value) || null })
+                    }
+                  />
+                </label>
+              ) : null}
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">발신번호 ID</span>
+                <FormInput
+                  type="number"
+                  value={state.config.senderNumberId ? String(state.config.senderNumberId) : ''}
+                  onChange={(e) =>
+                    state.setConfig({ ...state.config, senderNumberId: Number(e.target.value) || 0 })
+                  }
+                />
+              </label>
+              <label className="sms-automation-rules__field">
+                <span className="sms-automation-rules__label">참고 기간</span>
+                <FormSelect
+                className="sms-automation-rules__control"
+                value={state.config.referencePeriodDays == null ? 'all' : String(state.config.referencePeriodDays)}
+                onChange={(e) =>
+                  state.setConfig({
+                    ...state.config,
+                    referencePeriodDays: e.target.value === 'all' ? null : Number(e.target.value),
+                  })
+                }
+                  options={[
+                    { value: '7', label: '참고 7일' },
+                    { value: '14', label: '참고 14일' },
+                    { value: '30', label: '참고 30일 (기본)' },
+                    { value: '90', label: '참고 90일' },
+                    { value: 'all', label: '참고 전체' },
                   ]}
                 />
               </label>
