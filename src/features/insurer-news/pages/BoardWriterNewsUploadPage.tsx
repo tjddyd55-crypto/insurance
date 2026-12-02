@@ -7,6 +7,7 @@ import {
   uploadBoardWriterAttachments,
 } from '../services/publicBoardWriter.service'
 import type { BoardWriterOutletContext } from './BoardWriterWorkspaceLayout'
+import { InsurerNewsUploadPageShell } from './InsurerNewsUploadPageShell'
 
 export function BoardWriterNewsUploadPage() {
   const { boardSlug = '' } = useParams<{ boardSlug: string }>()
@@ -22,9 +23,10 @@ export function BoardWriterNewsUploadPage() {
 
   if (!writerToken || !boardSlug.trim() || board.slug !== boardSlug) {
     return (
-      <main className="page page--with-back insurer-news-page user-page">
-        <div className="insurer-news-empty">불러오는 중…</div>
-      </main>
+      <InsurerNewsUploadPageShell
+        title={uploadLabel}
+        placeholder={<div className="insurer-news-empty">불러오는 중…</div>}
+      />
     )
   }
 
@@ -32,11 +34,10 @@ export function BoardWriterNewsUploadPage() {
   const companySlug = `board-${boardSlug}`
 
   return (
-    <main className="page page--with-back insurer-news-page user-page">
-      <header className="page-header" style={{ marginBottom: 16 }}>
-        <h1 style={{ marginBottom: 8 }}>{uploadLabel}</h1>
-        <p className="insurer-news-muted">첨부 파일과 본문을 입력한 뒤 저장합니다.</p>
-      </header>
+    <InsurerNewsUploadPageShell
+      title={uploadLabel}
+      subtitle="첨부 파일과 본문을 입력한 뒤 저장합니다."
+    >
       <InsurerNewsForm
         mode="create"
         initial={null}
@@ -58,6 +59,6 @@ export function BoardWriterNewsUploadPage() {
           navigate(listPath)
         }}
       />
-    </main>
+    </InsurerNewsUploadPageShell>
   )
 }

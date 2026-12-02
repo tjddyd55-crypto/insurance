@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { InsurerNewsForm } from '../components/InsurerNewsForm'
+import { InsurerNewsUploadPageShell } from './InsurerNewsUploadPageShell'
 import { createManagerNewsletter, resolveInsurerManagerPublishContext } from '../services/insurerNews.service'
 import type { NewsChannel } from '../types'
 
@@ -56,34 +57,30 @@ export function InsurerManagerNewsUploadPage({
 
   if (!gaCode || (requiresCompanyScope && companyId == null)) {
     return (
-      <main className="page page--with-back insurer-news-page">
-        <div className="insurer-news-empty">{noSessionMessage}</div>
-      </main>
+      <InsurerNewsUploadPageShell
+        title={title}
+        placeholder={<div className="insurer-news-empty">{noSessionMessage}</div>}
+      />
     )
   }
 
   if (error) {
     return (
-      <main className="page page--with-back insurer-news-page">
-        <div className="insurer-news-empty">{error}</div>
-      </main>
+      <InsurerNewsUploadPageShell title={title} placeholder={<div className="insurer-news-empty">{error}</div>} />
     )
   }
 
   if (!context) {
     return (
-      <main className="page page--with-back insurer-news-page">
-        <div className="insurer-news-empty">불러오는 중…</div>
-      </main>
+      <InsurerNewsUploadPageShell
+        title={title}
+        placeholder={<div className="insurer-news-empty">불러오는 중…</div>}
+      />
     )
   }
 
   return (
-    <main className="page page--with-back insurer-news-page">
-      <header className="page-header" style={{ marginBottom: 16 }}>
-        <h1 style={{ marginBottom: 8 }}>{title}</h1>
-        <p className="insurer-news-muted">{subtitle}</p>
-      </header>
+    <InsurerNewsUploadPageShell title={title} subtitle={subtitle}>
       <InsurerNewsForm
         mode="create"
         initial={null}
@@ -99,6 +96,6 @@ export function InsurerManagerNewsUploadPage({
           navigate(listPath)
         }}
       />
-    </main>
+    </InsurerNewsUploadPageShell>
   )
 }

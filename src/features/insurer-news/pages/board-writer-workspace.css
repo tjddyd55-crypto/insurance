@@ -15,6 +15,14 @@
   color: var(--text-primary);
 }
 
+/* AppWorkspaceLayout PC 의 .app-main-content 와 동일: 헤더 고정·본문만 세로 스크롤 */
+.board-writer-workspace-layout--pc {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .board-writer-workspace-layout__header {
   display: flex;
   align-items: flex-start;
@@ -44,6 +52,14 @@
   min-height: 0;
   padding: 0;
   background: var(--bg-main);
+}
+
+.board-writer-workspace-layout--pc .board-writer-workspace-layout__content {
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  padding-top: 0;
 }
 
 .board-writer-workspace-layout__mobile-topbar .title {
