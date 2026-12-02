@@ -36,6 +36,7 @@ import {
 import { genPdfFieldKeyFromLabel } from '../pdfFieldKey'
 import { PdfOverlayCanvas, type OverlayMark, type OverlayPick, type PdfOverlayDebugMeta } from './PdfOverlayCanvas'
 import FormInput from '../../../components/form/FormInput'
+import { PdfClaimTextOutputPanel } from './PdfClaimTextOutputPanel'
 
 /** 1차 UX: 좌표 숫자 편집 숨김. 고급 설정으로 되살릴 때 `true` 로 전환해 `PlacementMetaEditor` 를 연결. */
 const SHOW_PLACEMENT_NUMERIC_EDITOR = false
@@ -52,6 +53,8 @@ interface Props {
   templateId?: number
   /** compact: 좌표 작업용 — 짧은 안내·3열 동일 높이·필드 목록 중심 UI */
   editorVariant?: 'default' | 'compact'
+  /** 청구관리 전용 — text/segments/digits 출력 UI 노출 */
+  enableClaimTextOutput?: boolean
 }
 
 type DraftField = {
@@ -123,6 +126,7 @@ export function PdfCoordinateEditor({
   fieldsDirty,
   templateId,
   editorVariant = 'compact',
+  enableClaimTextOutput = false,
 }: Props) {
   const compactEditor = editorVariant === 'compact'
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -263,6 +267,7 @@ export function PdfCoordinateEditor({
           y: p.y,
           width: p.width,
           height: p.height,
+          positionAnchor: p.positionAnchor ?? null,
           label: composedLabel,
           selected: isActiveField && (isActivePlacement || f.placements.length === 1),
         })
@@ -874,6 +879,15 @@ export function PdfCoordinateEditor({
                   onChange={(e) => handlePatchField(selectedField.fieldKey, { label: e.target.value })}
                 />
               </label>
+              {enableClaimTextOutput &&
+              (selectedField.fieldType === 'text' || selectedField.fieldType === 'textarea') ? (
+                <PdfClaimTextOutputPanel
+                  field={selectedField}
+                  pageIndex={pageIndex}
+                  onPatchField={handlePatchField}
+                />
+              ) : null}
+
               {selectedField.fieldType === 'text' || selectedField.fieldType === 'textarea' ? (
                 <div className="pdf-engine-editor__mapping-block">
                   <h4 className="pdf-engine-editor__panel-title" style={{ fontSize: 13, marginTop: 8 }}>

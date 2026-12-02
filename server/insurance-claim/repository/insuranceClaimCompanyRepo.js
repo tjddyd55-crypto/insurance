@@ -1,4 +1,5 @@
 import { serializeFieldDataMapping } from '../../pdf-engine/schema/fieldDataMapping.js'
+import { serializePlacementsColumn, parsePlacementsColumn } from '../../pdf-engine/schema/placementsColumn.js'
 
 const COMPANY_TYPES = new Set(['life', 'non_life', 'mutual', 'other'])
 const DOCUMENT_TYPES = new Set(['claim_form', 'consent_form', 'extra_form'])
@@ -267,7 +268,7 @@ export async function replaceDocumentFields(pool, documentId, fields) {
           f.inputOrder ?? null,
           mappingSerialized,
           optionsJson,
-          JSON.stringify(f.placements ?? []),
+          JSON.stringify(serializePlacementsColumn(f.placements ?? [], f.textOutput)),
         ],
       )
     }

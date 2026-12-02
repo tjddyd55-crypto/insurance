@@ -36,6 +36,7 @@ import {
 import { inputRoleFromPdfFieldRow } from './pdf-engine/schema/inputRole.js'
 import { createTemplateWithAutoCode } from './pdf-engine/code/templateCode.js'
 import { mergePdfFieldCustomerMappings } from './pdf-engine/schema/fieldDataMapping.js'
+import { parsePlacementsColumn } from './pdf-engine/schema/placementsColumn.js'
 import {
   createTemplate,
   deleteTemplate,
@@ -215,6 +216,7 @@ function templateToDto(row) {
 }
 
 function fieldRowToDto(row) {
+  const { placements, textOutput } = parsePlacementsColumn(row.placements)
   const base = normalizeFieldSpec(
     {
       fieldKey: row.field_key,
@@ -225,7 +227,8 @@ function fieldRowToDto(row) {
       inputOrder: row.input_order != null ? Number(row.input_order) : null,
       inputRole: row.input_role,
       options: Array.isArray(row.options) ? row.options : null,
-      placements: Array.isArray(row.placements) ? row.placements : [],
+      placements,
+      textOutput: textOutput ?? undefined,
     },
     row.order_index,
   )
