@@ -146,6 +146,18 @@ test('동의서 consentTarget=contractor — useSecondaryCustomer 무시하고 �
   assert.equal(values.insured_name, '계약자')
 })
 
+test('동의서 consent_p4_written_date — claimData에 저장된 동의일을 스탬프한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [{ fieldKey: 'consent_p4_written_date', fieldType: 'text' }],
+    {
+      insuredSnapshot: { name: '홍길동' },
+      claimData: { consentP4WrittenDate: '2025-12-02' },
+    },
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(values.consent_p4_written_date, '2025-12-02')
+})
+
 test('동의서 consentTarget=insured — contractorSameAsInsured=true면 계약자 좌표에도 피보험자 성함', () => {
   const values = resolveInsuranceClaimFieldValues(
     [{ fieldKey: 'contractor_name' }],

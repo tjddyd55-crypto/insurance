@@ -81,6 +81,10 @@ export function virtualValueForPresetField(field, options = {}) {
     return '2025-12-02T14:35:00'
   }
 
+  if (field.textOutput?.mode === 'segments' && field.textOutput?.valueKind === 'date') {
+    return '2025-12-02'
+  }
+
   if (/written_date|accident_datetime|사고.*일시|작성일/i.test(`${fieldKey} ${field.label ?? ''}`)) {
     return '2025-12-02T14:35:00'
   }

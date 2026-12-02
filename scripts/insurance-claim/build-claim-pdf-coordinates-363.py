@@ -23,6 +23,7 @@ from manual_claim_coords_363 import (
     hyundai_claim_coords_manual,
     hyundai_consent_header_manual,
     hyundai_consent_last_page_manual,
+    hyundai_consent_written_date_manual,
     merge_manual_coords,
     meritz_claim_coords_manual,
     meritz_consent_coords_manual,
@@ -998,6 +999,7 @@ def main():
             {
                 **{k: v for pi in range(4) for k, v in hyundai_consent_header_manual(pi).items()},
                 **hyundai_consent_last_page_manual(),
+                **hyundai_consent_written_date_manual(),
             },
         ),
         "meritz-fire.consent_form": merge_manual_coords(

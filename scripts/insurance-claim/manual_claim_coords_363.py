@@ -758,23 +758,121 @@ def meritz_consent_coords_manual() -> dict[str, Any]:
     return out
 
 
+def _text_row_center(H: float, top: float, bottom: float, x0: float, x1: float, *, font: float = FONT, page: int = 0):
+    cx = (x0 + x1) / 2
+    return {
+        "page": page,
+        "x": round(cx, 2),
+        "y": _y_bottom(H, bottom),
+        "width": round(x1 - x0, 2),
+        "height": round(bottom - top, 2),
+        "fontSize": font,
+        "align": "center",
+        "positionAnchor": "center",
+    }
+
+
+def _sig_box_center(H: float, page: int, x0: float, x1: float, top: float, bottom: float):
+    cx = (x0 + x1) / 2
+    return {
+        "page": page,
+        "x": round(cx, 2),
+        "y": _y_bottom(H, bottom),
+        "width": round(max(12, x1 - x0 - 4), 2),
+        "height": round(max(12, bottom - top), 2),
+        "fontSize": None,
+        "align": "center",
+        "positionAnchor": "center",
+    }
+
+
+def hyundai_consent_written_date_manual(H: float = HYUNDAI_H) -> dict[str, Any]:
+    """4p 동의일자 — 래스터(463–477 top) + 연 4칸 균등(108–268pt)."""
+    page = 3
+    band_top, band_bottom = 463.0, 477.0
+    y_center = round(H - (band_top + band_bottom) / 2, 2)
+    year_step = (268 - 108) / 4
+    placements: list[dict[str, Any]] = []
+    for i in range(4):
+        cx = round(108 + year_step * (i + 0.5), 2)
+        placements.append(
+            {
+                "page": page,
+                "x": cx,
+                "y": y_center,
+                "width": round(year_step, 2),
+                "height": round(band_bottom - band_top + 2, 2),
+                "fontSize": FONT,
+                "align": "center",
+                "positionAnchor": "center",
+                "charIndex": i,
+                "datePart": "year",
+            }
+        )
+    for i, (cx, w) in enumerate([(293.65, 19.3), (353.65, 19.3)]):
+        placements.append(
+            {
+                "page": page,
+                "x": cx,
+                "y": y_center,
+                "width": w,
+                "height": round(band_bottom - band_top + 2, 2),
+                "fontSize": FONT,
+                "align": "center",
+                "positionAnchor": "center",
+                "charIndex": i,
+                "datePart": "month",
+            }
+        )
+    for i, (cx, w) in enumerate([(397.65, 19.3), (467.65, 19.3)]):
+        placements.append(
+            {
+                "page": page,
+                "x": cx,
+                "y": y_center,
+                "width": w,
+                "height": round(band_bottom - band_top + 2, 2),
+                "fontSize": FONT,
+                "align": "center",
+                "positionAnchor": "center",
+                "charIndex": i,
+                "datePart": "day",
+            }
+        )
+    return {
+        "consent_p4_written_date": {
+            "placements": placements,
+            "textOutput": {
+                "mode": "segments",
+                "valueKind": "date",
+                "yearDigits": 4,
+                "segments": [
+                    {"datePart": "year"},
+                    {"datePart": "month"},
+                    {"datePart": "day"},
+                ],
+            },
+        }
+    }
+
+
 def hyundai_consent_last_page_manual(H: float = HYUNDAI_H) -> dict[str, Any]:
     """SSOT: hyundai_consent_layout.txt page 3 — 하단 본인·법정대리인 성명/서명."""
     page = 3
     return {
         "consent_p4_self_name": {
-            "placements": [_text_row(H, 501.1, 513.8, 318, 468, page=page)],
+            "placements": [_text_row_center(H, 501.1, 513.81, 261.1, 339.3, page=page)],
             "dataMappingExtra": {"dataSourceType": "customer", "customerFieldKey": "name"},
         },
         "consent_p4_guardian_name": {
-            "placements": [_text_row(H, 539.4, 551.4, 318, 468, page=page)],
+            "placements": [_text_row_center(H, 539.44, 551.39, 260.4, 338.7, page=page)],
             "dataMappingExtra": {"dataSourceType": "manual"},
         },
         "consent_p4_signature_insured": {
-            "placements": [_sig_box(H, page, 474.4, 540.0, 501.1, 513.1)],
+            "placements": [_sig_box_center(H, page, 421.7, 509.1, 501.1, 513.1)],
         },
         "consent_p4_signature_guardian": {
-            "placements": [_sig_box(H, page, 473.8, 540.0, 539.5, 551.5)],
+            "placements": [_sig_box_center(H, page, 421.7, 509.1, 539.44, 551.39)],
         },
     }
 

@@ -77,6 +77,19 @@ export function applyTemplateFieldValueToState(field, rawValue, state) {
   const { group, field: fieldName } = resolveFieldGroup(fieldKey)
   const mapping = field.dataMapping ?? {}
 
+  if (fieldKey.startsWith('consent_') && /written_date/i.test(fieldKey)) {
+    const dataKey = snakeToCamel(fieldKey.replace(/^consent_/, ''))
+    return {
+      ...state,
+      claimData: {
+        ...state.claimData,
+        [fieldKey]: value,
+        [dataKey]: value,
+        consentP4WrittenDate: value,
+      },
+    }
+  }
+
   if (mapping.dataSourceType === 'customer' && mapping.customerFieldKey) {
     const personKey = personFieldKey(String(mapping.customerFieldKey))
     if (!personKey) {

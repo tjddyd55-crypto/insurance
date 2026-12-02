@@ -685,17 +685,17 @@ function buildHyundaiConsentForm() {
       dataMapping: { dataSourceType: 'manual' },
       placements: [txtPlacement(page, 466, 568.8, 90)],
     })
-    fields.push({
-      fieldKey: `consent_p${page + 1}_written_date`,
-      label: `${page + 1}p 동의일`,
-      fieldType: 'text',
-      required: false,
-      orderIndex: next(),
-      inputRole: 'customer',
-      dataMapping: { dataSourceType: 'manual' },
-      placements: [txtPlacement(page, 400, 120, 100)],
-    })
     if (page === 3) {
+      fields.push({
+        fieldKey: 'consent_p4_written_date',
+        label: '4p 동의일',
+        fieldType: 'text',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: { dataSourceType: 'manual' },
+        placements: [],
+      })
       fields.push({
         fieldKey: 'consent_p4_self_name',
         label: '4p 하단 본인 성명',
@@ -704,7 +704,7 @@ function buildHyundaiConsentForm() {
         orderIndex: next(),
         inputRole: 'customer',
         dataMapping: cust('name', '성명'),
-        placements: [txtPlacement(page, 318, 120, 140)],
+        placements: [],
       })
       fields.push({
         fieldKey: 'consent_p4_guardian_name',
@@ -714,29 +714,29 @@ function buildHyundaiConsentForm() {
         orderIndex: next(),
         inputRole: 'customer',
         dataMapping: { dataSourceType: 'manual' },
-        placements: [txtPlacement(page, 318, 95, 140)],
+        placements: [],
+      })
+      fields.push({
+        fieldKey: 'consent_p4_signature_insured',
+        label: '4p 본인 서명',
+        fieldType: 'signature',
+        required: true,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: { dataSourceType: 'manual' },
+        placements: [],
+      })
+      fields.push({
+        fieldKey: 'consent_p4_signature_guardian',
+        label: '4p 법정대리인 서명',
+        fieldType: 'signature',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: { dataSourceType: 'manual' },
+        placements: [],
       })
     }
-    fields.push({
-      fieldKey: `consent_p${page + 1}_signature_insured`,
-      label: `${page + 1}p 본인 서명`,
-      fieldType: 'signature',
-      required: true,
-      orderIndex: next(),
-      inputRole: 'customer',
-      dataMapping: { dataSourceType: 'manual' },
-      placements: [signPlacement(page, 430, 100, 90, 30)],
-    })
-    fields.push({
-      fieldKey: `consent_p${page + 1}_signature_guardian`,
-      label: `${page + 1}p 법정대리인 서명`,
-      fieldType: 'signature',
-      required: false,
-      orderIndex: next(),
-      inputRole: 'customer',
-      dataMapping: { dataSourceType: 'manual' },
-      placements: [signPlacement(page, 430, 75, 90, 30)],
-    })
   }
   return fields
 }

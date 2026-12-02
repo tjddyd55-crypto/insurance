@@ -6,9 +6,9 @@
   "status": "dev_review",
   "unresolvedNotes": [
     "메리츠 청구서: 점선·표 선 없는 영역 일부 좌표는 pdfplumber 추정 — 육안 보정 필요",
-    "overlap QA(2025-12-02): diff 기준 잔여 겹침 ~37건(동의서 성명·주민 digit 근접) — v2 PNG 육안 추가 보정",
     "모든 동의 항목 기본 동의 체크(성용님 결정 2026-12-02)",
-    "선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지"
+    "선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지",
+    "p1-3 하단 서명·동의일 필드 제거(서명란은 4p만, 2025-12-02 DEV 검수)"
   ],
   "sourcePdf": {
     "originalSha256": "137e47b84a6244bb39c957501d49decdf8dfd655e5f26af873f8466509beee8b",
@@ -232,72 +232,6 @@
       ]
     },
     {
-      "fieldKey": "consent_p1_written_date",
-      "label": "1p 동의일",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 7,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 400,
-          "y": 120,
-          "width": 100,
-          "height": 14,
-          "fontSize": 11,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p1_signature_insured",
-      "label": "1p 본인 서명",
-      "fieldType": "signature",
-      "required": true,
-      "orderIndex": 8,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 430,
-          "y": 100,
-          "width": 90,
-          "height": 30,
-          "fontSize": null,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p1_signature_guardian",
-      "label": "1p 법정대리인 서명",
-      "fieldType": "signature",
-      "required": false,
-      "orderIndex": 9,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 430,
-          "y": 75,
-          "width": 90,
-          "height": 30,
-          "fontSize": null,
-          "align": "left"
-        }
-      ]
-    },
-    {
       "fieldKey": "consent_p2_agree_1",
       "label": "2p 수집이용 1 동의함",
       "fieldType": "checkbox",
@@ -439,72 +373,6 @@
           "width": 88,
           "height": 16,
           "fontSize": 11,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p2_written_date",
-      "label": "2p 동의일",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 15,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 1,
-          "x": 400,
-          "y": 120,
-          "width": 100,
-          "height": 14,
-          "fontSize": 11,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p2_signature_insured",
-      "label": "2p 본인 서명",
-      "fieldType": "signature",
-      "required": true,
-      "orderIndex": 16,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 1,
-          "x": 430,
-          "y": 100,
-          "width": 90,
-          "height": 30,
-          "fontSize": null,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p2_signature_guardian",
-      "label": "2p 법정대리인 서명",
-      "fieldType": "signature",
-      "required": false,
-      "orderIndex": 17,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 1,
-          "x": 430,
-          "y": 75,
-          "width": 90,
-          "height": 30,
-          "fontSize": null,
           "align": "left"
         }
       ]
@@ -687,72 +555,6 @@
           "width": 88,
           "height": 16,
           "fontSize": 11,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_written_date",
-      "label": "3p 동의일",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 24,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 2,
-          "x": 400,
-          "y": 120,
-          "width": 100,
-          "height": 14,
-          "fontSize": 11,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_signature_insured",
-      "label": "3p 본인 서명",
-      "fieldType": "signature",
-      "required": true,
-      "orderIndex": 25,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 2,
-          "x": 430,
-          "y": 100,
-          "width": 90,
-          "height": 30,
-          "fontSize": null,
-          "align": "left"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_signature_guardian",
-      "label": "3p 법정대리인 서명",
-      "fieldType": "signature",
-      "required": false,
-      "orderIndex": 26,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 2,
-          "x": 430,
-          "y": 75,
-          "width": 90,
-          "height": 30,
-          "fontSize": null,
           "align": "left"
         }
       ]
@@ -952,14 +754,117 @@
       "placements": [
         {
           "page": 3,
-          "x": 400,
-          "y": 120,
-          "width": 100,
-          "height": 14,
+          "x": 128.0,
+          "y": 371.68,
+          "width": 40.0,
+          "height": 16,
           "fontSize": 11,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "year"
+        },
+        {
+          "page": 3,
+          "x": 168.0,
+          "y": 371.68,
+          "width": 40.0,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "year"
+        },
+        {
+          "page": 3,
+          "x": 208.0,
+          "y": 371.68,
+          "width": 40.0,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2,
+          "datePart": "year"
+        },
+        {
+          "page": 3,
+          "x": 248.0,
+          "y": 371.68,
+          "width": 40.0,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3,
+          "datePart": "year"
+        },
+        {
+          "page": 3,
+          "x": 293.65,
+          "y": 371.68,
+          "width": 19.3,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "month"
+        },
+        {
+          "page": 3,
+          "x": 353.65,
+          "y": 371.68,
+          "width": 19.3,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "month"
+        },
+        {
+          "page": 3,
+          "x": 397.65,
+          "y": 371.68,
+          "width": 19.3,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "day"
+        },
+        {
+          "page": 3,
+          "x": 467.65,
+          "y": 371.68,
+          "width": 19.3,
+          "height": 16,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "day"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "date",
+        "yearDigits": 4,
+        "segments": [
+          {
+            "datePart": "year"
+          },
+          {
+            "datePart": "month"
+          },
+          {
+            "datePart": "day"
+          }
+        ]
+      }
     },
     {
       "fieldKey": "consent_p4_self_name",
@@ -978,12 +883,13 @@
       "placements": [
         {
           "page": 3,
-          "x": 321,
+          "x": 300.2,
           "y": 327.88,
-          "width": 144,
-          "height": 12.7,
+          "width": 78.2,
+          "height": 11.96,
           "fontSize": 11,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1000,12 +906,13 @@
       "placements": [
         {
           "page": 3,
-          "x": 321,
-          "y": 290.28,
-          "width": 144,
-          "height": 12,
+          "x": 299.55,
+          "y": 290.29,
+          "width": 78.3,
+          "height": 11.95,
           "fontSize": 11,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1022,12 +929,13 @@
       "placements": [
         {
           "page": 3,
-          "x": 476.4,
+          "x": 465.4,
           "y": 328.58,
-          "width": 61.6,
+          "width": 83.4,
           "height": 12,
           "fontSize": null,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1044,12 +952,13 @@
       "placements": [
         {
           "page": 3,
-          "x": 475.8,
+          "x": 465.4,
           "y": 290.18,
-          "width": 62.2,
+          "width": 83.4,
           "height": 12,
           "fontSize": null,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center"
         }
       ]
     }
