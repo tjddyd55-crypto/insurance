@@ -19,6 +19,13 @@
   --ws-tab-active-radius: 10px;
 }
 
+/* PC 실측 SSOT: 활성 탭도 base 치수 — 고객 workspace 우측·문자 index(PC) 공통 */
+.pc-root .customer-workspace-layout__right--page-tabs .customer-workspace-page,
+.pc-root .sms-module__index-tabs--pc {
+  --ws-tab-height-active: var(--ws-tab-height-base);
+  --ws-tab-active-radius: var(--ws-tab-radius);
+}
+
 .customer-workspace-page {
   display: flex;
   flex-direction: column;
