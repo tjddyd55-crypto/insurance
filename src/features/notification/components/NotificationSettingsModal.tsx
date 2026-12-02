@@ -61,7 +61,7 @@ function GoogleAutoSyncSection({
           {!google.available
             ? '현재 계정에서는 아직 사용할 수 없습니다.'
             : !google.connected
-              ? '내 정보 → 업무 편의 → 서비스 연동에서 Google을 먼저 연결해 주세요.'
+              ? '내 정보 → 서비스 연동에서 Google을 먼저 연결해 주세요.'
               : 'Google 캘린더 쓰기 권한이 필요합니다. 서비스 연동에서 권한을 허용해 주세요.'}
         </p>
       ) : null}

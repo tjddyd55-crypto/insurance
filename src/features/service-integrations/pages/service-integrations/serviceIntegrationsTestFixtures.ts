@@ -1,0 +1,32 @@
+import type { SmsAligoIntegrationViewProps } from '../../../sms/hooks/useSmsAligoIntegrationState'
+
+export const ALIGO_PANEL_IDLE_FIXTURE: SmsAligoIntegrationViewProps = {
+  loading: false,
+  busy: false,
+  error: null,
+  authRequired: false,
+  settingsLoaded: true,
+  moduleDisabled: false,
+  notice: null,
+  settings: null,
+  optOuts: [],
+  balanceText: null,
+  settingsForm: {
+    aligoUserIdChange: '',
+    apiKeyChange: '',
+    defaultSenderChange: '',
+    adDisplayNameChange: '',
+    testReceiver: '',
+    testMessage: 'CRM 문자 연동 테스트입니다.',
+  },
+  setSettingsForm: () => undefined,
+  optOutForm: { phone: '', reason: '' },
+  setOptOutForm: () => undefined,
+  handleSaveSettings: async () => undefined,
+  handleDeleteSettings: async () => undefined,
+  handleTestSend: async () => undefined,
+  handleFetchBalance: async () => undefined,
+  handleAddOptOut: async () => undefined,
+  handleRemoveOptOut: async () => undefined,
+  reload: async () => undefined,
+}

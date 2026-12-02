@@ -162,8 +162,8 @@ export const BASE_GA_MENU: GaTenantMenuItem[] = []
  *   5. 신청서 · 신청서 작성 · 신청서 작성내역
  *   6. 전자서명(USER 한정) · 전자서명 발송 · 전자서명 발송내역 — inject via buildGaTenantDashboardMenu 옵션
  *   7. 팀관리 · 팀원리스트 · 팀 게시판 · 팀 자료 · (팀 관리 — 오너만, `/team/files` 뒤 주입)
- *   8. 업무편의 · 교육일정 · 원수사 연락처 · 문자 발송 · 서비스 연동 · 계정관리 · 설계사이트
- *   9. 내정보 · 내 저장공간 · 내정보관리 · 문의요청
+ *   8. 업무편의 · 교육일정 · 원수사 연락처 · 문자 발송 · 계정관리 · 설계사이트
+ *   9. 내정보 · 내 저장공간 · 내정보관리 · 서비스 연동 · 문의요청
  *   — 레거시 자동차 전용 허브(`/application` 메뉴 노출 등) 규칙 기존대로.
  *
  * ## 배지 / 비활성 정책
@@ -223,8 +223,7 @@ export function buildGaTenantDashboardMenu(
   const workConvenienceLinks: GaTenantDashboardMenuEntry[] = [
     ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
     { type: 'link', label: '원수사 연락처', path: '/insurance/contacts' },
-    { type: 'link', label: '문자 발송', path: '/sms/settings' },
-    { type: 'link', label: '서비스 연동', path: '/service-integrations' },
+    { type: 'link', label: '문자 발송', path: '/sms/send' },
     { type: 'link', label: '계정관리', path: '/insurance/account-credentials' },
     ...(includeSharedAccountManagement
       ? [
@@ -340,6 +339,7 @@ export function buildGaTenantDashboardMenu(
       : []),
     { type: 'link', label: '내 저장공간', path: '/storage' },
     { type: 'link', label: '내정보관리', path: '/profile' },
+    { type: 'link', label: '서비스 연동', path: '/service-integrations' },
     ...(isBillingUiVisibleForUser({ gaCode })
       ? ([{ type: 'link', label: '구독 및 결제', path: '/billing/checkout' }] as const)
       : []),
