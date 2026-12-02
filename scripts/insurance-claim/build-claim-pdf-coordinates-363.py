@@ -22,8 +22,10 @@ import pdfplumber
 from manual_claim_coords_363 import (
     hyundai_claim_coords_manual,
     hyundai_consent_header_manual,
+    hyundai_consent_last_page_manual,
     merge_manual_coords,
     meritz_claim_coords_manual,
+    meritz_consent_coords_manual,
 )
 from raster_pdf_cells_363 import (
     GrayPage,
@@ -991,8 +993,17 @@ def main():
     result = {
         "hyundai-marine.claim_form": hyundai_claim_coords(),
         "meritz-fire.claim_form": meritz_claim_coords(),
-        "hyundai-marine.consent_form": consent_page_coords(SPLIT / "hyundai_consent_p2-5.pdf", 4, "hyundai"),
-        "meritz-fire.consent_form": consent_page_coords(SPLIT / "meritz_consent_p2-4.pdf", 3, "meritz"),
+        "hyundai-marine.consent_form": merge_manual_coords(
+            consent_page_coords(SPLIT / "hyundai_consent_p2-5.pdf", 4, "hyundai"),
+            {
+                **{k: v for pi in range(4) for k, v in hyundai_consent_header_manual(pi).items()},
+                **hyundai_consent_last_page_manual(),
+            },
+        ),
+        "meritz-fire.consent_form": merge_manual_coords(
+            consent_page_coords(SPLIT / "meritz_consent_p2-4.pdf", 3, "meritz"),
+            meritz_consent_coords_manual(),
+        ),
         "p6OffsetReport": p6_offset_report(),
     }
     json.dump(result, sys.stdout, ensure_ascii=False, indent=2)

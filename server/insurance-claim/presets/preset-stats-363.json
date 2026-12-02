@@ -1,21 +1,21 @@
 {
-  "generatedAt": "2026-12-02T07:35:21.228Z",
+  "generatedAt": "2026-12-02T07:49:31.833Z",
   "stats": {
     "hyundaiClaim": {
       "fields": 36,
       "placements": 106
     },
     "hyundaiConsent": {
-      "fields": 35,
-      "placements": 46
+      "fields": 37,
+      "placements": 48
     },
     "meritzClaim": {
       "fields": 43,
       "placements": 143
     },
     "meritzConsent": {
-      "fields": 23,
-      "placements": 34
+      "fields": 26,
+      "placements": 29
     }
   }
 }

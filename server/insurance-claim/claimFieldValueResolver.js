@@ -156,6 +156,26 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
       continue
     }
 
+    if (/_signatory_name$/.test(key) || key === 'consent_p4_self_name') {
+      out[key] = valueByKey(targetPerson, 'name')
+      continue
+    }
+
+    const guardianNameMatch = key.match(/guardian_(\d+)_name$/)
+    if (guardianNameMatch) {
+      const idx = Number(guardianNameMatch[1])
+      const snap =
+        idx === 2
+          ? input.guardian2Snapshot ?? input.claimData?.guardian2 ?? null
+          : input.guardianSnapshot ?? input.claimData?.guardian1 ?? input.claimData?.guardian ?? null
+      out[key] = valueByKey(snap ?? {}, 'name')
+      continue
+    }
+    if (key === 'consent_p4_guardian_name') {
+      out[key] = valueByKey(input.guardianSnapshot ?? input.claimData?.guardian ?? {}, 'name')
+      continue
+    }
+
     out[key] = ''
   }
 

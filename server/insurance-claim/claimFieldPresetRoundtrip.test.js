@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { PDFDocument } from 'pdf-lib'
 import { buildInsuranceClaimStampPayload } from './buildInsuranceClaimStampPayload.js'
 import { buildVirtualClaimRequestForPresetTest } from './claimFieldPresetVirtualRequest.js'
 import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
@@ -69,6 +70,9 @@ for (const presetId of PRESET_IDS) {
           payload.signaturePngByFieldKey[key]?.length > 0,
           `missing QA signature for ${key}`,
         )
+        const png = payload.signaturePngByFieldKey[key]
+        const pdf = await PDFDocument.create()
+        await assert.doesNotReject(() => pdf.embedPng(png), `invalid signature PNG for ${key}`)
         continue
       }
       if (fieldType === 'checkbox') {

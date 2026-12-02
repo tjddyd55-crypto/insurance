@@ -106,6 +106,21 @@ function stripMeritzClaimFields(fields) {
   return fields.filter((f) => !DROP_MERITZ_CLAIM_KEYS.has(String(f.fieldKey ?? '')))
 }
 
+function stripExtraMeritzConsentAgrees(fields) {
+  const allowed = new Set()
+  for (let page = 0; page < 3; page += 1) {
+    const count = page === 1 ? 5 : 3
+    for (let i = 1; i <= count; i += 1) {
+      allowed.add(`consent_p${page + 1}_agree_${i}`)
+    }
+  }
+  return fields.filter((f) => {
+    const key = String(f.fieldKey ?? '')
+    if (!key.includes('_agree_')) return true
+    return allowed.has(key)
+  })
+}
+
 function applyCoordinatePatches(fields, patches) {
   if (!patches || typeof patches !== 'object') return stripLegacyCheckboxFields(fields)
   const byKey = new Map(fields.map((f) => [f.fieldKey, f]))
@@ -672,6 +687,28 @@ function buildHyundaiConsentForm() {
       dataMapping: { dataSourceType: 'manual' },
       placements: [txtPlacement(page, 400, 120, 100)],
     })
+    if (page === 3) {
+      fields.push({
+        fieldKey: 'consent_p4_self_name',
+        label: '4p 하단 본인 성명',
+        fieldType: 'text',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: cust('name', '성명'),
+        placements: [txtPlacement(page, 318, 120, 140)],
+      })
+      fields.push({
+        fieldKey: 'consent_p4_guardian_name',
+        label: '4p 하단 법정대리인 성명',
+        fieldType: 'text',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: { dataSourceType: 'manual' },
+        placements: [txtPlacement(page, 318, 95, 140)],
+      })
+    }
     fields.push({
       fieldKey: `consent_p${page + 1}_signature_insured`,
       label: `${page + 1}p 본인 서명`,
@@ -901,10 +938,11 @@ function buildMeritzClaimFormExpanded() {
   return [...merged.values()]
 }
 
+/** placeholder coords — generate 시 manual SSOT 패치로 덮어씀 */
 const MERITZ_CONSENT_AGREE = {
   0: [[515, 400], [515, 300], [515, 200]],
-  1: [[515, 380], [515, 280], [515, 180]],
-  2: [[515, 360], [515, 260], [515, 160], [515, 120], [515, 80]],
+  1: [[515, 380], [515, 280], [515, 180], [515, 120], [515, 80]],
+  2: [[515, 360], [515, 300], [515, 240]],
 }
 
 function buildMeritzConsentForm() {
@@ -931,6 +969,38 @@ function buildMeritzConsentForm() {
         ],
       })
     })
+    if (page === 2) {
+      fields.push({
+        fieldKey: `consent_p${page + 1}_signatory_name`,
+        label: `${page + 1}p 작성자 성명`,
+        fieldType: 'text',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: cust('name', '성명'),
+        placements: [txtPlacement(page, 442, 120, 60)],
+      })
+      fields.push({
+        fieldKey: `consent_p${page + 1}_guardian_1_name`,
+        label: `${page + 1}p 법정대리인1 성명`,
+        fieldType: 'text',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: { dataSourceType: 'manual' },
+        placements: [txtPlacement(page, 442, 95, 60)],
+      })
+      fields.push({
+        fieldKey: `consent_p${page + 1}_guardian_2_name`,
+        label: `${page + 1}p 법정대리인2 성명`,
+        fieldType: 'text',
+        required: false,
+        orderIndex: next(),
+        inputRole: 'customer',
+        dataMapping: { dataSourceType: 'manual' },
+        placements: [txtPlacement(page, 442, 70, 60)],
+      })
+    }
     fields.push({
       fieldKey: `consent_p${page + 1}_signature_insured`,
       label: `${page + 1}p 작성자 서명`,
@@ -1055,7 +1125,9 @@ async function main() {
     'meritz-fire.consent_form.v1',
     'meritz-fire',
     'consent_form',
-    applyCoordinatePatches(buildMeritzConsentForm(), coord['meritz-fire.consent_form']),
+    stripExtraMeritzConsentAgrees(
+      applyCoordinatePatches(buildMeritzConsentForm(), coord['meritz-fire.consent_form']),
+    ),
   )
   const manifestPath = path.join(OUT_DIR, 'preset-stats-363.json')
   await writeFile(manifestPath, `${JSON.stringify({ generatedAt: new Date().toISOString(), stats }, null, 2)}\n`)

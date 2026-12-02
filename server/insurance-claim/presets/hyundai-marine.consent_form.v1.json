@@ -963,11 +963,37 @@
       ]
     },
     {
-      "fieldKey": "consent_p4_signature_insured",
-      "label": "4p 본인 서명",
-      "fieldType": "signature",
-      "required": true,
+      "fieldKey": "consent_p4_self_name",
+      "label": "4p 하단 본인 성명",
+      "fieldType": "text",
+      "required": false,
       "orderIndex": 34,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name",
+        "customerFieldLabel": "성명",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 321,
+          "y": 327.88,
+          "width": 144,
+          "height": 12.7,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_guardian_name",
+      "label": "4p 하단 법정대리인 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 35,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -975,10 +1001,32 @@
       "placements": [
         {
           "page": 3,
-          "x": 282.66,
-          "y": 254.36,
-          "width": 90,
-          "height": 28,
+          "x": 321,
+          "y": 290.28,
+          "width": 144,
+          "height": 12,
+          "fontSize": 11,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_signature_insured",
+      "label": "4p 본인 서명",
+      "fieldType": "signature",
+      "required": true,
+      "orderIndex": 36,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 476.4,
+          "y": 328.58,
+          "width": 61.6,
+          "height": 12,
           "fontSize": null,
           "align": "left"
         }
@@ -989,7 +1037,7 @@
       "label": "4p 법정대리인 서명",
       "fieldType": "signature",
       "required": false,
-      "orderIndex": 35,
+      "orderIndex": 37,
       "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
@@ -997,10 +1045,10 @@
       "placements": [
         {
           "page": 3,
-          "x": 430,
-          "y": 75,
-          "width": 90,
-          "height": 30,
+          "x": 475.8,
+          "y": 290.18,
+          "width": 62.2,
+          "height": 12,
           "fontSize": null,
           "align": "left"
         }

@@ -10,11 +10,11 @@ import {
 } from './claimTemplateFormStorage.js'
 import { virtualValueForPresetField } from './claimFieldPresetVirtualValues.js'
 
+/** pdf-lib 에서 embed 가능한 검은 획 서명 PNG (120×36) */
 const VIRTUAL_SIGNATURE_PNG_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAGQAAAAUCAYAAABcGW6wAAAABGdBTUEAALGPC/xhBQAAAA1VBMVEX///8AAP8zM//19fVm45eFAAAAGUlEQVR42u3BMQEAAADCoPVP7WsIoAAAAAAAAACuBqPqAAGdL0JPAAAAAElFTkSuQmCC'
+  'iVBORw0KGgoAAAANSUhEUgAAAHgAAAAkCAYAAABCKP5eAAAACXBIWXMAAAsTAAALEwEAmpwYAAADm0lEQVR4nO2ayyt8YRjH519wlxCLUa4lFi5FFBuSWzYuuSULykKiiRARig3KJSlFKVnIhtxKUlIUUTYWhMglbFy+v56n30xkZvAz5/h5PZ96E3PmzNv5nO9znvcdBghKY/juCQjaIoIVRwQrjghWHBGsOCJYcUSw4ohgxRHBX+D6+hobGxsYGxtDZ2cnGhoaUFVVhaKiIv5ZU1ODlpYWjI6OYmlpCcfHx9AbEfwJDg4OMDIywgKDg4Ph5OT06REUFISCggIMDAzw+bRGBL8DJbS2thYhISHvyvP29kZgYCDCw8MRFhYGf39/eHh42H0PHVtXV4fl5WU8PDzgI5yfn6O6uhqlpaXvHiuCrUDJam9vR0REhFUpAQEBnOLu7m7MzMzw8bbkPD4+4vDwkAX29fWhuLjYZvr9/Pz4vMPDw9ja2sLd3Z3lPBcXF1hcXERFRQV8fHws75menoY9RPBfSEJPTw/i4+PfXHhXV1dkZmaiv78fOzs7eH5+xlfZ29tDb28v0tLS4ObmZjPhVAV8fX2tvpadnc3nscevFXx/f8+poqQmJSXB2dn5zQVMTExkqaenp5rO5fLyEpOTkygpKeHqYK+ke3p68jOcmraPoLzgp6cnTiddECp99Lwjoe7u7lYvYHR0NDo6OnRpgGyxv7/PpberqwuNjY08qLwvLCzg6urqU+fSVPDNzQ3m5uZ4crRkyMnJQVRUFEJDQ7n0WEuNi4sLv0Z3MjUgMTExSEhI4FJGZbKwsJBHWVkZL0XMg36nv+fl5SElJQWxsbHcsdIdby8RNAeS2trait3dXaiGwwWvr6+jvr6eyxs9u/5lKaHl8PLy4gTTHGdnZ7l5URmHCKa2nVJK6bR1YalRiIuLQ25uLiorK7lU0iYANTbmQV0plSOTycSpLC8v51RmZWUhPT2dk0wjMjKS021tUHJTU1ORn5/Pn9Pc3MwbDSsrKzg6OsJvw/DVRqWtrY1T8VImdYXJycloamrC/Pw83wDCDxJMywRqAmgx/1IsJYuSeHZ25viZCvoIPjk5QUZGxpvlBJVA4YcLXl1dhdFofLWvOj4+7pCFv/DNgicmJl7tq9KW2e3trUbTEnQVPDQ0ZFmz0rqSUisoInhwcNAilzYg1tbW9JmZoL3gqakp3lkyy93c3HTMpwr/h2DacDBvUmxvb+s3K0G/Ek3/eUDfugg/E+W/TfrtiGDFEcGKI4IVRwQrjghWHBEMtfkDTu5JKUcI2iAAAAAASUVORK5CYII='
 
-const GUARDIAN_SIGNATURE_PNG_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAGQAAAAUCAYAAABcGW6wAAAApUlEQVR4nO3BMQEAAADCoPVPbQ0PoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOCvAcQAATN0oNgAAAAASUVORK5CYII='
+const GUARDIAN_SIGNATURE_PNG_BASE64 = VIRTUAL_SIGNATURE_PNG_BASE64
 
 function applyVirtualFieldsToState(fields, options = {}) {
   let state = {
@@ -82,6 +82,9 @@ export function buildVirtualClaimRequestForPresetTest(options = {}, fields = [])
       companySpecificFields: {},
     },
     paymentData: { ...state.paymentData },
+    guardianSnapshot: {
+      name: '가상법정대리인',
+    },
     signatureData: {
       insuredSignature: {
         storageKey: 'virtual-test/signature-insured.png',

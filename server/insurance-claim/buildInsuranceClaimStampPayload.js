@@ -68,6 +68,7 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
   const signaturePngByFieldKey = {}
   const insured = signatureData?.insuredSignature ?? null
   const contractor = signatureData?.contractorSignature ?? null
+  const guardian = signatureData?.guardianSignature ?? null
 
   for (const field of fields) {
     if (field.fieldType !== 'signature') {
@@ -77,8 +78,12 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     if (!fieldKey) {
       continue
     }
+    const label = String(field.label ?? '')
+    const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
     let meta
-    if (consentTarget === 'contractor') {
+    if (isGuardianSig && guardian) {
+      meta = guardian
+    } else if (consentTarget === 'contractor') {
       meta = contractor
     } else if (consentTarget === 'insured') {
       meta = insured

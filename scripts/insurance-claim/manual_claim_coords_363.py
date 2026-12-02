@@ -654,6 +654,131 @@ def meritz_claim_coords_manual() -> dict[str, Any]:
     return o
 
 
+def _meritz_consent_agree(page: int, row: int, dis: tuple[float, float, float, float], ag: tuple[float, float, float, float]):
+    x0d, x1d, topd, botd = dis
+    x0a, x1a, topa, bota = ag
+    wd = round(x1d - x0d, 2)
+    hd = round(botd - topd, 2)
+    wa = round(x1a - x0a, 2)
+    ha = round(bota - topa, 2)
+    fk = f"consent_p{page + 1}_agree_{row}"
+    return fk, {
+        "placements": [
+            {
+                **_chk(MERITZ_H, x0d, topd, botd, "disagree", w=wd, h=hd, page=page),
+                "checkedValue": "disagree",
+                "optionLabel": "동의하지 않음",
+            },
+            {
+                **_chk(MERITZ_H, x0a, topa, bota, "agree", w=wa, h=ha, page=page),
+                "checkedValue": "agree",
+                "optionLabel": "동의함",
+            },
+        ],
+        "dataMappingExtra": {"consentChoice": True},
+    }
+
+
+def _sig_box(H: float, page: int, x0: float, x1: float, top: float, bottom: float):
+    return {
+        "page": page,
+        "x": round(x0 + 2, 2),
+        "y": _y_bottom(H, bottom),
+        "width": round(x1 - x0 - 4, 2),
+        "height": round(max(12, bottom - top), 2),
+        "fontSize": None,
+        "align": "left",
+    }
+
+
+def meritz_consent_coords_manual() -> dict[str, Any]:
+    """SSOT: /workspace/t907-qa/pdf/meritz_consent_layout.txt (sq □ bbox)."""
+    out: dict[str, Any] = {}
+    p0_rows = [
+        ((349.3, 363.3, 275.7, 289.7), (475.7, 490.7, 275.8, 290.8)),
+        ((348.7, 362.7, 346.7, 360.7), (475.7, 490.7, 346.8, 361.8)),
+        ((348.0, 362.0, 437.7, 451.7), (475.7, 490.7, 437.8, 452.8)),
+    ]
+    p1_rows = [
+        ((345.0, 359.0, 67.7, 81.7), (484.3, 499.3, 67.8, 82.8)),
+        ((345.0, 359.0, 133.7, 147.7), (484.3, 499.3, 133.8, 148.8)),
+        ((345.0, 359.0, 214.7, 228.7), (484.3, 499.3, 214.8, 229.8)),
+        ((345.0, 359.0, 608.7, 622.7), (484.3, 499.3, 608.8, 623.8)),
+        ((345.0, 359.0, 706.7, 720.7), (484.3, 499.3, 706.8, 721.8)),
+    ]
+    p2_rows = [
+        ((345.0, 359.0, 221.7, 235.7), (484.3, 499.3, 222.8, 237.8)),
+        ((345.0, 359.0, 274.7, 288.7), (484.3, 499.3, 274.8, 289.8)),
+        ((345.0, 359.0, 356.7, 370.7), (484.3, 499.3, 356.8, 371.8)),
+    ]
+    for i, pair in enumerate(p0_rows, start=1):
+        k, v = _meritz_consent_agree(0, i, pair[0], pair[1])
+        out[k] = v
+    for i, pair in enumerate(p1_rows, start=1):
+        k, v = _meritz_consent_agree(1, i, pair[0], pair[1])
+        out[k] = v
+    for i, pair in enumerate(p2_rows, start=1):
+        k, v = _meritz_consent_agree(2, i, pair[0], pair[1])
+        out[k] = v
+
+    page = 2
+    H = MERITZ_H
+    out["consent_p3_signatory_name"] = {
+        "placements": [_text_row(H, 422.2, 432.2, 442, 502, page=page)],
+        "dataMappingExtra": {"dataSourceType": "customer", "customerFieldKey": "name"},
+    }
+    out["consent_p3_guardian_1_name"] = {
+        "placements": [_text_row(H, 479.2, 489.2, 442, 502, page=page)],
+        "dataMappingExtra": {"dataSourceType": "manual"},
+    }
+    out["consent_p3_guardian_2_name"] = {
+        "placements": [_text_row(H, 513.2, 523.2, 442, 502, page=page)],
+        "dataMappingExtra": {"dataSourceType": "manual"},
+    }
+    out["consent_p3_signature_insured"] = {
+        "placements": [_sig_box(H, page, 504.7, 540.7, 422.2, 432.2)],
+    }
+    out["consent_p3_signature_joint_custody"] = {
+        "placements": [_sig_box(H, page, 227.1, 280.0, 496.2, 506.2)],
+    }
+    out["consent_p3_signature_guardian_1"] = {
+        "placements": [_sig_box(H, page, 504.7, 540.7, 479.2, 489.2)],
+    }
+    out["consent_p3_signature_guardian_2"] = {
+        "placements": [_sig_box(H, page, 504.7, 540.7, 513.2, 523.2)],
+    }
+    for prefix in ("p1", "p2"):
+        for suffix in (
+            "signature_insured",
+            "signature_joint_custody",
+            "signature_guardian_1",
+            "signature_guardian_2",
+        ):
+            out[f"consent_{prefix}_{suffix}"] = {"placements": []}
+    return out
+
+
+def hyundai_consent_last_page_manual(H: float = HYUNDAI_H) -> dict[str, Any]:
+    """SSOT: hyundai_consent_layout.txt page 3 — 하단 본인·법정대리인 성명/서명."""
+    page = 3
+    return {
+        "consent_p4_self_name": {
+            "placements": [_text_row(H, 501.1, 513.8, 318, 468, page=page)],
+            "dataMappingExtra": {"dataSourceType": "customer", "customerFieldKey": "name"},
+        },
+        "consent_p4_guardian_name": {
+            "placements": [_text_row(H, 539.4, 551.4, 318, 468, page=page)],
+            "dataMappingExtra": {"dataSourceType": "manual"},
+        },
+        "consent_p4_signature_insured": {
+            "placements": [_sig_box(H, page, 474.4, 540.0, 501.1, 513.1)],
+        },
+        "consent_p4_signature_guardian": {
+            "placements": [_sig_box(H, page, 473.8, 540.0, 539.5, 551.5)],
+        },
+    }
+
+
 def hyundai_consent_header_manual(page: int, H: float = HYUNDAI_H) -> dict[str, Any]:
     """p2-5 각 페이지 상단 헤더 행 (top ≈ 88.6)."""
     row_top, row_bottom = 86.0, 102.0

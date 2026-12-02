@@ -10,12 +10,13 @@ import { stampPdf } from '../../server/pdf-engine/renderer/stampPdf.js'
 import { buildInsuranceClaimStampPayload } from '../../server/insurance-claim/buildInsuranceClaimStampPayload.js'
 import { loadClaimFieldPresetById, normalizePresetFields } from '../../server/insurance-claim/claimFieldPresetService.js'
 import { buildVirtualClaimRequestForPresetTest } from '../../server/insurance-claim/claimFieldPresetVirtualRequest.js'
+import { PDFDocument } from 'pdf-lib'
 import { isCheckboxPlacementChecked } from '../../server/pdf-engine/renderer/checkboxStampLogic.js'
 import { resolvePlacementStampText } from '../../server/pdf-engine/renderer/resolvePlacementStampText.js'
 
 const execFileAsync = promisify(execFile)
 const OUT = '/workspace/t907-qa/pdf/363'
-const QA_VERSION = process.env.CLAIM_PDF_QA_VERSION ?? 'v6'
+const QA_VERSION = process.env.CLAIM_PDF_QA_VERSION ?? 'v7'
 const VOUT = `${OUT}/${QA_VERSION}`
 const SPLIT = '/workspace/t907-qa/pdf/split'
 const PYTHON = '/workspace/t907-qa/pdf/venv-tools/bin/python'
@@ -76,11 +77,24 @@ async function renderPng(pdfPath, outDir, prefix, dpi = 150) {
   }
 }
 
-function isFieldStamped(field, rawVal, payload) {
+async function signaturePngEmbeddable(buf) {
+  if (!buf?.length) return false
+  try {
+    const pdf = await PDFDocument.create()
+    await pdf.embedPng(buf)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function isFieldStamped(field, rawVal, payload, templateBytes) {
   const fieldType = field.fieldType
   if (fieldType === 'signature') {
     const buf = payload.signaturePngByFieldKey[field.fieldKey]
-    return Boolean(buf?.length)
+    if (!(await signaturePngEmbeddable(buf))) return false
+    const pls = field.placements ?? []
+    return pls.length > 0
   }
   if (fieldType === 'checkbox') {
     const pls = field.placements ?? []
@@ -120,7 +134,7 @@ async function runOne(doc, summary, stampedAudit) {
     const fieldKey = field.fieldKey
     const pls = field.placements ?? []
     const rawVal = payload.values[fieldKey]
-    const stampedOk = isFieldStamped(field, rawVal, payload)
+    const stampedOk = await isFieldStamped(field, rawVal, payload, template)
     let reason = null
     if (!stampedOk && field.fieldType === 'checkbox' && field.dataMapping?.consentChoice === true) {
       reason = 'consent fail-closed when unset (expected in mixed mode only)'
