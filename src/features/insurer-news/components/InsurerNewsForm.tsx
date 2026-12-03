@@ -1,6 +1,6 @@
 import FileUploader from '../../../components/common/FileUploader'
 import { FormButton, FormTextarea } from '../../../components/form'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../lib/apiClient'
 import { useInsurerNewsForm } from '../hooks/useInsurerNewsForm'
 import type {
@@ -48,6 +48,8 @@ type Props = {
   linkPreviewEndpoint?: string
   enableAutoLinking?: boolean
   enablePhoneLinks?: boolean
+  /** GA 회사 변경 시 미저장 자료 보호 및 저장 중 변경 방지. */
+  onDraftStateChange?: (state: { dirty: boolean; busy: boolean }) => void
 }
 
 /** API 저장용 — 반드시 cdnUrl + objectKey (미리보기 blob 금지) */
@@ -120,6 +122,7 @@ export function InsurerNewsForm({
   uploadAttachments,
   enableLinkPreview = false,
   linkPreviewEndpoint,
+  onDraftStateChange,
 }: Props) {
   const form = useInsurerNewsForm(initial)
   const [submitError, setSubmitError] = useState('')
@@ -127,6 +130,10 @@ export function InsurerNewsForm({
   const [linkPreview, setLinkPreview] = useState<NewsletterLinkPreview | null>(
     getNewsletterLinkPreview(initial) ?? null,
   )
+
+  const dirty = form.isDirty || Boolean(linkPreview && !initial)
+  const busy = Boolean(busyMessage)
+  useEffect(() => { onDraftStateChange?.({ dirty, busy }) }, [onDraftStateChange, dirty, busy])
 
   const validateNewsletterFile = useCallback((file: File): string | null => {
     const v = validateInsurerNewsFile(file)

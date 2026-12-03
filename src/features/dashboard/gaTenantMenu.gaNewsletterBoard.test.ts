@@ -70,11 +70,14 @@ describe('buildAppMenuForSession — GA전용 소식지 메뉴', () => {
       }),
     )
     expect(labels).toEqual([
+      'AI 비서',
       '교육일정',
       '연락처 조회',
       '원수사 연락처 관리',
       '공유 계정 관리',
       '문의 / 기능 요청',
+      '조회',
+      '등록',
     ])
   })
 
