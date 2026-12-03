@@ -6,6 +6,7 @@ import type { LocalAttachmentDraft } from '../../insurer-news/types'
 import { FormButton } from '../../../components/form'
 import { useNavigate } from 'react-router-dom'
 import './GaNewsletterAiWorkspace.css'
+import { summarizeNewsletterRegistration } from './gaNewsletterRegistrationProgress'
 import FileUploader from '../../../components/common/FileUploader'
 
 function ImagePreview({file}: {file: File}) {
@@ -21,6 +22,7 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
   const navigate = useNavigate()
   const [progress, setProgress] = useState<{phase: string; done: number; total: number} | null>(null)
   const [detail, setDetail] = useState('')
+  const [uploadedCount, setUploadedCount] = useState(0)
   const [options, setOptions] = useState<PublishContextApi[]>([])
   const [rows, setRows] = useState<Row[]>([])
   const [request, setRequest] = useState('원수사 소식지에 등록해 줘')
@@ -33,8 +35,13 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
     return () => { live = false }
   }, [token])
   const published = rows.filter(row => row.status === 'published')
-  const complete = !busy && rows.length > 0 && published.length === rows.length
-  function reset() { if (!lock.current) { setRows([]); setMessage(''); setProgress(null); setDetail('') } }
+  const summary = summarizeNewsletterRegistration(rows)
+  const complete = !busy && summary.complete
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (complete) sectionRef.current?.scrollIntoView({ block: 'start' })
+  }, [complete])
+  function reset() { if (!lock.current) { setRows([]); setMessage(''); setProgress(null); setDetail(''); setUploadedCount(0) } }
   function finish() { reset(); if (onFinish) onFinish(); else navigate('/portal/newsletters') }
   function addFiles(files: FileList | File[]) {
     if (lock.current || complete) return
@@ -77,6 +84,7 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
     let count = 0
     let processed = 0
     let filesProcessed = 0
+    setUploadedCount(0)
     setProgress({phase:'등록 처리', done:0, total:ready.length})
     try {
       for (const context of options) {
@@ -89,9 +97,10 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
             setDetail(context.insurerName + ' · 이미지 업로드 ' + filesProcessed + '/' + ready.length)
             uploaded.push(...await uploadNewsletterAttachments(token, [draft], { presignInsurerCode: context.insurerCode, channel: 'INSURER' }))
             filesProcessed++
+            setUploadedCount(filesProcessed)
           }
           setDetail(context.insurerName + ' · 소식지 저장 (' + filesProcessed + '/' + ready.length + '장 업로드 처리)')
-          if (uploaded.some(row => row.status !== 'completed' || !row.objectKey || !row.cdnUrl)) {
+          if (uploaded.length !== group.length || uploaded.some(row => row.status !== 'completed' || !row.objectKey || !row.cdnUrl)) {
             group.forEach(row => update(row.id, { message: '첨부 업로드 실패. 다시 시도할 수 있습니다.' }))
             continue
           }
@@ -112,7 +121,7 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
       setMessage('이번 요청 등록 완료 이미지: ' + count + '장. 미등록·확인 필요 항목은 아래에서 확인하세요.')
     } finally { lock.current = false; setBusy(false) }
   }
-  const content = <section className="card ga-news-ai" aria-label="AI 소식지 등록">
+  const content = <section ref={sectionRef} className="card ga-news-ai" aria-label="AI 소식지 등록">
     {complete ? <div className="ga-news-ai__complete" role="status"><div className="ga-news-ai__check" aria-hidden="true">✓</div><h2>등록 완료</h2><p>{published.length}장의 이미지가 {new Set(published.map(row=>row.code)).size}개 보험회사 소식지에 등록되었습니다.</p><div className="ga-news-ai__results">{options.filter(option=>published.some(row=>row.code===option.insurerCode)).map(option=><div key={option.insurerCode}><span>{option.insurerName}</span><strong>{published.filter(row=>row.code===option.insurerCode).length}장</strong></div>)}</div><div className="ga-news-ai__actions"><FormButton htmlType="button" variant="secondary" onClick={reset}>추가 등록</FormButton><FormButton htmlType="button" variant="primary" onClick={finish}>완료</FormButton></div></div> : <>
       {embedded ? <><h2 style={{fontSize:'1.25rem',marginTop:0}}>AI 등록</h2><p className="insurer-news-muted">보험회사 선택 없이 여러 회사의 이미지를 함께 첨부하세요. AI가 보험회사를 구분하고 원본 그대로 등록합니다.</p></> : null}
       <div className="ga-news-ai__inputs"><div className="field"><span className="field__label">이미지 첨부 (최대 50장)</span>
@@ -121,7 +130,7 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
       <label className="field"><span className="field__label">업무 요청</span><textarea className="admin-form-input" value={request} onChange={event => setRequest(event.target.value)} disabled={busy} rows={2} /></label></div>
       <div className="ga-news-ai__actions"><FormButton htmlType="button" variant="secondary" disabled={busy || !options.length || !rows.some(row => row.status === 'pending') || !request.trim()} onClick={() => void classify()}>보험회사 자동 분류</FormButton>
       <FormButton htmlType="button" variant="primary" disabled={busy || !rows.some(row => row.status === 'ready')} onClick={() => void publish()}>분류된 이미지 등록</FormButton></div>
-      {busy && progress ? <div className="ga-news-ai__progress" role="status"><div><strong>{progress.phase} 중</strong><span>{progress.done}/{progress.total}장 · {Math.round(progress.done / Math.max(1, progress.total)*100)}%</span></div><progress value={progress.done} max={progress.total} aria-label={progress.phase+' 진행률'} /><small>{detail}</small></div>:null}
+      {busy && progress ? <div className="ga-news-ai__progress" role="status"><div><strong>{progress.phase} 중</strong><span>{progress.done}/{progress.total}장 · {Math.round(progress.done / Math.max(1, progress.total)*100)}%</span></div><progress value={progress.done} max={progress.total} aria-label={progress.phase+' 진행률'} />{progress.phase === '등록 처리' ? <><div><span>이미지 업로드 처리</span><span>{uploadedCount}/{progress.total}장</span></div><progress value={uploadedCount} max={progress.total} aria-label="이미지 업로드 처리 진행률" /></> : null}<small>{detail}</small></div>:null}
       {message ? <p role="status">{message}</p>:null}
       {rows.length ? <p className="ga-news-ai__summary">첨부 {rows.length}장 · 등록 완료 {published.length}장 · 등록 가능 {rows.filter(r=>r.status==='ready').length}장 · 확인 필요 {rows.filter(r=>r.status==='review'||r.status==='uncertain').length}장</p>:null}
       <div className="ga-news-ai__grid">{rows.map(row => <article key={row.id} className="ga-news-ai__item">
@@ -131,7 +140,7 @@ export function GaNewsletterAiWorkspace({ embedded = false, onFinish }: { embedd
           <option value="">보험회사 선택 필요</option>
           {options.map(option => <option key={option.insurerCode} value={option.insurerCode}>{option.insurerName}</option>)}
         </select>
-        <div className="ga-news-ai__item-footer"><small>{row.message || (row.status === 'ready' ? '등록 가능' : row.status === 'pending' ? '분류 대기' : row.status === 'review' ? '확인 필요' : row.status)}</small>
+        <div className="ga-news-ai__item-footer"><small data-status={row.status}>{row.message || (row.status === 'ready' ? '등록 가능' : row.status === 'pending' ? '분류 대기' : row.status === 'review' ? '확인 필요' : row.status)}</small>
         {row.status !== 'published' && row.status !== 'uncertain' ? <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => setRows(prev => prev.filter(item=>item.id!==row.id))}>제외</FormButton> : null}
       </div></div></article>)}</div>
     </>}
