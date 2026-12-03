@@ -136,6 +136,11 @@ const educationScheduleMenuItem = { label: '교육일정', path: '/education-sch
 const insurerContactsMenuItem = { label: '원수사 연락처', path: '/insurance/contacts' } as const
 const staffInsurerContactsViewItem = { label: '연락처 조회', path: '/insurance/contacts' } as const
 
+const GA_INSURER_NEWS_MENU: GaTenantMenuItem[] = [
+  { label: '조회', path: '/portal/newsletters' },
+  { label: '등록', path: '/portal/newsletters/upload' },
+]
+
 /** GA_STAFF 전용 — gaStaffPathPolicy.GA_STAFF_ALLOWED_PATH_PREFIXES 와 동일 path */
 export const GA_STAFF_MENU: GaTenantMenuItem[] = [
   educationScheduleMenuItem,
@@ -517,6 +522,7 @@ function buildGaAdminManagementMenuEntries(): GaTenantDashboardMenuEntry[] {
     entries.push({ type: 'section', label: '소식지 운영' })
     entries.push({ type: 'link', label: 'GA전용 소식지 관리', path: '/admin/newsletter-boards' })
   }
+  entries.push({ type: 'section', label: '원수사 소식지' }, ...itemsToEntries(GA_INSURER_NEWS_MENU))
 
   entries.push(
     { type: 'section', label: '보안 / 감사' },
@@ -623,6 +629,8 @@ export function buildAppMenuForSession(
         { type: 'section' as const, label: '업무편의' },
         ...itemsToEntries([educationScheduleMenuItem, staffInsurerContactsViewItem]),
         ...itemsToEntries(GA_STAFF_MENU.filter((item) => item.path !== educationScheduleMenuItem.path && item.path !== staffInsurerContactsViewItem.path)),
+        { type: 'section' as const, label: '원수사 소식지' },
+        ...itemsToEntries(GA_INSURER_NEWS_MENU),
       ]
     }
     if (role === 'GA_ADMIN') {
@@ -668,7 +676,7 @@ export function buildAppMenuForSession(
   const filtered = subscriptionExpired ? filterMenuForExpired(withTeam) : withTeam
   // AI 비서 메뉴 — 일반 설계사(USER) 전용. GA_ADMIN·GA_STAFF·채널 계정에는 노출하지 않는다.
   const withAiAssistant =
-    role === 'USER' && isAiFeatureVisible()
+    (role === 'USER' || role === 'GA_ADMIN' || role === 'GA_STAFF') && isAiFeatureVisible()
       ? [
           { type: 'link' as const, label: AI_SECRETARY_MENU_ITEM.label, path: AI_SECRETARY_MENU_ITEM.path },
           { type: 'divider' as const },

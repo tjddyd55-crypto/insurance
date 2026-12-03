@@ -7,6 +7,8 @@ import { resolveAuthLandingPath } from './landing'
 
 /** GA_STAFF 업무 메뉴 (gaTenantMenu.GA_STAFF_MENU 와 동일) */
 export const GA_STAFF_ALLOWED_PATH_PREFIXES = [
+  '/portal/newsletters',
+  '/ai-assistant',
   '/insurance/company-registry',
   '/insurance/contacts',
   '/insurance/account-credentials/shared',
