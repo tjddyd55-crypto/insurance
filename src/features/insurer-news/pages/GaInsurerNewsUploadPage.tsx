@@ -39,7 +39,7 @@ export function GaInsurerNewsUploadPage() {
   }, [token, allowed])
   const context = options.find(row => row.insurerCode === selected)
   if (!allowed) return <InsurerNewsUploadPageShell title="원수사 소식지 등록" placeholder={<p>등록 권한이 없습니다.</p>} />
-  return <InsurerNewsUploadPageShell title="원수사 소식지 등록">
+  return <InsurerNewsUploadPageShell title="원수사 소식지 등록" wide={aiOpen}>
     {confirmDialog}
     <label className="field">
       <span className="field__label">보험회사 선택</span>
@@ -51,7 +51,7 @@ export function GaInsurerNewsUploadPage() {
     {aiEnabled ? <div style={{margin:'12px 0'}}>
       <FormButton htmlType="button" variant="primary" aria-expanded={aiOpen} onClick={() => { setAiMounted(true); setAiOpen(value => !value) }}>AI 등록</FormButton>
       <p className="insurer-news-muted">여러 보험회사 이미지를 한 번에 등록할 때 사용하세요.</p>
-      {aiMounted ? <div hidden={!aiOpen}><GaNewsletterAiWorkspace embedded /></div> : null}
+      {aiMounted ? <div hidden={!aiOpen}><GaNewsletterAiWorkspace embedded onFinish={() => setAiOpen(false)} /></div> : null}
     </div> : null}
     {context ? <p className="insurer-news-muted">같은 날 같은 보험회사에 등록하면 기존 소식지에 추가됩니다.</p> : null}
     {loading ? <p>불러오는 중…</p> : error ? <p role="alert">{error}</p> : !options.length ? <p>등록된 보험회사가 없습니다.</p> : null}
