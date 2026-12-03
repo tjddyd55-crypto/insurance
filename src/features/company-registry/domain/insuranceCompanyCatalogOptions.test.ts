@@ -90,3 +90,11 @@ it('GA 일반보험 후보는 손해보험 카드와 코드가 분리된다', ()
     expect(options.find(row => row.name === '삼성화재 일반')?.companyCode).toBe('STATIC:GENERAL:삼성화재 일반')
     expect(options.some(row => row.companyCode === 'INS_NON')).toBe(false)
   })
+
+it('공백과 일반 명칭 차이로 같은 일반보험사를 중복 추가하지 않는다', () => {
+  const directory = [{ ...dirEntry('삼성화재 일반보험', 'INS_GEN'), category: 'GENERAL' }]
+  const options = buildInsuranceCompanyPickerOptions(directory, [], 'GENERAL', true)
+  expect(options).toHaveLength(4)
+  expect(options.some(row => row.companyCode === 'INS_GEN')).toBe(true)
+  expect(options.some(row => row.name === '삼성화재 일반')).toBe(false)
+})

@@ -78,8 +78,9 @@ export async function saveGaContactCardDraft(
       (draft.isNew || !isPersistedDirectoryCompanyCode(draft.companyCode) ? normalizeCompanyName(entry.name) === normalizeCompanyName(name) : entry.companyCode === draft.companyCode))
     if (matches.length > 1) throw new Error('동일 일반보험사가 여러 건 등록되어 있습니다.')
     let entry = matches[0]
-    if (!entry && !draft.isNew) throw new Error('일반보험사를 찾을 수 없습니다. 새로고침 후 다시 시도하세요.')
+    if (!entry && (!draft.isNew || isPersistedDirectoryCompanyCode(draft.companyCode))) throw new Error('일반보험사를 찾을 수 없습니다. 새로고침 후 다시 시도하세요.')
     if (!entry) {
+      if (!name || !draft.companyCode.startsWith('STATIC:GENERAL:')) throw new Error('일반보험사를 다시 선택하세요.')
       const created = await fullSaveCompanyDirectory({ company: { category: 'GENERAL', name, companyCode: draft.companyCode }, contacts: [] }, token)
       if (!created || resolveTabCategory(created.category, created.name) !== 'GENERAL') throw new Error('일반보험사 등록에 실패했습니다.')
       entry = created

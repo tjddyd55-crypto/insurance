@@ -176,3 +176,14 @@ describe('GA general insurance save isolation', () => {
     expect(saveGeneralRequest).toHaveBeenCalledWith({ company: { category: 'GENERAL', name: row.name, companyCode: row.companyCode }, general: { description: '', phone: '', fax: '0505-123-4567', email: '' } }, 't')
   })
 })
+
+it('rejects stale non-GENERAL master code instead of changing its category', async () => {
+  vi.mocked(fullSaveCompanyDirectory).mockClear()
+  vi.mocked(saveGeneralRequest).mockClear()
+  vi.mocked(listCompanyDirectory).mockResolvedValue([{ id: 21, companyCode: 'INS_NON', category: 'NON_LIFE', name: '삼성화재', customerCenter: '', systemPhone: '', incallNumber: '', visitInfo: '', contacts: [], general: null }])
+  const changed = draft({ isNew: true, category: 'GENERAL', companyCode: 'INS_NON', companyName: '삼성화재', generalRequest: { ...EMPTY_GENERAL_REQUEST, phone: '02-1234-5678' } })
+  const result = await saveContactCardWorkspace({ token: 't', mode: 'ga', drafts: [changed], baseline: [], personalContacts: [] })
+  expect(result[0].ok).toBe(false)
+  expect(fullSaveCompanyDirectory).not.toHaveBeenCalled()
+  expect(saveGeneralRequest).not.toHaveBeenCalled()
+})
