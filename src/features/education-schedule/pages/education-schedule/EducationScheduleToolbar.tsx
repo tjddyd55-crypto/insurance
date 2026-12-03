@@ -1,3 +1,4 @@
+import { EDUCATION_EMPHASIS_OPTIONS } from '../../api/educationScheduleApi'
 import FormSelect from '../../../../components/form/FormSelect'
 import { Button } from '../../../../components/ui/Button'
 import { periodTitle } from '../../../schedule/domain/scheduleRange'
@@ -26,8 +27,13 @@ export default function EducationScheduleToolbar({
         <Button variant="secondary" size="sm" onClick={onToday}>이번 달</Button>
       </div>
       <div className="education-actions">
+        <div className="education-emphasis-legend" aria-label="교육일정 강조 범례">
+          {[...EDUCATION_EMPHASIS_OPTIONS].reverse().map((option) => (
+            <span key={option.value} data-emphasis={option.value}><i aria-hidden="true" />{option.label}</span>
+          ))}
+        </div>
         {canCreate && <>
-          <Button size="sm" onClick={onAdd}>일정 등록</Button>
+          <Button size="sm" onClick={onAdd}>+ 교육일정 등록</Button>
           <Button variant="secondary" size="sm" onClick={onAi}>AI 이미지 등록</Button>
         </>}
         <Button variant="secondary" size="sm" onClick={onPrint} disabled={!data || (data.canSelectScope && !data.selectedScope)}>출력</Button>

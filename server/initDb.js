@@ -4695,6 +4695,10 @@ export async function initDb() {
       )
     );
 
+    ALTER TABLE education_schedules
+      ADD COLUMN IF NOT EXISTS emphasis TEXT NOT NULL DEFAULT 'normal'
+      CHECK (emphasis IN ('normal', 'highlight', 'important'));
+
     CREATE UNIQUE INDEX IF NOT EXISTS uq_education_schedules_group_common
       ON education_schedules (ga_group_id, edu_date, title, instructor)
       WHERE public_scope = 'GROUP_COMMON';

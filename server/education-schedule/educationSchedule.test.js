@@ -64,8 +64,8 @@ function createHarness(extractImage, extractText) {
       if (sql.includes('FROM ga_groups')) return result(groups)
       if (sql.includes('INSERT INTO education_schedules')) {
         assert.match(sql, /ON CONFLICT .*DO NOTHING RETURNING/s)
-        const [publicScope, scopeId, date, title, instructor] = params
-        const row = { publicScope, scopeId, date, title, instructor }
+        const [publicScope, scopeId, date, title, instructor, , emphasis] = params
+        const row = { publicScope, scopeId, date, title, instructor, emphasis }
         if (schedules.some((current) => current.publicScope === publicScope && current.scopeId === scopeId && sameInput(current, row))) return result([])
         const id = `00000000-0000-0000-0000-${String(nextId++).padStart(12, '0')}`
         schedules.push({ id, ...row })
@@ -79,7 +79,7 @@ function createHarness(extractImage, extractText) {
       const row = scoped.find((item) => item.id === params[0])
       if (!row) return result([])
       if (sql.includes('UPDATE education_schedules')) {
-        const updated = { ...row, date: params[1] ?? row.date, title: params[2] ?? row.title, instructor: params[3] ?? row.instructor }
+        const updated = { ...row, date: params[1] ?? row.date, title: params[2] ?? row.title, instructor: params[3] ?? row.instructor, emphasis: params[5] ?? row.emphasis }
         if (scoped.some((item) => item.id !== row.id && item.publicScope === row.publicScope && item.scopeId === row.scopeId && sameInput(updated, item))) {
           throw Object.assign(new Error('Duplicate'), { code: '23505' })
         }
@@ -445,4 +445,26 @@ test('chat parse route enforces write permission, one in-flight analysis, and no
   assert.equal(parsed.body.kind, 'preview')
   assert.equal(parsed.body.rows[0].date, '2026-12-10')
   assert.equal(rows().length, 0)
+})
+
+
+test('education emphasis is persisted, validated, scoped, and defaults to normal', async () => {
+  const { request, rows } = createHarness()
+  const plain = await request('post', '', { actor: 'staff', body: schedule })
+  assert.equal(plain.body.schedule.emphasis, 'normal')
+  const created = await request('post', '', { actor: 'staff', body: { ...schedule, title: '중요 교육', emphasis: 'important' } })
+  assert.equal(created.statusCode, 201)
+  const id = created.body.schedule.id
+  assert.equal(created.body.schedule.emphasis, 'important')
+  assert.equal((await request('get', '', { actor: 'user', query: month })).body.schedules[1].emphasis, 'important')
+  assert.equal((await request('patch', '/:id', { actor: 'user', id, body: { emphasis: 'highlight' } })).statusCode, 403)
+  assert.equal((await request('patch', '/:id', { actor: 'otherGa', id, body: { emphasis: 'highlight' } })).statusCode, 404)
+  assert.equal((await request('patch', '/:id', { actor: 'staff', id, body: { emphasis: 'highlight' } })).body.schedule.emphasis, 'highlight')
+  assert.equal((await request('patch', '/:id', { actor: 'staff', id, body: { title: '수정' } })).body.schedule.emphasis, 'highlight')
+  assert.equal((await request('patch', '/:id', { actor: 'staff', id, body: { emphasis: 'normal' } })).body.schedule.emphasis, 'normal')
+  for (const emphasis of ['red', null, true, {}]) {
+    assert.equal((await request('post', '', { actor: 'staff', body: { ...schedule, emphasis } })).statusCode, 400)
+    assert.equal((await request('patch', '/:id', { actor: 'staff', id, body: { emphasis } })).statusCode, 400)
+  }
+  assert.equal(rows().length, 2)
 })

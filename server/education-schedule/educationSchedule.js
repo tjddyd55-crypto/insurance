@@ -10,7 +10,7 @@ const scopeColumns = {
 }
 
 const scheduleFields = `
-  id, to_char(edu_date, 'YYYY-MM-DD') AS date, title, instructor,
+  id, to_char(edu_date, 'YYYY-MM-DD') AS date, title, instructor, emphasis,
   public_scope AS "publicScope", coalesce(ga_group_id, ga_id, branch_ga_id) AS "scopeId"
 `
 
@@ -36,7 +36,7 @@ export function normalizeEducationText(value) {
 }
 
 export function validateScheduleInput(input, { partial = false } = {}) {
-  const { date, title, instructor } = input ?? {}
+  const { date, title, instructor, emphasis } = input ?? {}
   const result = {}
   if (!partial || date !== undefined) {
     if (!isEducationDate(date)) {
@@ -57,6 +57,12 @@ export function validateScheduleInput(input, { partial = false } = {}) {
       throw educationError(400, 'INVALID_INSTRUCTOR', '강사를 100자 이내로 입력해 주세요.')
     }
     result.instructor = normalized
+  }
+  if (emphasis !== undefined) {
+    if (!['normal', 'highlight', 'important'].includes(emphasis)) {
+      throw educationError(400, 'INVALID_EMPHASIS', '교육일정 강조 유형을 확인해 주세요.')
+    }
+    result.emphasis = emphasis
   }
   if (Object.keys(result).length === 0) {
     throw educationError(400, 'NO_CHANGES', '수정할 항목을 입력해 주세요.')
@@ -199,11 +205,11 @@ export async function getEducationSchedule(db, access, id) {
 export async function insertEducationSchedule(db, target, userId, input) {
   const column = scopeColumns[target.type]
   const { rows: [row] } = await db.query(
-    `INSERT INTO education_schedules (public_scope, ${column}, edu_date, title, instructor, created_by, updated_by)
-     VALUES ($1, $2, $3::date, $4, $5, $6, $6)
+    `INSERT INTO education_schedules (public_scope, ${column}, edu_date, title, instructor, created_by, updated_by, emphasis)
+     VALUES ($1, $2, $3::date, $4, $5, $6, $6, $7)
      ON CONFLICT (${column}, edu_date, title, instructor) WHERE public_scope = '${target.type}'
      DO NOTHING RETURNING ${scheduleFields}`,
-    [target.type, target.id, input.date, input.title, input.instructor, userId],
+    [target.type, target.id, input.date, input.title, input.instructor, userId, input.emphasis ?? 'normal'],
   )
   return row ? { ...row, canEdit: true, canDelete: true } : null
 }
@@ -221,12 +227,12 @@ function assertCanWrite(access) {
 export async function updateEducationSchedule(db, access, id, userId, body) {
   assertCanWrite(access)
   const input = validateScheduleInput(body, { partial: true })
-  const params = [rowId(id), input.date ?? null, input.title ?? null, input.instructor ?? null, userId]
+  const params = [rowId(id), input.date ?? null, input.title ?? null, input.instructor ?? null, userId, input.emphasis ?? null]
   try {
     const { rows: [row] } = await db.query(
       `UPDATE education_schedules
        SET edu_date = coalesce($2::date, edu_date), title = coalesce($3, title),
-           instructor = coalesce($4, instructor), updated_by = $5, updated_at = NOW()
+           instructor = coalesce($4, instructor), emphasis = coalesce($6, emphasis), updated_by = $5, updated_at = NOW()
        WHERE id = $1 AND ${scopedWhere(access.write, params)}
        RETURNING ${scheduleFields}`,
       params,

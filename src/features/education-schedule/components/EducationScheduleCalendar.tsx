@@ -1,5 +1,5 @@
 import { Button } from '../../../components/ui/Button'
-import type { EducationMonth, EducationSchedule } from '../api/educationScheduleApi'
+import { educationEmphasisLabel, type EducationMonth, type EducationSchedule, type EducationEmphasis } from '../api/educationScheduleApi'
 import { buildEducationCalendar } from '../domain/educationCalendar'
 
 const KOREAN_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -12,9 +12,11 @@ type CalendarProps = {
   variant: 'pc' | 'mobile'
 }
 
-export function EducationLectureLines({ title, instructor }: { title: string; instructor?: string | null }) {
+export function EducationLectureLines({ title, instructor, emphasis }: { title: string; instructor?: string | null; emphasis?: EducationEmphasis }) {
+  const label = educationEmphasisLabel(emphasis)
   return (
     <>
+      {label && <span className="education-emphasis-tag" data-emphasis={emphasis}>{label}</span>}
       <span className="education-item-title">{title}</span>
       {instructor ? <span className="education-item-instructor">{instructor}</span> : null}
     </>
@@ -34,6 +36,7 @@ export function EducationScheduleCalendar({ data, selectedDate, onDate, onSchedu
           className="education-cell"
           data-selected={selectedDate === cell.date}
           data-in-month={cell.inMonth}
+          data-emphasis={cell.inMonth && cell.schedules.length === 1 ? cell.schedules[0].emphasis ?? 'normal' : undefined}
           data-multi={cell.inMonth && cell.schedules.length > 1 ? 'true' : undefined}
         >
           {cell.inMonth && (
@@ -52,12 +55,13 @@ export function EducationScheduleCalendar({ data, selectedDate, onDate, onSchedu
               {cell.schedules.map((item) => (
                 <Button
                   className="education-cell-item"
+                  data-emphasis={item.emphasis ?? 'normal'}
                   key={item.id}
                   variant="action"
                   onClick={() => onSchedule(item)}
                   title={[item.title, item.instructor].filter(Boolean).join('\n')}
                 >
-                  <EducationLectureLines title={item.title} instructor={item.instructor} />
+                  <EducationLectureLines title={item.title} instructor={item.instructor} emphasis={item.emphasis} />
                 </Button>
               ))}
             </>
@@ -80,8 +84,8 @@ export function EducationScheduleDay({ data, selectedDate, onSchedule }: Pick<Ca
         <ul>
           {items.map((item) => (
             <li key={item.id}>
-              <Button variant="action" onClick={() => onSchedule(item)}>
-                <EducationLectureLines title={item.title} instructor={item.instructor} />
+              <Button variant="action" data-emphasis={item.emphasis ?? 'normal'} onClick={() => onSchedule(item)}>
+                <EducationLectureLines title={item.title} instructor={item.instructor} emphasis={item.emphasis} />
               </Button>
             </li>
           ))}

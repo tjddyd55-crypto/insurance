@@ -513,3 +513,32 @@
     column-gap: 12px;
   }
 }
+
+
+/* Education emphasis: additive to existing calendar, never changes ordinary events. */
+.education-emphasis-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; padding: 6px 10px;
+  color: #111827; font-size: 12px;
+}
+.education-emphasis-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.education-emphasis-legend i { width: 16px; height: 16px; border-radius: 4px; background: #dbeafe; border: 1px solid #bfdbfe; }
+.education-emphasis-legend [data-emphasis='highlight'] i { background: #fef3c7; border-color: #facc15; }
+.education-emphasis-legend [data-emphasis='important'] i { background: #dcfce7; border-color: #86efac; }
+.education-emphasis-field { margin: 0; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; display: grid; gap: 6px; min-width: 0; }
+.education-emphasis-field legend { padding: 0 4px; font-weight: 600; }
+.education-dialog .education-form .education-emphasis-option { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 5px; color: #111827; background: #f8fafc; }
+.education-dialog .education-emphasis-option[data-emphasis='highlight'] { background: #fef3c7; }
+.education-dialog .education-emphasis-option[data-emphasis='important'] { background: #dcfce7; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-emphasis='highlight'] { background: #fff9db; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-emphasis='important'] { background: #e4fae8; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell[data-selected='true']:is([data-emphasis='highlight'], [data-emphasis='important']) { outline: 2px solid #64748b; outline-offset: -2px; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell > button.education-cell-item[data-emphasis='highlight'],
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li button[data-emphasis='highlight'] { background: #fff9db; border-inline-start-color: #eab308; }
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-cell > button.education-cell-item[data-emphasis='important'],
+:is(.education-schedule-page--pc, .education-schedule-page--mobile) .education-day li button[data-emphasis='important'] { background: #e4fae8; border-inline-start-color: #16a34a; }
+.education-emphasis-tag { display: inline-block; padding: 1px 5px; border-radius: 5px; margin: 0 0 3px 4px; font-size: 11px; line-height: 1.5; font-weight: 700; white-space: nowrap; }
+.education-emphasis-tag[data-emphasis='highlight'] { background: #facc15; color: #422006; }
+.education-emphasis-tag[data-emphasis='important'] { background: #15803d; color: #fff; }
+.education-schedule-page--pc .education-emphasis-tag { float: inline-end; }
+.education-schedule-page--mobile .education-emphasis-tag { margin-inline-start: 0; padding-inline: 2px; font-size: 10px; }

@@ -1,4 +1,4 @@
-import type { EducationSchedule, EducationScope } from '../api/educationScheduleApi'
+import { educationEmphasisLabel, type EducationSchedule, type EducationScope } from '../api/educationScheduleApi'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const
 
@@ -37,6 +37,7 @@ export function educationScheduleDetailRows(item: EducationDetailSource, scopes:
     ...row('교육기관/제목', item.title),
     ...row('강사/담당', item.instructor),
     ...row('교육일자', formatEducationScheduleDate(item.date)),
+    ...row('교육일정 강조', educationEmphasisLabel(item.emphasis)),
     ...row('장소', item.place),
     ...row('시간', item.time),
     ...row('메모', item.memo),
