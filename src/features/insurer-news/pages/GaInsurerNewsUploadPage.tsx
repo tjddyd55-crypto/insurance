@@ -39,7 +39,7 @@ export function GaInsurerNewsUploadPage() {
   }, [token, allowed])
   const context = options.find(row => row.insurerCode === selected)
   if (!allowed) return <InsurerNewsUploadPageShell title="원수사 소식지 등록" placeholder={<p>등록 권한이 없습니다.</p>} />
-  return <InsurerNewsUploadPageShell title="원수사 소식지 등록">
+  return <InsurerNewsUploadPageShell title="원수사 소식지 등록" wide={aiOpen}>
     {confirmDialog}
     <label className="field">
       <span className="field__label">보험회사 선택</span>

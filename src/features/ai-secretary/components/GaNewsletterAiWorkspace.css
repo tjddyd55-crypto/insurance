@@ -25,3 +25,5 @@
 .ga-news-ai { scroll-margin-top: 96px; }
 .ga-news-ai__item-footer small[data-status="published"] {color:#168044;font-weight:600}
 .ga-news-ai__item-footer small[data-status="review"],.ga-news-ai__item-footer small[data-status="uncertain"] {color:#ad6200;font-weight:600}
+
+.insurer-news-page.ga-news-ai-page { width:100%; max-width:none; box-sizing:border-box; }

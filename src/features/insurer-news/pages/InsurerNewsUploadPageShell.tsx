@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 type InsurerNewsUploadPageShellProps = {
   title: string
   subtitle?: string
+  wide?: boolean
   children?: ReactNode
   /** 로딩·오류·세션 없음 등 폼 대신 표시할 본문 */
   placeholder?: ReactNode
@@ -15,11 +16,12 @@ type InsurerNewsUploadPageShellProps = {
 export function InsurerNewsUploadPageShell({
   title,
   subtitle,
+  wide = false,
   children,
   placeholder,
 }: InsurerNewsUploadPageShellProps) {
   return (
-    <main className="page page--with-back insurer-news-page">
+    <main className={wide ? "page page--with-back insurer-news-page ga-news-ai-page" : "page page--with-back insurer-news-page"}>
       {placeholder ?? (
         <>
           <header className="page-header" style={{ marginBottom: 16 }}>
