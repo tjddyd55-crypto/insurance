@@ -3,7 +3,7 @@ import AppDateInput from '../../../components/common/AppDateInput'
 import { BaseDialog, DialogActions } from '../../../components/dialog'
 import FormInput from '../../../components/form/FormInput'
 import { Button } from '../../../components/ui/Button'
-import type { EducationSchedule, EducationScope, ScheduleInput } from '../api/educationScheduleApi'
+import { EDUCATION_EMPHASIS_OPTIONS, type ScheduleInput, type EducationSchedule, type EducationScope } from '../api/educationScheduleApi'
 import { canRegisterRow } from '../domain/educationReview'
 import { educationScheduleDetailRows } from '../domain/educationScheduleDetail'
 import { useEducationDialogClose } from './useEducationDialogClose'
@@ -18,15 +18,15 @@ type EditDialogProps = {
 }
 
 export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, onSave, onDelete }: EditDialogProps) {
-  const initial = { date, title: item?.title ?? '', instructor: item?.instructor ?? '' }
+  const initial = { date, title: item?.title ?? '', instructor: item?.instructor ?? '', emphasis: item?.emphasis ?? 'normal' }
   const [row, setRow] = useState<ScheduleInput>(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const editable = !item || item.canEdit
-  const dirty = row.date !== initial.date || row.title !== initial.title || row.instructor !== initial.instructor
+  const dirty = row.date !== initial.date || row.title !== initial.title || row.instructor !== initial.instructor || row.emphasis !== initial.emphasis
   const { close, confirmOnce, confirmDialog } = useEducationDialogClose(onClose, busy, dirty)
   const title = item ? (editable ? '교육일정 수정' : '교육일정 상세') : '교육일정 등록'
-  const setValue = (key: keyof ScheduleInput, value: string) => {
+  const setValue = (key: 'date' | 'title' | 'instructor', value: string) => {
     setRow((current) => ({ ...current, [key]: value }))
   }
 
@@ -95,6 +95,17 @@ export function EducationScheduleEditDialog({ date, item, scopes = [], onClose, 
               <label>강사
                 <FormInput value={row.instructor} onChange={(event) => setValue('instructor', event.target.value)} maxLength={100} disabled={busy} />
               </label>
+              <fieldset className="education-emphasis-field">
+                <legend>교육일정 강조</legend>
+                {EDUCATION_EMPHASIS_OPTIONS.map((option) => (
+                  <label key={option.value} className="education-emphasis-option" data-emphasis={option.value}>
+                    <input type="radio" name="education-emphasis" value={option.value}
+                      checked={(row.emphasis ?? 'normal') === option.value} disabled={busy}
+                      onChange={() => setRow((current) => ({ ...current, emphasis: option.value }))} />
+                    <span>{option.label}</span>
+                  </label>
+                ))}
+              </fieldset>
             </form>
           ) : (
             <dl className="education-details">
