@@ -62,6 +62,24 @@ describe('교육일정 달력', () => {
     expect(host.querySelector('button[aria-label="2026-12-25 성탄절"]')?.getAttribute('data-tone')).toBe('holiday')
   })
 
+  it('같은 날짜의 강조 교육만 색과 상태 문구를 표시한다', () => {
+    const marked: EducationMonth = {
+      ...data,
+      schedules: [{ ...data.schedules[0], emphasis: 'important' }, { ...data.schedules[1], emphasis: 'highlight' }],
+    }
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(
+      <EducationScheduleCalendar data={marked} selectedDate="2026-12-03" onDate={noop} onSchedule={noop} variant="pc" />,
+    )
+    expect(host.querySelector('.education-cell[data-multi="true"]')?.getAttribute('data-emphasis')).toBeNull()
+    expect(host.querySelector('.education-cell-item[data-emphasis="important"]')?.textContent).toContain('중요 ★')
+    expect(host.querySelector('.education-cell-item[data-emphasis="highlight"]')?.textContent).toContain('강조')
+    host.innerHTML = renderToStaticMarkup(
+      <EducationScheduleCalendar data={{ ...marked, schedules: marked.schedules.slice(0, 1) }} selectedDate="2026-12-03" onDate={noop} onSchedule={noop} variant="mobile" />,
+    )
+    expect(host.querySelector('.education-cell[data-emphasis="important"]')).not.toBeNull()
+  })
+
   it('모바일에서 공휴일을 선택하면 상세에 공휴일명이 표시되고 교육일정에는 포함되지 않는다', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const host = document.createElement('div')

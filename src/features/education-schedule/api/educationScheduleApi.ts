@@ -2,7 +2,16 @@ import { apiRequest, resolveApiErrorMessage, resolveApiUrl } from '../../../lib/
 
 const base = '/api/education-schedules'
 
-export type ScheduleInput = { date: string; title: string; instructor: string }
+export const EDUCATION_EMPHASIS_OPTIONS = [
+  { value: 'normal', label: '일반 교육' },
+  { value: 'highlight', label: '강조 (주요 교육)' },
+  { value: 'important', label: '중요 (핵심 교육)' },
+] as const
+export type EducationEmphasis = (typeof EDUCATION_EMPHASIS_OPTIONS)[number]['value']
+export type ScheduleInput = { date: string; title: string; instructor: string; emphasis?: EducationEmphasis }
+export function educationEmphasisLabel(value?: EducationEmphasis) {
+  return value === 'important' ? '중요 ★' : value === 'highlight' ? '강조' : ''
+}
 export type EducationSchedule = ScheduleInput & {
   id: string
   publicScope: 'GROUP_COMMON' | 'GA_COMMON' | 'BRANCH'

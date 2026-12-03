@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import type { EducationMonth } from '../api/educationScheduleApi'
+import { educationEmphasisLabel, type EducationMonth } from '../api/educationScheduleApi'
 import { buildEducationCalendar } from '../domain/educationCalendar'
 
 const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
@@ -41,6 +41,8 @@ const printCss = `
     padding-inline-start: var(--print-rail-gap, 6px);
     background: transparent;
   }
+  .education-print-entry[data-emphasis="highlight"] { background: #fff9db; border-inline-start-color: #eab308; }
+  .education-print-entry[data-emphasis="important"] { background: #e4fae8; border-inline-start-color: #16a34a; }
   .education-print-entry + .education-print-entry { margin-top: var(--print-event-gap, 8px); }
   .education-print-entry-title { font-weight: 700; color: #111827; }
   .education-print-entry-instructor {
@@ -154,8 +156,8 @@ export function EducationSchedulePrint({ data, onDone, onOverflow }: {
                       <>
                         <strong className="education-print-day" data-tone={cell.tone}>{cell.day}</strong>
                         {cell.schedules.map((item) => (
-                          <div className="education-print-entry" key={item.id}>
-                            <div className="education-print-entry-title">{item.title}</div>
+                          <div className="education-print-entry" key={item.id} data-emphasis={item.emphasis ?? 'normal'}>
+                            <div className="education-print-entry-title">{item.title}{educationEmphasisLabel(item.emphasis) ? ` · ${educationEmphasisLabel(item.emphasis)}` : ''}</div>
                             {item.instructor ? <div className="education-print-entry-instructor">{item.instructor}</div> : null}
                           </div>
                         ))}
