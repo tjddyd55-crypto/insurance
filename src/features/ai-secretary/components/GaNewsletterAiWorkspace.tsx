@@ -5,6 +5,7 @@ import { validateInsurerNewsFile } from '../../insurer-news/utils/validateInsure
 import type { LocalAttachmentDraft } from '../../insurer-news/types'
 import { FormButton } from '../../../components/form'
 import { Link } from 'react-router-dom'
+import FileUploader from '../../../components/common/FileUploader'
 
 function ImagePreview({file}: {file: File}) {
   const [src, setSrc] = useState('')
@@ -14,7 +15,7 @@ function ImagePreview({file}: {file: File}) {
 
 type Row = { id: string; file: File; code: string; status: 'pending' | 'review' | 'ready' | 'published' | 'uncertain'; message?: string }
 
-export function GaNewsletterAiWorkspace() {
+export function GaNewsletterAiWorkspace({ embedded = false }: { embedded?: boolean } = {}) {
   const { token } = useAuth()
   const [options, setOptions] = useState<PublishContextApi[]>([])
   const [rows, setRows] = useState<Row[]>([])
@@ -87,11 +88,10 @@ export function GaNewsletterAiWorkspace() {
       setMessage('이번 요청 등록 완료 이미지: ' + count + '장. 미등록·확인 필요 항목은 아래에서 확인하세요.')
     } finally { lock.current = false; setBusy(false) }
   }
-  return <main className="page page--with-back insurer-news-page">
-    <header className="page-header"><h1>AI 비서</h1><p>원수사 소식지 이미지 일괄 등록 · 같은 날 같은 보험회사는 기존 소식지에 추가</p></header>
-    <div className="auth-card card" style={{padding:16}}>
+  const content = <div className="auth-card card" style={{padding:16}}>
+      {embedded ? <><h2 style={{fontSize:'1.25rem',marginTop:0}}>AI 등록</h2><p className="insurer-news-muted">보험회사 선택 없이 여러 회사의 이미지를 함께 첨부하세요. AI가 보험회사를 구분하고 원본 그대로 등록합니다.</p></> : null}
       <label className="field"><span className="field__label">이미지 첨부 (최대 50장)</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={busy} onChange={event => { if(event.target.files) addFiles(event.target.files); event.target.value = '' }} />
+        <FileUploader accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy} onFiles={addFiles} primaryHint="이미지를 드래그하거나 클릭하여 선택하세요." hintLines={['JPG · PNG · WEBP · GIF (각 최대 10MB)']} />
       </label>
       <label className="field"><span className="field__label">업무 요청</span><textarea className="admin-form-input" value={request} onChange={event => setRequest(event.target.value)} disabled={busy} rows={2} /></label>
       <FormButton htmlType="button" disabled={busy || !options.length || !rows.some(row => row.status === 'pending') || !request.trim()} onClick={() => void classify()}>보험회사 자동 분류</FormButton>
@@ -109,5 +109,9 @@ export function GaNewsletterAiWorkspace() {
       <FormButton htmlType="button" disabled={busy || !rows.some(row => row.status === 'ready')} onClick={() => void publish()}>분류된 이미지 등록</FormButton>
       <p><Link to="/portal/newsletters">원수사 소식지 조회</Link></p>
     </div>
+  if (embedded) return content
+  return <main className="page page--with-back insurer-news-page">
+    <header className="page-header"><h1>AI 비서</h1><p>원수사 소식지 이미지 일괄 등록 · 같은 날 같은 보험회사는 기존 소식지에 추가</p></header>
+    {content}
   </main>
 }
