@@ -2587,11 +2587,12 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
     `, [gaId])
     return selectNewsletterInsurerCandidates(result.rows, resolveInsuranceCategoryForApi).map(row => ({
       gaCode: String(row.ga_code).trim().toUpperCase(), insurerCode: String(row.company_code).trim(),
-      insurerName: String(row.name).trim(), insurerSlug: newsPublisherStorageSlug(row.name, 'insurer'),
+      insurerName: String(row.name).trim(), insurerSlug: slugifyCompanySegment(row.name),
     }))
   }
 
   function sendGaNewsletterError(error, res) {
+    console.error('[ga-newsletter] request failed', { code: String(error?.code ?? error?.name ?? 'UNKNOWN'), status: Number(error?.httpStatus ?? error?.status) || 502 })
     res.status(Number(error?.httpStatus) || 502).json({ message: error?.httpStatus ? error.message : '원수사 정보를 처리하지 못했습니다.' })
   }
 
