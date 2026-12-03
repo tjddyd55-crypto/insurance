@@ -674,7 +674,7 @@ export function buildAppMenuForSession(
   })()
 
   const filtered = subscriptionExpired ? filterMenuForExpired(withTeam) : withTeam
-  // AI 비서 메뉴 — 일반 설계사(USER) 전용. GA_ADMIN·GA_STAFF·채널 계정에는 노출하지 않는다.
+  // DEV AI 비서: USER 기존 업무, GA_ADMIN·GA_STAFF 원수사 소식지 일괄 등록.
   const withAiAssistant =
     (role === 'USER' || role === 'GA_ADMIN' || role === 'GA_STAFF') && isAiFeatureVisible()
       ? [

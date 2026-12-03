@@ -1,7 +1,7 @@
 import { sqlFeedChannelExtraGuards } from './newsletterFeedChannelSql.js'
 
 // A single transaction serializes all create requests for this GA/company.
-// Use database time after lock acquisition and Seoul calendar dates, not client time.
+// Use consistent transaction time and Seoul calendar dates, not client time.
 export async function lockAndFindTodaysInsurerNewsletter(client, gaId, companyId) {
   await client.query('SELECT pg_advisory_xact_lock($1::int, $2::int)', [gaId, companyId])
   const result = await client.query(`

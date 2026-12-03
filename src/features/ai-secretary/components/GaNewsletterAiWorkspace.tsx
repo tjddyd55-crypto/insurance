@@ -6,6 +6,12 @@ import type { LocalAttachmentDraft } from '../../insurer-news/types'
 import { FormButton } from '../../../components/form'
 import { Link } from 'react-router-dom'
 
+function ImagePreview({file}: {file: File}) {
+  const [src, setSrc] = useState('')
+  useEffect(() => { const url = URL.createObjectURL(file); setSrc(url); return () => URL.revokeObjectURL(url) }, [file])
+  return src ? <img src={src} alt={file.name} style={{width:80,height:80,objectFit:'contain'}} /> : null
+}
+
 type Row = { id: string; file: File; code: string; status: 'pending' | 'review' | 'ready' | 'published' | 'uncertain'; message?: string }
 
 export function GaNewsletterAiWorkspace() {
@@ -30,6 +36,7 @@ export function GaNewsletterAiWorkspace() {
       if ([...rows, ...next].some(row => row.file.name === file.name && row.file.size === file.size && row.file.lastModified === file.lastModified)) continue
       next.push({ id: crypto.randomUUID(), file, code: '', status: 'pending' })
     }
+    if (rows.length + next.length > 50) setMessage('한 번에 최대 50장까지 첨부할 수 있습니다.')
     setRows(prev => [...prev, ...next].slice(0, 50))
   }
   function update(id: string, patch: Partial<Row>) { setRows(prev => prev.map(row => row.id === id ? { ...row, ...patch } : row)) }
@@ -90,6 +97,7 @@ export function GaNewsletterAiWorkspace() {
       <FormButton htmlType="button" disabled={busy || !options.length || !rows.some(row => row.status === 'pending') || !request.trim()} onClick={() => void classify()}>보험회사 자동 분류</FormButton>
       <p role="status">{message}</p>
       {rows.map(row => <div key={row.id} className="field" style={{borderBottom:'1px solid #ddd',padding:'8px 0'}}>
+        <ImagePreview file={row.file} />
         <span style={{overflowWrap:'anywhere'}}>{row.file.name}</span>
         <select aria-label={row.file.name + ' 보험회사'} className="admin-form-input" value={row.code} disabled={busy || row.status === 'published' || row.status === 'uncertain'} onChange={event => update(row.id,{code:event.target.value,status:event.target.value?'ready':'review',message:undefined})}>
           <option value="">보험회사 선택 필요</option>

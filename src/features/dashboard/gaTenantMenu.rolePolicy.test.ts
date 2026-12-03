@@ -43,7 +43,7 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
     expect(labels).toContain('문의 / 기능 요청')
     expect(labels).not.toContain('전자서명 발송')
     expect(labels).not.toContain('원수사 담당자 관리')
-    expect(labels).toEqual(['교육일정', '연락처 조회', '원수사 연락처 관리', '공유 계정 관리', '문의 / 기능 요청'])
+    expect(labels).toEqual(['AI 비서', '교육일정', '연락처 조회', '원수사 연락처 관리', '공유 계정 관리', '문의 / 기능 요청', '조회', '등록'])
     for (const label of USER_WORK_LABELS) {
       expect(labels).not.toContain(label)
     }
@@ -110,14 +110,19 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
     expect(labels).not.toContain('기능 연결 현황')
   })
 
-  it('USER 에만 AI 비서 메뉴를 노출한다', () => {
+  it('USER 및 GA 관리자·STAFF에게 AI 비서 메뉴를 노출한다', () => {
     const userLabels = linkLabels(buildAppMenuForSession('USER', 'TEST', 'Test GA'))
     expect(userLabels).toContain(AI_SECRETARY_MENU_ITEM.label)
 
     const gaAdminLabels = linkLabels(buildAppMenuForSession('GA_ADMIN', 'TEST', 'Test GA'))
-    expect(gaAdminLabels).not.toContain(AI_SECRETARY_MENU_ITEM.label)
+    expect(gaAdminLabels).toContain(AI_SECRETARY_MENU_ITEM.label)
 
     const staffLabels = linkLabels(buildAppMenuForSession('GA_STAFF', 'TEST', 'Test GA'))
-    expect(staffLabels).not.toContain(AI_SECRETARY_MENU_ITEM.label)
+    expect(staffLabels).toContain(AI_SECRETARY_MENU_ITEM.label)
+    for (const role of ['GA_ADMIN','GA_STAFF'] as const) {
+      expect(linkPaths(buildAppMenuForSession(role, 'TEST', 'Test GA'))).toEqual(expect.arrayContaining(['/portal/newsletters','/portal/newsletters/upload']))
+    }
+    expect(linkPaths(buildAppMenuForSession('USER','TEST','Test GA'))).not.toContain('/portal/newsletters/upload')
+    expect(linkPaths(buildAppMenuForSession('INSURER_MANAGER','TEST','Test GA'))).not.toContain('/portal/newsletters/upload')
   })
 })
