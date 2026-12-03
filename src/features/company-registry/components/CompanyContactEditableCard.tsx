@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { GeneralRequestFieldsForm } from './GeneralRequestFieldsForm'
+import { EMPTY_GENERAL_REQUEST } from '../domain/generalRequestFields'
 import { FormButton, FormInput, FormSelect } from '../../../components/form'
 import type { InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
 import { formatPhoneNumber } from '../../contacts/utils/phone'
@@ -17,6 +19,8 @@ type CompanyContactEditableCardProps = {
   insurerCatalog: InsurerSite[]
   editingTab: InsuranceCategory
   allowExistingCompanyEdit: boolean
+  enableGeneralRequest?: boolean
+  lockCategory?: boolean
   onChange: (next: ContactCompanyCardDraft) => void
   onRemoveCard: () => void
 }
@@ -27,14 +31,17 @@ export function CompanyContactEditableCard({
   insurerCatalog,
   editingTab,
   allowExistingCompanyEdit,
+  enableGeneralRequest = false,
+  lockCategory = false,
   onChange,
   onRemoveCard,
 }: CompanyContactEditableCardProps) {
+  const isGeneralRequest = enableGeneralRequest && draft.category === 'GENERAL'
   const crossTabEdit = draft.category !== editingTab
   const showCompanyMetadata = draft.isNew || allowExistingCompanyEdit
   const companyOptions = useMemo(
-    () => buildInsuranceCompanyPickerOptions(directory, insurerCatalog, draft.category),
-    [directory, draft.category, insurerCatalog],
+    () => buildInsuranceCompanyPickerOptions(directory, insurerCatalog, draft.category, enableGeneralRequest),
+    [directory, draft.category, insurerCatalog, enableGeneralRequest],
   )
   if (draft.markedForDeletion) {
     return (
@@ -43,7 +50,7 @@ export function CompanyContactEditableCard({
           <h3 className="company-card__title">{draft.companyName || '보험회사'}</h3>
           <span className="company-card__delete-badge">삭제 예정</span>
         </div>
-        <p className="company-card__delete-hint">저장하면 이 보험사 카드의 담당자 연락처가 제거됩니다.</p>
+        <p className="company-card__delete-hint">{isGeneralRequest ? '저장하면 일반보험 설계의뢰 정보만 제거됩니다.' : '저장하면 이 보험사 카드의 담당자 연락처가 제거됩니다.'}</p>
         <FormButton variant="secondary" size="sm" onClick={() => onChange({ ...draft, markedForDeletion: false })}>
           삭제 취소
         </FormButton>
@@ -77,7 +84,7 @@ export function CompanyContactEditableCard({
       <div className="company-card__header">
         {showCompanyMetadata ? (
           <div className="company-card__new-meta">
-            <FormSelect
+            {!lockCategory ? <FormSelect
               className="field__control company-card__category-select"
               value={draft.category}
               onChange={(event) => {
@@ -92,7 +99,7 @@ export function CompanyContactEditableCard({
                 value,
                 label: INSURANCE_TYPE_LABELS[value],
               }))}
-            />
+            /> : null}
             <FormSelect
               className="field__control company-card__company-select"
               value={draft.companyCode}
@@ -120,6 +127,7 @@ export function CompanyContactEditableCard({
         </FormButton>
       </div>
 
+      {isGeneralRequest ? <GeneralRequestFieldsForm value={draft.generalRequest ?? EMPTY_GENERAL_REQUEST} onChange={(generalRequest) => onChange({ ...draft, generalRequest })} /> : <>
       <div className="company-contacts-block company-contacts-block--editing">
         {draft.contacts.map((person) => (
           <div key={person.rowKey} className="contact-row contact-row--editing">
@@ -159,7 +167,8 @@ export function CompanyContactEditableCard({
         + 담당자 추가
       </FormButton>
 
-      {!draft.isNew && draft.contacts.some((row) => row.phone.trim()) ? (
+      </>}
+      {!isGeneralRequest && !draft.isNew && draft.contacts.some((row) => row.phone.trim()) ? (
         <p className="company-card__preview-hint visually-hidden" aria-hidden="true">
           {draft.contacts.map((row) => formatPhoneNumber(row.phone)).join(', ')}
         </p>
