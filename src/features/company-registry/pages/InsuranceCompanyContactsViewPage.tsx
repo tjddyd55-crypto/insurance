@@ -24,6 +24,8 @@ import {
   type InsuranceCategory,
 } from '../domain/insuranceConstants'
 import { CompanyCard } from '../components/CompanyCard'
+import { GeneralRequestCard } from '../components/GeneralRequestCard'
+import { EMPTY_GENERAL_REQUEST, decodeGeneralRequest } from '../domain/generalRequestFields'
 import { CompanyContactEditableCard } from '../components/CompanyContactEditableCard'
 import type { CompanyDirectoryEntry } from '../domain/types'
 import { fetchActiveInsurerSites, type InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
@@ -232,6 +234,7 @@ export default function InsuranceCompanyContactsViewPage({
       if (c.name.toLowerCase().includes(q)) {
         return true
       }
+      if (activeTab === 'GENERAL' && c.general && Object.values(decodeGeneralRequest(c.general)).some((v) => v.toLowerCase().includes(q))) return true
       if (companyDirectoryRowMatchesSearchAlias(c.name, q)) {
         return true
       }
@@ -251,7 +254,7 @@ export default function InsuranceCompanyContactsViewPage({
         ) ?? false
       )
     })
-  }, [directoryForTab, isPersonalMode, keyword])
+  }, [activeTab, directoryForTab, isPersonalMode, keyword])
 
   const visibleEditDrafts = useMemo(() => {
     return filterVisibleEditDrafts(cardDrafts, activeTab, keyword, pinnedEditCardKeys)
@@ -313,6 +316,7 @@ export default function InsuranceCompanyContactsViewPage({
         incallNumber: entry?.incallNumber ?? '',
         visitInfo: entry?.visitInfo ?? '',
         contacts: [emptyContactRow()],
+        ...(!isPersonalMode && activeTab === 'GENERAL' ? { generalRequest: { ...EMPTY_GENERAL_REQUEST } } : {}),
         isNew: true,
         markedForDeletion: false,
       },
@@ -469,7 +473,7 @@ export default function InsuranceCompanyContactsViewPage({
             title={TAB_TITLE[tab]}
             onClick={() => setActiveTab(tab)}
           >
-            {TAB_SHORT_LABEL[tab]}
+            {isGaStaff && workspaceEdit ? TAB_TITLE[tab] : TAB_SHORT_LABEL[tab]}
           </FormButton>
         ))}
       </div>
@@ -553,6 +557,8 @@ export default function InsuranceCompanyContactsViewPage({
                 directory={directoryList}
                 insurerCatalog={insurerCatalog}
                 allowExistingCompanyEdit={isPersonalMode}
+                enableGeneralRequest={!isPersonalMode}
+                lockCategory={isGaStaff}
                 onChange={(next) => updateDraft(draft.cardKey, next)}
                 onRemoveCard={() => markCardRemoved(draft.cardKey)}
               />
@@ -560,7 +566,7 @@ export default function InsuranceCompanyContactsViewPage({
           </div>
         ) : (
           <div className="insurance-contacts-cards">
-            {filteredList.map((c) => (
+            {filteredList.map((c) => (!isPersonalMode && activeTab === 'GENERAL' ? <GeneralRequestCard key={`${c.companyCode}:${c.id}`} entry={c} onCopyFeedback={showCopyFeedback} /> :
               <CompanyCard
                 key={`${c.companyCode}:${c.id}`}
                 variant="directory"

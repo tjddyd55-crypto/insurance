@@ -1,4 +1,6 @@
-import { fullSaveCompanyDirectory } from '../api/companyRegistryApi'
+import { fullSaveCompanyDirectory, listCompanyDirectory, saveGeneralRequest } from '../api/companyRegistryApi'
+import { EMPTY_GENERAL_REQUEST, encodeGeneralRequest, hasGeneralRequest } from '../domain/generalRequestFields'
+import { resolveTabCategory } from '../domain/categoryUtils'
 import {
   savePersonalRegistryContacts,
   type PersonalRegistryContactDraft,
@@ -37,10 +39,14 @@ export type CardSaveResult = {
   message?: string
 }
 
-function validateContactRows(draft: ContactCompanyCardDraft): string | null {
+function validateContactRows(draft: ContactCompanyCardDraft, mode: 'ga' | 'personal'): string | null {
   if (draft.markedForDeletion) return null
   if (draft.isNew && !draft.companyCode.trim()) {
     return '보험회사를 선택하세요.'
+  }
+  if (mode === 'ga' && draft.category === 'GENERAL') {
+    if (draft.isNew && !hasGeneralRequest(draft.generalRequest ?? EMPTY_GENERAL_REQUEST)) return '일반보험 설계의뢰 정보를 하나 이상 입력하세요.'
+    return null
   }
   const rows = draft.contacts.filter((row) => row.name.trim() || row.phone.trim() || row.position.trim())
   for (const row of rows) {
@@ -64,6 +70,24 @@ export async function saveGaContactCardDraft(
   token: string,
   draft: ContactCompanyCardDraft,
 ): Promise<void> {
+  if (draft.category === 'GENERAL') {
+    const name = draft.companyName.trim()
+    // 신규 저장 중 네트워크 오류로 마스터만 만들어졌어도 재시도 시 기존 GENERAL만 찾는다.
+    const list = await listCompanyDirectory(token)
+    const matches = list.filter((entry) => resolveTabCategory(entry.category, entry.name) === 'GENERAL' &&
+      (draft.isNew ? normalizeCompanyName(entry.name) === normalizeCompanyName(name) : entry.companyCode === draft.companyCode))
+    if (matches.length > 1) throw new Error('동일 일반보험사가 여러 건 등록되어 있습니다.')
+    let entry = matches[0]
+    if (!entry && !draft.isNew) throw new Error('일반보험사를 찾을 수 없습니다. 새로고침 후 다시 시도하세요.')
+    if (!entry) {
+      const created = await fullSaveCompanyDirectory({ company: { category: 'GENERAL', name, companyCode: draft.companyCode }, contacts: [] }, token)
+      if (!created || resolveTabCategory(created.category, created.name) !== 'GENERAL') throw new Error('일반보험사 등록에 실패했습니다.')
+      entry = created
+    }
+    await saveGeneralRequest({ company: { category: 'GENERAL', name: entry.name, companyCode: entry.companyCode },
+      general: encodeGeneralRequest(draft.markedForDeletion ? EMPTY_GENERAL_REQUEST : draft.generalRequest ?? EMPTY_GENERAL_REQUEST) }, token)
+    return
+  }
   const contactsPayload = draft.markedForDeletion
     ? []
     : draft.contacts
@@ -155,7 +179,7 @@ export async function saveContactCardWorkspace(params: {
       continue
     }
 
-    const validationError = validateContactRows(draft)
+    const validationError = validateContactRows(draft, mode)
     if (validationError) {
       results.push({ cardKey: draft.cardKey, companyName: draft.companyName, ok: false, message: validationError })
       continue
