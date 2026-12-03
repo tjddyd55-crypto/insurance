@@ -81,7 +81,7 @@ export function GaNewsletterAiWorkspace() {
     } finally { lock.current = false; setBusy(false) }
   }
   return <main className="page page--with-back insurer-news-page">
-    <header className="page-header"><h1>AI 비서</h1><p>원수사 소식지 이미지 일괄 등록</p></header>
+    <header className="page-header"><h1>AI 비서</h1><p>원수사 소식지 이미지 일괄 등록 · 같은 날 같은 보험회사는 기존 소식지에 추가</p></header>
     <div className="auth-card card" style={{padding:16}}>
       <label className="field"><span className="field__label">이미지 첨부 (최대 50장)</span>
         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={busy} onChange={event => { if(event.target.files) addFiles(event.target.files); event.target.value = '' }} />

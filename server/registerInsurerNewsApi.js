@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import multer from 'multer'
+import { lockAndFindTodaysInsurerNewsletter, planInsurerNewsletterAppend, mergeDailyNewsletterBody } from './lib/insurerNewsletterDailyAppend.js'
 import { callOpenAiResponses } from './ai-assistant/openaiClient.js'
 import { resolveInsuranceCategoryForApi } from './lib/insuranceCompanyCategoryResolve.js'
 import { selectNewsletterInsurerCandidates, resolveNewsletterImageClassification, isSupportedNewsletterImage } from './lib/gaNewsletterImageClassification.js'
@@ -1331,8 +1332,8 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
     return Buffer.concat(chunks)
   }
 
-  async function insertAttachments(client, newsletterId, normalized) {
-    let order = 0
+  async function insertAttachments(client, newsletterId, normalized, startOrder = 0) {
+    let order = startOrder
     for (const a of normalized) {
       await client.query(
         `
@@ -3151,11 +3152,33 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
         throw r2Err
       }
 
-      const id = randomUUID()
+      let id = randomUUID()
+      let appended = false
+      let appendedCount = 0
       /** @type {Record<string, unknown> | null} */
       let insertedNewsletterRow = null
       try {
         await withTransaction(async (client) => {
+          if (channel === NEWS_CHANNEL_INSURER && status === 'PUBLISHED' && normalizedScope.companyId != null) {
+            const existing = await lockAndFindTodaysInsurerNewsletter(client, normalizedScope.gaId, normalizedScope.companyId)
+            if (existing) {
+              id = String(existing.id)
+              const plan = await planInsurerNewsletterAppend(client, id, rowsToInsert)
+              await insertAttachments(client, id, plan.attachments, plan.startOrder)
+              const mergedBody = mergeDailyNewsletterBody(existing.body_text, bodyText)
+              const previousPayload = parseNewsletterPayload(existing.payload)
+              const mergedPayload = { ...previousPayload }
+              if (mergedBody.trim() && (!previousPayload.summary || previousPayload.summary === '요약 없음')) mergedPayload.summary = mergedBody.trim()
+              if (!previousPayload.linkPreview && payload.linkPreview) mergedPayload.linkPreview = payload.linkPreview
+              const updated = await client.query(`UPDATE insurance_company_newsletters SET body_text = $1, payload = $2::jsonb, updated_at = NOW() WHERE id = $3 AND ga_id = $4 RETURNING *`, [mergedBody, JSON.stringify(mergedPayload), id, normalizedScope.gaId])
+              insertedNewsletterRow = updated.rows[0]
+              appended = true
+              appendedCount = plan.attachments.length
+              return
+            }
+            // Insurer uploads use server time; do not allow a browser clock to move the daily post.
+            payload.publishedAt = new Date().toISOString()
+          }
           const insRes = await client.query(
             `
             INSERT INTO insurance_company_newsletters
@@ -3202,7 +3225,7 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
         objectKeys: orphanKeys,
       })
 
-      if (status === 'PUBLISHED' && insertedNewsletterRow) {
+      if (!appended && status === 'PUBLISHED' && insertedNewsletterRow) {
         voidScheduleNewsletterPublished(pool, {
           gaId: normalizedScope.gaId,
           newsletterId: id,
@@ -3214,7 +3237,7 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
 
       const attRes = await safeQuery(pool, SQL_ATTACHMENTS_BY_NEWSLETTER_GA, [id, normalizedScope.gaId])
       const accessContext = buildAttachmentAccessContext(req, normalizedScope.gaId)
-      res.status(201).json(mapNewsletterDetail(insertedNewsletterRow, attRes.rows, req, accessContext))
+      res.status(appended ? 200 : 201).json({ ...mapNewsletterDetail(insertedNewsletterRow, attRes.rows, req, accessContext), appended, appendedCount: appended ? appendedCount : rowsToInsert.length })
     } catch (e92) {
       if (e92 && typeof e92 === 'object' && 'httpStatus' in e92 && typeof e92.httpStatus === 'number') {
         res.status(e92.httpStatus).json({ message: e92 instanceof Error ? e92.message : '요청을 처리할 수 없습니다.' })

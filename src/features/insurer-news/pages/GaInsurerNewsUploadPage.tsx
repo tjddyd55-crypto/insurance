@@ -32,7 +32,7 @@ export function GaInsurerNewsUploadPage() {
         {options.map(row => <option key={row.insurerCode} value={row.insurerCode}>{row.insurerName}</option>)}
       </select>
     </label>
-    {context ? <p className="insurer-news-muted">다른 보험회사에 등록하려면 취소 후 다시 등록하세요.</p> : null}
+    {context ? <p className="insurer-news-muted">같은 날 같은 보험회사에 등록하면 기존 소식지에 추가됩니다.</p> : null}
     {loading ? <p>불러오는 중…</p> : error ? <p role="alert">{error}</p> : !options.length ? <p>등록된 보험회사가 없습니다.</p> : null}
     {context && token ? <InsurerNewsForm key={context.insurerCode} mode="create" initial={null} context={context} authToken={token}
       enableLinkPreview enableAutoLinking enablePhoneLinks onCancel={() => navigate('/portal/newsletters')}
