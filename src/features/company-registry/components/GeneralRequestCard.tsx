@@ -15,6 +15,10 @@ export function GeneralRequestCard({ entry, onCopyFeedback }: { entry: CompanyDi
     { label: '업무시간', value: g.businessHours, kind: 'text' },
     { label: '전화 상담', value: g.callHours, kind: 'text' },
     { label: '팩스 접수', value: g.faxHours, kind: 'text' },
+    { label: '기존 고객센터', value: entry.customerCenter, kind: 'tel' },
+    { label: '기존 전산문의', value: entry.systemPhone, kind: 'tel' },
+    { label: '기존 인콜', value: entry.incallNumber, kind: 'tel' },
+    { label: '방문일', value: entry.visitInfo, kind: 'text' },
   ].filter(row => row.value.trim())
   return <article className="company-card">
     <div className="company-card__header"><h3 className="company-card__title">{entry.name}</h3></div>

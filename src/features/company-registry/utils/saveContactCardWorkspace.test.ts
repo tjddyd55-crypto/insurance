@@ -8,13 +8,16 @@ import {
 
 vi.mock('../api/companyRegistryApi', () => ({
   fullSaveCompanyDirectory: vi.fn().mockResolvedValue(undefined),
+  listCompanyDirectory: vi.fn().mockResolvedValue([]),
+  saveGeneralRequest: vi.fn().mockResolvedValue({ success: true }),
 }))
 
 vi.mock('../../contacts/utils/savePersonalRegistryContacts', () => ({
   savePersonalRegistryContacts: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { fullSaveCompanyDirectory } from '../api/companyRegistryApi'
+import { fullSaveCompanyDirectory, listCompanyDirectory, saveGeneralRequest } from '../api/companyRegistryApi'
+import { EMPTY_GENERAL_REQUEST } from '../domain/generalRequestFields'
 
 function draft(overrides: Partial<ContactCompanyCardDraft> = {}): ContactCompanyCardDraft {
   return {
@@ -156,5 +159,20 @@ describe('applySuccessfulCardSaves', () => {
     )
     expect(merged.drafts).toHaveLength(0)
     expect(merged.baseline).toHaveLength(0)
+  })
+})
+
+describe('GA general insurance save isolation', () => {
+  it('uses only general-save for existing GENERAL card and preserves other contacts', async () => {
+    vi.mocked(fullSaveCompanyDirectory).mockClear()
+    vi.mocked(saveGeneralRequest).mockClear()
+    const row = { id: 20, companyCode: 'INS_GENERAL', category: 'GENERAL', name: '삼성화재 일반', customerCenter: '', systemPhone: '', incallNumber: '', visitInfo: '', contacts: [], general: null }
+    vi.mocked(listCompanyDirectory).mockResolvedValue([row, { ...row, id: 21, category: 'NON_LIFE', companyCode: 'INS_NON' }])
+    const base = draft({ category: 'GENERAL', companyName: row.name, companyCode: row.companyCode, companyId: row.id })
+    const changed = { ...base, generalRequest: { ...EMPTY_GENERAL_REQUEST, fax: '0505-123-4567' } }
+    const result = await saveContactCardWorkspace({ token: 't', mode: 'ga', drafts: [changed], baseline: [base], personalContacts: [] })
+    expect(result[0].ok).toBe(true)
+    expect(fullSaveCompanyDirectory).not.toHaveBeenCalled()
+    expect(saveGeneralRequest).toHaveBeenCalledWith({ company: { category: 'GENERAL', name: row.name, companyCode: row.companyCode }, general: { description: '', phone: '', fax: '0505-123-4567', email: '' } }, 't')
   })
 })

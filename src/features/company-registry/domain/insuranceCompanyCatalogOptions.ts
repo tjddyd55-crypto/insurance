@@ -74,10 +74,12 @@ export function buildInsuranceCompanyPickerOptions(
   directory: CompanyDirectoryEntry[],
   insurerCatalog: InsurerSite[],
   category: InsuranceCategory,
+  includeGeneralCandidates = false,
 ): InsuranceCompanyOption[] {
   const siteCategory = insuranceCategoryToInsurerSite(category)
   if (!siteCategory) {
     const existing = buildCompanyOptions(directory, category)
+    if (!includeGeneralCandidates) return existing
     // 일반보험은 별도 master/category. 기존 원수사 표준 일반 명칭 4종만 미등록 후보로 제공.
     const names = ['삼성화재 일반', '현대해상 일반', 'KB손보 일반', 'DB손보 일반']
     const normalize = (name: string) => name.replace(/\\s|일반보험|일반/g, '').replace(/손해보험/g, '손보')

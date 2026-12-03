@@ -40,8 +40,8 @@ export function CompanyContactEditableCard({
   const crossTabEdit = draft.category !== editingTab
   const showCompanyMetadata = draft.isNew || allowExistingCompanyEdit
   const companyOptions = useMemo(
-    () => buildInsuranceCompanyPickerOptions(directory, insurerCatalog, draft.category),
-    [directory, draft.category, insurerCatalog],
+    () => buildInsuranceCompanyPickerOptions(directory, insurerCatalog, draft.category, enableGeneralRequest),
+    [directory, draft.category, insurerCatalog, enableGeneralRequest],
   )
   if (draft.markedForDeletion) {
     return (

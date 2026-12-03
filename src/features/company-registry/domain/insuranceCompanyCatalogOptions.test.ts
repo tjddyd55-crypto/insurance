@@ -82,3 +82,11 @@ describe('buildInsuranceCompanyPickerOptions', () => {
     expect(options[0].name).toBe('일반보험A')
   })
 })
+
+it('GA 일반보험 후보는 손해보험 카드와 코드가 분리된다', () => {
+    const directory = [{ ...dirEntry('삼성화재', 'INS_NON'), category: 'NON_LIFE' }]
+    const options = buildInsuranceCompanyPickerOptions(directory, [], 'GENERAL', true)
+    expect(options).toHaveLength(4)
+    expect(options.find(row => row.name === '삼성화재 일반')?.companyCode).toBe('STATIC:GENERAL:삼성화재 일반')
+    expect(options.some(row => row.companyCode === 'INS_NON')).toBe(false)
+  })

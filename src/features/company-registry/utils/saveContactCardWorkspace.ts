@@ -75,7 +75,7 @@ export async function saveGaContactCardDraft(
     // 신규 저장 중 네트워크 오류로 마스터만 만들어졌어도 재시도 시 기존 GENERAL만 찾는다.
     const list = await listCompanyDirectory(token)
     const matches = list.filter((entry) => resolveTabCategory(entry.category, entry.name) === 'GENERAL' &&
-      (draft.isNew ? normalizeCompanyName(entry.name) === normalizeCompanyName(name) : entry.companyCode === draft.companyCode))
+      (draft.isNew || !isPersistedDirectoryCompanyCode(draft.companyCode) ? normalizeCompanyName(entry.name) === normalizeCompanyName(name) : entry.companyCode === draft.companyCode))
     if (matches.length > 1) throw new Error('동일 일반보험사가 여러 건 등록되어 있습니다.')
     let entry = matches[0]
     if (!entry && !draft.isNew) throw new Error('일반보험사를 찾을 수 없습니다. 새로고침 후 다시 시도하세요.')
