@@ -80,7 +80,7 @@ describe('CustomerDetailQuickCrud sections', () => {
       createdAt: '',
       updatedAt: '',
     })
-    const first = location(1, '테스트 소재지 A')
+    const first = location(1, '(05321) 테스트 소재지 A 201호', '테스트 메모')
     const second = location(3, '테스트 소재지 B')
     const render = (fireInsuranceLocations: ReturnType<typeof location>[]) =>
       renderToStaticMarkup(
@@ -95,8 +95,14 @@ describe('CustomerDetailQuickCrud sections', () => {
     expect(multiple).toContain('소재지 1')
     expect(multiple).toContain('소재지 2')
     expect(multiple).not.toContain('소재지 3')
-    expect(multiple).toContain(first.address)
-    expect(multiple).toContain(second.address)
+    const cards = multiple.match(/<article[^>]*>[\s\S]*?<\/article>/g) ?? []
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toMatch(/<h5[^>]*>소재지 1<\/h5>[\s\S]*?>주소<\/span>[\s\S]*?>메모<\/span>/)
+    expect(cards[1]).toMatch(/<h5[^>]*>소재지 2<\/h5>[\s\S]*?>주소<\/span>[\s\S]*?>메모<\/span>/)
+    expect(cards[0]).toContain(first.address)
+    expect(cards[0]).toContain(first.memo)
+    expect(cards[1]).toContain(second.address)
+    expect(cards[1]).toContain('>—</span>')
     const remaining = render([second])
     expect(remaining).toContain('소재지 1')
     expect(remaining).not.toContain('소재지 2')
