@@ -7,6 +7,7 @@ import { resolveAuthLandingPath } from './landing'
 
 const GA_ADMIN_EXACT_PATHS = new Set([
   '/dashboard',
+  '/ai-assistant',
   '/profile',
   '/feature-request',
   '/education-schedule',
@@ -17,6 +18,7 @@ const GA_ADMIN_EXACT_PATHS = new Set([
 ])
 
 const GA_ADMIN_PREFIXES = [
+  '/portal/newsletters/',
   '/admin/',
   '/ga-admin/',
   '/internal/admin/',

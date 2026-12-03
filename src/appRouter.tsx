@@ -140,6 +140,7 @@ import { NewsletterRecentPage } from './features/insurer-news/pages/NewsletterRe
 import { InsurerManagerNewsDetailPage } from './features/insurer-news/pages/InsurerManagerNewsDetailPage'
 import { InsurerManagerNewsListPage } from './features/insurer-news/pages/InsurerManagerNewsListPage'
 import { InsurerManagerNewsUploadPage } from './features/insurer-news/pages/InsurerManagerNewsUploadPage'
+import { GaInsurerNewsUploadPage } from './features/insurer-news/pages/GaInsurerNewsUploadPage'
 import { DynamicNewsletterBoardDetailPage } from './features/insurer-news/pages/DynamicNewsletterBoardDetailPage'
 import { DynamicNewsletterBoardPage } from './features/insurer-news/pages/DynamicNewsletterBoardPage'
 import { LossAdjusterManagerNewsDetailPage } from './features/insurer-news/pages/LossAdjusterManagerNewsDetailPage'
@@ -454,6 +455,7 @@ export const appRouter = createBrowserRouter([
                 children: [
                   { index: true, element: <NewsletterHubPage /> },
                   { path: 'recent', element: <NewsletterRecentPage /> },
+                  { path: 'upload', element: <GaInsurerNewsUploadPage /> },
                   { path: 'insurers', element: <InsurerListPage /> },
                   { path: 'insurers/:insurerSlug', element: <InsurerNewsletterListPage /> },
                   { path: ':newsletterId', element: <NewsletterDetailPage /> },
