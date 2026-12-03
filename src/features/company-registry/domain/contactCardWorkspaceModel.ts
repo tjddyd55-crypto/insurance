@@ -4,6 +4,7 @@ import { buildStaticCompanyCode } from './loadCompanyData'
 import type { InsuranceCategory } from './insuranceConstants'
 import { isInsuranceCategory } from './insuranceConstants'
 import type { CompanyDirectoryEntry, InsuranceCompanyOption } from './types'
+import { decodeGeneralRequest, type GeneralRequestFields } from './generalRequestFields'
 
 export type ContactPersonDraft = {
   rowKey: string
@@ -24,6 +25,7 @@ export type ContactCompanyCardDraft = {
   incallNumber: string
   visitInfo: string
   contacts: ContactPersonDraft[]
+  generalRequest?: GeneralRequestFields
   isNew: boolean
   markedForDeletion: boolean
 }
@@ -62,6 +64,7 @@ export function directoryEntryToCardDraft(entry: CompanyDirectoryEntry): Contact
     incallNumber: entry.incallNumber ?? '',
     visitInfo: entry.visitInfo ?? '',
     contacts,
+    ...(category === 'GENERAL' ? { generalRequest: decodeGeneralRequest(entry.general) } : {}),
     isNew: false,
     markedForDeletion: false,
   }
@@ -195,6 +198,7 @@ export function cardDraftMatchesSearch(draft: ContactCompanyCardDraft, keyword: 
   const q = keyword.trim().toLowerCase()
   if (!q) return true
   if (draft.companyName.toLowerCase().includes(q)) return true
+  if (draft.category === 'GENERAL' && draft.generalRequest && Object.values(draft.generalRequest).some((value) => value.toLowerCase().includes(q))) return true
   return draft.contacts.some(
     (person) =>
       person.name.toLowerCase().includes(q) ||
