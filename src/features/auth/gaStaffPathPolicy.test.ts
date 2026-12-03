@@ -9,6 +9,10 @@ describe('gaStaffPathPolicy', () => {
     expect(isGaStaffAllowedPath('/insurance/account-credentials/shared/user-1')).toBe(true)
     expect(isGaStaffAllowedPath('/feature-request')).toBe(true)
     expect(isGaStaffAllowedPath('/education-schedule')).toBe(true)
+    expect(isGaStaffAllowedPath('/portal/newsletters')).toBe(true)
+    expect(isGaStaffAllowedPath('/portal/newsletters/upload')).toBe(true)
+    expect(isGaStaffAllowedPath('/ai-assistant')).toBe(true)
+    expect(isGaStaffAllowedPath('/portal/adjuster-news')).toBe(false)
   })
 
   it('STEP allowlist 밖 경로는 차단한다', () => {

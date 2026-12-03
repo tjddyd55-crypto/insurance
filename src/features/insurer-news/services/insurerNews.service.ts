@@ -12,7 +12,7 @@ import type {
   NewsletterItem,
 } from '../types'
 
-type PublishContextApi = {
+export type PublishContextApi = {
   gaCode: string
   insurerCode: string
   insurerName: string
@@ -704,4 +704,16 @@ export async function resolveInsurerManagerPublishContext(
   } catch {
     return { error: '발행 컨텍스트를 불러오지 못했습니다. 다시 로그인해 주세요.' }
   }
+}
+
+export function listGaNewsletterPublishContexts(token: string): Promise<PublishContextApi[]> {
+  return apiRequest<PublishContextApi[]>('/api/insurer-news/ga/publish-contexts', { token })
+}
+export async function classifyGaNewsletterImage(token: string, file: File): Promise<string | null> {
+  const body = new FormData()
+  body.append('file', file)
+  const response = await fetch(resolveApiUrl('/api/insurer-news/ga/ai-classify-image'), { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body })
+  if (!response.ok) throw new Error('보험회사 자동 판별에 실패했습니다. 직접 선택해 주세요.')
+  const result = await response.json() as { insurerCode: string | null }
+  return result.insurerCode
 }
