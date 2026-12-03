@@ -1,0 +1,23 @@
+.ga-news-ai.card { box-sizing:border-box;width:100%;max-width:1200px;min-width:0;margin:0;padding:clamp(16px,2vw,26px);display:flex;flex-direction:column;gap:16px; }
+.ga-news-ai h2,.ga-news-ai p { margin:0; }
+.ga-news-ai__inputs {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.ga-news-ai__inputs .field {min-width:0;margin:0}
+.ga-news-ai__inputs textarea {width:100%;min-height:90px;box-sizing:border-box}
+.ga-news-ai__actions {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ga-news-ai__progress {display:grid;gap:8px;padding:12px;border:1px solid #dbe2e8;border-radius:8px}
+.ga-news-ai__progress>div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ga-news-ai__progress progress {width:100%;height:12px;accent-color:#159447}
+.ga-news-ai__summary {font-size:.875rem}
+.ga-news-ai__grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.ga-news-ai__item {min-width:0;border:1px solid #dbe2e8;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.ga-news-ai__image {width:100%;height:168px;object-fit:contain;background:#f6f7f8;padding:8px;box-sizing:border-box}
+.ga-news-ai__item-body {padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ga-news-ai__name {font-size:.8rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ga-news-ai__item select {width:100%;min-width:0}
+.ga-news-ai__item-footer {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ga-news-ai__item-footer small {overflow-wrap:anywhere;min-width:0}
+.ga-news-ai__complete {display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:24px 0}
+.ga-news-ai__check {width:56px;height:56px;display:grid;place-items:center;border:2px solid #168044;border-radius:50%;color:#168044;font-size:32px}
+.ga-news-ai__results {width:100%;max-width:480px}
+.ga-news-ai__results>div {display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #dbe2e8}
+@media(max-width:680px){.ga-news-ai__inputs{grid-template-columns:minmax(0,1fr)}.ga-news-ai__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ga-news-ai__image{height:120px}.ga-news-ai__actions>button{flex:1 1 auto}}
