@@ -105,5 +105,8 @@ describe('교육일정 상세 표시', () => {
     expect(html).toContain('삭제')
     expect(html).toContain('취소')
     expect(html).not.toContain('education-details')
+    expect(html).toContain('name="education-emphasis"')
+    expect(html).toContain('강조 (주요 교육)')
+    expect(html).toContain('중요 (핵심 교육)')
   })
 })
