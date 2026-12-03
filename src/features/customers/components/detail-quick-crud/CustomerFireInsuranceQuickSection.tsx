@@ -208,30 +208,22 @@ export function CustomerFireInsuranceQuickSection({
       ) : null}
       {!isLoading && visibleLocations.length > 0 ? (
         <div className="customer-quick-crud-grid">
-          {visibleLocations.map((loc) => {
+          {visibleLocations.map((loc, index) => {
             const item = customerFireInsuranceLocationRecordToFormItem(loc)
-            const parsed = parseAddressFromStored(item.address)
             return (
               <article key={item.id ?? item.address} className="customer-quick-crud-card">
                 <div className="customer-quick-crud-card__fields">
+                  <h5 className="customer-detail-read__field-label" style={{ gridColumn: '1 / -1', margin: 0, fontWeight: 600 }}>
+                    소재지 {index + 1}
+                  </h5>
                   <div className="customer-quick-crud-card__row customer-quick-crud-card__row--wide">
                     <span className="customer-detail-read__field-label">주소</span>
-                    <span className="customer-detail-read__field-value">
-                      {parsed.baseAddress || item.address || '—'}
-                    </span>
+                    <span className="customer-detail-read__field-value">{item.address.trim() || '—'}</span>
                   </div>
-                  {parsed.detailAddress.trim() ? (
-                    <div className="customer-quick-crud-card__row customer-quick-crud-card__row--wide">
-                      <span className="customer-detail-read__field-label">상세주소</span>
-                      <span className="customer-detail-read__field-value">{parsed.detailAddress}</span>
-                    </div>
-                  ) : null}
-                  {item.memo.trim() ? (
-                    <div className="customer-quick-crud-card__row customer-quick-crud-card__row--wide">
-                      <span className="customer-detail-read__field-label">메모</span>
-                      <span className="customer-detail-read__field-value">{item.memo}</span>
-                    </div>
-                  ) : null}
+                  <div className="customer-quick-crud-card__row customer-quick-crud-card__row--wide">
+                    <span className="customer-detail-read__field-label">메모</span>
+                    <span className="customer-detail-read__field-value">{item.memo.trim() || '—'}</span>
+                  </div>
                 </div>
                 {canMutate && item.id != null ? (
                   <div className="customer-quick-crud-card__actions">
