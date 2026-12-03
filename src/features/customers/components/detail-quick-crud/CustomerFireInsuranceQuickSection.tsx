@@ -208,14 +208,14 @@ export function CustomerFireInsuranceQuickSection({
       ) : null}
       {!isLoading && visibleLocations.length > 0 ? (
         <div className="customer-quick-crud-grid">
-          {visibleLocations.map((loc) => {
+          {visibleLocations.map((loc, index) => {
             const item = customerFireInsuranceLocationRecordToFormItem(loc)
             const parsed = parseAddressFromStored(item.address)
             return (
               <article key={item.id ?? item.address} className="customer-quick-crud-card">
                 <div className="customer-quick-crud-card__fields">
                   <div className="customer-quick-crud-card__row customer-quick-crud-card__row--wide">
-                    <span className="customer-detail-read__field-label">주소</span>
+                    <span className="customer-detail-read__field-label">소재지 {index + 1}</span>
                     <span className="customer-detail-read__field-value">
                       {parsed.baseAddress || item.address || '—'}
                     </span>
