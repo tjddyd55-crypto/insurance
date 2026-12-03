@@ -70,6 +70,39 @@ describe('CustomerDetailQuickCrud sections', () => {
     expect(html).toContain('등록된 화재보험 소재지가 없습니다.')
   })
 
+  it('numbers visible fire insurance locations consecutively without changing address values', () => {
+    const location = (id: number, address: string, memo = '') => ({
+      id,
+      customerId: baseCustomer.id,
+      address,
+      memo,
+      sortOrder: id,
+      createdAt: '',
+      updatedAt: '',
+    })
+    const first = location(1, '테스트 소재지 A')
+    const second = location(3, '테스트 소재지 B')
+    const render = (fireInsuranceLocations: ReturnType<typeof location>[]) =>
+      renderToStaticMarkup(
+        <CustomerFireInsuranceQuickSection
+          customer={{ ...baseCustomer, fireInsuranceLocations }}
+          token="tok"
+          enabled={false}
+          embedded
+        />,
+      )
+    const multiple = render([first, location(2, ''), second])
+    expect(multiple).toContain('소재지 1')
+    expect(multiple).toContain('소재지 2')
+    expect(multiple).not.toContain('소재지 3')
+    expect(multiple).toContain(first.address)
+    expect(multiple).toContain(second.address)
+    const remaining = render([second])
+    expect(remaining).toContain('소재지 1')
+    expect(remaining).not.toContain('소재지 2')
+    expect(remaining).toContain(second.address)
+  })
+
   it('renders business quick register button', () => {
     const html = renderToStaticMarkup(
       <CustomerBusinessQuickSection customer={baseCustomer} token="tok" embedded />,
