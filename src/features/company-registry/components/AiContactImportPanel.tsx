@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import FileUploader from '../../../components/common/FileUploader'
 import '../../ai-secretary/components/GaNewsletterAiWorkspace.css'
 import { apiRequest } from '../../../lib/apiClient'
@@ -27,7 +27,18 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
   const [showSame,setShowSame]=useState(false)
   const [progress,setProgress]=useState<{label:string;done:number;total:number}|null>(null)
   const [savedCount,setSavedCount]=useState(0)
+  const analysisRef=useRef<AbortController|null>(null)
+  const [elapsed,setElapsed]=useState(0)
+  const [analyzing,setAnalyzing]=useState(false)
+  useEffect(()=>{if(!analyzing)return;const start=Date.now();const timer=window.setInterval(()=>setElapsed(Math.floor((Date.now()-start)/1000)),1000);return()=>window.clearInterval(timer)},[analyzing])
+  useEffect(()=>()=>analysisRef.current?.abort(),[])
+
   async function analyze(){
+    if(analysisRef.current||busy)return
+    const controller=new AbortController();analysisRef.current=controller;setElapsed(0);setAnalyzing(true)
+    let timedOut=false
+    const timer=window.setTimeout(()=>{timedOut=true;controller.abort()},195000)
+    const abortable=<T,>(promise:Promise<T>):Promise<T>=>new Promise((resolve,reject)=>{if(controller.signal.aborted){reject(new Error('분석 중단'));return}const stop=()=>reject(new Error('분석 중단'));controller.signal.addEventListener('abort',stop,{once:true});promise.then(resolve,reject).finally(()=>controller.signal.removeEventListener('abort',stop))})
     setBusy(true);setMessage('');setPlans([]);setWarnings([]);setDone(false);setSavedCount(0);setShowSame(false);setProgress({label:'자료 준비 중',done:0,total:1})
     try{
       const rows:ExtractedCompany[]=[];const notes:string[]=[];let input=text.trim()
@@ -47,19 +58,21 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
       const total=images.length+(input?1:0)+1;let processed=0
       setProgress({label:'AI 연락처 분석 중',done:0,total})
       const request=async (body:{text:string;image?:string})=>{
-        const result=await apiRequest<Extraction>('/api/company/ai-extract',{method:'POST',token,body:JSON.stringify(body)})
+        const result=await abortable(apiRequest<Extraction>('/api/company/ai-extract',{method:'POST',token,signal:controller.signal,body:JSON.stringify(body)}))
         rows.push(...result.companies);notes.push(...result.warnings);setProgress({label:'AI 연락처 분석 중',done:++processed,total})
       }
       if(input)await request({text:input})
+      if(controller.signal.aborted)throw new Error('분석 중단')
       for(const file of images){
         const image=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('이미지를 읽지 못했습니다.'));reader.readAsDataURL(file)})
+        if(controller.signal.aborted)throw new Error('분석 중단')
         await request({text:'',image})
       }
       setProgress({label:'기존 연락처 비교 중',done:processed,total})
-      const baseline=groupCompanyDirectoryEntriesByMasterId(await listCompanyDirectory(token)).map(directoryEntryToCardDraft)
+      const baseline=groupCompanyDirectoryEntriesByMasterId(await abortable(listCompanyDirectory(token))).map(directoryEntryToCardDraft)
       const result=buildContactImportPlan(rows,baseline)
       setPlans(result.plans);setWarnings([...new Set([...notes.filter(n=>typeof n==='string'&&n.trim()).map(n=>n.replace(/customerCenter/g,'고객센터').replace(/systemPhone/g,'전산문의').replace(/incallNumber/g,'인콜번호').replace(/visitInfo/g,'방문일').replace(/GENERAL/g,'일반보험')), ...result.warnings])]);setSelected(new Set());setDone(true)
-    }catch(e){setMessage(e instanceof Error?e.message:'AI 분석 실패')}finally{setBusy(false);setProgress(null)}
+    }catch(e){setMessage(controller.signal.aborted?(timedOut?'분석 응답 제한 시간을 초과했습니다. 저장된 내용은 없습니다. 다시 분석하거나 자료를 나누어 주세요.':'분석 대기를 취소했습니다. 서버에서 이미 시작한 AI 요청은 완료될 수 있습니다.'):e instanceof Error?e.message:'AI 분석 실패')}finally{window.clearTimeout(timer);analysisRef.current=null;setAnalyzing(false);setBusy(false);setProgress(null)}
   }
   async function save(){
     const chosen=plans.filter(p=>selected.has(p.draft.cardKey)&&p.changes.length)
@@ -95,7 +108,7 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
     </div>
     {files.length>0&&<div className="ga-news-ai__grid">{files.map((f,i)=><div className="ga-news-ai__item" key={f.name+f.lastModified+i}><AttachmentPreview file={f}/><div className="ga-news-ai__item-body"><span className="ga-news-ai__name" title={f.name}>{f.name}</span><FormButton htmlType="button" variant="secondary" disabled={busy} onClick={()=>{setFiles(prev=>prev.filter((_,j)=>j!==i));resetPreview()}}>제외</FormButton></div></div>)}</div>}
     <div className="ga-news-ai__actions"><FormButton htmlType="button" variant="primary" disabled={busy||(!text.trim()&&!files.length)} onClick={()=>void analyze()}>{busy?'처리 중…':'AI 분석 및 비교'}</FormButton></div>
-    {busy&&progress&&<div className="ga-news-ai__progress" role="status"><strong>{progress.label}</strong><progress value={progress.done} max={progress.total} aria-label={progress.label}/><small>{progress.done}/{progress.total} 단계 완료</small></div>}
+    {busy&&progress&&<div className="ga-news-ai__progress" role="status"><strong>{progress.label}</strong><progress value={analyzing&&progress.done===0?undefined:progress.done} max={progress.total} aria-label={progress.label}/><small>{progress.done}/{progress.total} 단계 완료{analyzing?' · 경과 '+elapsed+'초':''}</small>{analyzing&&<><small>AI 응답을 받는 중입니다. 실제 분석 비율은 제공되지 않습니다.</small><FormButton htmlType="button" variant="secondary" onClick={()=>analysisRef.current?.abort()}>분석 대기 취소</FormButton></>}</div>}
     {message&&<p role="status">{message}</p>}
     {savedCount>0&&<p role="status" style={{color:'#168044',fontWeight:600}}>저장 완료: {savedCount}개 보험회사</p>}
     {warnings.length>0&&<details><summary>확인 필요 {warnings.length}건 · 펼쳐서 확인</summary><ul>{warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
