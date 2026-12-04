@@ -95,6 +95,7 @@ import { registerEducationScheduleApi } from './apis/registerEducationScheduleAp
 import { registerOnefcScheduleApi } from './apis/registerOnefcScheduleApi.js'
 import { registerAdminAiToolsApi } from './apis/adminAiToolsApi.js'
 import { registerCustomerImportApi } from './ai-assistant/customer-import/registerCustomerImportApi.js'
+import { extractInsurerContacts } from './ai-assistant/insurerContactImport.js'
 import { registerAiAssistantApi } from './apis/aiAssistantApi.js'
 import { runSemanticCatalogStartupAudit } from './ai-assistant/data-catalog/semanticCatalogStartupAudit.js'
 import { auditGenericCustomerQueryCompileCoverage } from './ai-assistant/query-engine/genericCustomerQueryCompileAudit.js'
@@ -5531,6 +5532,23 @@ apiRouter.post(
   },
 )
 
+const insurerContactAiLimits = new Map()
+apiRouter.post('/company/ai-extract', requireAuth, requireGaTenantAdmin, async (req,res) => {
+  try {
+    const gaId=await resolveTenantGaIdForRequest(pool,req)
+    if(gaId==null)return res.status(400).json({message:'GA 컨텍스트가 없습니다.'})
+    const now=Date.now()
+    for(const [key,value] of insurerContactAiLimits)if(value.until<=now)insurerContactAiLimits.delete(key)
+    const limit=insurerContactAiLimits.get(gaId)||{until:now+60000,count:0}
+    if(limit.count>=10)return res.status(429).json({message:'잠시 후 다시 분석하세요.'})
+    limit.count++;insurerContactAiLimits.set(gaId,limit)
+    const result=await extractInsurerContacts(req.body||{})
+    res.json(result)
+  } catch(error) {
+    const status=Number(error?.status)||502
+    res.status(status>=400&&status<=599?status:502).json({message:status===400?'첨부 자료 형식 또는 크기를 확인하세요.':'AI 연락처 분석에 실패했습니다. AI 설정 또는 자료를 확인하세요.'})
+  }
+})
 apiRouter.get('/company/list', requireAuth, async (req, res) => {
   try {
     const gaId = await resolveTenantGaIdForRequest(pool, req)
