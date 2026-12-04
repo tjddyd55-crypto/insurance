@@ -5546,7 +5546,10 @@ apiRouter.post('/company/ai-extract', requireAuth, requireGaTenantAdmin, async (
     res.json(result)
   } catch(error) {
     const status=Number(error?.status)||502
-    res.status(status>=400&&status<=599?status:502).json({message:status===400?'첨부 자료 형식 또는 크기를 확인하세요.':'AI 연락처 분석에 실패했습니다. AI 설정 또는 자료를 확인하세요.'})
+    const messages = {OPENAI_DISABLED:'AI 기능이 비활성화되어 있습니다.',OPENAI_MODEL_MISSING:'AI 모델 설정이 없습니다.',OPENAI_AUTH_FAILED:'AI API 인증에 실패했습니다.',OPENAI_QUOTA_EXHAUSTED:'AI 사용 한도 또는 잔액을 확인하세요.',OPENAI_RATE_LIMIT:'AI 요청 한도를 초과했습니다.',OPENAI_TIMEOUT:'AI 분석 시간이 초과되었습니다. 자료를 나누어 분석하세요.',OPENAI_MODEL_UNAVAILABLE:'AI 모델을 사용할 수 없습니다.',CONTACT_AI_INVALID_OUTPUT:'AI 분석 응답이 완성되지 않았습니다. 자료를 나누어 다시 시도하세요.'}
+    const code=String(error?.code||'CONTACT_AI_FAILED')
+    console.warn('[company/ai-extract]',{code,status})
+    res.status(status>=400&&status<=599?status:502).json({code,message:messages[code]||(status===400?'첨부 자료 형식 또는 크기를 확인하세요.':'AI 연락처 분석 실패 ('+code+').')})
   }
 })
 apiRouter.get('/company/list', requireAuth, async (req, res) => {
