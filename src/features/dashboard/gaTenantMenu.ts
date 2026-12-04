@@ -134,7 +134,7 @@ export const LOSS_ADJUSTER_MENU: GaTenantMenuItem[] = [
 
 const educationScheduleMenuItem = { label: '교육일정', path: '/education-schedule' } as const
 const insurerContactsMenuItem = { label: '원수사 연락처', path: '/insurance/contacts' } as const
-const staffInsurerContactsViewItem = { label: '연락처 조회', path: '/insurance/contacts' } as const
+const staffInsurerContactsViewItem = { label: '원수사 연락처', path: '/insurance/contacts' } as const
 
 const GA_INSURER_NEWS_MENU: GaTenantMenuItem[] = [
   { label: '조회', path: '/portal/newsletters' },
@@ -145,7 +145,6 @@ const GA_INSURER_NEWS_MENU: GaTenantMenuItem[] = [
 export const GA_STAFF_MENU: GaTenantMenuItem[] = [
   educationScheduleMenuItem,
   staffInsurerContactsViewItem,
-  { label: '원수사 연락처 관리', path: '/insurance/company-registry' },
   { label: '공유 계정 관리', path: '/insurance/account-credentials/shared' },
   { label: '문의 / 기능 요청', path: '/feature-request' },
 ]
@@ -507,7 +506,7 @@ function buildGaAdminManagementMenuEntries(): GaTenantDashboardMenuEntry[] {
 
   entries.push({ type: 'section', label: '업무 운영' })
   entries.push({ type: 'link', label: '공지사항', path: '/ga-admin/notices' })
-  entries.push(...itemsToEntries([educationScheduleMenuItem]))
+  entries.push(...itemsToEntries([educationScheduleMenuItem, insurerContactsMenuItem]))
   entries.push({
     type: 'link',
     label: PDF_TEMPLATE_ADMIN_MENU.label,
