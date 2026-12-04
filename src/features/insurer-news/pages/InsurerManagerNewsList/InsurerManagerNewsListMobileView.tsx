@@ -21,6 +21,7 @@ export default function InsurerManagerNewsListMobileView({
   title,
   emptyMessage,
   openPathPrefix,
+  channel,
   searchQuery,
   onSearchQueryChange,
   noSearchResults,
@@ -60,6 +61,7 @@ export default function InsurerManagerNewsListMobileView({
         items={items}
         emptyMessage={collectionEmptyMessage ?? emptyMessage}
         variant="mobile"
+        showInsurerLogos={channel === 'INSURER'}
         onOpenItem={(id) => {
           // t299: 폴더·즐겨찾기 속 GA/공용 게시판 글은 해당 게시판 상세 경로로 연다.
           const picked = items.find((item) => item.id === id)
