@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FormButton, FormInput } from '../../../components/form'
+import { useAuth } from '../../auth/AuthProvider'
+import { fetchActiveInsurerSites, type InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
+import { InsurerSiteLogoMark } from '../../insurer-sites/components/InsurerSiteLogoMark'
+import { findNewsletterInsurerLogo } from '../../insurer-news/utils/newsletterInsurerLogo'
 import { BaseDialog } from '../../../components/dialog/BaseDialog'
 import {
   ALL_USER_INSURER_ACCOUNT_CATEGORIES,
@@ -22,6 +26,7 @@ type AccountSectionProps = {
   category: UserInsurerAccountCategory
   rows: UserInsurerAccountRow[]
   pendingId: string | null
+  insurerSites: InsurerSite[]
   showAddButton: boolean
   onAdd: () => void
   onSave: (row: UserInsurerAccountRow, patch: Partial<UserInsurerAccountRow>) => void
@@ -36,11 +41,13 @@ const SECTION_MODIFIER: Record<UserInsurerAccountCategory, string> = {
 
 function AccountRowEditor({
   row,
+  logoPath,
   pending,
   onSave,
   onDelete,
 }: {
   row: UserInsurerAccountRow
+  logoPath?: string
   pending: boolean
   onSave: (patch: Partial<UserInsurerAccountRow>) => void
   onDelete: () => void
@@ -60,7 +67,7 @@ function AccountRowEditor({
   return (
     <div className="account-credential-row" role="row">
       <div className="account-credential-row__company" role="cell">
-        {row.companyName}
+        {logoPath ? <span style={{display:'inline-flex',alignItems:'center',gap:5,maxWidth:'100%',minWidth:0,verticalAlign:'middle'}}><span aria-hidden="true" style={{width:26,height:26,flex:'0 0 26px',background:'#fff'}}><InsurerSiteLogoMark name={row.companyName} logoPath={logoPath} variant="userCard"/></span><span style={{minWidth:0,overflowWrap:'anywhere'}}>{row.companyName}</span></span> : row.companyName}
       </div>
 
       <div className="account-credential-row__fields" role="cell">
@@ -116,6 +123,7 @@ function AccountSection({
   title,
   category,
   rows,
+  insurerSites,
   pendingId,
   showAddButton,
   onAdd,
@@ -161,6 +169,7 @@ function AccountSection({
                   <AccountRowEditor
                     key={`${row.id}-${row.updatedAt}`}
                     row={row}
+                    logoPath={category === 'GENERAL' ? undefined : findNewsletterInsurerLogo({insurerName: row.companyName}, insurerSites.filter(site=>site.category===(category==='LIFE'?'life':'non_life')))}
                     pending={pendingId === row.id}
                     onSave={(patch) => onSave(row, patch)}
                     onDelete={() => onDelete(row)}
@@ -212,6 +221,10 @@ export function UserInsurerAccountsPanel({
   closeAddModal,
   submitAdd,
 }: UserInsurerAccountsPanelProps) {
+  const { token } = useAuth()
+  const [catalog,setCatalog] = useState<{token:string;items:InsurerSite[]}|null>(null)
+  useEffect(()=>{if(!token)return;let live=true;void fetchActiveInsurerSites(token).then(res=>{if(live)setCatalog({token,items:Array.isArray(res.items)?res.items:[]})}).catch(()=>{if(live)setCatalog(null)});return()=>{live=false}},[token])
+  const insurerSites=catalog?.token===token ? catalog?.items ?? [] : []
   const visibleTabs = useMemo(
     () => USER_INSURER_ACCOUNT_TABS.filter((tab) => visibleCategories.includes(tab.value)),
     [visibleCategories],
@@ -288,6 +301,7 @@ export function UserInsurerAccountsPanel({
               key={section.category}
               title={section.title}
               category={section.category}
+              insurerSites={insurerSites}
               rows={accountsByCategory[section.rowsKey]}
               pendingId={pendingId}
               showAddButton={showCategoryAddButtons}
@@ -303,6 +317,7 @@ export function UserInsurerAccountsPanel({
         <AccountSection
           title={stackedTitle}
           category={stackedCategory}
+          insurerSites={insurerSites}
           rows={stackedRows}
           pendingId={pendingId}
           showAddButton={showCategoryAddButtons}
