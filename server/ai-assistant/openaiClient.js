@@ -20,7 +20,7 @@ export function extractOpenAiSafeFailureMeta(error) {
     openAiCode: openAiCode || undefined,
     openAiType: openAiType || undefined,
     requestId: requestId || undefined,
-    timeout: err.name === 'AbortError' || err.code === 'OPENAI_TIMEOUT',
+    timeout: ['AbortError', 'APIConnectionTimeoutError', 'APITimeoutError'].includes(err.name) || ['OPENAI_TIMEOUT','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT'].includes(err.code),
   }
 }
 
@@ -85,7 +85,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
       ...extractOpenAiSafeFailureMeta(error),
     })
   }
-  if (error?.name === 'AbortError') {
+  if (extractOpenAiSafeFailureMeta(error).timeout) {
     return Object.assign(new Error('OPENAI_TIMEOUT'), {
       code: 'OPENAI_TIMEOUT',
       status: 504,
@@ -95,6 +95,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
     })
   }
   return Object.assign(new Error('OPENAI_REQUEST_FAILED'), {
+    errorName: String(error?.name ?? '').slice(0,80),
     code: 'OPENAI_REQUEST_FAILED',
     status: status >= 400 && status < 600 ? status : 502,
     causeCode: code || undefined,
@@ -110,9 +111,9 @@ function mapOpenAiError(error, stage = 'responses.create') {
  * @param {object} [params.jsonSchema]
  * @param {string} [params.imageDataUrl]
  */
-export async function callOpenAiResponses({ developerInstructions, userInput, jsonSchema, imageDataUrl }, env = process.env) {
+export async function callOpenAiResponses({ developerInstructions, userInput, jsonSchema, imageDataUrl, requestOptions }, env = process.env) {
   const cfg = assertOpenAiReady(env)
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: cfg.timeoutMs })
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: requestOptions?.timeoutMs ?? cfg.timeoutMs, ...(requestOptions?.maxRetries != null ? { maxRetries: requestOptions.maxRetries } : {}) })
   const started = Date.now()
 
   const body = {
@@ -129,7 +130,8 @@ export async function callOpenAiResponses({ developerInstructions, userInput, js
           : userInput,
       },
     ],
-    reasoning: { effort: cfg.reasoningEffort },
+    reasoning: { effort: requestOptions?.reasoningEffort ?? cfg.reasoningEffort },
+    ...(requestOptions?.maxOutputTokens ? { max_output_tokens: requestOptions.maxOutputTokens } : {}),
   }
   if (jsonSchema) {
     body.text = {
