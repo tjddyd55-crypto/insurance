@@ -7,7 +7,7 @@ import type { InsuranceCompanyContactDraft } from './types'
 
 export type ExtractedCompany = { name:string; category:InsuranceCategory; customerCenter:string; systemPhone:string; incallNumber:string; visitInfo:string; contacts:InsuranceCompanyContactDraft[]; general:GeneralRequestFields }
 export type ContactImportPlan = { draft:ContactCompanyCardDraft; before?:ContactCompanyCardDraft; changes:string[] }
-const aliases:Record<string,string>={'kb손해보험':'kb손보','db손해보험':'db손보','농협손해보험':'농협손보','nh농협손해보험':'농협손보','롯데손해보험':'롯데손보','한화손해보험':'한화손보','하나손해보험':'하나손보','라이나손해보험':'라이나손보','미래에셋생명':'미래에셋','메리츠':'메리츠화재','에별손해':'mg손보','예별손해':'mg손보'}
+const aliases:Record<string,string>={'aia':'aia생명','aia생명보험':'aia생명','에이아이에이생명':'aia생명','에이아이에이생명보험':'aia생명','kb손해보험':'kb손보','db손해보험':'db손보','농협손해보험':'농협손보','nh농협손해보험':'농협손보','롯데손해보험':'롯데손보','한화손해보험':'한화손보','하나손해보험':'하나손보','라이나손해보험':'라이나손보','미래에셋생명':'미래에셋','메리츠':'메리츠화재','에별손해':'mg손보','예별손해':'mg손보'}
 const clean=(v:unknown)=>typeof v==='string'?v.trim():''
 const nameKey=(v:string)=>clean(v).normalize('NFKC').replace(/\s/g,'').toLowerCase()
 function companyKey(v:string,cat:InsuranceCategory){const k=nameKey(v).replace(cat==='GENERAL'?/일반보험|일반/g:/$^/g,'').replace(/\(mg\)/g,'');return aliases[k]||k}
