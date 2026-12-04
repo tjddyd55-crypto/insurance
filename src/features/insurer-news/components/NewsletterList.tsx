@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from '../../auth/AuthProvider'
+import { fetchActiveInsurerSites, type InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
+import { findNewsletterInsurerLogo } from '../utils/newsletterInsurerLogo'
 import type { NewsletterItem } from '../types'
 import { NewsCard } from './NewsCard'
 
@@ -18,6 +22,7 @@ type Props = {
    */
   canDeleteItem?: (item: NewsletterItem) => boolean
   noSearchResults?: boolean
+  showInsurerLogos?: boolean
 }
 
 export function NewsletterList({
@@ -29,7 +34,19 @@ export function NewsletterList({
   deleteBusyId,
   canDeleteItem,
   noSearchResults,
+  showInsurerLogos = false,
 }: Props) {
+  const { token } = useAuth()
+  const [catalog, setCatalog] = useState<{ token: string; items: InsurerSite[] } | null>(null)
+  useEffect(() => {
+    if (!showInsurerLogos || !token) return
+    let cancelled = false
+    void fetchActiveInsurerSites(token).then((result) => {
+      if (!cancelled) setCatalog({ token, items: Array.isArray(result.items) ? result.items : [] })
+    }).catch(() => { if (!cancelled) setCatalog(null) })
+    return () => { cancelled = true }
+  }, [showInsurerLogos, token])
+  const sites = showInsurerLogos && catalog?.token === token ? catalog?.items ?? [] : []
   if (!items.length) {
     return (
       <div className="insurer-news-empty" role="status">
@@ -46,6 +63,7 @@ export function NewsletterList({
           <NewsCard
             key={item.id}
             item={item}
+            insurerLogoPath={findNewsletterInsurerLogo(item, sites)}
             variant={variant}
             onOpen={onOpenItem ? () => onOpenItem(item.id) : undefined}
             onDelete={deletable ? () => onDeleteItem!(item) : undefined}
