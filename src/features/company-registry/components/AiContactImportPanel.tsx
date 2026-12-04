@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import FileUploader from '../../../components/common/FileUploader'
 import '../../ai-secretary/components/GaNewsletterAiWorkspace.css'
 import { apiRequest } from '../../../lib/apiClient'
@@ -6,9 +6,14 @@ import { FormButton } from '../../../components/form'
 import { listCompanyDirectory } from '../api/companyRegistryApi'
 import { directoryEntryToCardDraft } from '../domain/contactCardWorkspaceModel'
 import { groupCompanyDirectoryEntriesByMasterId } from '../utils/companyDirectoryViewGrouping'
-import { buildContactImportPlan, type ExtractedCompany, type ContactImportPlan } from '../domain/aiContactImport'
+import { companyKey, buildContactImportPlan, type ExtractedCompany, type ContactImportPlan } from '../domain/aiContactImport'
 import { saveContactCardWorkspace, formatSaveResultsMessage } from '../utils/saveContactCardWorkspace'
 
+function AttachmentPreview({file}:{file:File}){
+  const [src,setSrc]=useState('')
+  useEffect(()=>{if(!file.type.startsWith('image/'))return;const url=URL.createObjectURL(file);setSrc(url);return()=>URL.revokeObjectURL(url)},[file])
+  return src?<img src={src} alt={file.name} className="ga-news-ai__image"/>:null
+}
 type Extraction={companies:ExtractedCompany[];warnings:string[]}
 export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>Promise<void>}){
   const [text,setText]=useState('')
@@ -19,8 +24,11 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
   const [selected,setSelected]=useState<Set<string>>(new Set())
   const [message,setMessage]=useState('')
   const [done,setDone]=useState(false)
+  const [showSame,setShowSame]=useState(false)
+  const [progress,setProgress]=useState<{label:string;done:number;total:number}|null>(null)
+  const [savedCount,setSavedCount]=useState(0)
   async function analyze(){
-    setBusy(true);setMessage('');setPlans([]);setWarnings([]);setDone(false)
+    setBusy(true);setMessage('');setPlans([]);setWarnings([]);setDone(false);setSavedCount(0);setShowSame(false);setProgress({label:'자료 준비 중',done:0,total:1})
     try{
       const rows:ExtractedCompany[]=[];const notes:string[]=[];let input=text.trim()
       const images:File[]=[]
@@ -36,37 +44,40 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
       }
       if(input.length>60000)throw new Error('텍스트/엑셀 내용이 너무 많습니다. 나누어 등록하세요.')
       if(!input&&!images.length)throw new Error('자료를 입력하세요.')
+      const total=images.length+(input?1:0)+1;let processed=0
+      setProgress({label:'AI 연락처 분석 중',done:0,total})
       const request=async (body:{text:string;image?:string})=>{
         const result=await apiRequest<Extraction>('/api/company/ai-extract',{method:'POST',token,body:JSON.stringify(body)})
-        rows.push(...result.companies);notes.push(...result.warnings)
+        rows.push(...result.companies);notes.push(...result.warnings);setProgress({label:'AI 연락처 분석 중',done:++processed,total})
       }
       if(input)await request({text:input})
       for(const file of images){
         const image=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('이미지를 읽지 못했습니다.'));reader.readAsDataURL(file)})
         await request({text:'',image})
       }
+      setProgress({label:'기존 연락처 비교 중',done:processed,total})
       const baseline=groupCompanyDirectoryEntriesByMasterId(await listCompanyDirectory(token)).map(directoryEntryToCardDraft)
       const result=buildContactImportPlan(rows,baseline)
-      setPlans(result.plans);setWarnings([...notes,...result.warnings]);setSelected(new Set());setDone(true)
-    }catch(e){setMessage(e instanceof Error?e.message:'AI 분석 실패')}finally{setBusy(false)}
+      setPlans(result.plans);setWarnings([...new Set([...notes.filter(n=>typeof n==='string'&&n.trim()).map(n=>n.replace(/customerCenter/g,'고객센터').replace(/systemPhone/g,'전산문의').replace(/incallNumber/g,'인콜번호').replace(/visitInfo/g,'방문일').replace(/GENERAL/g,'일반보험')), ...result.warnings])]);setSelected(new Set());setDone(true)
+    }catch(e){setMessage(e instanceof Error?e.message:'AI 분석 실패')}finally{setBusy(false);setProgress(null)}
   }
   async function save(){
     const chosen=plans.filter(p=>selected.has(p.draft.cardKey)&&p.changes.length)
     if(!chosen.length)return
-    setBusy(true);setMessage('')
+    setBusy(true);setMessage('');setProgress({label:'선택한 연락처 저장 중',done:0,total:chosen.length})
     try{
       const fresh=groupCompanyDirectoryEntriesByMasterId(await listCompanyDirectory(token)).map(directoryEntryToCardDraft)
       const stable=(d:ContactImportPlan['draft'])=>JSON.stringify({...d,contacts:d.contacts.map(({name,position,phone})=>({name,position,phone}))})
       for(const p of chosen){
         if(p.before){const now=fresh.find(d=>d.cardKey===p.before?.cardKey);if(!now||stable(now)!==stable(p.before))throw new Error('기존 연락처가 변경되었습니다. 다시 분석하세요.')}
-        else if(fresh.some(d=>d.category===p.draft.category&&d.companyName===p.draft.companyName))throw new Error('신규 보험회사가 이미 등록되었습니다. 다시 분석하세요.')
+        else if(fresh.some(d=>d.category===p.draft.category&&companyKey(d.companyName,d.category)===companyKey(p.draft.companyName,p.draft.category)))throw new Error('신규 보험회사가 이미 등록되었습니다. 다시 분석하세요.')
       }
       const result=await saveContactCardWorkspace({token,mode:'ga',drafts:chosen.map(p=>p.draft),baseline:chosen.flatMap(p=>p.before?[p.before]:[]),personalContacts:[]})
-      setMessage(formatSaveResultsMessage(result));const ok=new Set(result.filter(r=>r.ok).map(r=>r.cardKey));setPlans(prev=>prev.filter(p=>!ok.has(p.draft.cardKey)));setSelected(prev=>new Set([...prev].filter(k=>!ok.has(k))));await onSaved()
+      setMessage(formatSaveResultsMessage(result));const ok=new Set(result.filter(r=>r.ok).map(r=>r.cardKey));setSavedCount(prev=>prev+ok.size);setPlans(prev=>prev.filter(p=>!ok.has(p.draft.cardKey)));setSelected(prev=>new Set([...prev].filter(k=>!ok.has(k))));await onSaved()
     }catch(e){setMessage(e instanceof Error?e.message:'저장 실패')}finally{setBusy(false)}
   }
   const changed=plans.filter(p=>p.changes.length)
-  function resetPreview(){setPlans([]);setSelected(new Set());setDone(false);setWarnings([]);setMessage('')}
+  function resetPreview(){setPlans([]);setSelected(new Set());setDone(false);setWarnings([]);setMessage('');setSavedCount(0);setShowSame(false)}
   function addFiles(incoming:FileList|File[]){
     if(busy)return
     const allowed=Array.from(incoming).filter(f=>f.size>0&&f.size<=6*1024*1024&&(/^(image\/(png|jpeg|webp))$/.test(f.type)||/\.(xlsx?|csv|txt)$/i.test(f.name)))
@@ -82,13 +93,16 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
       <div className="field"><span className="field__label">파일 첨부 (최대 5개)</span><FileUploader accept="image/jpeg,image/png,image/webp,.xlsx,.xls,.csv,.txt" disabled={busy} onFiles={addFiles} primaryHint="파일을 드래그하거나 클릭하여 선택하세요." hintLines={['JPG · PNG · WEBP · Excel · CSV · TXT (각 최대 6MB)']}/></div>
       <label className="field"><span className="field__label">연락처 내용</span><textarea className="admin-form-input" rows={4} value={text} disabled={busy} onChange={e=>{setText(e.target.value);resetPreview()}} placeholder="연락처 텍스트 붙여넣기"/></label>
     </div>
-    {files.length>0&&<div className="ga-news-ai__grid">{files.map((f,i)=><div className="ga-news-ai__item" key={f.name+f.lastModified+i}><div className="ga-news-ai__item-body"><span className="ga-news-ai__name" title={f.name}>{f.name}</span><FormButton htmlType="button" variant="secondary" disabled={busy} onClick={()=>{setFiles(prev=>prev.filter((_,j)=>j!==i));resetPreview()}}>제외</FormButton></div></div>)}</div>}
+    {files.length>0&&<div className="ga-news-ai__grid">{files.map((f,i)=><div className="ga-news-ai__item" key={f.name+f.lastModified+i}><AttachmentPreview file={f}/><div className="ga-news-ai__item-body"><span className="ga-news-ai__name" title={f.name}>{f.name}</span><FormButton htmlType="button" variant="secondary" disabled={busy} onClick={()=>{setFiles(prev=>prev.filter((_,j)=>j!==i));resetPreview()}}>제외</FormButton></div></div>)}</div>}
     <div className="ga-news-ai__actions"><FormButton htmlType="button" variant="primary" disabled={busy||(!text.trim()&&!files.length)} onClick={()=>void analyze()}>{busy?'처리 중…':'AI 분석 및 비교'}</FormButton></div>
+    {busy&&progress&&<div className="ga-news-ai__progress" role="status"><strong>{progress.label}</strong><progress value={progress.done} max={progress.total} aria-label={progress.label}/><small>{progress.done}/{progress.total} 단계 완료</small></div>}
     {message&&<p role="status">{message}</p>}
-    {warnings.length>0&&<details open><summary>확인 필요 {warnings.length}건</summary><ul>{warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
-    {done&&<><p>신규 {plans.filter(p=>!p.before).length}개 · 변경 {plans.filter(p=>p.before&&p.changes.length).length}개 · 동일 {plans.filter(p=>!p.changes.length).length}개</p>
+    {savedCount>0&&<p role="status" style={{color:'#168044',fontWeight:600}}>저장 완료: {savedCount}개 보험회사</p>}
+    {warnings.length>0&&<details><summary>확인 필요 {warnings.length}건 · 펼쳐서 확인</summary><ul>{warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
+    {done&&<><h2 style={{fontSize:'1.15rem'}}>AI 연락처 분석 완료</h2><div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6}}>{[['신규',plans.filter(p=>!p.before).length],['변경',plans.filter(p=>p.before&&p.changes.length).length],['동일',plans.filter(p=>!p.changes.length).length],['확인 필요',warnings.length]].map(([label,count])=><div key={label} style={{border:'1px solid #dbe2e8',borderRadius:8,padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:'1.3rem'}}>{count}</strong><small>{label}</small></div>)}</div>
+    <label><input type="checkbox" checked={showSame} onChange={e=>setShowSame(e.target.checked)}/> 동일한 보험회사도 표시</label>
     <label><input type="checkbox" disabled={busy||!changed.length} checked={changed.length>0&&changed.every(p=>selected.has(p.draft.cardKey))} onChange={e=>setSelected(e.target.checked?new Set(changed.map(p=>p.draft.cardKey)):new Set())}/> 변경 내용 전체 선택</label>
-    {plans.map(p=><div key={p.draft.cardKey} style={{border:'1px solid #ddd',padding:10,borderRadius:6}}><label><input type="checkbox" disabled={busy||!p.changes.length} checked={selected.has(p.draft.cardKey)} onChange={e=>setSelected(prev=>{const next=new Set(prev);if(e.target.checked)next.add(p.draft.cardKey);else next.delete(p.draft.cardKey);return next})}/> <strong>{p.draft.companyName}</strong> · {p.draft.category==='GENERAL'?'일반보험':p.draft.category==='LIFE'?'생명보험':'손해보험'} · {!p.before?'신규':p.changes.length?'변경':'동일'}</label><ul>{p.changes.map((c,i)=><li key={i}>{c}</li>)}</ul></div>)}
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',gap:10}}>{plans.filter(p=>showSame||p.changes.length).map(p=><div key={p.draft.cardKey} style={{border:'1px solid #ddd',padding:10,borderRadius:6}}><label><input type="checkbox" disabled={busy||!p.changes.length} checked={selected.has(p.draft.cardKey)} onChange={e=>setSelected(prev=>{const next=new Set(prev);if(e.target.checked)next.add(p.draft.cardKey);else next.delete(p.draft.cardKey);return next})}/> <strong>{p.draft.companyName}</strong> · {p.draft.category==='GENERAL'?'일반보험':p.draft.category==='LIFE'?'생명보험':'손해보험'} · {!p.before?'신규':p.changes.length?'변경':'동일'}</label><ul>{p.changes.map((c,i)=><li key={i} style={{overflowWrap:'anywhere'}}>{c}</li>)}</ul></div>)}</div>
     <FormButton disabled={busy||!selected.size} onClick={()=>void save()}>선택한 {selected.size}개 보험회사 저장</FormButton></>}
   </section>
 }

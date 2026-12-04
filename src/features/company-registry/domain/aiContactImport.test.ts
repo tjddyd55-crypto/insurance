@@ -18,3 +18,19 @@ describe('AI contact comparison',()=>{
    expect(result.plans[0].draft.category).toBe('GENERAL')
  })
 })
+
+describe('contact comparison formatting and aliases',()=>{
+ it('ignores hyphen and space differences but preserves extensions',()=>{
+   const old={...baseline,systemPhone:'15448119',incallNumber:'0264707911'}
+   const same=buildContactImportPlan([{...row,systemPhone:'1544-8119',incallNumber:'02-6470-7911',contacts:[]}],[old])
+   expect(same.plans[0].changes).toEqual([])
+   const changed=buildContactImportPlan([{...row,incallNumber:'02-6470-7911~22',contacts:[]}],[old])
+   expect(changed.plans[0].changes).toHaveLength(1)
+ })
+ it('matches Chubb Life aliases without creating another company',()=>{
+   const old={...baseline,category:'LIFE' as const,companyName:'처브생명'}
+   const result=buildContactImportPlan([{...row,name:'처브라이프',category:'LIFE',contacts:[]}],[old])
+   expect(result.plans[0].draft.isNew).toBe(false)
+   expect(result.plans[0].draft.companyName).toBe('처브생명')
+ })
+})
