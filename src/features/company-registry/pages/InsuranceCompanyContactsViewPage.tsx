@@ -113,7 +113,6 @@ export default function InsuranceCompanyContactsViewPage({
   const [isLoading, setIsLoading] = useState(true)
   const [errorText, setErrorText] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
-  const [aiOpen, setAiOpen] = useState(false)
   const [workspaceEdit, setWorkspaceEdit] = useState(false)
   const [cardDrafts, setCardDrafts] = useState<ContactCompanyCardDraft[]>([])
   const [baselineDrafts, setBaselineDrafts] = useState<ContactCompanyCardDraft[]>([])
@@ -420,8 +419,7 @@ export default function InsuranceCompanyContactsViewPage({
       <header className="page-header insurance-contacts-header contact-header">
         <div className="contact-header__row">
           <h1>원수사 연락처</h1>
-          {canManageCards && !isPersonalMode && !workspaceEdit && !aiOpen && token ? <FormButton variant="secondary" size="sm" disabled={isLoading} onClick={()=>setAiOpen(true)}>AI 연락처 등록</FormButton> : null}
-          {canManageCards && !workspaceEdit && !aiOpen ? (
+          {canManageCards && !workspaceEdit ? (
             <FormButton variant="primary" size="sm" onClick={enterWorkspaceEdit}>
               편집
             </FormButton>
@@ -454,7 +452,7 @@ export default function InsuranceCompanyContactsViewPage({
         ) : null}
       </header>
 
-      {aiOpen && canManageCards && !isPersonalMode && token ? <AiContactImportPanel token={token} onSaved={loadList} onClose={()=>setAiOpen(false)}/> : null}
+      {canManageCards && !isPersonalMode && !workspaceEdit && token ? <AiContactImportPanel token={token} onSaved={loadList}/> : null}
       <div className="tabs" role="tablist" aria-label="보험 종류">
         {INSURANCE_TYPE_ORDER.map((tab) => (
           <FormButton
