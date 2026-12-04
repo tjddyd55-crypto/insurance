@@ -179,6 +179,7 @@ export default function InsurerManagerNewsListPCView({
         items={items}
         emptyMessage={collectionEmptyMessage ?? emptyMessage}
         variant="pc"
+        showInsurerLogos={channel === 'INSURER'}
         onOpenItem={openDetailModal}
         noSearchResults={noSearchResults}
       />
