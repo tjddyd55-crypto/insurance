@@ -150,7 +150,7 @@ export function NewsCard({ item, onOpen, onDelete, deleteBusy, variant, insurerL
   )
 
   const cardMeta = (
-    <div className="news-card__meta">
+    <div className="news-card__meta" style={insurerLogoPath ? { backgroundColor: '#fff', color: '#17212b' } : undefined}>
       <div style={{ display: 'flex', alignItems: 'center', gap: insurerLogoPath ? 8 : 0, minWidth: 0, width: '100%' }}>
         {insurerLogoPath ? (
           <div aria-hidden="true" style={{ flex: '0 0 40px', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
