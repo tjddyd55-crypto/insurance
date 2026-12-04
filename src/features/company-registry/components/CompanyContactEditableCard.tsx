@@ -128,6 +128,9 @@ export function CompanyContactEditableCard({
       </div>
 
       {isGeneralRequest ? <GeneralRequestFieldsForm value={draft.generalRequest ?? EMPTY_GENERAL_REQUEST} onChange={(generalRequest) => onChange({ ...draft, generalRequest })} /> : <>
+      {!allowExistingCompanyEdit ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:8,marginBottom:12}}>
+        {(['customerCenter','systemPhone','incallNumber','visitInfo'] as const).map((key,i)=><label key={key}>{['고객센터','전산문의','인콜번호','방문일 / 카톡 / 기타'][i]}<FormInput value={draft[key]} onChange={e=>onChange({...draft,[key]:e.target.value})}/></label>)}
+      </div> : null}
       <div className="company-contacts-block company-contacts-block--editing">
         {draft.contacts.map((person) => (
           <div key={person.rowKey} className="contact-row contact-row--editing">
