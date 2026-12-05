@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import FileUploader from '../../../components/common/FileUploader'
 import '../../ai-secretary/components/GaNewsletterAiWorkspace.css'
+import { formatPhone } from '../../contacts/utils/phone'
 import { apiRequest } from '../../../lib/apiClient'
 import { FormButton } from '../../../components/form'
 import { listCompanyDirectory } from '../api/companyRegistryApi'
 import { directoryEntryToCardDraft } from '../domain/contactCardWorkspaceModel'
 import { groupCompanyDirectoryEntriesByMasterId } from '../utils/companyDirectoryViewGrouping'
-import { companyKey, buildContactImportPlan, reviewContact, contactRowChanged, updateReviewContactRow, type ContactReview, type ExtractedCompany, type ContactImportPlan } from '../domain/aiContactImport'
+import { companyKey, normalizeContactNumber, buildContactImportPlan, reviewContact, contactRowChanged, updateReviewContactRow, type ContactReview, type ExtractedCompany, type ContactImportPlan } from '../domain/aiContactImport'
 import { saveContactCardWorkspace, formatSaveResultsMessage } from '../utils/saveContactCardWorkspace'
 
 function AttachmentPreview({file}:{file:File}){
@@ -20,16 +21,29 @@ function ReviewEditor({review,plan,busy,onResolve}:{review:ContactReview;plan:Co
  const candidates=plan.draft.contacts.filter(row=>review.candidates.includes(row.rowKey))
  const incomingName=value.name.trim()||value.position.trim()||'이름 미입력'
  return <div style={{border:'1px solid #d9ab67',borderRadius:8,padding:10,display:'grid',gap:10,minWidth:0,marginTop:8}}>
-   <strong style={{overflowWrap:'anywhere'}}>{review.reason}</strong>
-   <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,alignItems:'start'}}>
-     <div style={{background:'#f8fafc',border:'1px solid #e5e7eb',borderRadius:6,padding:8,minWidth:0,overflowWrap:'anywhere'}}>
-       <strong style={{display:'block',marginBottom:6,color:'#475569'}}>기존 정보</strong>
-       {candidates.length?candidates.map(row=><div key={row.rowKey} style={{marginBottom:6}}><strong>{row.name||'이름 없음'}</strong><div>{row.position||'—'}</div><div>{row.phone||'—'}</div></div>):<span>기존 담당자 없음</span>}
-     </div>
-     <div style={{border:'1px solid #86c99d',borderRadius:6,padding:8,minWidth:0}}>
-       <strong style={{display:'block',marginBottom:6,color:'#166534'}}>AI 분석 정보</strong>
-       {(['name','position','phone'] as const).map((key,i)=><label key={key} style={{display:'block',fontSize:12,marginBottom:6}}>{['이름 (선택)','직책 / 업무명','전화번호'][i]}<input className="admin-form-input" style={{width:'100%',minWidth:0,boxSizing:'border-box',padding:'6px 4px'}} disabled={busy} value={value[key]} onChange={e=>setValue(prev=>({...prev,[key]:e.target.value}))}/></label>)}
-     </div>
+   <strong style={{overflowWrap:'anywhere'}}>{review.reason.startsWith('기존 담당자와 전화번호가 같습니다')?'동일 번호 · 담당자 확인':review.reason}</strong>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'6px 8px',alignItems:'stretch'}}>
+     <strong style={{background:'#f8fafc',borderRadius:6,padding:8,color:'#475569'}}>기존 정보</strong>
+     <strong style={{background:'#f0fdf4',borderRadius:6,padding:8,color:'#166534'}}>AI 분석 정보</strong>
+     {(['name','position','phone'] as const).map((key,i)=>{
+       const label=['이름','직책 / 업무명','전화번호'][i]
+       const chosen=candidates.find(row=>row.rowKey===target)??(candidates.length===1?candidates[0]:undefined)
+       const comparable=(v:string)=>key==='phone'?normalizeContactNumber(v):v.trim().normalize('NFKC')
+       const differs=Boolean(chosen&&comparable(chosen[key])!==comparable(value[key]))
+       const display=(v:string)=>key==='phone'?formatPhone(v):v
+       return <div key={key} style={{display:'contents'}}>
+         <div style={{background:'#f8fafc',border:'1px solid #e5e7eb',borderRadius:6,padding:8,minWidth:0,overflowWrap:'anywhere',display:'flex',flexDirection:'column',gap:6}}>
+           <span style={{fontSize:12,color:'#64748b'}}>{label}</span>
+           {(chosen?[chosen]:candidates).map(row=><div key={row.rowKey} style={{minHeight:30,display:'flex',alignItems:'center',fontWeight:differs?600:400,color:differs?'#b91c1c':undefined}}>{key==='name'&&differs&&chosen&&Array.from(row.name).length===Array.from(value.name).length?Array.from(row.name).map((ch,j)=><span key={j} style={{background:ch!==Array.from(value.name)[j]?'#fee2e2':undefined,color:ch!==Array.from(value.name)[j]?'#b91c1c':'#334155'}}>{ch}</span>):display(row[key])||'—'}</div>)}
+           {!candidates.length&&<span>—</span>}
+         </div>
+         <label style={{border:'1px solid '+(differs?'#86c99d':'#e5e7eb'),background:differs?'#f0fdf4':'#fff',borderRadius:6,padding:8,minWidth:0,display:'flex',flexDirection:'column',gap:6}}>
+           <span style={{fontSize:12,color:'#64748b'}}>{label}{key==='name'?' (선택)':''}{differs?' · 변경':''}</span>
+           <input className="admin-form-input" aria-label={'AI '+label} style={{width:'100%',minWidth:0,boxSizing:'border-box',padding:'6px 4px',color:differs?'#166534':undefined,fontWeight:differs?600:400}} disabled={busy} value={value[key]} onChange={e=>setValue(prev=>({...prev,[key]:e.target.value}))}/>
+           {key==='name'&&differs&&chosen&&Array.from(chosen.name).length===Array.from(value.name).length&&<span aria-hidden="true" style={{fontSize:12,overflowWrap:'anywhere'}}>{Array.from(value.name).map((ch,j)=><span key={j} style={{background:ch!==Array.from(chosen.name)[j]?'#bbf7d0':undefined,color:ch!==Array.from(chosen.name)[j]?'#166534':'#334155'}}>{ch}</span>)}</span>}
+         </label>
+       </div>
+     })}
    </div>
    <fieldset disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0,display:'grid',gap:6}}>
      <legend style={{fontWeight:600,marginBottom:6}}>처리 방법 선택</legend>
