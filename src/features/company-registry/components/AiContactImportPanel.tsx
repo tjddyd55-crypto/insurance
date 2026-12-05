@@ -55,7 +55,9 @@ function ChangePreview({plan,busy,onEdit,onMetaEdit}:{plan:ContactImportPlan;bus
      const old=before?.contacts.find(b=>b.rowKey===row.rowKey)
      return <section key={row.rowKey} style={{borderTop:'1px solid #dbe2e8',padding:'8px 0'}}>
        <strong>{row.name||row.position} · {old?'담당자 변경':'담당자 추가'}</strong>
-       {personFields.filter(key=>!old||!sameField(key,old[key],row[key])).map(key=><Pair key={key} label={fieldLabels[key]} old={old?.[key]??''} next={<input className="admin-form-input" aria-label={fieldLabels[key]+' 변경 정보'} disabled={busy} style={{width:'100%',minWidth:0,boxSizing:'border-box',color:'#166534'}} value={row[key]} onChange={e=>onEdit(row.rowKey,{[key]:e.target.value})}/>}/>)}
+       {!old?<div style={{display:'grid',gap:6,marginTop:6}}>
+         {personFields.map(key=><label key={key} style={{display:'grid',gridTemplateColumns:'minmax(72px,0.35fr) minmax(0,1fr)',gap:8,alignItems:'center',fontSize:12,color:'#64748b'}}><span>{fieldLabels[key]}</span><input className="admin-form-input" aria-label={fieldLabels[key]+' 신규 정보'} disabled={busy} style={{width:'100%',minWidth:0,boxSizing:'border-box',color:'#166534'}} value={row[key]} onChange={e=>onEdit(row.rowKey,{[key]:e.target.value})}/></label>)}
+       </div>:personFields.filter(key=>!sameField(key,old[key],row[key])).map(key=><Pair key={key} label={fieldLabels[key]} old={old[key]} next={<input className="admin-form-input" aria-label={fieldLabels[key]+' 변경 정보'} disabled={busy} style={{width:'100%',minWidth:0,boxSizing:'border-box',color:'#166534'}} value={row[key]} onChange={e=>onEdit(row.rowKey,{[key]:e.target.value})}/>}/>)}
        <button type="button" disabled={busy} onClick={()=>onEdit(row.rowKey,null)} style={{border:0,background:'none',padding:'4px 0',color:'#64748b',cursor:'pointer'}}>이 담당자 변경 제외</button>
      </section>
    })}
