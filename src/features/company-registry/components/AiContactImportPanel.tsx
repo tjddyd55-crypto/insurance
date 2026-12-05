@@ -28,9 +28,11 @@ function InlineProposalCard({plan,busy,onEdit,onMetaEdit,onResolve,onApply,selec
  const draft=plan.draft, before=plan.before
  const original=before?.contacts.filter(p=>p.name||p.position||p.phone)??[]
  const entry:CompanyDirectoryEntry={id:draft.companyId??0,companyCode:draft.companyCode,category:draft.category,name:draft.companyName,customerCenter:before?.customerCenter??'',systemPhone:before?.systemPhone??'',incallNumber:before?.incallNumber??'',visitInfo:before?.visitInfo??'',contacts:original.map((p,i)=>({...p,id:i+1,companyId:draft.companyId??0})),general:null}
- const editPerson=(row:ContactCompanyCardDraft['contacts'][number],old?:ContactCompanyCardDraft['contacts'][number])=><div key={row.rowKey} className="ai-contact-proposal-person" style={{display:'grid',gridTemplateColumns:'minmax(0,0.9fr) minmax(0,0.8fr) minmax(0,1.5fr) 24px',gap:4,alignItems:'center',padding:'5px 0',background:'#f0fdf4'}}>
- {personFields.map(key=><ProposalInput key={key} label={fieldLabels[key]} value={row[key]} busy={busy} changed={!old||(key==='phone'?normalizeContactNumber(old[key])!==normalizeContactNumber(row[key]):normalizeContactText(old[key])!==normalizeContactText(row[key]))} onChange={v=>onEdit(row.rowKey,{[key]:v})}/>)}
- <button type="button" aria-label="변경 제외" disabled={busy} onClick={()=>onEdit(row.rowKey,null)} style={{border:0,background:'none',cursor:'pointer'}}>×</button></div>
+ const editPerson=(row:ContactCompanyCardDraft['contacts'][number],old?:ContactCompanyCardDraft['contacts'][number])=>{
+ const input=(key:typeof personFields[number])=><ProposalInput key={key} label={fieldLabels[key]} value={row[key]} busy={busy} changed={!old||(key==='phone'?normalizeContactNumber(old[key])!==normalizeContactNumber(row[key]):normalizeContactText(old[key])!==normalizeContactText(row[key]))} onChange={v=>onEdit(row.rowKey,{[key]:v})}/>
+ return <div key={row.rowKey} className="contact-row ai-contact-proposal-person" style={{background:'#f0fdf4',minWidth:0}}>
+ <div className="position" style={{minWidth:0}}>{input('position')}</div><div className="contact-row-main"><div className="name" style={{minWidth:0}}>{input('name')}</div><div className="phone" style={{minWidth:0}}>{input('phone')}</div></div><div className="actions actions-mini"><button type="button" aria-label="변경 제외" disabled={busy} onClick={()=>onEdit(row.rowKey,null)}>×</button></div></div>
+ }
  const footer=<div style={{borderTop:'1px solid #e5e7eb',paddingTop:8,marginTop:8,display:'flex',gap:8,alignItems:'center',justifyContent:'space-between'}}><label><input type="checkbox" checked={selected} disabled={busy||!plan.changes.length||Boolean(plan.reviews?.length)} onChange={e=>onSelect(e.target.checked)}/> 선택</label><FormButton htmlType="button" disabled={busy||!plan.changes.length||Boolean(plan.reviews?.length)} onClick={onApply}>적용하기</FormButton></div>
  const pending=(plan.reviews??[]).map(review=><UnmatchedProposal key={review.id} review={review} plan={plan} busy={busy} onResolve={onResolve}/>)
  if(draft.category==='GENERAL'){
@@ -134,7 +136,9 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
     setPlans(prev=>prev.map(p=>{
       if(p.draft.cardKey!==cardKey)return p
       const draft=general?{...p.draft,generalRequest:{...p.draft.generalRequest!,[key]:value}}:{...p.draft,[key]:value}
-      return {...p,draft,changes:['선택한 회사 정보 변경']}
+      const metaChanged=metaFields.some(k=>draft[k]!== (p.before?.[k]??''))||JSON.stringify(draft.generalRequest??{})!==JSON.stringify(p.before?.generalRequest??{})
+      const peopleChanged=draft.contacts.some(row=>Boolean(row.name||row.position||row.phone)&&contactRowChanged(p.before?.contacts.find(b=>b.rowKey===row.rowKey),row))
+      return {...p,draft,changes:metaChanged||peopleChanged?['선택한 회사 정보 변경']:[]}
     }))
     setSelected(prev=>{const next=new Set(prev);next.delete(cardKey);return next})
   }
