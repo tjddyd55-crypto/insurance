@@ -17,6 +17,17 @@ const digits=(v:string)=>v.replace(/[^0-9]/g,'')
 export function normalizeContactNumber(v:string):string {
   return clean(v).normalize('NFKC').replace(/[\s\-‐‑‒–—]/g,'').replace(/～/g,'~')
 }
+export function normalizeContactText(v:string):string {
+  return clean(v).normalize('NFKC').replace(/\s+/g,'')
+}
+export function sameVisitInfo(old:string,next:string,names:readonly string[]):boolean {
+  const a=normalizeContactText(old),b=normalizeContactText(next)
+  if(a===b)return true
+  // Only strip an exact known contact name and colon from a single instruction.
+  // Preserve multiple per-person schedules, which may carry additional meaning.
+  if(!a||a.includes(':')||/[;\n]/.test(next))return false
+  return names.some(name=>{const prefix=normalizeContactText(name)+':';return prefix!==':'&&b===prefix+a})
+}
 const generalLabels:Record<keyof GeneralRequestFields,string>={manager:'담당자',phone:'전화번호',fax:'팩스',email:'이메일',businessHours:'업무시간',callHours:'전화 상담 시간',faxHours:'팩스 접수 시간',method:'설계의뢰 방법',notes:'업무 안내'}
 
 const fields=['customerCenter','systemPhone','incallNumber','visitInfo'] as const
@@ -36,11 +47,11 @@ export function buildContactImportPlan(rows:ExtractedCompany[],baseline:ContactC
     if(!before)changes.push('신규 보험회사')
     if(row.category==='GENERAL'){
       const general={...(draft.generalRequest||EMPTY_GENERAL_REQUEST)}
-      for(const k of Object.keys(EMPTY_GENERAL_REQUEST) as (keyof GeneralRequestFields)[]){const v=clean(row.general?.[k]);if(v&&(['phone','fax'].includes(k)?normalizeContactNumber(v)!==normalizeContactNumber(general[k]):v!==general[k])){changes.push(generalLabels[k]+': '+(general[k]||'미등록')+' → '+v);general[k]=v}}
+      for(const k of Object.keys(EMPTY_GENERAL_REQUEST) as (keyof GeneralRequestFields)[]){const v=clean(row.general?.[k]);if(v&&(['phone','fax'].includes(k)?normalizeContactNumber(v)!==normalizeContactNumber(general[k]):normalizeContactText(v)!==normalizeContactText(general[k]))){changes.push(generalLabels[k]+': '+(general[k]||'미등록')+' → '+v);general[k]=v}}
       draft.generalRequest=general
       if(!Object.values(general).some(Boolean)){warnings.push(row.name+': 일반보험 정보 없음');continue}
     }else{
-      for(const k of fields){const v=clean(row[k]);if(v&&(k==='visitInfo'?v!==draft[k]:normalizeContactNumber(v)!==normalizeContactNumber(draft[k]))){changes.push(labels[k]+': '+(draft[k]||'미등록')+' → '+v);draft[k]=v}}
+      for(const k of fields){const v=clean(row[k]);if(v&&(k==='visitInfo'?!sameVisitInfo(draft[k],v,[...draft.contacts.map(c=>c.name),...(Array.isArray(row.contacts)?row.contacts.map(c=>clean(c.name)):[])]):normalizeContactNumber(v)!==normalizeContactNumber(draft[k]))){changes.push(labels[k]+': '+(draft[k]||'미등록')+' → '+v);draft[k]=v}}
       for(const c of Array.isArray(row.contacts)?row.contacts:[]){
         const name=clean(c.name),phone=clean(c.phone),position=clean(c.position)
         if(digits(phone).length<8||(!name&&!position)){reviews.push({id:newCardKey(),candidates:[],incoming:{name,position,phone},reason:'담당자 또는 전화번호 확인 필요'});continue}
@@ -48,7 +59,7 @@ export function buildContactImportPlan(rows:ExtractedCompany[],baseline:ContactC
         const phoneMatches=draft.contacts.filter(p=>normalizeContactNumber(p.phone)===normalizeContactNumber(phone))
         if(!same.length&&phoneMatches.length){reviews.push({id:newCardKey(),candidates:phoneMatches.map(p=>p.rowKey),incoming:{name,position,phone},reason:'기존 담당자와 전화번호가 같습니다. 이름을 확인하세요.'});continue}
         if(same.length>1){reviews.push({id:newCardKey(),candidates:same.map(p=>p.rowKey),incoming:{name,position,phone},reason:'동명이인 확인 필요'});continue}
-        if(same.length===1){const p=same[0];if(normalizeContactNumber(p.phone)!==normalizeContactNumber(phone)||(position&&p.position!==position)){changes.push(name+': '+p.position+' '+p.phone+' → '+(position||p.position)+' '+phone);p.phone=phone;if(position)p.position=position}}
+        if(same.length===1){const p=same[0];if(normalizeContactNumber(p.phone)!==normalizeContactNumber(phone)||(position&&normalizeContactText(p.position)!==normalizeContactText(position))){changes.push(name+': '+p.position+' '+p.phone+' → '+(position||p.position)+' '+phone);p.phone=phone;if(position)p.position=position}}
         else{changes.push('담당자 추가: '+name+' '+position+' '+phone);draft.contacts.push({...emptyContactRow(),name,position,phone})}
       }
       if(!before&&!draft.contacts.length&&!reviews.length){warnings.push(row.name+': 신규 담당자 정보 없음');continue}
@@ -76,7 +87,7 @@ export function reviewContact(plan:ContactImportPlan,id:string,target:string,inc
 }
 export function contactRowChanged(a:ContactRow|undefined,b:ContactRow|undefined):boolean {
   if(!a||!b)return a!==b
-  return a.name!==b.name||a.position!==b.position||normalizeContactNumber(a.phone)!==normalizeContactNumber(b.phone)
+  return normalizeContactText(a.name)!==normalizeContactText(b.name)||normalizeContactText(a.position)!==normalizeContactText(b.position)||normalizeContactNumber(a.phone)!==normalizeContactNumber(b.phone)
 }
 export function updateReviewContactRow(plan:ContactImportPlan,key:string,value:Partial<ContactRow>|null):ContactImportPlan {
   const before=plan.before?.contacts.find(r=>r.rowKey===key)
