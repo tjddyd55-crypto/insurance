@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildContactImportPlan, reviewContact, updateReviewContactRow, type ExtractedCompany } from './aiContactImport'
+import { sameVisitInfo, buildContactImportPlan, reviewContact, updateReviewContactRow, type ExtractedCompany } from './aiContactImport'
 import { EMPTY_GENERAL_REQUEST } from './generalRequestFields'
 import type { ContactCompanyCardDraft } from './contactCardWorkspaceModel'
 const baseline:ContactCompanyCardDraft={cardKey:'dir-1',category:'NON_LIFE',companyCode:'INS000001',companyId:1,companyName:'KB손보',customerCenter:'1544-0114',systemPhone:'',incallNumber:'',visitInfo:'수요일',contacts:[{rowKey:'1',name:'테스트',position:'매니저',phone:'010-0000-1111'},{rowKey:'2',name:'유지',position:'지점장',phone:'010-0000-2222'}],isNew:false,markedForDeletion:false}
@@ -53,5 +53,15 @@ describe('explicit contact review',()=>{
   expect(plan.draft.contacts[2].position).toBe('업무지원문의')
   const updated=updateReviewContactRow(plan,plan.draft.contacts[2].rowKey,null)
   expect(updated.draft.contacts).toEqual(baseline.contacts)
+ })
+})
+
+describe('formatting and visit attribution',()=>{
+ it('ignores whitespace and a redundant single known contact prefix',()=>{
+  expect(sameVisitInfo('수or 목요일','수 or 목요일',[])).toBe(true)
+  expect(sameVisitInfo('카톡','테스트: 카톡',['테스트'])).toBe(true)
+  expect(sameVisitInfo('카톡','테스트: 전화',['테스트'])).toBe(false)
+  expect(sameVisitInfo('카톡','테스트: 카톡; 다른사람: 전화',['테스트'])).toBe(false)
+  expect(sameVisitInfo('카톡','다른사람: 카톡',['테스트'])).toBe(false)
  })
 })
