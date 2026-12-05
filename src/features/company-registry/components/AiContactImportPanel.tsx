@@ -40,7 +40,7 @@ function ReviewEditor({review,plan,busy,onResolve}:{review:ContactReview;plan:Co
          <label style={{border:'1px solid '+(differs?'#86c99d':'#e5e7eb'),background:differs?'#f0fdf4':'#fff',borderRadius:6,padding:8,minWidth:0,display:'flex',flexDirection:'column',gap:6}}>
            <span style={{fontSize:12,color:'#64748b'}}>{label}{key==='name'?' (선택)':''}{differs?' · 변경':''}</span>
            <input className="admin-form-input" aria-label={'AI '+label} style={{width:'100%',minWidth:0,boxSizing:'border-box',padding:'6px 4px',color:differs?'#166534':undefined,fontWeight:differs?600:400}} disabled={busy} value={value[key]} onChange={e=>setValue(prev=>({...prev,[key]:e.target.value}))}/>
-           {key==='name'&&differs&&chosen&&Array.from(chosen.name).length===Array.from(value.name).length&&<span aria-hidden="true" style={{fontSize:12,overflowWrap:'anywhere'}}>{Array.from(value.name).map((ch,j)=><span key={j} style={{background:ch!==Array.from(chosen.name)[j]?'#bbf7d0':undefined,color:ch!==Array.from(chosen.name)[j]?'#166534':'#334155'}}>{ch}</span>)}</span>}
+
          </label>
        </div>
      })}
@@ -50,6 +50,36 @@ function ReviewEditor({review,plan,busy,onResolve}:{review:ContactReview;plan:Co
      {[{key:'keep',label:'기존 정보 유지 / 이번 항목 제외'},...candidates.map(row=>({key:row.rowKey,label:(row.name||row.position||'기존 담당자')+' → '+incomingName+' 변경'})),{key:'add',label:incomingName+' 신규 추가'}].map(option=><label key={option.key} style={{display:'flex',alignItems:'flex-start',gap:8,padding:8,border:'1px solid '+(target===option.key?'#16a34a':'#e5e7eb'),borderRadius:6,background:target===option.key?'#f0fdf4':'#fff',cursor:busy?'default':'pointer',overflowWrap:'anywhere'}}><input type="radio" name={'contact-review-'+review.id} value={option.key} checked={target===option.key} onChange={()=>setTarget(option.key)} style={{flexShrink:0,marginTop:3}}/><span style={{minWidth:0}}>{option.label}</span></label>)}
    </fieldset>
    <FormButton htmlType="button" variant="primary" disabled={busy} onClick={()=>onResolve(target,value)}>선택 적용</FormButton>
+ </div>
+}
+function ChangePreview({plan}:{plan:ContactImportPlan}){
+ const before=plan.before
+ const draft=plan.draft
+ const fields=[['customerCenter','고객센터'],['systemPhone','전산문의'],['incallNumber','인콜번호'],['visitInfo','방문일 / 기타']] as const
+ const generalLabels:Record<string,string>={manager:'담당자',phone:'전화번호',fax:'팩스',email:'이메일',businessHours:'업무시간',callHours:'전화 상담 시간',faxHours:'팩스 접수 시간',method:'설계의뢰 방법',notes:'업무 안내'}
+ const rows:{label:string;old:string;next:string}[]=[]
+ for(const [key,label] of fields){const old=before?.[key]??'',next=draft[key];if(old!==next)rows.push({label,old,next})}
+ for(const [key,next] of Object.entries(draft.generalRequest??{})){const old=Object.entries(before?.generalRequest??{}).find(([k])=>k===key)?.[1]??'';if(old!==next)rows.push({label:generalLabels[key]??key,old,next})}
+ for(const row of draft.contacts){
+   if(!row.name&&!row.position&&!row.phone)continue
+   const old=before?.contacts.find(b=>b.rowKey===row.rowKey)
+   if(!contactRowChanged(old,row))continue
+   if(!old){rows.push({label:'담당자 추가',old:'',next:[row.name,row.position,row.phone].filter(Boolean).join(' · ')});continue}
+   for(const [key,label] of [['name','이름'],['position','직책'],['phone','전화번호']] as const){
+     if(key==='phone'?normalizeContactNumber(old[key])===normalizeContactNumber(row[key]):old[key]===row[key])continue
+     rows.push({label:(row.name||old.name||row.position)+' · '+label,old:old[key],next:row[key]})
+   }
+ }
+ if(!rows.length)return null
+ return <div style={{display:'grid',gap:8,marginTop:10}}>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6,fontSize:12,fontWeight:600}}><span style={{color:'#64748b'}}>기존 정보</span><span style={{color:'#166534'}}>변경 정보</span></div>
+   {rows.map((row,i)=><div key={i} style={{borderTop:'1px solid #e5e7eb',paddingTop:8,minWidth:0}}>
+     <div style={{fontWeight:600,fontSize:13,marginBottom:5}}>{row.label}</div>
+     <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
+       <div style={{background:'#f8fafc',borderRadius:5,padding:7,color:row.old?'#b91c1c':'#64748b',overflowWrap:'anywhere',lineHeight:1.5}}>{row.old||'미등록'}</div>
+       <div style={{background:'#f0fdf4',borderRadius:5,padding:7,color:'#166534',overflowWrap:'anywhere',lineHeight:1.5}}>{row.next||'미등록'}</div>
+     </div>
+   </div>)}
  </div>
 }
 type Extraction={companies:ExtractedCompany[];warnings:string[]}
@@ -156,7 +186,7 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
     {done&&<><h2 style={{fontSize:'1.15rem'}}>AI 연락처 분석 완료</h2><div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6}}>{[['신규',plans.filter(p=>!p.before).length],['변경',plans.filter(p=>p.before&&p.changes.length).length],['동일',plans.filter(p=>!p.changes.length).length],['확인 필요',warnings.length+reviewCount]].map(([label,count])=><div key={label} style={{border:'1px solid #dbe2e8',borderRadius:8,padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:'1.3rem'}}>{count}</strong><small>{label}</small></div>)}</div>
     <label><input type="checkbox" checked={showSame} onChange={e=>setShowSame(e.target.checked)}/> 동일한 보험회사도 표시</label>
     <label><input type="checkbox" disabled={busy||!changed.length} checked={changed.length>0&&changed.every(p=>selected.has(p.draft.cardKey))} onChange={e=>setSelected(e.target.checked?new Set(changed.map(p=>p.draft.cardKey)):new Set())}/> 변경 내용 전체 선택</label>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:10,alignItems:'start'}}>{plans.filter(p=>showSame||p.changes.length||p.reviews?.length).sort((a,b)=>Number(Boolean(b.reviews?.length))-Number(Boolean(a.reviews?.length))).map(p=><div key={p.draft.cardKey} style={{border:'1px solid #ddd',padding:10,borderRadius:6,minWidth:0,alignSelf:'start'}}><label><input type="checkbox" disabled={busy||!p.changes.length||Boolean(p.reviews?.length)} checked={selected.has(p.draft.cardKey)} onChange={e=>setSelected(prev=>{const next=new Set(prev);if(e.target.checked)next.add(p.draft.cardKey);else next.delete(p.draft.cardKey);return next})}/> <strong>{p.draft.companyName}</strong> · {p.draft.category==='GENERAL'?'일반보험':p.draft.category==='LIFE'?'생명보험':'손해보험'} · {p.reviews?.length?'확인 필요':!p.before?'신규':p.changes.length?'변경':'동일'}</label><ul>{p.changes.map((c,i)=><li key={i} style={{overflowWrap:'anywhere'}}>{c}</li>)}</ul>{p.reviews?.map(review=><ReviewEditor key={review.id} review={review} plan={p} busy={busy} onResolve={(target,value)=>applyReview(p.draft.cardKey,review.id,target,value)}/>)}{p.draft.category!=='GENERAL'&&p.draft.contacts.filter(row=>Boolean(row.name||row.position||row.phone)&&contactRowChanged(p.before?.contacts.find(b=>b.rowKey===row.rowKey),row)).map(row=><details key={row.rowKey}><summary>{row.name||row.position} · 수정 / 제외</summary>{(['name','position','phone'] as const).map((key,i)=><label key={key} style={{display:'block'}}>{['이름','직책','전화번호'][i]}<input className="admin-form-input" disabled={busy} value={row[key]} onChange={e=>editRow(p.draft.cardKey,row.rowKey,{[key]:e.target.value})}/></label>)}<FormButton htmlType="button" variant="secondary" disabled={busy} onClick={()=>editRow(p.draft.cardKey,row.rowKey,null)}>이 담당자 변경 제외</FormButton></details>)}</div>)}</div>
+    <div style={{columns:'340px auto',columnGap:12}}>{plans.filter(p=>showSame||p.changes.length||p.reviews?.length).sort((a,b)=>Number(Boolean(b.reviews?.length))-Number(Boolean(a.reviews?.length))).map(p=><div key={p.draft.cardKey} style={{border:'1px solid #ddd',padding:12,borderRadius:8,minWidth:0,breakInside:'avoid',marginBottom:12,display:'inline-block',width:'100%',boxSizing:'border-box'}}><label><input type="checkbox" disabled={busy||!p.changes.length||Boolean(p.reviews?.length)} checked={selected.has(p.draft.cardKey)} onChange={e=>setSelected(prev=>{const next=new Set(prev);if(e.target.checked)next.add(p.draft.cardKey);else next.delete(p.draft.cardKey);return next})}/> <strong>{p.draft.companyName}</strong> · {p.draft.category==='GENERAL'?'일반보험':p.draft.category==='LIFE'?'생명보험':'손해보험'} · {p.reviews?.length?'확인 필요':!p.before?'신규':p.changes.length?'변경':'동일'}</label><ChangePreview plan={p}/>{p.reviews?.map(review=><ReviewEditor key={review.id} review={review} plan={p} busy={busy} onResolve={(target,value)=>applyReview(p.draft.cardKey,review.id,target,value)}/>)}{p.draft.category!=='GENERAL'&&p.draft.contacts.filter(row=>Boolean(row.name||row.position||row.phone)&&contactRowChanged(p.before?.contacts.find(b=>b.rowKey===row.rowKey),row)).map(row=><details key={row.rowKey}><summary>{row.name||row.position} · 수정 / 제외</summary>{(['name','position','phone'] as const).map((key,i)=><label key={key} style={{display:'block'}}>{['이름','직책','전화번호'][i]}<input className="admin-form-input" disabled={busy} value={row[key]} onChange={e=>editRow(p.draft.cardKey,row.rowKey,{[key]:e.target.value})}/></label>)}<FormButton htmlType="button" variant="secondary" disabled={busy} onClick={()=>editRow(p.draft.cardKey,row.rowKey,null)}>이 담당자 변경 제외</FormButton></details>)}</div>)}</div>
     <FormButton disabled={busy||!changed.some(p=>selected.has(p.draft.cardKey))} onClick={()=>void save()}>선택한 {changed.filter(p=>selected.has(p.draft.cardKey)).length}개 보험회사 저장</FormButton></>}
   </section>
 }
