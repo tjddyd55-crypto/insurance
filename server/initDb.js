@@ -2828,6 +2828,18 @@ export async function initDb() {
       console.log('[initDb][company-directory]', msg, ...args),
       yjGaId,
     )
+    if (yjGaId != null) {
+      await directoryClient.query(`
+        INSERT INTO insurance_company_master (ga_id,category,name,company_code,customer_center)
+        SELECT $1,'LIFE','AIA생명','AIA_' || CAST($1 AS text),'1588-9898'
+        WHERE NOT EXISTS (
+          SELECT 1 FROM insurance_company_master
+          WHERE ga_id=$1 AND category='LIFE'
+            AND LOWER(REGEXP_REPLACE(name,'[[:space:]]','','g')) IN ('aia생명','aia','aia생명보험','에이아이에이생명','에이아이에이생명보험')
+        )
+        ON CONFLICT DO NOTHING
+      `, [yjGaId])
+    }
     await touchContactLastUpdatedAt(directoryClient, yjGaId)
     await directoryClient.query('COMMIT')
   } catch (e) {

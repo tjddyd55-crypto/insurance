@@ -1,4 +1,5 @@
 import { useAuth } from '../../auth/AuthProvider'
+import { isInsuranceOpsRole } from '../../auth/roleGuards'
 import { isGaMemberUser } from '../../entitlements/featureEntitlementPolicy'
 import InsuranceCompanyContactsViewPage from '../../company-registry/pages/InsuranceCompanyContactsViewPage'
 
@@ -8,7 +9,7 @@ import InsuranceCompanyContactsViewPage from '../../company-registry/pages/Insur
  */
 export function InsurerContactsEntryPage() {
   const { user } = useAuth()
-  const ownershipMode = isGaMemberUser(user) ? 'ga' : 'personal'
+  const ownershipMode = (isGaMemberUser(user) || isInsuranceOpsRole(user?.role)) ? 'ga' : 'personal'
   return <InsuranceCompanyContactsViewPage ownershipMode={ownershipMode} />
 }
 

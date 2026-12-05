@@ -3,6 +3,7 @@ import type { NewsletterItem } from '../types'
 
 // Only known equivalent insurer names. Never match by a shared group name.
 const aliases: Record<string, string> = {
+  aia: 'aia생명', aia생명보험: 'aia생명', 에이아이에이생명: 'aia생명', 에이아이에이생명보험: 'aia생명',
   kb손해보험: 'kb손보', db손해보험: 'db손보', 농협손해보험: '농협손보',
   nh농협손해보험: '농협손보', nh농협손보: '농협손보', 롯데손해보험: '롯데손보',
   한화손해보험: '한화손보', 하나손해보험: '하나손보', 라이나손해보험: '라이나손보',

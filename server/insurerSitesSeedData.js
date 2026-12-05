@@ -343,6 +343,16 @@ export const INSURER_SITES_SEED = [
   },
   {
     category: 'life',
+    name: 'AIA생명',
+    logoFile: 'aia_life',
+    salesUrl: '',
+    homepageUrl: 'https://www.aia.co.kr/ko.html',
+    disclosureUrl: 'https://www.aia.co.kr/ko/disclosure/our-products/disclosing-process.html',
+    claimUrl: 'https://aiaplus.aia.co.kr/ko/claims/guide/claimsMethod.html',
+    sortOrder: 195,
+  },
+  {
+    category: 'life',
     name: 'IBK연금보험',
     logoFile: 'ibk_pension',
     salesUrl: 'https://www.ibklife.co.kr/',
