@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildContactImportPlan, type ExtractedCompany } from './aiContactImport'
+import { buildContactImportPlan, reviewContact, updateReviewContactRow, type ExtractedCompany } from './aiContactImport'
 import { EMPTY_GENERAL_REQUEST } from './generalRequestFields'
 import type { ContactCompanyCardDraft } from './contactCardWorkspaceModel'
 const baseline:ContactCompanyCardDraft={cardKey:'dir-1',category:'NON_LIFE',companyCode:'INS000001',companyId:1,companyName:'KB손보',customerCenter:'1544-0114',systemPhone:'',incallNumber:'',visitInfo:'수요일',contacts:[{rowKey:'1',name:'테스트',position:'매니저',phone:'010-0000-1111'},{rowKey:'2',name:'유지',position:'지점장',phone:'010-0000-2222'}],isNew:false,markedForDeletion:false}
@@ -32,5 +32,26 @@ describe('contact comparison formatting and aliases',()=>{
    const result=buildContactImportPlan([{...row,name:'처브라이프',category:'LIFE',contacts:[]}],[old])
    expect(result.plans[0].draft.isNew).toBe(false)
    expect(result.plans[0].draft.companyName).toBe('처브생명')
+ })
+})
+
+describe('explicit contact review',()=>{
+ it('does not overwrite a different name until explicitly confirmed',()=>{
+  const plan=buildContactImportPlan([{...row,contacts:[{name:'변경이름',position:'매니저',phone:'010-0000-1111'}]}],[baseline]).plans[0]
+  expect(plan.draft.contacts[0].name).toBe('테스트')
+  const review=plan.reviews![0]
+  expect(review.candidates).toEqual(['1'])
+  const updated=reviewContact(plan,review.id,'1',review.incoming)
+  expect(updated.draft.contacts[0].name).toBe('변경이름')
+  expect(updated.draft.contacts[1]).toEqual(baseline.contacts[1])
+  expect(updated.reviews).toEqual([])
+  expect(reviewContact(plan,review.id,'keep',review.incoming).draft.contacts).toEqual(baseline.contacts)
+ })
+ it('accepts unnamed office duty and preserves existing contacts when excluded',()=>{
+  const plan=buildContactImportPlan([{...row,contacts:[{name:'',position:'업무지원문의',phone:'02-1234-5678'}]}],[baseline]).plans[0]
+  expect(plan.draft.contacts[2].name).toBe('')
+  expect(plan.draft.contacts[2].position).toBe('업무지원문의')
+  const updated=updateReviewContactRow(plan,plan.draft.contacts[2].rowKey,null)
+  expect(updated.draft.contacts).toEqual(baseline.contacts)
  })
 })

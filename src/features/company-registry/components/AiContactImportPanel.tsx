@@ -6,13 +6,23 @@ import { FormButton } from '../../../components/form'
 import { listCompanyDirectory } from '../api/companyRegistryApi'
 import { directoryEntryToCardDraft } from '../domain/contactCardWorkspaceModel'
 import { groupCompanyDirectoryEntriesByMasterId } from '../utils/companyDirectoryViewGrouping'
-import { companyKey, buildContactImportPlan, type ExtractedCompany, type ContactImportPlan } from '../domain/aiContactImport'
+import { companyKey, buildContactImportPlan, reviewContact, contactRowChanged, updateReviewContactRow, type ContactReview, type ExtractedCompany, type ContactImportPlan } from '../domain/aiContactImport'
 import { saveContactCardWorkspace, formatSaveResultsMessage } from '../utils/saveContactCardWorkspace'
 
 function AttachmentPreview({file}:{file:File}){
   const [src,setSrc]=useState('')
   useEffect(()=>{if(!file.type.startsWith('image/'))return;const url=URL.createObjectURL(file);setSrc(url);return()=>URL.revokeObjectURL(url)},[file])
   return src?<img src={src} alt={file.name} className="ga-news-ai__image"/>:null
+}
+function ReviewEditor({review,plan,busy,onResolve}:{review:ContactReview;plan:ContactImportPlan;busy:boolean;onResolve:(target:string,value:ContactReview['incoming'])=>void}){
+ const [value,setValue]=useState(review.incoming)
+ const [target,setTarget]=useState('keep')
+ return <div style={{border:'1px solid #d9ab67',borderRadius:8,padding:10,display:'grid',gap:8}}>
+ <strong>{review.reason}</strong>
+ {review.candidates.map(key=>{const row=plan.draft.contacts.find(r=>r.rowKey===key);return row?<div key={key}>기존: {row.name||'이름 없음'} · {row.position} · {row.phone}</div>:null})}
+ {(['name','position','phone'] as const).map((key,i)=><label key={key}>{['이름 (선택)','직책 / 업무명','전화번호'][i]}<input className="admin-form-input" disabled={busy} value={value[key]} onChange={e=>setValue(prev=>({...prev,[key]:e.target.value}))}/></label>)}
+ <select className="admin-form-input" disabled={busy} value={target} onChange={e=>setTarget(e.target.value)}><option value="keep">기존 정보 유지 / 이번 항목 제외</option>{review.candidates.map(key=>{const row=plan.draft.contacts.find(r=>r.rowKey===key);return row?<option key={key} value={key}>AI 정보로 수정: {row.name||row.position}</option>:null})}<option value="add">별도 담당자 신규 추가</option></select>
+ <FormButton htmlType="button" disabled={busy} onClick={()=>onResolve(target,value)}>선택 적용</FormButton></div>
 }
 type Extraction={companies:ExtractedCompany[];warnings:string[]}
 export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>Promise<void>}){
@@ -75,7 +85,7 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
     }catch(e){setMessage(controller.signal.aborted?(timedOut?'분석 응답 제한 시간을 초과했습니다. 저장된 내용은 없습니다. 다시 분석하거나 자료를 나누어 주세요.':'분석 대기를 취소했습니다. 서버에서 이미 시작한 AI 요청은 완료될 수 있습니다.'):e instanceof Error?e.message:'AI 분석 실패')}finally{window.clearTimeout(timer);analysisRef.current=null;setAnalyzing(false);setBusy(false);setProgress(null)}
   }
   async function save(){
-    const chosen=plans.filter(p=>selected.has(p.draft.cardKey)&&p.changes.length)
+    const chosen=plans.filter(p=>selected.has(p.draft.cardKey)&&p.changes.length&&!p.reviews?.length)
     if(!chosen.length)return
     setBusy(true);setMessage('');setProgress({label:'선택한 연락처 저장 중',done:0,total:chosen.length})
     try{
@@ -89,7 +99,10 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
       setMessage(formatSaveResultsMessage(result));const ok=new Set(result.filter(r=>r.ok).map(r=>r.cardKey));setSavedCount(prev=>prev+ok.size);setPlans(prev=>prev.filter(p=>!ok.has(p.draft.cardKey)));setSelected(prev=>new Set([...prev].filter(k=>!ok.has(k))));await onSaved()
     }catch(e){setMessage(e instanceof Error?e.message:'저장 실패')}finally{setBusy(false)}
   }
-  const changed=plans.filter(p=>p.changes.length)
+  const changed=plans.filter(p=>p.changes.length&&!p.reviews?.length)
+  const reviewCount=plans.reduce((n,p)=>n+(p.reviews?.length??0),0)
+  function applyReview(key:string,id:string,target:string,value:ContactReview['incoming']){try{const plan=plans.find(p=>p.draft.cardKey===key);if(!plan)return;const next=reviewContact(plan,id,target,value);setPlans(prev=>prev.map(p=>p.draft.cardKey===key?next:p));setMessage('')}catch(e){setMessage(e instanceof Error?e.message:'확인 처리 실패')}}
+  function editRow(key:string,rowKey:string,value:Parameters<typeof updateReviewContactRow>[2]){setPlans(prev=>prev.map(p=>p.draft.cardKey===key?updateReviewContactRow(p,rowKey,value):p));setSelected(prev=>{const next=new Set(prev);next.delete(key);return next})}
   function resetPreview(){setPlans([]);setSelected(new Set());setDone(false);setWarnings([]);setMessage('');setSavedCount(0);setShowSame(false)}
   function addFiles(incoming:FileList|File[]){
     if(busy)return
@@ -112,10 +125,10 @@ export function AiContactImportPanel({token,onSaved}:{token:string;onSaved:()=>P
     {message&&<p role="status">{message}</p>}
     {savedCount>0&&<p role="status" style={{color:'#168044',fontWeight:600}}>저장 완료: {savedCount}개 보험회사</p>}
     {warnings.length>0&&<details><summary>확인 필요 {warnings.length}건 · 펼쳐서 확인</summary><ul>{warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
-    {done&&<><h2 style={{fontSize:'1.15rem'}}>AI 연락처 분석 완료</h2><div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6}}>{[['신규',plans.filter(p=>!p.before).length],['변경',plans.filter(p=>p.before&&p.changes.length).length],['동일',plans.filter(p=>!p.changes.length).length],['확인 필요',warnings.length]].map(([label,count])=><div key={label} style={{border:'1px solid #dbe2e8',borderRadius:8,padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:'1.3rem'}}>{count}</strong><small>{label}</small></div>)}</div>
+    {done&&<><h2 style={{fontSize:'1.15rem'}}>AI 연락처 분석 완료</h2><div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:6}}>{[['신규',plans.filter(p=>!p.before).length],['변경',plans.filter(p=>p.before&&p.changes.length).length],['동일',plans.filter(p=>!p.changes.length).length],['확인 필요',warnings.length+reviewCount]].map(([label,count])=><div key={label} style={{border:'1px solid #dbe2e8',borderRadius:8,padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:'1.3rem'}}>{count}</strong><small>{label}</small></div>)}</div>
     <label><input type="checkbox" checked={showSame} onChange={e=>setShowSame(e.target.checked)}/> 동일한 보험회사도 표시</label>
     <label><input type="checkbox" disabled={busy||!changed.length} checked={changed.length>0&&changed.every(p=>selected.has(p.draft.cardKey))} onChange={e=>setSelected(e.target.checked?new Set(changed.map(p=>p.draft.cardKey)):new Set())}/> 변경 내용 전체 선택</label>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',gap:10}}>{plans.filter(p=>showSame||p.changes.length).map(p=><div key={p.draft.cardKey} style={{border:'1px solid #ddd',padding:10,borderRadius:6}}><label><input type="checkbox" disabled={busy||!p.changes.length} checked={selected.has(p.draft.cardKey)} onChange={e=>setSelected(prev=>{const next=new Set(prev);if(e.target.checked)next.add(p.draft.cardKey);else next.delete(p.draft.cardKey);return next})}/> <strong>{p.draft.companyName}</strong> · {p.draft.category==='GENERAL'?'일반보험':p.draft.category==='LIFE'?'생명보험':'손해보험'} · {!p.before?'신규':p.changes.length?'변경':'동일'}</label><ul>{p.changes.map((c,i)=><li key={i} style={{overflowWrap:'anywhere'}}>{c}</li>)}</ul></div>)}</div>
-    <FormButton disabled={busy||!selected.size} onClick={()=>void save()}>선택한 {selected.size}개 보험회사 저장</FormButton></>}
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',gap:10}}>{plans.filter(p=>showSame||p.changes.length||p.reviews?.length).map(p=><div key={p.draft.cardKey} style={{border:'1px solid #ddd',padding:10,borderRadius:6}}><label><input type="checkbox" disabled={busy||!p.changes.length||Boolean(p.reviews?.length)} checked={selected.has(p.draft.cardKey)} onChange={e=>setSelected(prev=>{const next=new Set(prev);if(e.target.checked)next.add(p.draft.cardKey);else next.delete(p.draft.cardKey);return next})}/> <strong>{p.draft.companyName}</strong> · {p.draft.category==='GENERAL'?'일반보험':p.draft.category==='LIFE'?'생명보험':'손해보험'} · {p.reviews?.length?'확인 필요':!p.before?'신규':p.changes.length?'변경':'동일'}</label><ul>{p.changes.map((c,i)=><li key={i} style={{overflowWrap:'anywhere'}}>{c}</li>)}</ul>{p.reviews?.map(review=><ReviewEditor key={review.id} review={review} plan={p} busy={busy} onResolve={(target,value)=>applyReview(p.draft.cardKey,review.id,target,value)}/>)}{p.draft.category!=='GENERAL'&&p.draft.contacts.filter(row=>Boolean(row.name||row.position||row.phone)&&contactRowChanged(p.before?.contacts.find(b=>b.rowKey===row.rowKey),row)).map(row=><details key={row.rowKey}><summary>{row.name||row.position} · 수정 / 제외</summary>{(['name','position','phone'] as const).map((key,i)=><label key={key} style={{display:'block'}}>{['이름','직책','전화번호'][i]}<input className="admin-form-input" disabled={busy} value={row[key]} onChange={e=>editRow(p.draft.cardKey,row.rowKey,{[key]:e.target.value})}/></label>)}<FormButton htmlType="button" variant="secondary" disabled={busy} onClick={()=>editRow(p.draft.cardKey,row.rowKey,null)}>이 담당자 변경 제외</FormButton></details>)}</div>)}</div>
+    <FormButton disabled={busy||!changed.some(p=>selected.has(p.draft.cardKey))} onClick={()=>void save()}>선택한 {changed.filter(p=>selected.has(p.draft.cardKey)).length}개 보험회사 저장</FormButton></>}
   </section>
 }
