@@ -1,3 +1,4 @@
+import './contact-card-responsive.css'
 import { FormButton, FormInput } from '../../../components/form'
 import { PageToolbar } from '../../../components/layout'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
