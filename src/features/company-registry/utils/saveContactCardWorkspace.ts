@@ -50,8 +50,8 @@ function validateContactRows(draft: ContactCompanyCardDraft, mode: 'ga' | 'perso
   }
   const rows = draft.contacts.filter((row) => row.name.trim() || row.phone.trim() || row.position.trim())
   for (const row of rows) {
-    if (!row.name.trim() || !row.phone.trim()) {
-      return `${draft.companyName}: 담당자명과 전화번호를 입력하세요.`
+    if ((!row.name.trim() && (mode !== 'ga' || !row.position.trim())) || !row.phone.trim()) {
+      return `${draft.companyName}: 담당자명(또는 GA 업무 직책)과 전화번호를 입력하세요.`
     }
     if (!normalizePhoneNumber(row.phone).trim()) {
       return `${draft.companyName}: 전화번호 형식을 확인하세요.`
@@ -92,11 +92,11 @@ export async function saveGaContactCardDraft(
   const contactsPayload = draft.markedForDeletion
     ? []
     : draft.contacts
-        .filter((row) => row.name.trim() && row.phone.trim())
+        .filter((row) => row.name.trim() || row.position.trim() || row.phone.trim())
         .map((row) => ({
           name: row.name.trim(),
           position: row.position.trim(),
-          phone: normalizePhoneNumber(row.phone),
+          phone: row.phone.trim(),
         }))
 
   const companyCode = draft.companyCode.trim()

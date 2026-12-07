@@ -1,0 +1,63 @@
+/* Fit contact cards to actual available content width, not Electron viewport width.
+   Keep a maximum of four columns and reserve enough width for contact actions. */
+.pc-root .insurance-contacts-view .insurance-contacts-list-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .insurance-contacts-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 740px) {
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .insurance-contacts-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1116px) {
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .insurance-contacts-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 1492px) {
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .insurance-contacts-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card {
+  container-type: inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row {
+  grid-template-columns: minmax(0, 76px) minmax(0, 0.7fr) minmax(0, 1.6fr) 60px;
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row .position,
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row .name,
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row .phone {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .actions-mini {
+  flex-wrap: nowrap;
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .company-card__header {
+  flex-wrap: wrap;
+}
+@container (max-width: 340px) {
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row {
+    grid-template-columns: minmax(0, 70px) minmax(0, 1fr) 60px;
+  }
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row {
+    grid-template-columns: minmax(0, 76px) minmax(0, 1fr) 60px;
+  }
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row .label {
+    width: auto;
+  }
+}

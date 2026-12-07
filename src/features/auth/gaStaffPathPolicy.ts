@@ -11,6 +11,8 @@ export const GA_STAFF_ALLOWED_PATH_PREFIXES = [
   '/ai-assistant',
   '/insurance/company-registry',
   '/insurance/contacts',
+  '/insurance/history',
+  '/insurance/print',
   '/insurance/account-credentials/shared',
   '/feature-request',
   '/education-schedule',

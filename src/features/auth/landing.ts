@@ -42,7 +42,7 @@ export function resolveAuthLandingPath(isMobile: boolean, role?: AuthLandingRole
   }
 
   if (normalizedRole === 'GA_STAFF') {
-    return '/insurance/company-registry'
+    return '/insurance/contacts'
   }
 
   if (normalizedRole === 'INSURER_MANAGER') {
