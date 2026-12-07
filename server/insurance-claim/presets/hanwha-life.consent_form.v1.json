@@ -646,10 +646,10 @@
       },
       "placements": [
         {
-          "x": 313.0,
-          "y": 241.6,
-          "width": 90.0,
-          "height": 10.0,
+          "x": 313,
+          "y": 241.59,
+          "width": 90,
+          "height": 26.1,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 2
@@ -669,10 +669,10 @@
       },
       "placements": [
         {
-          "x": 222.0,
-          "y": 228.6,
-          "width": 130.0,
-          "height": 12.0,
+          "x": 191.65,
+          "y": 228.59,
+          "width": 163.9,
+          "height": 24.7,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 3

@@ -482,7 +482,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고(발병)경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 17,
       "inputRole": "customer",
@@ -497,8 +497,9 @@
           "width": 86,
           "height": 10.0,
           "positionAnchor": "center",
-          "fontSize": 9,
-          "page": 0
+          "fontSize": 6,
+          "page": 0,
+          "minFontSize": 6
         }
       ],
       "textOutput": {
@@ -687,9 +688,9 @@
       "placements": [
         {
           "x": 218.5,
-          "y": 506.4,
-          "width": 97,
-          "height": 13.2,
+          "y": 506.42,
+          "width": 92.8,
+          "height": 11,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1486,10 +1487,10 @@
       },
       "placements": [
         {
-          "x": 296.5,
-          "y": 442.0,
-          "width": 253,
-          "height": 13.2,
+          "x": 296.75,
+          "y": 443.02,
+          "width": 249.3,
+          "height": 11.4,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0

@@ -3,6 +3,7 @@
  */
 
 import { DIGIT_CELL_WIDTH_PT } from '../schema/digitCell.js'
+import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 
 export const DEFAULT_FONT_SIZE_PT = 11
 /** stampPdf 의 stampMultiLine 과 동일 */
@@ -118,78 +119,164 @@ export function effectiveFontSizePt(baseFromPlacement, overridesByFieldKey, fiel
 }
 
 const DEFAULT_MIN_FONT_SIZE_PT = 6.5
+const FIT_EPS = 0.01
 
 /**
- * textarea 멀티라인 스탬프 — autoShrink 는 명시 opt-in.
+ * 폰트 글리프 실제 잉크 범위(em 비율) — 수직 중앙 정렬 기준.
+ * 한글 "가" 글리프 bbox(Noto Sans KR: -0.077 ~ 0.827em)를 폰트에서 직접 읽는다.
+ * 읽을 수 없으면 Noto Sans KR 실측 상수를 쓴다. 보험사별 보정값은 쓰지 않는다.
  *
- * @param {object} args
- * @param {PDFFont} args.font
- * @param {string} args.value
- * @param {import('../schema/fieldSpec.js').FieldSpec['placements'][number]} args.placement
- * @param {number} args.fontSizePt
- * @returns {{ fontSize: number, drawLines: string[], lineHeight: number }}
+ * @param {PDFFont} font
+ * @returns {{ top: number, bottom: number, center: number, height: number }}
  */
-export function computeMultilineStampPlan({ font, value, placement, fontSizePt }) {
-  const maxWidth = placement.width && placement.width > 0 ? placement.width : null
-  const minFont =
-    placement.minFontSize && placement.minFontSize > 0 ? placement.minFontSize : DEFAULT_MIN_FONT_SIZE_PT
-  const placementMaxLines =
-    placement.maxLines && placement.maxLines > 0
-      ? placement.maxLines
-      : placement.height && placement.height > 0
-        ? null
-        : null
-
-  if (placement.autoShrink !== true) {
-    const fontSize = fontSizePt
-    const lineHeight = fontSize * MULTI_LINE_FACTOR
-    const maxLines =
-      placementMaxLines ??
-      (placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : null)
-    const lines = wrapText(value, font, fontSize, maxWidth)
-    const drawLines = maxLines != null ? lines.slice(0, maxLines) : lines
-    return { fontSize, drawLines, lineHeight }
-  }
-
-  let fontSize = fontSizePt
-  let drawLines = []
-  while (fontSize >= minFont) {
-    const lineHeight = fontSize * MULTI_LINE_FACTOR
-    const maxLines =
-      placementMaxLines ??
-      (placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : null)
-    const lines = wrapText(value, font, fontSize, maxWidth)
-    if (maxLines == null || lines.length <= maxLines) {
-      drawLines = maxLines != null ? lines.slice(0, maxLines) : lines
-      break
+export function getInkMetrics(font) {
+  let top = 0.827
+  let bottom = -0.077
+  try {
+    const fk = font?.embedder?.font
+    if (fk && typeof fk.layout === 'function') {
+      const upm = fk.unitsPerEm || 1000
+      const bb = fk.layout('가').bbox
+      if (bb && Number.isFinite(bb.maxY) && Number.isFinite(bb.minY) && bb.maxY > bb.minY) {
+        top = bb.maxY / upm
+        bottom = bb.minY / upm
+      }
     }
-    const nextSize = Math.max(minFont, fontSize - 0.5)
-    if (nextSize >= fontSize) {
-      break
-    }
-    fontSize = nextSize
+  } catch {
+    /* fallback constants */
   }
-  if (drawLines.length === 0) {
-    const lineHeight = fontSize * MULTI_LINE_FACTOR
-    const maxLines =
-      placementMaxLines ??
-      (placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : 1)
-    const lines = wrapText(value, font, minFont, maxWidth)
-    drawLines = lines.slice(0, maxLines ?? lines.length)
-    fontSize = minFont
-  }
-  const lineHeight = fontSize * MULTI_LINE_FACTOR
-  return { fontSize, drawLines, lineHeight }
+  return { top, bottom, center: (top + bottom) / 2, height: top - bottom }
 }
 
 /**
- * @param {{ width: number | null | undefined }} placement
+ * 관리자 사각형(PDF user space, 원점 좌하단) — 관리자 PdfOverlayCanvas 의 drawMarks 와 동일 규칙.
+ *   corner: x,y = 좌하단, 위로 height
+ *   center: x,y = 박스 중심
+ *
+ * @returns {{ left: number, bottom: number, width: number | null, height: number | null }}
  */
-function exceedsSingleLineHorizontal(font, text, fontSizePt, placement) {
-  const w = placement.width
-  const maxW = w != null && w > 0 ? w : null
-  if (!text || maxW == null) return false
-  return font.widthOfTextAtSize(text, fontSizePt) > maxW
+export function resolvePlacementBox(placement) {
+  const w = placement.width != null && placement.width > 0 ? placement.width : null
+  const h = placement.height != null && placement.height > 0 ? placement.height : null
+  const center = placement.positionAnchor === 'center'
+  return {
+    left: center && w != null ? placement.x - w / 2 : placement.x,
+    bottom: center && h != null ? placement.y - h / 2 : placement.y,
+    width: w,
+    height: h,
+  }
+}
+
+function minFontFor(placement, fontSizePt) {
+  const m =
+    placement.minFontSize && placement.minFontSize > 0 ? placement.minFontSize : DEFAULT_MIN_FONT_SIZE_PT
+  return Math.min(m, fontSizePt)
+}
+
+/** 한 줄 텍스트: 개행은 공백으로 합친다(줄바꿈 금지). */
+export function flattenSingleLine(value) {
+  return String(value ?? '')
+    .replace(/\r?\n/g, ' ')
+    .trimEnd()
+}
+
+/**
+ * text 타입(한 줄) 배치 계획.
+ *  - 줄바꿈 없음, 사각형 너비 안에서 출력, 넘치면 minFont 까지 자동 축소
+ *  - 사각형 높이가 있으면 수직 중앙(글리프 잉크 중심 = 사각형 중심), 글자 높이가 칸보다 크면 축소
+ *  - minFont 에서도 너비 초과 시 overflow=true (호출측이 수정 안내)
+ *
+ * @returns {{ text: string, fontSize: number, x: number, y: number, textWidth: number, overflow: boolean }}
+ */
+export function computeSingleLineStampPlan({ font, value, placement, fontSizePt }) {
+  const text = flattenSingleLine(value)
+  const box = resolvePlacementBox(placement)
+  const ink = getInkMetrics(font)
+  const minFont = minFontFor(placement, fontSizePt)
+  let fontSize = fontSizePt
+  if (box.height != null) {
+    const byHeight = Math.floor((box.height / ink.height) * 10) / 10
+    fontSize = Math.min(fontSize, Math.max(byHeight, minFont))
+  }
+  let textWidth = font.widthOfTextAtSize(text, fontSize)
+  if (box.width != null && textWidth > box.width + FIT_EPS) {
+    const scaled = Math.floor(((fontSize * box.width) / textWidth) * 10) / 10
+    fontSize = Math.max(minFont, Math.min(fontSize, scaled))
+    textWidth = font.widthOfTextAtSize(text, fontSize)
+  }
+  const overflow = box.width != null && textWidth > box.width + FIT_EPS
+  const y = box.height != null ? box.bottom + box.height / 2 - ink.center * fontSize : placement.y
+  const x = computeStampSingleLineX(placement, textWidth)
+  return { text, fontSize, x, y, textWidth, overflow }
+}
+
+/**
+ * textarea(여러 줄) 배치 계획 — 사각형 너비·높이 모두 적용, 실제 글꼴 폭으로 줄바꿈.
+ * 최대 줄 수 = 사각형 높이로 계산(placement.maxLines 가 있으면 추가 상한).
+ * 필요하면 minFont 까지 축소하고, 그래도 안 들어가면 overflow=true(내용은 자르지 않음).
+ * 텍스트 블록 전체를 사각형 수직 중앙에 둔다(줄 중심 간격 = lineHeight).
+ *
+ * @returns {{ fontSize: number, drawLines: string[], lineHeight: number, baselines: number[], xs: number[], overflow: boolean, maxLines: number | null }}
+ */
+export function computeMultilineStampPlan({ font, value, placement, fontSizePt }) {
+  const box = resolvePlacementBox(placement)
+  const ink = getInkMetrics(font)
+  const minFont = minFontFor(placement, fontSizePt)
+  const capLines = placement.maxLines && placement.maxLines > 0 ? placement.maxLines : null
+
+  const maxLinesAt = (fs) => {
+    let n = null
+    if (box.height != null) {
+      const lh = fs * MULTI_LINE_FACTOR
+      n = Math.max(0, Math.floor((box.height - ink.height * fs) / lh + FIT_EPS) + 1)
+    }
+    if (capLines != null) n = n == null ? capLines : Math.min(n, capLines)
+    return n
+  }
+
+  let fontSize = fontSizePt
+  let lines = wrapText(value, font, fontSize, box.width)
+  let fits = false
+  for (let fs = fontSizePt; fs >= minFont - 1e-9; fs = Math.round((fs - 0.25) * 100) / 100) {
+    const l = wrapText(value, font, fs, box.width)
+    const max = maxLinesAt(fs)
+    fontSize = fs
+    lines = l
+    if (max == null || l.length <= max) {
+      fits = true
+      break
+    }
+  }
+  if (!fits) {
+    fontSize = minFont
+    lines = wrapText(value, font, fontSize, box.width)
+  }
+  /* 한 줄이 minFont 에서도 너비를 넘는 경우(공백 없는 긴 단어) */
+  const widthOverflow =
+    box.width != null && lines.some((ln) => font.widthOfTextAtSize(ln, fontSize) > box.width + FIT_EPS)
+  const lineHeight = fontSize * MULTI_LINE_FACTOR
+  const n = lines.length
+  const baselines = lines.map((_, i) =>
+    box.height != null
+      ? box.bottom + box.height / 2 + ((n - 1) / 2 - i) * lineHeight - ink.center * fontSize
+      : placement.y - i * lineHeight,
+  )
+  const align = placement.align === 'center' || placement.align === 'right' ? placement.align : 'left'
+  const xs = lines.map((ln) => {
+    if (box.width == null || align === 'left') return box.left
+    const remain = box.width - font.widthOfTextAtSize(ln, fontSize)
+    if (remain <= 0) return box.left
+    return box.left + (align === 'center' ? remain / 2 : remain)
+  })
+  return {
+    fontSize,
+    drawLines: lines,
+    lineHeight,
+    baselines,
+    xs,
+    overflow: !fits || widthOverflow,
+    maxLines: maxLinesAt(fontSize),
+  }
 }
 
 function fail(fieldLabel, msg, fieldKey) {
@@ -198,14 +285,13 @@ function fail(fieldLabel, msg, fieldKey) {
     message: `"${fieldLabel}" ${msg}`,
     fieldKey,
     fieldLabel,
+    code: 'PDF_TEXT_OVERFLOW',
   }
 }
 
 /**
- * text: 한 줄 규격 — 개행 시 공백으로 합친 뒤 가로 초과 검사.
- * 높이가 있으면 1줄 높이 박스에 맞는지(줄 수) 간접 검사.
- *
- * textarea: wrap 적용 후 세로 줄 수 제한 및 각 줄 가로 제한(double-check).
+ * text: 한 줄 — 사각형 너비 안에서 minFont 까지 자동 축소해도 넘칠 때만 실패.
+ * textarea: 사각형 너비·높이로 줄바꿈·축소해도 다 못 담을 때만 실패(내용을 자르지 않음).
  *
  * @param {import('../schema/fieldSpec.js').FieldSpec} field
  * @param {PDFFont} font
@@ -216,59 +302,36 @@ function fail(fieldLabel, msg, fieldKey) {
 export function assertTextFieldLayout(field, font, fontSizePt, value) {
   if (!value) return { ok: true }
   const lbl = field.label
-  const lineHeight = fontSizePt * MULTI_LINE_FACTOR
-
   if (field.fieldType === 'text') {
-    const flat = String(value).replace(/\r?\n/g, ' ').trimEnd()
-    /* 오른쪽 과다 공백도 너비에 포함 — trimStart만 */
-    const t = flat.trimStart()
-
     for (const p of field.placements) {
-      const mw = p.width != null && p.width > 0 ? p.width : null
-      if (mw != null && font.widthOfTextAtSize(t, fontSizePt) > mw) {
-        return fail(lbl, `값이 입력 영역(가로)을 초과했습니다.`, field.fieldKey)
-      }
-
-      const mh = p.height != null && p.height > 0 ? p.height : null
-      if (mh != null) {
-        const maxLines = Math.max(1, Math.floor(mh / lineHeight))
-        /*
-         * 폭 없으면 wrap 이 한 줄 — 있으면 wrap 로 실제 줄 수 산출.
-         * text 타입 폼은 한 줄 목적이라 maxLines 초과만 막음.
-         */
-        const wrapped = wrapText(t, font, fontSizePt, mw)
-        if (wrapped.length > maxLines) {
-          return fail(lbl, `값이 입력 영역(세로)을 초과했습니다.`, field.fieldKey)
-        }
+      const pv = resolvePlacementStampText(value, field, p)
+      if (!pv) continue
+      const plan = computeSingleLineStampPlan({ font, value: pv, placement: p, fontSizePt })
+      if (plan.overflow) {
+        return fail(
+          lbl,
+          `값이 입력 영역(가로)을 초과했습니다. 최소 글자 크기에서도 들어가지 않으니 입력 내용을 줄여 주세요.`,
+          field.fieldKey,
+        )
       }
     }
     return { ok: true }
   }
-
   if (field.fieldType === 'textarea') {
-    const txt = String(value)
     for (const p of field.placements) {
-      const mw = p.width != null && p.width > 0 ? p.width : null
-      const mh = p.height != null && p.height > 0 ? p.height : null
-      const lines = wrapText(txt, font, fontSizePt, mw)
-      /* 개행 포함 단문단이 폭 무제한 일 때 줄이 너무 길면 */
-      if (mw != null) {
-        for (const line of lines) {
-          if (font.widthOfTextAtSize(line, fontSizePt) > mw + 1e-6) {
-            return fail(lbl, `값이 입력 영역(가로)을 초과했습니다.`, field.fieldKey)
-          }
-        }
-      }
-      if (mh != null) {
-        const maxLines = Math.max(1, Math.floor(mh / lineHeight))
-        if (lines.length > maxLines) {
-          return fail(lbl, `값이 입력 영역(세로)을 초과했습니다.`, field.fieldKey)
-        }
+      const pv = resolvePlacementStampText(value, field, p)
+      if (!pv) continue
+      const plan = computeMultilineStampPlan({ font, value: pv, placement: p, fontSizePt })
+      if (plan.overflow) {
+        return fail(
+          lbl,
+          `값이 입력 영역(가로·세로)을 초과했습니다. 최소 글자 크기에서도 들어가지 않으니 입력 내용을 줄여 주세요.`,
+          field.fieldKey,
+        )
       }
     }
     return { ok: true }
   }
-
   return { ok: true }
 }
 

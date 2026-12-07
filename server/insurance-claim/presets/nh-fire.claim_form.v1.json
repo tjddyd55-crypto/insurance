@@ -50,8 +50,8 @@
         {
           "x": 211,
           "y": 693.03,
-          "width": 121.8,
-          "height": 21.7,
+          "width": 122.8,
+          "height": 22.7,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -249,8 +249,8 @@
         {
           "x": 210.95,
           "y": 667.08,
-          "width": 121.3,
-          "height": 22.2,
+          "width": 122.3,
+          "height": 23.2,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -554,8 +554,8 @@
         {
           "x": 211,
           "y": 589.33,
-          "width": 121.8,
-          "height": 20.7,
+          "width": 122.8,
+          "height": 21.7,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -727,8 +727,8 @@
         {
           "x": 210.95,
           "y": 563.28,
-          "width": 121.3,
-          "height": 23.4,
+          "width": 122.3,
+          "height": 24.4,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1452,7 +1452,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고(내원)경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 33,
       "inputRole": "customer",
@@ -1467,11 +1467,8 @@
           "width": 193.4,
           "height": 24.0,
           "align": "left",
-          "fontSize": 8.0,
-          "maxLines": 3,
-          "verticalAnchor": "top",
-          "minFontSize": 7.0,
-          "autoShrink": true
+          "fontSize": 10,
+          "minFontSize": 6
         }
       ]
     },
@@ -1512,8 +1509,8 @@
         {
           "x": 197.05,
           "y": 322.48,
-          "width": 197.7,
-          "height": 22.2,
+          "width": 198.7,
+          "height": 23.2,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,
@@ -1700,8 +1697,8 @@
         {
           "x": 126,
           "y": 248.38,
-          "width": 54.6,
-          "height": 16.2,
+          "width": 55.6,
+          "height": 17.2,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,
@@ -1724,8 +1721,8 @@
         {
           "x": 239.4,
           "y": 248.38,
-          "width": 56.2,
-          "height": 16.2,
+          "width": 57.2,
+          "height": 17.2,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,
@@ -1746,10 +1743,10 @@
       },
       "placements": [
         {
-          "x": 354,
-          "y": 244,
-          "width": 94,
-          "height": 10,
+          "x": 351.4,
+          "y": 239.78,
+          "width": 92.8,
+          "height": 17.2,
           "fontSize": 8,
           "align": "center",
           "cellId": "holder-ssn-0",

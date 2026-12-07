@@ -44,10 +44,10 @@
       },
       "placements": [
         {
-          "x": 115.0,
-          "y": 712.1,
-          "width": 80.7,
-          "height": 13.9,
+          "x": 114.95,
+          "y": 712.07,
+          "width": 78.7,
+          "height": 11.9,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -371,9 +371,9 @@
       "placements": [
         {
           "x": 302.4,
-          "y": 692.3,
-          "width": 119.6,
-          "height": 20.9,
+          "y": 692.27,
+          "width": 117.6,
+          "height": 18.9,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -393,10 +393,10 @@
       },
       "placements": [
         {
-          "x": 161.6,
-          "y": 648.6,
-          "width": 86.9,
-          "height": 12.2,
+          "x": 161.55,
+          "y": 648.62,
+          "width": 84.9,
+          "height": 10.2,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -580,9 +580,9 @@
       "placements": [
         {
           "x": 455.4,
-          "y": 648.6,
-          "width": 43.0,
-          "height": 12.2,
+          "y": 648.62,
+          "width": 41,
+          "height": 10.2,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -743,9 +743,9 @@
       "placements": [
         {
           "x": 496.9,
-          "y": 634.0,
-          "width": 126.0,
-          "height": 12.7,
+          "y": 633.97,
+          "width": 124,
+          "height": 10.7,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -765,10 +765,10 @@
       },
       "placements": [
         {
-          "x": 242.1,
-          "y": 614.1,
-          "width": 248.1,
-          "height": 22.3,
+          "x": 242.15,
+          "y": 614.07,
+          "width": 246.1,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -1147,7 +1147,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 25,
       "inputRole": "customer",
@@ -1161,8 +1161,9 @@
           "y": 336.5,
           "width": 414.5,
           "height": 23.8,
-          "fontSize": 8,
-          "page": 0
+          "fontSize": 10,
+          "page": 0,
+          "minFontSize": 6
         }
       ],
       "textOutput": {

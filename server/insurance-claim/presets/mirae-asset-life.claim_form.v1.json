@@ -46,9 +46,9 @@
       "placements": [
         {
           "x": 168.2,
-          "y": 735.7,
-          "width": 62.4,
-          "height": 20.8,
+          "y": 735.72,
+          "width": 60.4,
+          "height": 18.8,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -422,9 +422,9 @@
       "placements": [
         {
           "x": 168.2,
-          "y": 692.8,
-          "width": 62.4,
-          "height": 19.9,
+          "y": 692.77,
+          "width": 60.4,
+          "height": 17.9,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -747,10 +747,10 @@
       },
       "placements": [
         {
-          "x": 524.7,
-          "y": 692.8,
-          "width": 83.1,
-          "height": 19.9,
+          "x": 524.65,
+          "y": 692.77,
+          "width": 81.1,
+          "height": 17.9,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -771,9 +771,9 @@
       "placements": [
         {
           "x": 351.6,
-          "y": 670.9,
-          "width": 429.2,
-          "height": 16.0,
+          "y": 670.92,
+          "width": 427.2,
+          "height": 14,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -793,10 +793,10 @@
       },
       "placements": [
         {
-          "x": 281.6,
-          "y": 610.0,
-          "width": 73.7,
-          "height": 18.9,
+          "x": 281.65,
+          "y": 609.97,
+          "width": 71.7,
+          "height": 16.9,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -840,9 +840,9 @@
       "placements": [
         {
           "x": 168.2,
-          "y": 588.9,
-          "width": 62.4,
-          "height": 16.1,
+          "y": 588.87,
+          "width": 60.4,
+          "height": 14.1,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -862,10 +862,10 @@
       },
       "placements": [
         {
-          "x": 281.6,
-          "y": 588.9,
-          "width": 73.7,
-          "height": 16.1,
+          "x": 281.65,
+          "y": 588.87,
+          "width": 71.7,
+          "height": 14.1,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -885,10 +885,10 @@
       },
       "placements": [
         {
-          "x": 465.2,
-          "y": 588.9,
-          "width": 202.1,
-          "height": 16.1,
+          "x": 465.15,
+          "y": 588.87,
+          "width": 200.1,
+          "height": 14.1,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -1182,10 +1182,10 @@
       },
       "placements": [
         {
-          "x": 465.0,
-          "y": 474.9,
-          "width": 202.4,
-          "height": 16.1,
+          "x": 465,
+          "y": 474.87,
+          "width": 200.4,
+          "height": 14.1,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -1195,7 +1195,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 26,
       "inputRole": "customer",
@@ -1205,12 +1205,13 @@
       },
       "placements": [
         {
-          "x": 137.0,
-          "y": 447.9,
-          "width": 429.2,
-          "height": 16.0,
+          "x": 138,
+          "y": 447.92,
+          "width": 427.2,
+          "height": 14,
           "fontSize": 8,
-          "page": 0
+          "page": 0,
+          "minFontSize": 6
         }
       ],
       "textOutput": {
@@ -1281,10 +1282,10 @@
       },
       "placements": [
         {
-          "x": 189.4,
-          "y": 435.4,
-          "width": 104.9,
-          "height": 15.3,
+          "x": 189.45,
+          "y": 435.37,
+          "width": 102.9,
+          "height": 13.3,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -1380,9 +1381,9 @@
       "placements": [
         {
           "x": 440,
-          "y": 467,
+          "y": 474.87,
           "width": 80,
-          "height": 9,
+          "height": 14.1,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
