@@ -19,6 +19,12 @@ describe('claimDocumentViewerMath', () => {
     expect(pinchScaleFromDistances(0, 100, 1)).toBe(1)
   })
 
+  it('pinchScaleFromDistances doubles zoom when finger span doubles from fit base', () => {
+    const fitZoom = 0.8
+    expect(pinchScaleFromDistances(120, 240, fitZoom)).toBe(1.6)
+    expect(pinchScaleFromDistances(120, 60, fitZoom)).toBe(0.5)
+  })
+
   it('computeFitScale', () => {
     expect(computeFitScale(400, 424, 24)).toBe(1)
     expect(computeFitScale(800, 424, 24)).toBe(0.5)

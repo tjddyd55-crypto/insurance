@@ -86,3 +86,4 @@
 - F1: fax prep DB_ERROR 수정(insurance_contacts 컬럼), 첨부 한글 파일명 정규화
 - F2: 수익자/예금주 PDF 매핑, 미성년 대리 서명, 회사별 override UI, accountType 정합
 - F4: PDF 뷰어 렌더 수정, 단계 탭 한글, 썸네일 탭→뷰어, 공개서명 미성년 라벨
+- F6: 뷰어 +/− 동작, 확대 시 잘림/폭 제한 제거, 핀치 줌 구현

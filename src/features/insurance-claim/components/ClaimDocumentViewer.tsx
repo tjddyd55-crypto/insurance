@@ -56,6 +56,7 @@ export default function ClaimDocumentViewer({
   const basePageRef = useRef<{ w: number; h: number } | null>(null)
   const pinchRef = useRef<{ d0: number; baseZoom: number } | null>(null)
   const panRef = useRef<{ active: boolean; x: number; y: number; panX: number; panY: number } | null>(null)
+  const activePointersRef = useRef(new Map<number, { x: number; y: number }>())
   const renderGenRef = useRef(0)
 
   const [index, setIndex] = useState(initialIndex)
@@ -98,6 +99,22 @@ export default function ClaimDocumentViewer({
     }
     return clampViewerZoom(manualZoom)
   }, [fitMode, manualZoom, hostTick])
+
+  const fitScale = useCallback(() => {
+    const base = basePageRef.current
+    if (!base) return 1
+    const host = stageRef.current?.clientWidth ?? 0
+    return computeFitScale(base.w, host)
+  }, [hostTick])
+
+  const applyManualZoomStep = useCallback(
+    (delta: number) => {
+      const next = clampViewerZoom(effectiveZoom() + delta)
+      setFitMode('manual')
+      setManualZoom(next)
+    },
+    [effectiveZoom],
+  )
 
   const paintPdfPage = useCallback(async () => {
     const doc = pdfDocRef.current
@@ -234,33 +251,63 @@ export default function ClaimDocumentViewer({
   const handleWheel = (e: ReactWheelEvent) => {
     if (source?.kind !== 'pdf' && !imageUrl) return
     e.preventDefault()
-    setFitMode('manual')
     const delta = e.deltaY > 0 ? -0.15 : 0.15
-    setManualZoom((z) => clampViewerZoom(z + delta))
+    applyManualZoomStep(delta)
   }
 
+  const syncPinchFromActivePointers = useCallback(() => {
+    const map = activePointersRef.current
+    if (map.size !== 2 || !pinchRef.current) return
+    const pts = [...map.values()]
+    const d = pointerDistance(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
+    const next = pinchScaleFromDistances(pinchRef.current.d0, d, pinchRef.current.baseZoom)
+    setFitMode('manual')
+    setManualZoom(next)
+  }, [])
+
   const handlePointerDown = (e: ReactPointerEvent) => {
-    if (e.pointerType === 'touch' && e.isPrimary) {
-      stageRef.current?.setPointerCapture(e.pointerId)
+    const map = activePointersRef.current
+    map.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    e.currentTarget.setPointerCapture(e.pointerId)
+
+    if (map.size === 2) {
+      const pts = [...map.values()]
+      const d0 = pointerDistance(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
+      pinchRef.current = { d0, baseZoom: effectiveZoom() }
+      panRef.current = null
+      return
     }
-    if (effectiveZoom() > 1.05) {
+
+    if (map.size === 1 && effectiveZoom() > fitScale() + 0.01) {
       panRef.current = { active: true, x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y }
     }
   }
 
   const handlePointerMove = (e: ReactPointerEvent) => {
-    const pointers = e.currentTarget.getBoundingClientRect()
-    void pointers
-    if (panRef.current?.active) {
+    const map = activePointersRef.current
+    if (!map.has(e.pointerId)) return
+    map.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    if (map.size === 2) {
+      syncPinchFromActivePointers()
+      return
+    }
+
+    if (panRef.current?.active && map.size === 1) {
       const dx = e.clientX - panRef.current.x
       const dy = e.clientY - panRef.current.y
       setPan({ x: panRef.current.panX + dx, y: panRef.current.panY + dy })
     }
   }
 
-  const handlePointerUp = () => {
-    panRef.current = null
-    pinchRef.current = null
+  const handlePointerUp = (e: ReactPointerEvent) => {
+    activePointersRef.current.delete(e.pointerId)
+    if (activePointersRef.current.size < 2) {
+      pinchRef.current = null
+    }
+    if (activePointersRef.current.size === 0) {
+      panRef.current = null
+    }
   }
 
   const handleDoubleTap = () => {
@@ -308,11 +355,11 @@ export default function ClaimDocumentViewer({
           >
             화면 맞춤
           </FormButton>
-          <FormButton htmlType="button" variant="secondary" onClick={() => setManualZoom((z) => clampViewerZoom(z - 0.25))}>
+          <FormButton htmlType="button" variant="secondary" onClick={() => applyManualZoomStep(-0.25)}>
             −
           </FormButton>
           <span className="claim-doc-viewer__zoom">{zoomPercent}%</span>
-          <FormButton htmlType="button" variant="secondary" onClick={() => setManualZoom((z) => clampViewerZoom(z + 0.25))}>
+          <FormButton htmlType="button" variant="secondary" onClick={() => applyManualZoomStep(0.25)}>
             +
           </FormButton>
           <FormButton htmlType="button" variant="secondary" onClick={() => setRotation((r) => (r + 90) % 360)}>
