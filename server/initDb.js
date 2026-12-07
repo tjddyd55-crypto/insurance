@@ -6859,6 +6859,141 @@ export async function ensureInsuranceClaimCompanySchema(executor) {
     constraintName: 'insurance_claim_requests_deleted_by_fkey',
     validateSeparately: true,
   })
+
+  await executor.query(`
+    CREATE TABLE IF NOT EXISTS insurance_claim_cases (
+      id SERIAL PRIMARY KEY,
+      ga_id INTEGER NOT NULL REFERENCES ga_companies(id) ON DELETE RESTRICT,
+      customer_id INTEGER NULL REFERENCES customers(id) ON DELETE SET NULL,
+      created_by TEXT NULL,
+      entry_type TEXT NOT NULL DEFAULT 'new',
+      source_case_id INTEGER NULL REFERENCES insurance_claim_cases(id) ON DELETE SET NULL,
+      source_request_id INTEGER NULL REFERENCES insurance_claim_requests(id) ON DELETE SET NULL,
+      customer_claim_request_id BIGINT NULL REFERENCES customer_claim_requests(id) ON DELETE SET NULL,
+      status TEXT NOT NULL DEFAULT 'draft',
+      common_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      attachments JSONB NOT NULL DEFAULT '[]'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      deleted_at TIMESTAMPTZ NULL,
+      deleted_by TEXT NULL
+    )
+  `)
+  await executor.query(`
+    ALTER TABLE insurance_claim_cases
+    DROP CONSTRAINT IF EXISTS insurance_claim_cases_entry_type_check
+  `)
+  await executor.query(`
+    ALTER TABLE insurance_claim_cases
+    ADD CONSTRAINT insurance_claim_cases_entry_type_check
+    CHECK (entry_type IN ('new', 'reclaim', 'customer_app'))
+  `)
+  await executor.query(`
+    ALTER TABLE insurance_claim_cases
+    DROP CONSTRAINT IF EXISTS insurance_claim_cases_status_check
+  `)
+  await executor.query(`
+    ALTER TABLE insurance_claim_cases
+    ADD CONSTRAINT insurance_claim_cases_status_check
+    CHECK (status IN ('draft', 'signature_pending', 'ready', 'generated', 'cancelled'))
+  `)
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS insurance_claim_cases_ga_created_idx
+    ON insurance_claim_cases (ga_id, created_at DESC)
+  `)
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS insurance_claim_cases_customer_created_idx
+    ON insurance_claim_cases (customer_id, created_at DESC)
+  `)
+  await executor.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS insurance_claim_cases_customer_app_request_uk
+    ON insurance_claim_cases (customer_claim_request_id)
+    WHERE deleted_at IS NULL AND entry_type = 'customer_app' AND customer_claim_request_id IS NOT NULL
+  `)
+
+  await ensureUserIdColumnIsText(executor, {
+    tableName: 'insurance_claim_cases',
+    columnNames: ['created_by', 'deleted_by'],
+  })
+  await ensureOptionalUserForeignKey(executor, {
+    tableName: 'insurance_claim_cases',
+    columnName: 'created_by',
+    constraintName: 'insurance_claim_cases_created_by_fkey',
+    validateSeparately: true,
+  })
+  await ensureOptionalUserForeignKey(executor, {
+    tableName: 'insurance_claim_cases',
+    columnName: 'deleted_by',
+    constraintName: 'insurance_claim_cases_deleted_by_fkey',
+    validateSeparately: true,
+  })
+
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS case_id INTEGER NULL`)
+  await executor.query(`
+    DO $$ BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'insurance_claim_requests_case_id_fkey'
+      ) THEN
+        ALTER TABLE insurance_claim_requests
+        ADD CONSTRAINT insurance_claim_requests_case_id_fkey
+        FOREIGN KEY (case_id) REFERENCES insurance_claim_cases(id) ON DELETE SET NULL;
+      END IF;
+    END $$
+  `)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS company_overrides JSONB NOT NULL DEFAULT '{}'::jsonb`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS signed_content_hash TEXT NULL`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS fax_number TEXT NULL`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS fax_number_source TEXT NULL`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS fax_confirmed_at TIMESTAMPTZ NULL`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS fax_status TEXT NOT NULL DEFAULT 'not_ready'`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS download_log JSONB NOT NULL DEFAULT '[]'::jsonb`)
+  await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS resend_of_request_id INTEGER NULL`)
+  await executor.query(`CREATE INDEX IF NOT EXISTS insurance_claim_requests_case_id_idx ON insurance_claim_requests (case_id)`)
+  await executor.query(`ALTER TABLE insurance_claim_requests DROP CONSTRAINT IF EXISTS insurance_claim_requests_status_check`)
+  await executor.query(`
+    ALTER TABLE insurance_claim_requests
+    ADD CONSTRAINT insurance_claim_requests_status_check
+    CHECK (status IN (
+      'draft', 'signature_pending', 'ready', 'generated', 'downloaded',
+      'fax_ready', 'fax_sent', 'failed', 'cancelled'
+    ))
+  `)
+  await executor.query(`
+    ALTER TABLE insurance_claim_requests
+    DROP CONSTRAINT IF EXISTS insurance_claim_requests_fax_status_check
+  `)
+  await executor.query(`
+    ALTER TABLE insurance_claim_requests
+    ADD CONSTRAINT insurance_claim_requests_fax_status_check
+    CHECK (fax_status IN ('not_ready', 'pending', 'sending', 'sent', 'failed'))
+  `)
+
+  await executor.query(`
+    CREATE TABLE IF NOT EXISTS insurance_claim_sign_links (
+      id SERIAL PRIMARY KEY,
+      case_id INTEGER NOT NULL REFERENCES insurance_claim_cases(id) ON DELETE CASCADE,
+      request_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+      signer_role TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      verify_failures INTEGER NOT NULL DEFAULT 0,
+      verified_at TIMESTAMPTZ NULL,
+      completed_at TIMESTAMPTZ NULL,
+      revoked_at TIMESTAMPTZ NULL,
+      created_by TEXT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS insurance_claim_sign_links_case_id_idx
+    ON insurance_claim_sign_links (case_id)
+  `)
+  await ensureOptionalUserForeignKey(executor, {
+    tableName: 'insurance_claim_sign_links',
+    columnName: 'created_by',
+    constraintName: 'insurance_claim_sign_links_created_by_fkey',
+    validateSeparately: true,
+  })
 }
 
 export { INSURANCE_CLAIM_COMPANY_TYPES, INSURANCE_CLAIM_DOCUMENT_TYPES }

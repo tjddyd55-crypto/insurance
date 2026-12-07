@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { buildClaimRequestScopeWhere } from './claimRequestAccessScope.js'
+import { buildClaimCaseScopeWhere, buildClaimRequestScopeWhere } from './claimRequestAccessScope.js'
 
 function mockReq(overrides = {}) {
   return {
@@ -51,6 +51,13 @@ test('buildClaimRequestScopeWhere: NULL created_by never matches (explicit IS NO
   assert.match(scope.clause, /r\.created_by IS NOT NULL/)
   assert.doesNotMatch(scope.clause, /created_by IS NULL/)
   assert.doesNotMatch(scope.clause, /COALESCE\(r\.created_by/)
+})
+
+test('buildClaimCaseScopeWhere uses alias k with same policy as requests', () => {
+  const scope = buildClaimCaseScopeWhere(mockReq())
+  assert.match(scope.clause, /k\.customer_id IS NOT NULL/)
+  assert.match(scope.clause, /k\.created_by IS NOT NULL AND k\.created_by::text = \$2/)
+  assert.deepEqual(scope.params, [3, '101'])
 })
 
 test('buildClaimRequestScopeWhere: missing gaId or user id blocks all rows', () => {

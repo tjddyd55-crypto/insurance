@@ -44,6 +44,8 @@ type ClaimRequestDetailSectionProps = {
   attachmentActionsVariant?: 'desktop' | 'mobile' | 'compact'
   formatDateTime: (iso: string | null) => string
   statusLabel: (status: ClaimRequestStatus) => string
+  onStartInsuranceClaim?: () => void | Promise<void>
+  insuranceClaimBusy?: boolean
 }
 
 export default function ClaimRequestDetailSection({
@@ -75,6 +77,8 @@ export default function ClaimRequestDetailSection({
   attachmentActionsVariant = 'desktop',
   formatDateTime,
   statusLabel,
+  onStartInsuranceClaim,
+  insuranceClaimBusy = false,
 }: ClaimRequestDetailSectionProps) {
   return (
     <section className="claim-requests-page__card claim-requests-page__detail-card" aria-label="선택한 청구 요청 상세">
@@ -114,6 +118,8 @@ export default function ClaimRequestDetailSection({
         attachmentActionsVariant={attachmentActionsVariant}
         formatDateTime={formatDateTime}
         statusLabel={statusLabel}
+        onStartInsuranceClaim={onStartInsuranceClaim}
+        insuranceClaimBusy={insuranceClaimBusy}
       />
     </section>
   )
@@ -152,6 +158,8 @@ export function ClaimRequestDetailBody({
   attachmentActionsVariant = 'desktop',
   formatDateTime,
   statusLabel,
+  onStartInsuranceClaim,
+  insuranceClaimBusy = false,
 }: ClaimRequestDetailBodyProps) {
   if (detailLoading) {
     return (
@@ -197,6 +205,18 @@ export function ClaimRequestDetailBody({
         <div className="claim-detail-section__status-pill">
           <span className={claimRequestStatusBadgeClass(detail.status)}>{statusLabel(detail.status)}</span>
         </div>
+        {resolvedCustomerId != null && onStartInsuranceClaim ? (
+          <div className="claim-detail-section__claim-start">
+            <FormButton
+              htmlType="button"
+              variant="primary"
+              loading={insuranceClaimBusy}
+              onClick={() => void onStartInsuranceClaim()}
+            >
+              청구하기
+            </FormButton>
+          </div>
+        ) : null}
       </section>
 
       <section className="claim-detail-section claim-detail-section--message">

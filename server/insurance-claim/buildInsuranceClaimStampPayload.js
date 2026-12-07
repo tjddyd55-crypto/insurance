@@ -6,6 +6,11 @@ import {
 } from './resolveConsentCheckboxValues.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
 import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
+import {
+  signatureDataKeyForRole,
+  signatureRoleFromFieldSpec,
+} from './claimSignerRoles.js'
+import { assertSignatureStorageKeyForRequest } from './claimSignatureUtils.js'
 
 function isContractorSignatureField(field) {
   const key = String(field.fieldKey ?? '')
@@ -71,7 +76,29 @@ export function applyConsentFormCheckboxValues(fields, values) {
   return out
 }
 
-export async function loadInsuranceClaimSignaturePngs(fields, signatureData, consentTarget = null) {
+/**
+ * @param {object} signatureData
+ * @param {import('./claimSignerRoles.js').ClaimSignerRole|null} role
+ */
+function metaForSignerRole(signatureData, role) {
+  if (!role) return null
+  const primary = signatureData?.[signatureDataKeyForRole(role)] ?? null
+  if (primary) return primary
+  if (role === 'guardian' || role === 'guardian2' || role === 'joint_custody') {
+    return signatureData?.guardianSignature ?? null
+  }
+  if (role === 'insured') return signatureData?.insuredSignature ?? null
+  if (role === 'contractor') return signatureData?.contractorSignature ?? null
+  return null
+}
+
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec[]} fields
+ * @param {object} signatureData
+ * @param {'insured'|'contractor'|null} [consentTarget]
+ * @param {{ claimRequestId?: number|string, storageUserId?: string|number }} [scope]
+ */
+export async function loadInsuranceClaimSignaturePngs(fields, signatureData, consentTarget = null, scope = {}) {
   /** @type {Record<string, Buffer>} */
   const signaturePngByFieldKey = {}
   const insured = signatureData?.insuredSignature ?? null
@@ -86,17 +113,20 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     if (!fieldKey) {
       continue
     }
-    const label = String(field.label ?? '')
-    const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
-    let meta
-    if (isGuardianSig && guardian) {
-      meta = guardian
-    } else if (consentTarget === 'contractor') {
-      meta = contractor
-    } else if (consentTarget === 'insured') {
-      meta = insured
-    } else {
-      meta = isContractorSignatureField(field) ? contractor : insured
+    const role = signatureRoleFromFieldSpec(field)
+    let meta = metaForSignerRole(signatureData, role)
+    if (!meta) {
+      const label = String(field.label ?? '')
+      const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
+      if (isGuardianSig && guardian) {
+        meta = guardian
+      } else if (consentTarget === 'contractor') {
+        meta = contractor
+      } else if (consentTarget === 'insured') {
+        meta = insured
+      } else {
+        meta = isContractorSignatureField(field) ? contractor : insured
+      }
     }
     const inlineBase64 = String(meta?.inlinePngBase64 ?? '').trim()
     if (inlineBase64) {
@@ -110,6 +140,12 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     const storageKey = String(meta?.storageKey ?? '').trim()
     if (!storageKey) {
       continue
+    }
+    if (scope?.claimRequestId != null && scope?.storageUserId != null) {
+      const scoped = assertSignatureStorageKeyForRequest(storageKey, scope.storageUserId, scope.claimRequestId)
+      if (!scoped.ok) {
+        continue
+      }
     }
     try {
       const buf = await getClaimRequestAttachmentObject(storageKey)
@@ -144,6 +180,10 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
     fields,
     request.signatureData ?? {},
     documentType === 'consent_form' ? consentTarget : null,
+    {
+      claimRequestId: request.id,
+      storageUserId: request._claimStorageUserId,
+    },
   )
   if (options.qaInjectVirtualSignatures === true) {
     signaturePngByFieldKey = {

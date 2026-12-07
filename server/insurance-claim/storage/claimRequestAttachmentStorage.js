@@ -19,7 +19,7 @@ export function buildClaimRequestAttachmentStorageKey(userId, claimRequestId, fi
 /**
  * @param {string | number} userId
  * @param {number | string} claimRequestId
- * @param {'insured' | 'contractor'} role
+ * @param {string} role
  * @param {string} fileName
  */
 export function buildClaimRequestSignatureStorageKey(userId, claimRequestId, role, fileName) {

@@ -128,6 +128,11 @@ export default function ClaimRequestHistoryPage() {
 
   const renderRowActions = (row: ClaimRequestDraft, actionClassName: string) => (
     <div className={actionClassName}>
+      {row.customerId != null ? (
+        <Link className="button button--secondary" to={`/insurance-claim/customers/${row.customerId}`}>
+          고객 청구 관리
+        </Link>
+      ) : null}
       <Link className="button button--secondary" to={`/insurance-claim/requests/${row.id}`}>
         상세보기
       </Link>

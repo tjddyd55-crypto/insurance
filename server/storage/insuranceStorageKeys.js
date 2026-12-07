@@ -113,12 +113,47 @@ export function buildInsuranceClaimRequestAttachmentKey({ userId, claimRequestId
 /**
  * @param {object} params
  * @param {string | number} params.userId
+ * @param {string | number} params.caseId
+ * @param {string} params.fileName
+ */
+export function buildInsuranceClaimCaseAttachmentKey({ userId, caseId, fileName }) {
+  const userSeg = sanitizeInsuranceStorageUserId(userId)
+  const caseSeg = sanitizeInsurancePathSegment(caseId)
+  const uniqueName = `${randomUUID()}-${sanitizeInsuranceStorageFileName(fileName)}`
+  const safeName = sanitizeInsuranceStorageFileName(uniqueName)
+  if (!userSeg || userSeg === '_' || !caseSeg || caseSeg === '_' || !safeName) {
+    throw new Error('userId, caseId and fileName are required')
+  }
+  return [
+    INSURANCE_STORAGE_PREFIX,
+    'claim-cases',
+    userSeg,
+    caseSeg,
+    INSURANCE_CLAIM_REQUEST_CATEGORY.ATTACHMENTS,
+    safeName,
+  ].join('/')
+}
+
+/**
+ * @param {object} params
+ * @param {string | number} params.userId
  * @param {string | number} params.claimRequestId
  * @param {'insured' | 'contractor'} params.role
  * @param {string} [params.fileName]
  */
+const SIGNATURE_ROLE_SEGMENTS = new Set([
+  'insured',
+  'contractor',
+  'beneficiary',
+  'guardian',
+  'guardian2',
+  'joint_custody',
+  'delegate',
+])
+
 export function buildInsuranceClaimRequestSignatureKey({ userId, claimRequestId, role, fileName }) {
-  const safeRole = role === 'contractor' ? 'contractor' : 'insured'
+  const roleStr = String(role ?? 'insured').trim().toLowerCase()
+  const safeRole = SIGNATURE_ROLE_SEGMENTS.has(roleStr) ? roleStr : 'insured'
   const uniqueName = `${safeRole}-${randomUUID()}-${sanitizeInsuranceStorageFileName(fileName ?? 'signature.png')}`
   return buildInsuranceClaimRequestKey({
     userId,
@@ -132,18 +167,26 @@ export function buildInsuranceClaimRequestSignatureKey({ userId, claimRequestId,
  * @param {string} documentType
  * @param {string | null | undefined} [consentTarget]
  */
-export function buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget = null) {
+export function buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget = null, generation = null) {
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  // generation 미지정(레거시 단건 생성 경로)은 기존 파일명 형식을 유지한다.
+  const genPrefix = generation == null ? '' : `g${Math.max(1, Number(generation) || 1)}-`
   const type = String(documentType ?? 'document').trim().toLowerCase()
   if (type === 'claim_form' || type.includes('claim_form')) {
-    return `claim-form-${date}-${randomUUID().slice(0, 8)}.pdf`
+    return `claim-form-${genPrefix}${date}-${randomUUID().slice(0, 8)}.pdf`
   }
   if (type === 'consent_form' || type.includes('consent_form')) {
     const target = consentTarget === 'contractor' ? 'contractor' : 'insured'
-    return `consent-form-${target}-${date}-${randomUUID().slice(0, 8)}.pdf`
+    return `consent-form-${target}-${genPrefix}${date}-${randomUUID().slice(0, 8)}.pdf`
+  }
+  if (type === 'bundle') {
+    return `bundle-${genPrefix}${date}-${randomUUID().slice(0, 8)}.pdf`
+  }
+  if (type === 'full') {
+    return `full-${genPrefix}${date}-${randomUUID().slice(0, 8)}.pdf`
   }
   const safeType = sanitizeInsurancePathSegment(type, 48)
-  return `${safeType}-${date}-${randomUUID().slice(0, 8)}.pdf`
+  return `${safeType}-${genPrefix}${date}-${randomUUID().slice(0, 8)}.pdf`
 }
 
 /**
@@ -158,12 +201,13 @@ export function buildInsuranceClaimRequestGeneratedKey({
   claimRequestId,
   documentType,
   consentTarget = null,
+  generation = null,
 }) {
   return buildInsuranceClaimRequestKey({
     userId,
     claimRequestId,
     category: INSURANCE_CLAIM_REQUEST_CATEGORY.GENERATED,
-    fileName: buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget),
+    fileName: buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget, generation),
   })
 }
 
