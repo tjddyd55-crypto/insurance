@@ -26,6 +26,14 @@ import '../insurance-claim-form.css'
 const STEPS = ['companies', 'info', 'signature', 'attachments', 'review'] as const
 type WizardStep = (typeof STEPS)[number]
 
+const STEP_LABELS: Record<WizardStep, string> = {
+  companies: '보험회사 선택',
+  info: '청구 정보',
+  signature: '서명',
+  attachments: '첨부',
+  review: '최종 확인',
+}
+
 function parseCaseId(raw: string | undefined): number | null {
   const n = Number(raw)
   return Number.isInteger(n) && n > 0 ? n : null
@@ -318,7 +326,7 @@ export default function ClaimCaseWizardPage() {
             className={`claim-wizard-steps__item${step === key ? ' is-active' : ''}`}
             onClick={() => goStep(key)}
           >
-            {key}
+            {STEP_LABELS[key]}
           </button>
         ))}
       </nav>

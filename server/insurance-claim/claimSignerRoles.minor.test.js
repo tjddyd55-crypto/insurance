@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   insuredSignatureProxyUsesGuardian,
   personRecordForSignerVerification,
+  publicSignerRoleLabelForLink,
   requiredSignersForRequest,
   signatureRolesInForm,
 } from './claimSignerRoles.js'
@@ -31,6 +32,7 @@ test('미성년·법정대리인 서명란 없음 — 피보험자 서명은 법
   assert.equal(signers[0].personName, '어머니')
   assert.equal(signers[0].signedBy, 'guardian')
   assert.equal(personRecordForSignerVerification(common, 'insured', rolesInForm)?.name, '어머니')
+  assert.equal(publicSignerRoleLabelForLink(common, 'insured', rolesInForm), '피보험자(법정대리인 서명)')
 })
 
 test('미성년이어도 법정대리인 서명란이 있으면 피보험자 서명 대행을 쓰지 않는다', () => {

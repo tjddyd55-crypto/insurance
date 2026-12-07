@@ -231,9 +231,12 @@ export default function ClaimCaseAttachmentsStep({
       <ul className="claim-attach-list">
         {attachments.map((item, index) => (
           <li key={item.id} className="claim-attach-item">
-            <div
+            <button
+              type="button"
               className="claim-attach-item__thumb-wrap"
+              aria-label={`${item.fileName} 확대보기`}
               style={{ transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined }}
+              onClick={() => setViewer({ index, page: 1 })}
             >
               {isPdfAttachment(item) ? (
                 <PdfThumb token={token} caseId={caseId} item={item} />
@@ -244,7 +247,7 @@ export default function ClaimCaseAttachmentsStep({
                   fetchBlob={() => fetchClaimCaseAttachmentBlob(token, caseId, item.id)}
                 />
               )}
-            </div>
+            </button>
             <div className="claim-attach-item__meta">
               <strong className="claim-attach-item__name">{item.fileName}</strong>
               <span className="claim-attach-item__detail">
