@@ -174,22 +174,33 @@ export default function ClaimCaseWizardPage() {
     scheduleAutosave(next)
   }
 
+  // 앱 공통 정책상 beforeunload 대화상자는 추가하지 않는다(nativeDialogAudit).
+  // 대신 화면 이탈·백그라운드 전환·언마운트 시 대기 중인 임시저장을 즉시 실행한다.
+  const pendingDataRef = useRef<ClaimCaseCommonData | null>(null)
   useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!dirty) return
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
+    pendingDataRef.current = dirty ? commonData : null
+  }, [dirty, commonData])
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const flush = () => {
+      const pending = pendingDataRef.current
+      if (!pending) return
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    },
-    [],
-  )
+      saveTimerRef.current = null
+      pendingDataRef.current = null
+      void persistCommonData(pending, { silent: true })
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibility)
+      flush()
+    }
+  }, [persistCommonData])
 
   const toggleCompany = (companyId: number) => {
     setSelectedCompanyIds((prev) => {
