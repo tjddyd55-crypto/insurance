@@ -1078,7 +1078,7 @@
           "y": 392,
           "width": 190,
           "height": 22,
-          "fontSize": 10,
+          "fontSize": 9,
           "align": "left",
           "maskBackground": true,
           "minFontSize": 6

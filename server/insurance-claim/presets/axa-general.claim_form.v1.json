@@ -692,7 +692,7 @@
           "y": 512.5,
           "width": 355,
           "height": 28.5,
-          "fontSize": 10,
+          "fontSize": 9,
           "align": "left",
           "minFontSize": 6,
           "maskBackground": true,
