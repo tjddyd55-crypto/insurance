@@ -14,7 +14,6 @@ const GA_ADMIN_EXACT_PATHS = new Set([
   '/insurance/contacts',
   '/insurance/history',
   '/insurance/print',
-  '/insurance/company-registry',
   '/account/reset',
   '/board-writer/login',
   '/public-board-writer/login',
