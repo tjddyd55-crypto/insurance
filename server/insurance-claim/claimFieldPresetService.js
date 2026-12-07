@@ -248,6 +248,138 @@ const PRESET_MANIFEST = [
     documentType: 'consent_form',
     fileName: 'aia-life.consent_form.v1.json',
   },
+  {
+    presetId: 'hana-life.claim_form.v1',
+    companyMatch: ['hana-life', '하나생명'],
+    documentType: 'claim_form',
+    fileName: 'hana-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'hana-life.consent_form.v1',
+    companyMatch: ['hana-life', '하나생명'],
+    documentType: 'consent_form',
+    fileName: 'hana-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'hanwha-life.claim_form.v1',
+    companyMatch: ['hanwha-life', '한화생명'],
+    documentType: 'claim_form',
+    fileName: 'hanwha-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'hanwha-life.consent_form.v1',
+    companyMatch: ['hanwha-life', '한화생명'],
+    documentType: 'consent_form',
+    fileName: 'hanwha-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'heungkuk-life.claim_form.v1',
+    companyMatch: ['heungkuk-life', '흥국생명'],
+    documentType: 'claim_form',
+    fileName: 'heungkuk-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'heungkuk-life.consent_form.v1',
+    companyMatch: ['heungkuk-life', '흥국생명'],
+    documentType: 'consent_form',
+    fileName: 'heungkuk-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'mirae-asset-life.claim_form.v1',
+    companyMatch: ['mirae-asset-life', '미래에셋생명'],
+    documentType: 'claim_form',
+    fileName: 'mirae-asset-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'mirae-asset-life.consent_form.v1',
+    companyMatch: ['mirae-asset-life', '미래에셋생명'],
+    documentType: 'consent_form',
+    fileName: 'mirae-asset-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'tongyang-life.claim_form.v1',
+    companyMatch: ['tongyang-life', '동양생명'],
+    documentType: 'claim_form',
+    fileName: 'tongyang-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'tongyang-life.consent_form.v1',
+    companyMatch: ['tongyang-life', '동양생명'],
+    documentType: 'consent_form',
+    fileName: 'tongyang-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'metlife.claim_form.v1',
+    companyMatch: ['metlife', '메트라이프', '메트라이프생명'],
+    documentType: 'claim_form',
+    fileName: 'metlife.claim_form.v1.json',
+  },
+  {
+    presetId: 'metlife.consent_form.v1',
+    companyMatch: ['metlife', '메트라이프', '메트라이프생명'],
+    documentType: 'consent_form',
+    fileName: 'metlife.consent_form.v1.json',
+  },
+  {
+    presetId: 'db-life.claim_form.v1',
+    companyMatch: ['db-life', 'DB생명', '디비생명'],
+    documentType: 'claim_form',
+    fileName: 'db-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'db-life.consent_form.v1',
+    companyMatch: ['db-life', 'DB생명', '디비생명'],
+    documentType: 'consent_form',
+    fileName: 'db-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'im-life.claim_form.v1',
+    companyMatch: ['im-life', 'iM라이프', '아이엠라이프', 'DGB생명'],
+    documentType: 'claim_form',
+    fileName: 'im-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'im-life.consent_form.v1',
+    companyMatch: ['im-life', 'iM라이프', '아이엠라이프', 'DGB생명'],
+    documentType: 'consent_form',
+    fileName: 'im-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'kb-life.claim_form.v1',
+    companyMatch: ['kb-life', 'KB라이프', 'KB라이프생명', 'KB생명'],
+    documentType: 'claim_form',
+    fileName: 'kb-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'kb-life.consent_form.v1',
+    companyMatch: ['kb-life', 'KB라이프', 'KB라이프생명', 'KB생명'],
+    documentType: 'consent_form',
+    fileName: 'kb-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'kdb-life.claim_form.v1',
+    companyMatch: ['kdb-life', 'KDB생명', '산은생명'],
+    documentType: 'claim_form',
+    fileName: 'kdb-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'kdb-life.consent_form.v1',
+    companyMatch: ['kdb-life', 'KDB생명', '산은생명'],
+    documentType: 'consent_form',
+    fileName: 'kdb-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'kyobo-life.claim_form.v1',
+    companyMatch: ['kyobo-life', '교보생명'],
+    documentType: 'claim_form',
+    fileName: 'kyobo-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'kyobo-life.consent_form.v1',
+    companyMatch: ['kyobo-life', '교보생명'],
+    documentType: 'consent_form',
+    fileName: 'kyobo-life.consent_form.v1.json',
+  },
 ]
 
 function normalizeCompanyName(name) {
@@ -310,6 +442,11 @@ export function listClaimFieldPresets() {
 
 export function resolvePresetManifestForCompany(companyName, documentType) {
   const norm = normalizeCompanyName(companyName)
+  // 정확히 일치하는 토큰 우선 (예: 'KDB생명'이 부분일치로 'DB생명'(db-life)에 잡히지 않도록)
+  const exact = PRESET_MANIFEST.find(
+    (row) => row.documentType === documentType && row.companyMatch.some((m) => normalizeCompanyName(m) === norm),
+  )
+  if (exact) return exact
   return (
     PRESET_MANIFEST.find((row) => {
       if (row.documentType !== documentType) return false
