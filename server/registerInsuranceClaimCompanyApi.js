@@ -60,6 +60,7 @@ import {
   updateDraft,
 } from './insurance-claim/repository/insuranceClaimRequestRepo.js'
 import { stampPdf } from './pdf-engine/renderer/stampPdf.js'
+import { assertAllTextLayoutsWithEmbeddedFont } from './pdf-engine/renderer/pdfTextLayout.js'
 import { buildInsuranceClaimStampPayload } from './insurance-claim/buildInsuranceClaimStampPayload.js'
 import {
   buildGeneratedDocumentMetadataEntry,
@@ -402,6 +403,14 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
       if (!claimDocument) return res.status(400).json({ message: '청구서 PDF 설정이 필요합니다.' })
       const claimFields = (await listDocumentFields(pool, claimDocument.id)).map(claimFieldRowToDto)
       const claimPayload = await buildInsuranceClaimStampPayload(claimFields, request, 'claim_form')
+      const claimLayout = await assertAllTextLayoutsWithEmbeddedFont(claimFields, claimPayload.values)
+      if (!claimLayout.ok) {
+        return res.status(400).json({
+          message: claimLayout.message ?? '입력값이 허용된 영역을 초과했습니다. 입력 내용을 줄여 주세요.',
+          code: 'PDF_TEXT_OVERFLOW',
+          fieldKey: claimLayout.fieldKey,
+        })
+      }
       const claimRendered = await stampPdf(
         await getClaimDocumentObject(claimDocument.storageKey),
         claimFields,
@@ -425,6 +434,14 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         const consentPayload = await buildInsuranceClaimStampPayload(consentFields, request, 'consent_form', {
           consentTarget: target.consentTarget,
         })
+        const consentLayout = await assertAllTextLayoutsWithEmbeddedFont(consentFields, consentPayload.values)
+        if (!consentLayout.ok) {
+          return res.status(400).json({
+            message: consentLayout.message ?? '입력값이 허용된 영역을 초과했습니다. 입력 내용을 줄여 주세요.',
+            code: 'PDF_TEXT_OVERFLOW',
+            fieldKey: consentLayout.fieldKey,
+          })
+        }
         const consentRendered = await stampPdf(
           consentTemplate,
           consentFields,

@@ -12,30 +12,20 @@ const mockFont = {
   },
 }
 
-test('computeMultilineStampPlan: autoShrink 없으면 develop 과 동일(고정 fontSize·줄 수 상한)', () => {
-  const placement = {
-    width: 120,
-    height: 28,
-    fontSize: 11,
-    maxLines: 2,
-    minFontSize: 6.5,
-  }
-  const without = computeMultilineStampPlan({
-    font: mockFont,
-    value: LONG_TEXT,
-    placement,
-    fontSizePt: 11,
-  })
-  assert.equal(without.fontSize, 11)
-  assert.ok(without.drawLines.length <= 2)
+test('computeMultilineStampPlan: 공통 엔진 — 항상 minFont 까지 축소, 내용은 자르지 않고 overflow 로 알림', () => {
+  const placement = { width: 120, height: 28, fontSize: 11, maxLines: 2, minFontSize: 6.5 }
+  const plan = computeMultilineStampPlan({ font: mockFont, value: LONG_TEXT, placement, fontSizePt: 11 })
+  assert.ok(plan.fontSize <= 11 && plan.fontSize >= 6.5)
+  if (!plan.overflow) assert.ok(plan.drawLines.length <= 2)
 
-  const withShrink = computeMultilineStampPlan({
+  /* 어떤 크기로도 못 담는 경우: 줄을 자르지 않고 overflow=true */
+  const tiny = computeMultilineStampPlan({
     font: mockFont,
     value: LONG_TEXT,
-    placement: { ...placement, autoShrink: true },
+    placement: { width: 40, height: 10, fontSize: 11, minFontSize: 6.5 },
     fontSizePt: 11,
   })
-  assert.ok(withShrink.fontSize <= without.fontSize)
-  assert.ok(withShrink.drawLines.length <= 2)
-  assert.ok(withShrink.fontSize < without.fontSize || withShrink.drawLines.length < without.drawLines.length)
+  assert.equal(tiny.overflow, true)
+  assert.equal(tiny.fontSize, 6.5)
+  assert.ok(tiny.drawLines.join('').replace(/\s/g, '').length >= LONG_TEXT.replace(/\s/g, '').length)
 })

@@ -7,8 +7,9 @@ import { embedKoreanFont } from './fontProvider.js'
 import {
   DEFAULT_FONT_SIZE_PT,
   computeMultilineStampPlan,
-  computeStampSingleLineX,
+  computeSingleLineStampPlan,
   effectiveFontSizePt,
+  resolvePlacementBox,
 } from './pdfTextLayout.js'
 import {
   CHECKBOX_MARK_GLYPH,
@@ -23,44 +24,16 @@ import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 /** 사용자 입력 텍스트/마크는 항상 검정으로 고정한다. */
 const STAMP_COLOR_BLACK = rgb(0, 0, 0)
 const STAMP_MASK_WHITE = rgb(1, 1, 1)
-const CELL_PAD_FOR_MASK = 2
 
-function drawPlacementBackgroundMask(page, placement, options = {}) {
+function drawPlacementBackgroundMask(page, placement) {
   if (placement.maskBackground !== true) return
-  const w = placement.width && placement.width > 0 ? placement.width : null
-  const h = placement.height && placement.height > 0 ? placement.height : null
-  if (w == null || h == null) return
-  let left
-  let bottom
-  if (options.textareaBaseline === true) {
-    const fontSize =
-      placement.fontSize && placement.fontSize > 0 ? placement.fontSize : DEFAULT_FONT_SIZE_PT
-    const padTop = fontSize * 0.85 + CELL_PAD_FOR_MASK
-    const topPad = fontSize * 0.35
-    left = placement.x
-    bottom = placement.y - h + padTop
-    const maskH = h + topPad
-    page.drawRectangle({
-      x: left,
-      y: bottom,
-      width: w,
-      height: maskH,
-      color: STAMP_MASK_WHITE,
-      borderWidth: 0,
-    })
-    return
-  } else if (placement.positionAnchor === 'center') {
-    left = placement.x - w / 2
-    bottom = placement.y - h / 2
-  } else {
-    left = placement.x
-    bottom = placement.y
-  }
+  const box = resolvePlacementBox(placement)
+  if (box.width == null || box.height == null) return
   page.drawRectangle({
-    x: left,
-    y: bottom,
-    width: w,
-    height: h,
+    x: box.left,
+    y: box.bottom,
+    width: box.width,
+    height: box.height,
     color: STAMP_MASK_WHITE,
     borderWidth: 0,
   })
@@ -73,22 +46,13 @@ function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
 function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
   drawPlacementBackgroundMask(page, placement)
-  const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const textWidth = font.widthOfTextAtSize(value, fontSize)
-  let x = computeStampSingleLineX(placement, textWidth)
-  let y = placement.y
-  if (placement.height && placement.height > 0) {
-    if (placement.positionAnchor === 'center') {
-      const cellBottom = placement.y - placement.height / 2
-      y = cellBottom + (placement.height - fontSize) / 2 + fontSize * 0.15
-    } else {
-      y = placement.y + (placement.height - fontSize) / 2 + fontSize * 0.15
-    }
-  }
-  page.drawText(value, {
-    x,
-    y,
-    size: fontSize,
+  const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
+  const plan = computeSingleLineStampPlan({ font, value, placement, fontSizePt })
+  if (!plan.text) return
+  page.drawText(plan.text, {
+    x: plan.x,
+    y: plan.y,
+    size: plan.fontSize,
     font,
     color: STAMP_COLOR_BLACK,
   })
@@ -97,22 +61,14 @@ function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fi
 function stampMultiLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
   const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const textareaMask =
-    placement.maskBackground === true &&
-    placement.positionAnchor !== 'center'
-  drawPlacementBackgroundMask(page, { ...placement, fontSize: fontSizePt }, { textareaBaseline: textareaMask })
-  const { fontSize, drawLines, lineHeight } = computeMultilineStampPlan({
-    font,
-    value,
-    placement,
-    fontSizePt,
-  })
-
-  drawLines.forEach((line, idx) => {
+  drawPlacementBackgroundMask(page, placement)
+  const plan = computeMultilineStampPlan({ font, value, placement, fontSizePt })
+  plan.drawLines.forEach((line, idx) => {
+    if (!line) return
     page.drawText(line, {
-      x: placement.x,
-      y: placement.y - idx * lineHeight,
-      size: fontSize,
+      x: plan.xs[idx],
+      y: plan.baselines[idx],
+      size: plan.fontSize,
       font,
       color: STAMP_COLOR_BLACK,
     })
