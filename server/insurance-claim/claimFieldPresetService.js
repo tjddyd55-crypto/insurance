@@ -32,6 +32,54 @@ const PRESET_MANIFEST = [
     documentType: 'consent_form',
     fileName: 'meritz-fire.consent_form.v1.json',
   },
+  {
+    presetId: 'lina-general.claim_form.v1',
+    companyMatch: [
+      'lina-general',
+      '라이나손해보험',
+      '라이나손보',
+      '에이스아메리칸화재해상보험',
+      '에이스손해보험',
+    ],
+    documentType: 'claim_form',
+    fileName: 'lina-general.claim_form.v1.json',
+  },
+  {
+    presetId: 'lina-general.consent_form.v1',
+    companyMatch: [
+      'lina-general',
+      '라이나손해보험',
+      '라이나손보',
+      '에이스아메리칸화재해상보험',
+      '에이스손해보험',
+    ],
+    documentType: 'consent_form',
+    fileName: 'lina-general.consent_form.v1.json',
+  },
+  {
+    presetId: 'db-insurance.claim_form.v1',
+    companyMatch: ['db-insurance', 'DB손해보험', 'DB손보', '디비손해보험'],
+    documentType: 'claim_form',
+    fileName: 'db-insurance.claim_form.v1.json',
+  },
+  {
+    presetId: 'db-insurance.consent_form.v1',
+    companyMatch: ['db-insurance', 'DB손해보험', 'DB손보', '디비손해보험'],
+    documentType: 'consent_form',
+    fileName: 'db-insurance.consent_form.v1.json',
+  },
+  {
+    presetId: 'heungkuk-fire.claim_form.v1',
+    companyMatch: ['heungkuk-fire', '흥국화재', '흥국화재보험'],
+    documentType: 'claim_form',
+    fileName: 'heungkuk-fire.claim_form.v1.json',
+  },
+  {
+    presetId: 'heungkuk-fire.consent_form.v1',
+    companyMatch: ['heungkuk-fire', '흥국화재', '흥국화재보험'],
+    documentType: 'consent_form',
+    fileName: 'heungkuk-fire.consent_form.v1.json',
+  },
 ]
 
 function normalizeCompanyName(name) {
