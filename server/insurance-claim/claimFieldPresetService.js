@@ -80,6 +80,42 @@ const PRESET_MANIFEST = [
     documentType: 'consent_form',
     fileName: 'heungkuk-fire.consent_form.v1.json',
   },
+  {
+    presetId: 'kb-insurance.claim_form.v1',
+    companyMatch: ['kb-insurance', 'KB손해보험', 'KB손보', '케이비손해보험', 'KB Insurance'],
+    documentType: 'claim_form',
+    fileName: 'kb-insurance.claim_form.v1.json',
+  },
+  {
+    presetId: 'kb-insurance.consent_form.v1',
+    companyMatch: ['kb-insurance', 'KB손해보험', 'KB손보', '케이비손해보험', 'KB Insurance'],
+    documentType: 'consent_form',
+    fileName: 'kb-insurance.consent_form.v1.json',
+  },
+  {
+    presetId: 'hanwha-general.claim_form.v1',
+    companyMatch: ['hanwha-general', '한화손해보험', '한화 손해', 'hanwha general'],
+    documentType: 'claim_form',
+    fileName: 'hanwha-general.claim_form.v1.json',
+  },
+  {
+    presetId: 'hanwha-general.consent_form.v1',
+    companyMatch: ['hanwha-general', '한화손해보험', '한화 손해', 'hanwha general'],
+    documentType: 'consent_form',
+    fileName: 'hanwha-general.consent_form.v1.json',
+  },
+  {
+    presetId: 'hana-insurance.claim_form.v1',
+    companyMatch: ['hana-insurance', '하나손해보험', '하나 손해', 'hana insurance'],
+    documentType: 'claim_form',
+    fileName: 'hana-insurance.claim_form.v1.json',
+  },
+  {
+    presetId: 'hana-insurance.consent_form.v1',
+    companyMatch: ['hana-insurance', '하나손해보험', '하나 손해', 'hana insurance'],
+    documentType: 'consent_form',
+    fileName: 'hana-insurance.consent_form.v1.json',
+  },
 ]
 
 function normalizeCompanyName(name) {
