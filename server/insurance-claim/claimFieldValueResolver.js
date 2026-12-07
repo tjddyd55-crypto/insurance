@@ -63,6 +63,30 @@ function resolveFieldGroup(fieldKey) {
   return { group: 'insured', field: key }
 }
 
+function snapshotHasPerson(snap) {
+  if (!snap || typeof snap !== 'object') {
+    return false
+  }
+  return Boolean(text(snap.name) || text(snap.ssn) || text(snap.residentRegistrationNumber))
+}
+
+function paymentAccountHolderPerson(paymentData) {
+  const payment = paymentData ?? {}
+  const name = text(payment.accountHolder)
+  const ssn = text(payment.holderSsn)
+  if (!name && !ssn) {
+    return null
+  }
+  return {
+    name,
+    ssn,
+    phone: text(payment.holderPhone),
+    address: text(payment.holderAddress),
+    job: text(payment.holderJob),
+    relationToInsured: text(payment.holderRelation),
+  }
+}
+
 function pickPersonSnapshot(input, fieldKey, mapping) {
   const insured = input.insuredSnapshot ?? {}
   const contractor =
@@ -70,11 +94,22 @@ function pickPersonSnapshot(input, fieldKey, mapping) {
       ? input.contractorSnapshot
       : insured
 
+  const key = String(fieldKey ?? '')
+  const beneficiary = input.beneficiarySnapshot
+  if (/beneficiary/i.test(key) && snapshotHasPerson(beneficiary)) {
+    return beneficiary
+  }
+  if (/^(payment_account_holder|account_holder)/i.test(key)) {
+    const holder = paymentAccountHolderPerson(input.paymentData)
+    if (holder) {
+      return holder
+    }
+  }
+
   if (mapping?.useSecondaryCustomer === true) {
     return contractor
   }
 
-  const key = String(fieldKey ?? '')
   if (/contractor|secondary|계약자/i.test(key)) {
     return contractor
   }

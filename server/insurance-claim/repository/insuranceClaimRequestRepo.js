@@ -266,7 +266,14 @@ export async function updateRequestOverrides(pool, gaId, requestId, overrides, s
     error.code = 'CLAIM_REQUEST_LOCKED'
     throw error
   }
-  const next = { ...(current.companyOverrides ?? {}), ...overrides }
+  const next = { ...(current.companyOverrides ?? {}) }
+  for (const [key, value] of Object.entries(overrides ?? {})) {
+    if (value === null) {
+      delete next[key]
+    } else {
+      next[key] = value
+    }
+  }
   const p = scope.params.length
   const idPh = `$${p + 1}`
   const gaPh = `$${p + 2}`

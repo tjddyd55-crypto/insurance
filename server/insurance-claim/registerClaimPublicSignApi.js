@@ -14,7 +14,9 @@ import {
 } from './claimSignatureUtils.js'
 import {
   CLAIM_SIGNER_ROLE_LABELS,
+  personRecordForSignerVerification,
   signatureDataKeyForRole,
+  signatureRolesInForm,
 } from './claimSignerRoles.js'
 import {
   signClaimSignSessionToken,
@@ -27,7 +29,9 @@ import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.
 import { computeSignedContentHash, resolveEffectiveRequestData } from './claimCaseService.js'
 import {
   getActiveDocumentForCompany,
+  listDocumentFields,
 } from './repository/insuranceClaimCompanyRepo.js'
+import { claimFieldRowToDto } from './claimFieldDto.js'
 import { buildClaimRequestSignatureStorageKey, putClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
 import { getClaimDocumentObject } from './storage/claimDocumentStorage.js'
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
@@ -52,14 +56,23 @@ async function loadCaseRowById(pool, caseId) {
   }
 }
 
-function personForRole(common, role) {
-  if (role === 'insured') return common?.insured
-  if (role === 'contractor') return common?.contractor
-  if (role === 'beneficiary') return common?.beneficiary
-  if (role === 'guardian') return common?.guardian
-  if (role === 'guardian2') return common?.guardian2
-  if (role === 'delegate') return common?.claimant
-  return common?.insured
+async function signatureRolesForLink(pool, link) {
+  const ids = Array.isArray(link.requestIds) ? link.requestIds : []
+  if (!ids.length) return new Set()
+  const requestId = Number(ids[0])
+  const { rows } = await pool.query(
+    `SELECT insurance_company_id FROM insurance_claim_requests WHERE id = $1 LIMIT 1`,
+    [requestId],
+  )
+  const companyId = rows[0]?.insurance_company_id
+  if (!companyId) return new Set()
+  const claimDoc = await getActiveDocumentForCompany(pool, companyId, 'claim_form')
+  const consentDoc = await getActiveDocumentForCompany(pool, companyId, 'consent_form')
+  const claimFields = claimDoc ? (await listDocumentFields(pool, claimDoc.id)).map(claimFieldRowToDto) : []
+  const consentFields = consentDoc
+    ? (await listDocumentFields(pool, consentDoc.id)).map(claimFieldRowToDto)
+    : []
+  return signatureRolesInForm(claimFields, consentFields)
 }
 
 async function loadLinkState(pool, token) {
@@ -87,7 +100,12 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const link = state.link
       const caseRow = await loadCaseRowById(pool, link.caseId)
       if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
-      const person = personForRole(caseRow.commonData, link.signerRole)
+      const rolesInForm = await signatureRolesForLink(pool, link)
+      const person = personRecordForSignerVerification(
+        caseRow.commonData,
+        link.signerRole,
+        rolesInForm,
+      )
       const companies = []
       const ids = Array.isArray(link.requestIds) ? link.requestIds : []
       for (const requestId of ids) {
@@ -122,7 +140,12 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const link = state.link
       const caseRow = await loadCaseRowById(pool, link.caseId)
       if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
-      const person = personForRole(caseRow.commonData, link.signerRole)
+      const rolesInForm = await signatureRolesForLink(pool, link)
+      const person = personRecordForSignerVerification(
+        caseRow.commonData,
+        link.signerRole,
+        rolesInForm,
+      )
       const birth6 = String(req.body?.birth6 ?? '').replace(/\D/g, '').slice(0, 6)
       if (!verifyPersonBirth6(person, birth6)) {
         const updated = await incrementVerifyFailures(pool, link.id)
@@ -171,19 +194,13 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       )
       const request = rows[0]
       if (!caseRow || !request) return res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
-      const dto = {
+      const dto = buildStampRequestFromCase(caseRow, {
         id: request.id,
         insuranceCompanyId: request.insurance_company_id,
         insuranceCompanyName: request.insurance_company_name,
         companyOverrides: request.company_overrides ?? {},
         signatureData: {},
-        insuredSnapshot: resolveEffectiveRequestData(caseRow.commonData, request.company_overrides ?? {}).insuredSnapshot,
-        contractorSnapshot: resolveEffectiveRequestData(caseRow.commonData, request.company_overrides ?? {}).contractorSnapshot,
-        contractorSameAsInsured: resolveEffectiveRequestData(caseRow.commonData, request.company_overrides ?? {}).contractorSameAsInsured,
-        claimData: resolveEffectiveRequestData(caseRow.commonData, request.company_overrides ?? {}).claimData,
-        paymentData: resolveEffectiveRequestData(caseRow.commonData, request.company_overrides ?? {}).paymentData,
-        _caseCommon: caseRow.commonData,
-      }
+      })
       const gen = await generateClaimRequestDocuments({
         pool,
         request: buildStampRequestFromCase(caseRow, dto),
@@ -224,6 +241,8 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const caseRow = await loadCaseRowById(pool, link.caseId)
       if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
       const role = link.signerRole
+      const rolesInForm = await signatureRolesForLink(pool, link)
+      const verifierPerson = personRecordForSignerVerification(caseRow.commonData, role, rolesInForm)
       const signedAt = new Date().toISOString()
       const scope = { clause: 'TRUE', params: [] }
 
@@ -246,7 +265,7 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
           storageKey,
           signedAt,
           method: 'remote',
-          signerName: personForRole(caseRow.commonData, role)?.name ?? '',
+          signerName: verifierPerson?.name ?? '',
           contentHash,
         }
         await updateRequestSignatureData(

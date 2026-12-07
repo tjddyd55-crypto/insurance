@@ -355,6 +355,10 @@ export default function ClaimCaseWizardPage() {
           onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
           onChange={handleCommonChange}
           onSaveNow={() => void persistCommonData(commonData)}
+          token={token ?? undefined}
+          caseId={caseId ?? undefined}
+          caseRequests={caseRecord.requests}
+          onCaseUpdated={setCaseRecord}
           onNext={() => {
             void persistCommonData(commonData).then(() => goStep('signature'))
           }}

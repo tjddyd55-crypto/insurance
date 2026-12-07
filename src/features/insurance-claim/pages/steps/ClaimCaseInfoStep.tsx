@@ -12,6 +12,7 @@ import {
   type ClaimTemplateFieldSpec,
   type ClaimTemplateFormState,
 } from '../../utils/claimTemplateFormFields'
+import ClaimCasePerCompanyOverridesSection from '../../components/ClaimCasePerCompanyOverridesSection'
 import {
   defaultGuardianFromCommon,
   estimateMaxCharsForTemplateField,
@@ -19,6 +20,7 @@ import {
   longTextOverflowWarning,
   validateClaimInfoStepMinimal,
 } from '../../utils/claimCaseHelpers'
+import type { ClaimCaseRecord, ClaimCaseRequestSummary } from '../../api/claimCasesApi'
 
 export type ClaimCaseInfoStepProps = {
   commonData: ClaimCaseCommonData
@@ -36,6 +38,10 @@ export type ClaimCaseInfoStepProps = {
   onChange: (next: ClaimCaseCommonData) => void
   onSaveNow: () => void
   onNext: () => void
+  token?: string
+  caseId?: number
+  caseRequests?: ClaimCaseRequestSummary[]
+  onCaseUpdated?: (next: ClaimCaseRecord) => void
 }
 
 function toTemplateForm(common: ClaimCaseCommonData): ClaimTemplateFormState {
@@ -84,6 +90,10 @@ export default function ClaimCaseInfoStep({
   onChange,
   onSaveNow,
   onNext,
+  token,
+  caseId,
+  caseRequests = [],
+  onCaseUpdated,
 }: ClaimCaseInfoStepProps) {
   const [extraRelationsOpen, setExtraRelationsOpen] = useState(false)
   const [companyOverridesOpen, setCompanyOverridesOpen] = useState(false)
@@ -438,7 +448,7 @@ export default function ClaimCaseInfoStep({
             disabled={disabled}
             options={[
               { value: 'auto_debit', label: '보험료 자동이체 계좌' },
-              { value: 'manual', label: '계좌 직접 입력' },
+              { value: 'normal', label: '계좌 직접 입력' },
             ]}
             onChange={(e) =>
               patchCommon({
@@ -447,7 +457,8 @@ export default function ClaimCaseInfoStep({
             }
           />
         </label>
-        {(commonData.paymentData.accountType ?? 'auto_debit') === 'manual' ? (
+        {(commonData.paymentData.accountType ?? 'auto_debit') === 'normal' ||
+        commonData.paymentData.accountType === 'manual' ? (
           <div className="insurance-claim-form__grid">
             <label className="insurance-claim-form__field">
               <span className="insurance-claim-form__label">은행명</span>
@@ -514,10 +525,18 @@ export default function ClaimCaseInfoStep({
       >
         보험회사별 다르게 입력 {companyOverridesOpen ? '접기' : '펼치기'}
       </button>
-      {companyOverridesOpen ? (
-        <p className="claim-case-step__hint">
-          회사별 계약자·수익자·계좌·추가 필드는 요청별 overrides 로 저장됩니다. (상세 UI는 후속 작업)
-        </p>
+      {companyOverridesOpen && token && caseId != null && onCaseUpdated ? (
+        <ClaimCasePerCompanyOverridesSection
+          token={token}
+          caseId={caseId}
+          commonData={commonData}
+          requests={caseRequests}
+          disabled={disabled}
+          onCaseUpdated={onCaseUpdated}
+        />
+      ) : null}
+      {companyOverridesOpen && (!token || caseId == null || !onCaseUpdated) ? (
+        <p className="claim-case-step__hint">회사별 override 저장을 사용하려면 청구 건을 불러온 뒤 다시 시도해 주세요.</p>
       ) : null}
 
       <div className="claim-case-step__save-row">

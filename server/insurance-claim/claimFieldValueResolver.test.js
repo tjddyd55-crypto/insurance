@@ -171,6 +171,41 @@ test('동의서 consentTarget=insured — contractorSameAsInsured=true면 계약
   assert.equal(values.contractor_name, '홍길동')
 })
 
+test('customer mapping — beneficiary 필드키는 beneficiarySnapshot 을 사용한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      {
+        fieldKey: 'claim_beneficiary_name',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'name', useSecondaryCustomer: false },
+      },
+      {
+        fieldKey: 'payment_account_holder_ssn',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'ssn', useSecondaryCustomer: false },
+      },
+    ],
+    {
+      insuredSnapshot: { name: '피보험자', ssn: '900101-1234567' },
+      beneficiarySnapshot: { name: '수익자A', ssn: '850101-1234567' },
+      paymentData: { accountHolder: '예금주B', holderSsn: '880101-1234567' },
+    },
+  )
+  assert.equal(values.claim_beneficiary_name, '수익자A')
+  assert.equal(values.payment_account_holder_ssn, '880101-1234567')
+})
+
+test('beneficiarySnapshot 이 없으면 기존 피보험자 매핑을 유지한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      {
+        fieldKey: 'consent_p3_beneficiary_name',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'name', useSecondaryCustomer: false },
+      },
+    ],
+    { insuredSnapshot: { name: '피보험자' } },
+  )
+  assert.equal(values.consent_p3_beneficiary_name, '피보험자')
+})
+
 test('청구서 claim_form — 기존 필드 매핑 유지', () => {
   const values = resolveInsuranceClaimFieldValues(
     [

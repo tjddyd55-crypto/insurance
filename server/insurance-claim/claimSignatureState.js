@@ -31,12 +31,14 @@ export function buildSignatureStatusForRequest(
     claimFields,
     consentFields,
   )
-  return required.map(({ role, label, personName }) => {
+  return required.map(({ role, label, personName, signedBy, missingSigner }) => {
     const key = signatureDataKeyForRole(role)
     const meta = signatureData?.[key] ?? null
     const storageKey = String(meta?.storageKey ?? meta?.inlinePngBase64 ? 'inline' : '').trim()
     let state = 'missing'
-    if (storageKey) {
+    if (missingSigner) {
+      state = 'missing'
+    } else if (storageKey) {
       const hash = String(meta?.contentHash ?? '').trim()
       if (currentContentHash && (!hash || hash !== currentContentHash)) {
         state = 'stale'
@@ -50,6 +52,8 @@ export function buildSignatureStatusForRequest(
       personName,
       state,
       method: meta?.method ?? null,
+      ...(signedBy ? { signedBy } : {}),
+      ...(missingSigner ? { missingSigner: true } : {}),
     }
   })
 }

@@ -8,7 +8,14 @@ import {
   resolveEffectiveRequestData,
   validateCaseAttachmentsPatch,
   mapLegacyRequestToCommonData,
+  normalizePaymentAccountType,
 } from './claimCaseService.js'
+
+test('normalizePaymentAccountType maps manual to normal', () => {
+  assert.equal(normalizePaymentAccountType('manual'), 'normal')
+  assert.equal(normalizePaymentAccountType('normal'), 'normal')
+  assert.equal(normalizePaymentAccountType('auto_debit'), 'auto_debit')
+})
 
 test('buildInitialCommonData new: missing customer fields stay empty', () => {
   const data = buildInitialCommonData({
@@ -62,9 +69,10 @@ test('resolveEffectiveRequestData applies per-insurer overrides', () => {
   const effective = resolveEffectiveRequestData(common, {
     contractorMode: 'different',
     contractor: { name: '계약', ssn: '2', phone: '', address: '', job: '' },
-    paymentData: { holderMode: 'contractor', bankName: 'B' },
+    paymentData: { holderMode: 'contractor', bankName: 'B', accountType: 'manual' },
     companySpecificFields: { fieldB: 'y' },
   })
+  assert.equal(effective.paymentData.accountType, 'normal')
   assert.equal(effective.contractorSameAsInsured, false)
   assert.equal(effective.contractorSnapshot.name, '계약')
   assert.equal(effective.paymentData.bankName, 'B')
