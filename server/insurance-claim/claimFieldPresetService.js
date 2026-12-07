@@ -164,6 +164,90 @@ const PRESET_MANIFEST = [
     documentType: 'consent_form',
     fileName: 'lotte-insurance.consent_form.v1.json',
   },
+  {
+    presetId: 'bnp-cardif-life.claim_form.v1',
+    companyMatch: ['bnp-cardif-life', 'BNP파리바카디프생명', '카디프생명'],
+    documentType: 'claim_form',
+    fileName: 'bnp-cardif-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'bnp-cardif-life.consent_form.v1',
+    companyMatch: ['bnp-cardif-life', 'BNP파리바카디프생명', '카디프생명'],
+    documentType: 'consent_form',
+    fileName: 'bnp-cardif-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'nh-life.claim_form.v1',
+    companyMatch: ['nh-life', 'NH농협생명', '농협생명'],
+    documentType: 'claim_form',
+    fileName: 'nh-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'nh-life.consent_form.v1',
+    companyMatch: ['nh-life', 'NH농협생명', '농협생명'],
+    documentType: 'consent_form',
+    fileName: 'nh-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'lina-life.claim_form.v1',
+    companyMatch: ['lina-life', '라이나생명'],
+    documentType: 'claim_form',
+    fileName: 'lina-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'lina-life.consent_form.v1',
+    companyMatch: ['lina-life', '라이나생명'],
+    documentType: 'consent_form',
+    fileName: 'lina-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'samsung-life.claim_form.v1',
+    companyMatch: ['samsung-life', '삼성생명'],
+    documentType: 'claim_form',
+    fileName: 'samsung-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'samsung-life.consent_form.v1',
+    companyMatch: ['samsung-life', '삼성생명'],
+    documentType: 'consent_form',
+    fileName: 'samsung-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'chubb-life.claim_form.v1',
+    companyMatch: ['chubb-life', '처브라이프', '처브라이프생명'],
+    documentType: 'claim_form',
+    fileName: 'chubb-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'chubb-life.consent_form.v1',
+    companyMatch: ['chubb-life', '처브라이프', '처브라이프생명'],
+    documentType: 'consent_form',
+    fileName: 'chubb-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'shinhan-life.claim_form.v1',
+    companyMatch: ['shinhan-life', '신한라이프', '신한라이프생명', '신한생명'],
+    documentType: 'claim_form',
+    fileName: 'shinhan-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'shinhan-life.consent_form.v1',
+    companyMatch: ['shinhan-life', '신한라이프', '신한라이프생명', '신한생명'],
+    documentType: 'consent_form',
+    fileName: 'shinhan-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'aia-life.claim_form.v1',
+    companyMatch: ['aia-life', 'AIA생명', '에이아이에이생명'],
+    documentType: 'claim_form',
+    fileName: 'aia-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'aia-life.consent_form.v1',
+    companyMatch: ['aia-life', 'AIA생명', '에이아이에이생명'],
+    documentType: 'consent_form',
+    fileName: 'aia-life.consent_form.v1.json',
+  },
 ]
 
 function normalizeCompanyName(name) {
