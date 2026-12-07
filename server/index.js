@@ -94,6 +94,7 @@ import { registerEducationScheduleApi } from './apis/registerEducationScheduleAp
 import { registerOnefcScheduleApi } from './apis/registerOnefcScheduleApi.js'
 import { registerAdminAiToolsApi } from './apis/adminAiToolsApi.js'
 import { registerCustomerImportApi } from './ai-assistant/customer-import/registerCustomerImportApi.js'
+import { extractInsurerContacts } from './ai-assistant/insurerContactImport.js'
 import { registerAiAssistantApi } from './apis/aiAssistantApi.js'
 import { runSemanticCatalogStartupAudit } from './ai-assistant/data-catalog/semanticCatalogStartupAudit.js'
 import { auditGenericCustomerQueryCompileCoverage } from './ai-assistant/query-engine/genericCustomerQueryCompileAudit.js'
@@ -5527,6 +5528,28 @@ apiRouter.post(
   },
 )
 
+const insurerContactAiLimits = new Map()
+apiRouter.post('/company/ai-extract', requireAuth, requireGaTenantAdmin, async (req,res) => {
+  try {
+    const gaId=await resolveTenantGaIdForRequest(pool,req)
+    if(gaId==null)return res.status(400).json({message:'GA 컨텍스트가 없습니다.'})
+    const now=Date.now()
+    for(const [key,value] of insurerContactAiLimits)if(value.until<=now)insurerContactAiLimits.delete(key)
+    const limit=insurerContactAiLimits.get(gaId)||{until:now+60000,count:0}
+    if(limit.count>=10)return res.status(429).json({message:'잠시 후 다시 분석하세요.'})
+    limit.count++;insurerContactAiLimits.set(gaId,limit)
+    const result=await extractInsurerContacts(req.body||{})
+    res.json(result)
+  } catch(error) {
+    const status=Number(error?.status)||502
+    const messages = {OPENAI_DISABLED:'AI 기능이 비활성화되어 있습니다.',OPENAI_MODEL_MISSING:'AI 모델 설정이 없습니다.',OPENAI_AUTH_FAILED:'AI API 인증에 실패했습니다.',OPENAI_QUOTA_EXHAUSTED:'AI 사용 한도 또는 잔액을 확인하세요.',OPENAI_RATE_LIMIT:'AI 요청 한도를 초과했습니다.',OPENAI_TIMEOUT:'AI 분석 시간이 초과되었습니다. 자료를 나누어 분석하세요.',OPENAI_MODEL_UNAVAILABLE:'AI 모델을 사용할 수 없습니다.',CONTACT_AI_INVALID_OUTPUT:'AI 분석 응답이 완성되지 않았습니다. 자료를 나누어 다시 시도하세요.'}
+    const code=String(error?.code||'CONTACT_AI_FAILED')
+    const safeCode = value => /^[A-Za-z0-9_.-]{1,100}$/.test(String(value ?? '')) ? String(value) : undefined
+    const details = [safeCode(error?.openAiCode), safeCode(error?.openAiType), safeCode(error?.errorName)].filter(Boolean).join(' / ')
+    console.warn('[company/ai-extract]',{code,status,details,requestId:safeCode(error?.requestId)})
+    res.status(status>=400&&status<=599?status:502).json({code,message:messages[code]||(status===400?'첨부 자료 형식 또는 크기를 확인하세요.':'AI 연락처 분석 실패 ('+code+(details?' / '+details:'')+' / HTTP '+status+').')})
+  }
+})
 apiRouter.get('/company/list', requireAuth, async (req, res) => {
   try {
     const gaId = await resolveTenantGaIdForRequest(pool, req)

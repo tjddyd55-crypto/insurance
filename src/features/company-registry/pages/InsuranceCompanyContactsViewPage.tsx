@@ -1,3 +1,4 @@
+import './contact-card-responsive.css'
 import { FormButton, FormInput } from '../../../components/form'
 import { PageToolbar } from '../../../components/layout'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -26,6 +27,7 @@ import {
 import { CompanyCard } from '../components/CompanyCard'
 import { GeneralRequestCard } from '../components/GeneralRequestCard'
 import { EMPTY_GENERAL_REQUEST, decodeGeneralRequest } from '../domain/generalRequestFields'
+import { AiContactImportPanel } from '../components/AiContactImportPanel'
 import { CompanyContactEditableCard } from '../components/CompanyContactEditableCard'
 import type { CompanyDirectoryEntry } from '../domain/types'
 import { fetchActiveInsurerSites, type InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
@@ -297,9 +299,6 @@ export default function InsuranceCompanyContactsViewPage({
   }
 
   const addCompanyCard = () => {
-    const entry = directoryList.find(
-      (row) => resolveTabCategory(row.category, row.name) === activeTab,
-    )
     const cardKey = newCardKey()
     setSelectedEditCardKey(cardKey)
     setPinnedEditCardKeys((prev) => new Set(prev).add(cardKey))
@@ -311,10 +310,10 @@ export default function InsuranceCompanyContactsViewPage({
         companyCode: '',
         companyId: null,
         companyName: '',
-        customerCenter: entry?.customerCenter ?? '',
-        systemPhone: entry?.systemPhone ?? '',
-        incallNumber: entry?.incallNumber ?? '',
-        visitInfo: entry?.visitInfo ?? '',
+        customerCenter: '',
+        systemPhone: '',
+        incallNumber: '',
+        visitInfo: '',
         contacts: [emptyContactRow()],
         ...(!isPersonalMode && activeTab === 'GENERAL' ? { generalRequest: { ...EMPTY_GENERAL_REQUEST } } : {}),
         isNew: true,
@@ -411,14 +410,6 @@ export default function InsuranceCompanyContactsViewPage({
       <div className={isStaff ? 'admin-page-shell__inner' : undefined}>
       {isGaStaff ? <GaStaffOpsNav /> : null}
       <nav className="contacts-public-auth contacts-public-auth--compact admin-toolbar" aria-label="이동">
-        {isStaff && !isGaStaff && !isPersonalMode && !workspaceEdit ? (
-          <Link
-            className="button button--small contacts-public-auth__link touch-nav-btn"
-            to="/insurance/company-registry"
-          >
-            관리 (전체 폼)
-          </Link>
-        ) : null}
         {!isAuthenticated ? (
           <Link className="button button--small button--primary contacts-public-auth__link touch-nav-btn" to="/login">
             로그인
@@ -462,6 +453,7 @@ export default function InsuranceCompanyContactsViewPage({
         ) : null}
       </header>
 
+      {canManageCards && !isPersonalMode && !workspaceEdit && token ? <AiContactImportPanel token={token} onSaved={loadList}/> : null}
       <div className="tabs" role="tablist" aria-label="보험 종류">
         {INSURANCE_TYPE_ORDER.map((tab) => (
           <FormButton

@@ -49,6 +49,7 @@ export default function InsurerManagerNewsListPCView({
   searchQuery,
   onSearchQueryChange,
   noSearchResults,
+  noFilterResults,
   onDeleteItem,
   canDeleteItem,
   deleteBusyId,
@@ -182,6 +183,7 @@ export default function InsurerManagerNewsListPCView({
         showInsurerLogos={channel === 'INSURER'}
         onOpenItem={openDetailModal}
         noSearchResults={noSearchResults}
+        noFilterResults={noFilterResults}
       />
       <NewsDetailViewerModal
         open={selectedItem != null}

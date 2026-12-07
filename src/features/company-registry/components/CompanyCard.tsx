@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react'
 import { FormButton } from '../../../components/form'
 import { asTrimmedText, cleanPhone, formatPhone } from '../../contacts/utils/phone'
 import type { CompanyDirectoryEntry, CompanyHistorySnapshot } from '../domain/types'
@@ -49,6 +50,7 @@ export type CompanyCardProps =
   | {
       variant: 'directory'
       entry: CompanyDirectoryEntry
+      inlineEdit?: { field: (key: 'customerCenter'|'systemPhone'|'incallNumber'|'visitInfo') => ReactNode; contact: (id: number) => ReactNode; appended: ReactNode; footer: ReactNode }
       showEditButton?: boolean
       onEdit?: (entry: CompanyDirectoryEntry) => void
       onCopyFeedback?: (message: string) => void
@@ -116,6 +118,8 @@ export function CompanyCard(props: CompanyCardProps) {
             </div>
           </div>
 
+          {props.inlineEdit?.field('customerCenter')}
+
           <div className="info-row">
             <span className="label">전산문의</span>
             <span className={`value${summary?.systemChanged ? ' changed' : ''}`}>
@@ -134,6 +138,8 @@ export function CompanyCard(props: CompanyCardProps) {
               ) : null}
             </div>
           </div>
+
+          {props.inlineEdit?.field('systemPhone')}
 
           <div className="info-row">
             <span className="label">인콜</span>
@@ -154,25 +160,27 @@ export function CompanyCard(props: CompanyCardProps) {
             </div>
           </div>
 
-          {visitInfo ? (
+          {props.inlineEdit?.field('incallNumber')}
+          {visitInfo || props.inlineEdit ? (
             <div className="info-row info-row--visit">
               <span className="label">방문일</span>
               <span className={`value${summary?.visitInfoChanged ? ' changed' : ''}`}>{visitInfo}</span>
               <div className="info-row-actions" aria-hidden="true" />
             </div>
           ) : null}
+          {props.inlineEdit?.field('visitInfo')}
         </div>
 
-        {c.contacts?.length ? (
+        {c.contacts?.length || props.inlineEdit ? (
           <div className="company-contacts-block">
-            {sortCompanyContactsByInputOrder(c.contacts).map((p, idx) => {
+            {sortCompanyContactsByInputOrder(c.contacts ?? []).map((p, idx) => {
               const name = asTrimmedText(p.name)
               const position = asTrimmedText(p.position)
               const phoneRaw = asTrimmedText(p.phone)
               const contactChange = summary?.contactChangesByRole.get(contactRoleKey(position))
 
               return (
-                <div key={p.id != null ? p.id : `new-${c.id}-${idx}`} className="contact-row">
+                <Fragment key={p.id != null ? p.id : `new-${c.id}-${idx}`}><div className="contact-row">
                   <div className={`position${contactChange?.positionChanged ? ' changed' : ''}`}>
                     {renderPositionLabel(position)}
                   </div>
@@ -196,9 +204,9 @@ export function CompanyCard(props: CompanyCardProps) {
                       </FormButton>
                     ) : null}
                   </div>
-                </div>
+                </div>{props.inlineEdit?.contact(p.id)}</Fragment>
               )
-            })}
+            })}{props.inlineEdit?.appended}
           </div>
         ) : (
           <div className="contact-card--empty">
@@ -209,6 +217,7 @@ export function CompanyCard(props: CompanyCardProps) {
             </div>
           </div>
         )}
+        {props.inlineEdit?.footer}
       </article>
     )
   }

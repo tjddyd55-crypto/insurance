@@ -20,7 +20,7 @@ describe('resolveAuthLandingPath — 역할별 랜딩', () => {
   it('USER / GA_STAFF / SUPER_ADMIN 기존 랜딩을 유지한다', () => {
     expect(resolveAuthLandingPath(false, 'USER')).toBe('/customers')
     expect(resolveAuthLandingPath(true, 'USER')).toBe('/dashboard')
-    expect(resolveAuthLandingPath(false, 'GA_STAFF')).toBe('/insurance/company-registry')
+    expect(resolveAuthLandingPath(false, 'GA_STAFF')).toBe('/insurance/contacts')
     expect(resolveAuthLandingPath(false, 'SUPER_ADMIN')).toBe('/dashboard')
   })
 })
@@ -35,6 +35,7 @@ describe('gaAdminPathPolicy', () => {
     expect(isGaAdminAllowedPath('/admin/audit-logs')).toBe(true)
     expect(isGaAdminAllowedPath('/profile')).toBe(true)
     expect(isGaAdminAllowedPath('/dashboard')).toBe(true)
+    expect(isGaAdminAllowedPath('/insurance/contacts')).toBe(true)
     expect(isGaAdminAllowedPath('/billing/checkout')).toBe(false)
     expect(isGaAdminAllowedPath('/account/billing')).toBe(false)
   })

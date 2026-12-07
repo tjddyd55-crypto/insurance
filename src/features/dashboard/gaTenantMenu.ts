@@ -141,8 +141,7 @@ const GA_INSURER_NEWS_MENU: GaTenantMenuItem[] = [
 
 /** GA_STAFF 전용 — gaStaffPathPolicy.GA_STAFF_ALLOWED_PATH_PREFIXES 와 동일 path */
 export const GA_STAFF_MENU: GaTenantMenuItem[] = [
-  { label: '원수사 연락처 관리', path: '/insurance/company-registry' },
-  { label: '연락처 조회', path: '/insurance/contacts' },
+  { label: '원수사 연락처', path: '/insurance/contacts' },
   { label: '공유 계정 관리', path: '/insurance/account-credentials/shared' },
   { label: '문의 / 기능 요청', path: '/feature-request' },
   educationScheduleMenuItem,
@@ -509,7 +508,7 @@ function buildGaAdminManagementMenuEntries(): GaTenantDashboardMenuEntry[] {
 
   entries.push({ type: 'section', label: '업무 운영' })
   entries.push({ type: 'link', label: '공지사항', path: '/ga-admin/notices' })
-  entries.push(...itemsToEntries([educationScheduleMenuItem]))
+  entries.push(...itemsToEntries([educationScheduleMenuItem, { label: '원수사 연락처', path: '/insurance/contacts' }]))
   entries.push({
     type: 'link',
     label: PDF_TEMPLATE_ADMIN_MENU.label,
@@ -627,7 +626,7 @@ export function buildAppMenuForSession(
       return itemsToEntries(LOSS_ADJUSTER_MENU)
     }
     if (role === 'GA_STAFF') {
-      const staffContactsViewItem = { label: '연락처 조회', path: '/insurance/contacts' } as const
+      const staffContactsViewItem = { label: '원수사 연락처', path: '/insurance/contacts' } as const
       return [
         { type: 'section' as const, label: '업무편의' },
         ...itemsToEntries([educationScheduleMenuItem, staffContactsViewItem]),

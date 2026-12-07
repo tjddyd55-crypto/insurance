@@ -35,6 +35,8 @@ export type InsurerManagerNewsListViewProps = {
   searchQuery: string
   onSearchQueryChange: (value: string) => void
   noSearchResults: boolean
+  /** 보험회사 필터만 적용해 목록이 비었을 때 */
+  noFilterResults?: boolean
   /** 삭제 실행 (확인창 → API → 목록 제거). 성공 시 true. */
   onDeleteItem?: (item: NewsletterItem) => Promise<boolean>
   /** 아이템별 삭제 버튼 노출 판정 (작성자 본인 or GA 관리자). */

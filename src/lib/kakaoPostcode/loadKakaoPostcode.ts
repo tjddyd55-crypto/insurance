@@ -27,6 +27,9 @@ export interface DaumPostcodeData {
   address: string
   roadAddress: string
   jibunAddress: string
+  /** 지번 선택 시 매칭되는 도로명주소가 없을 때 카카오가 채우는 예상 도로명주소. */
+  autoRoadAddress?: string
+  autoJibunAddress?: string
   buildingName?: string
   apartment?: 'Y' | 'N'
   bname?: string

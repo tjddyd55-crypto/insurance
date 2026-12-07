@@ -58,7 +58,6 @@ import CustomerAutoFormPage from './features/customers/pages/CustomerAutoFormPag
 import TeamMembersPage from './features/team/pages/TeamMembersPage'
 import TeamPostsPage from './features/team/pages/TeamPostsPage'
 import TeamFilesPage from './features/team/pages/TeamFilesPage'
-import CompanyRegistryPage from './features/company-registry/pages/CompanyRegistryPage'
 import GeneralRequestPage from './features/company-registry/pages/GeneralRequestPage'
 import InsurerContactsEntryPage from './features/contacts/pages/InsurerContactsEntryPage'
 import UserInsurerAccountsPage from './features/user-insurer-accounts/pages/UserInsurerAccountsPage'
@@ -421,7 +420,7 @@ export const appRouter = createBrowserRouter([
             ),
           },
           { path: 'public-account-restricted', element: <PublicAccountRestrictedPage /> },
-          { path: 'contacts/manage', element: <Navigate to="/insurance/company-registry" replace /> },
+          { path: 'contacts/manage', element: <Navigate to="/insurance/contacts" replace /> },
           { path: 'updates', element: <Navigate to="/insurance/history" replace /> },
           {
             element: <InsurerManagerOnlyRoute allowedRoles={['INSURER_MANAGER']} />,
@@ -443,7 +442,7 @@ export const appRouter = createBrowserRouter([
             element: <RequireNotInsurerManagerRoute />,
             children: [
               { path: 'insurance/insurer-sites', element: <InsurerSitesPage /> },
-              { path: 'insurance/company-registry', element: <CompanyRegistryPage /> },
+              { path: 'insurance/company-registry', element: <Navigate to="/insurance/contacts" replace /> },
               { path: 'insurance/history', element: <InsuranceUpdatesPage /> },
               { path: 'internal/consent', element: <ConsentCompanyPage /> },
               { path: 'internal/consent/form', element: <ConsentFormPage /> },
