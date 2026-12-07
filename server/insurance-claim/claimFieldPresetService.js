@@ -128,6 +128,42 @@ const PRESET_MANIFEST = [
     documentType: 'consent_form',
     fileName: 'nh-fire.consent_form.v1.json',
   },
+  {
+    presetId: 'aig-korea.claim_form.v1',
+    companyMatch: ['aig-korea', 'AIG손해보험', 'AIG손보', 'aig손해보험'],
+    documentType: 'claim_form',
+    fileName: 'aig-korea.claim_form.v1.json',
+  },
+  {
+    presetId: 'aig-korea.consent_form.v1',
+    companyMatch: ['aig-korea', 'AIG손해보험', 'AIG손보', 'aig손해보험'],
+    documentType: 'consent_form',
+    fileName: 'aig-korea.consent_form.v1.json',
+  },
+  {
+    presetId: 'axa-general.claim_form.v1',
+    companyMatch: ['axa-general', 'AXA손해보험', '악사손해보험', 'AXA손보'],
+    documentType: 'claim_form',
+    fileName: 'axa-general.claim_form.v1.json',
+  },
+  {
+    presetId: 'axa-general.consent_form.v1',
+    companyMatch: ['axa-general', 'AXA손해보험', '악사손해보험', 'AXA손보'],
+    documentType: 'consent_form',
+    fileName: 'axa-general.consent_form.v1.json',
+  },
+  {
+    presetId: 'lotte-insurance.claim_form.v1',
+    companyMatch: ['lotte-insurance', '롯데손해보험', '롯데손보', 'lotteins'],
+    documentType: 'claim_form',
+    fileName: 'lotte-insurance.claim_form.v1.json',
+  },
+  {
+    presetId: 'lotte-insurance.consent_form.v1',
+    companyMatch: ['lotte-insurance', '롯데손해보험', '롯데손보', 'lotteins'],
+    documentType: 'consent_form',
+    fileName: 'lotte-insurance.consent_form.v1.json',
+  },
 ]
 
 function normalizeCompanyName(name) {
