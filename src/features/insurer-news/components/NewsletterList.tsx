@@ -22,6 +22,7 @@ type Props = {
    */
   canDeleteItem?: (item: NewsletterItem) => boolean
   noSearchResults?: boolean
+  noFilterResults?: boolean
   showInsurerLogos?: boolean
 }
 
@@ -34,6 +35,7 @@ export function NewsletterList({
   deleteBusyId,
   canDeleteItem,
   noSearchResults,
+  noFilterResults,
   showInsurerLogos = false,
 }: Props) {
   const { token } = useAuth()
@@ -50,7 +52,11 @@ export function NewsletterList({
   if (!items.length) {
     return (
       <div className="insurer-news-empty" role="status">
-        {noSearchResults ? '검색 결과가 없습니다.' : emptyMessage}
+        {noSearchResults
+          ? '검색 결과가 없습니다.'
+          : noFilterResults
+            ? '조건에 맞는 소식지가 없습니다.'
+            : emptyMessage}
       </div>
     )
   }
