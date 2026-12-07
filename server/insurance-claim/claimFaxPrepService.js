@@ -10,6 +10,11 @@ function normalizeCompanyName(name) {
     .replace(/\(주\)|㈜/g, '')
 }
 
+function logLookupFailure(label, err) {
+  const code = err && typeof err === 'object' && 'code' in err ? err.code : undefined
+  console.error(`[claimFaxPrep] ${label} lookup failed`, { code })
+}
+
 /**
  * @param {import('pg').Pool} pool
  * @param {number} gaId
@@ -32,46 +37,54 @@ export async function buildClaimFaxPrepPayload(pool, gaId, userId, request) {
   const normName = normalizeCompanyName(company?.companyName ?? request.insuranceCompanyName)
 
   if (normName) {
-    const general = await pool.query(
-      `
+    try {
+      const general = await pool.query(
+        `
       SELECT g.phone
       FROM insurance_general_request g
       INNER JOIN insurance_company_master m ON m.id = g.company_id
       WHERE regexp_replace(replace(replace(m.company_name, '(주)', ''), '㈜', ''), '\\s', '', 'g') = $1
       LIMIT 1
       `,
-      [normName],
-    )
-    const phone = String(general.rows[0]?.phone ?? '').trim()
-    if (phone) {
-      contactPhones.push({ label: '보험금 청구 안내', phone })
+        [normName],
+      )
+      const phone = String(general.rows[0]?.phone ?? '').trim()
+      if (phone) {
+        contactPhones.push({ label: '보험금 청구 안내', phone })
+      }
+    } catch (err) {
+      logLookupFailure('general request', err)
     }
   }
 
-  const contacts = await pool.query(
-    `
-    SELECT manager_name, position, phone1, phone2, phone3
-    FROM insurance_contacts
-    WHERE ga_id = $1
-      AND (
-        user_id = $2
-        OR (user_id IS NULL AND ga_id = $1)
+  if (normName) {
+    try {
+      const contacts = await pool.query(
+        `
+      SELECT manager_name, position, phone_number
+      FROM insurance_contacts
+      WHERE (
+        (ga_id = $1 AND owner_scope = 'GA')
+        OR (user_id = $2 AND owner_scope = 'USER')
       )
-      AND (
-        COALESCE(manager_name, '') || COALESCE(position, '')
-      ) ~* '(고객센터|콜센터|청구)'
-    ORDER BY id ASC
-    LIMIT 20
-    `,
-    [gaId, userId],
-  )
-  for (const row of contacts.rows) {
-    const label = [row.manager_name, row.position].filter(Boolean).join(' ') || '고객센터'
-    for (const ph of [row.phone1, row.phone2, row.phone3]) {
-      const phone = String(ph ?? '').trim()
-      if (phone) {
-        contactPhones.push({ label, phone })
+        AND regexp_replace(replace(replace(company_name, '(주)', ''), '㈜', ''), '\\s', '', 'g') = $3
+        AND (
+          COALESCE(manager_name, '') || COALESCE(position, '')
+        ) ~* '(고객센터|콜센터|청구)'
+      ORDER BY id ASC
+      LIMIT 20
+      `,
+        [gaId, userId, normName],
+      )
+      for (const row of contacts.rows) {
+        const label = [row.manager_name, row.position].filter(Boolean).join(' ') || '고객센터'
+        const phone = String(row.phone_number ?? '').trim()
+        if (phone) {
+          contactPhones.push({ label, phone })
+        }
       }
+    } catch (err) {
+      logLookupFailure('contacts', err)
     }
   }
 

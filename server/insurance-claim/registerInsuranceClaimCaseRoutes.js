@@ -1,5 +1,6 @@
 import multer from 'multer'
 import { createHash, randomUUID } from 'node:crypto'
+import { normalizeUploadedFileName } from '../../shared/ai-assistant/customer-import/filenameEncoding.js'
 import { buildClaimCaseScopeWhere } from './claimRequestAccessScope.js'
 import { validateClaimCaseAttachmentBytes, isHeicMime } from './claimCaseAttachmentValidation.js'
 import { resolveAttachmentPageCount } from './claimCaseAttachmentUtils.js'
@@ -471,10 +472,10 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           const sha256 = createHash('sha256').update(buffer).digest('hex')
           const dup = findDuplicateAttachment(current.attachments, { sha256 })
           if (dup) {
-            duplicates.push(String(file.originalname ?? 'file'))
+            duplicates.push(normalizeUploadedFileName(file.originalname) || 'file')
             continue
           }
-          const fileName = String(file.originalname ?? 'attachment').trim() || 'attachment'
+          const fileName = normalizeUploadedFileName(file.originalname) || 'attachment'
           const storageKey = buildInsuranceClaimCaseAttachmentKey({ userId, caseId, fileName })
           const pageCount = await resolveAttachmentPageCount(buffer, validated.contentType)
           await putClaimRequestAttachmentObject(storageKey, buffer, validated.contentType)
