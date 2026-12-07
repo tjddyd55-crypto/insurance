@@ -68,7 +68,7 @@ function InsurerFilterDropdown({
       <FormButton
         variant="secondary"
         size="sm"
-        type="button"
+        htmlType="button"
         aria-expanded={open}
         aria-controls={panelId}
         className={
@@ -162,7 +162,7 @@ export function NewsletterInsurerFilterToolbarControls({
         onToggleCode={onToggleCode}
         loadFailed={loadFailed}
       />
-      <FormButton variant="secondary" size="sm" type="button" onClick={onReset}>
+      <FormButton variant="secondary" size="sm" htmlType="button" onClick={onReset}>
         초기화
       </FormButton>
     </>
@@ -191,7 +191,7 @@ export function NewsletterInsurerFilterTags({
         <span key={tag.code} className="newsletter-insurer-filter__tag" role="listitem">
           <span className="newsletter-insurer-filter__tag-label">{tag.name}</span>
           <button
-            type="button"
+            htmlType="button"
             className="newsletter-insurer-filter__tag-remove"
             aria-label={`${tag.name} 선택 해제`}
             onClick={() => onRemoveCode(tag.code)}
