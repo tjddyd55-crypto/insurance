@@ -344,8 +344,28 @@ export default function ClaimCaseWizardPage() {
         />
       ) : null}
 
-      {step === 'signature' ? <ClaimCaseSignatureStep caseId={caseId} /> : null}
-      {step === 'attachments' ? <ClaimCaseAttachmentsStep caseId={caseId} /> : null}
+      {caseRecord && token && caseId != null && step === 'signature' ? (
+        <ClaimCaseSignatureStep
+          token={token}
+          caseId={caseId}
+          caseRecord={caseRecord}
+          onBack={() => goStep('info')}
+          onNext={() => goStep('attachments')}
+        />
+      ) : null}
+      {caseRecord && token && caseId != null && step === 'attachments' ? (
+        <ClaimCaseAttachmentsStep
+          token={token}
+          caseId={caseId}
+          caseRecord={caseRecord}
+          onCaseUpdated={(row) => {
+            setCaseRecord(row)
+            setCommonData(row.commonData)
+          }}
+          onBack={() => goStep('signature')}
+          onNext={() => goStep('review')}
+        />
+      ) : null}
       {step === 'review' ? <ClaimCaseReviewStep caseId={caseId} /> : null}
     </main>
   )

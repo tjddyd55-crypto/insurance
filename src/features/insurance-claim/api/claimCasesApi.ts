@@ -117,9 +117,17 @@ export type ClaimRequestOverridesPatch = {
   companySpecificFields?: Record<string, string>
 }
 
+export type ClaimSignatureSignerStatus = {
+  role: string
+  label: string
+  personName: string
+  state: 'missing' | 'signed' | 'stale'
+  method: string | null
+}
+
 export type ClaimSignatureStatusItem = {
   requestId: number
-  requiredSigners: unknown[]
+  requiredSigners: ClaimSignatureSignerStatus[]
 }
 
 export type ClaimFaxPrepPayload = Record<string, unknown>
@@ -253,6 +261,28 @@ export async function importClaimCaseAppAttachments(token: string, caseId: numbe
 
 export function buildClaimCaseAttachmentFileUrl(caseId: number, attachmentId: string) {
   return resolveApiUrl(`/api/insurance-claim/cases/${caseId}/attachments/${encodeURIComponent(attachmentId)}/file`)
+}
+
+export async function fetchClaimCaseAttachmentBlob(
+  token: string,
+  caseId: number,
+  attachmentId: string,
+): Promise<Blob> {
+  const response = await fetch(buildClaimCaseAttachmentFileUrl(caseId, attachmentId), {
+    headers: authHeader(token),
+  })
+  if (!response.ok) {
+    throw new Error('첨부 파일을 불러오지 못했습니다.')
+  }
+  return response.blob()
+}
+
+export async function patchClaimCaseAttachments(
+  token: string,
+  caseId: number,
+  attachments: ClaimCaseAttachment[],
+) {
+  return patchClaimCase(token, caseId, { attachments })
 }
 
 export async function listCustomerClaimAppRequests(token: string, customerId: number) {
