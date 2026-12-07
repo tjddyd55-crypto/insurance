@@ -4,7 +4,12 @@ import { BaseDialog } from '../dialog/BaseDialog'
 import FormButton from './FormButton'
 import FormInput from './FormInput'
 import type { AddressSearchValue } from './addressSearchUtils'
-import { emptyAddressSearchValue, hasAddressSearchValue, regionFromPostcodeParts } from './addressSearchUtils'
+import {
+  buildBaseAddress,
+  emptyAddressSearchValue,
+  hasAddressSearchValue,
+  regionFromPostcodeParts,
+} from './addressSearchUtils'
 import {
   loadKakaoPostcode,
   resetKakaoPostcodeLoader,
@@ -74,16 +79,6 @@ const EMPTY_VALUE: AddressSearchValue = {
   zonecode: '',
   baseAddress: '',
   detailAddress: '',
-}
-
-/** 결과에서 표준 "기본주소" 문자열을 만든다. 건물명(아파트) 이 있으면 " (xxx)" 로 붙인다. */
-function buildBaseAddress(data: DaumPostcodeData): string {
-  const primary = data.addressType === 'R' ? data.roadAddress || data.jibunAddress : data.jibunAddress || data.roadAddress
-  const building = data.buildingName?.trim()
-  if (data.addressType === 'R' && building) {
-    return `${primary} (${building})`
-  }
-  return primary
 }
 
 export default function AddressSearchField({
