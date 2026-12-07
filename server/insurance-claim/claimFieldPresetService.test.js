@@ -22,6 +22,24 @@ test('manifest — 현대해상 claim_form 프리셋 해석', () => {
   assert.equal(row?.presetId, 'hyundai-marine.claim_form.v1')
 })
 
+test('manifest — 라이나손보 claim_form, 처브생명(생명보험)은 매칭하지 않음', () => {
+  const lina = resolvePresetManifestForCompany('라이나손해보험', 'claim_form')
+  assert.equal(lina?.presetId, 'lina-general.claim_form.v1')
+  const chubbLife = resolvePresetManifestForCompany('처브라이프', 'claim_form')
+  assert.notEqual(chubbLife?.presetId, 'lina-general.claim_form.v1')
+  const linaLife = resolvePresetManifestForCompany('라이나생명', 'claim_form')
+  assert.equal(linaLife, null)
+})
+
+test('manifest — DB손보·흥국화재 프리셋 해석, 같은 그룹 생명보험사는 매칭하지 않음', () => {
+  assert.equal(resolvePresetManifestForCompany('DB손해보험', 'claim_form')?.presetId, 'db-insurance.claim_form.v1')
+  assert.equal(resolvePresetManifestForCompany('DB손해보험', 'consent_form')?.presetId, 'db-insurance.consent_form.v1')
+  assert.equal(resolvePresetManifestForCompany('흥국화재', 'claim_form')?.presetId, 'heungkuk-fire.claim_form.v1')
+  assert.equal(resolvePresetManifestForCompany('흥국화재', 'consent_form')?.presetId, 'heungkuk-fire.consent_form.v1')
+  assert.equal(resolvePresetManifestForCompany('DB생명', 'claim_form'), null)
+  assert.equal(resolvePresetManifestForCompany('흥국생명', 'claim_form'), null)
+})
+
 test('프리셋 JSON 로드 및 필드 정규화', async () => {
   const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
   assert.ok(preset)

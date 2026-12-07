@@ -117,6 +117,71 @@ export function effectiveFontSizePt(baseFromPlacement, overridesByFieldKey, fiel
   return DEFAULT_FONT_SIZE_PT
 }
 
+const DEFAULT_MIN_FONT_SIZE_PT = 6.5
+
+/**
+ * textarea 멀티라인 스탬프 — autoShrink 는 명시 opt-in.
+ *
+ * @param {object} args
+ * @param {PDFFont} args.font
+ * @param {string} args.value
+ * @param {import('../schema/fieldSpec.js').FieldSpec['placements'][number]} args.placement
+ * @param {number} args.fontSizePt
+ * @returns {{ fontSize: number, drawLines: string[], lineHeight: number }}
+ */
+export function computeMultilineStampPlan({ font, value, placement, fontSizePt }) {
+  const maxWidth = placement.width && placement.width > 0 ? placement.width : null
+  const minFont =
+    placement.minFontSize && placement.minFontSize > 0 ? placement.minFontSize : DEFAULT_MIN_FONT_SIZE_PT
+  const placementMaxLines =
+    placement.maxLines && placement.maxLines > 0
+      ? placement.maxLines
+      : placement.height && placement.height > 0
+        ? null
+        : null
+
+  if (placement.autoShrink !== true) {
+    const fontSize = fontSizePt
+    const lineHeight = fontSize * MULTI_LINE_FACTOR
+    const maxLines =
+      placementMaxLines ??
+      (placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : null)
+    const lines = wrapText(value, font, fontSize, maxWidth)
+    const drawLines = maxLines != null ? lines.slice(0, maxLines) : lines
+    return { fontSize, drawLines, lineHeight }
+  }
+
+  let fontSize = fontSizePt
+  let drawLines = []
+  while (fontSize >= minFont) {
+    const lineHeight = fontSize * MULTI_LINE_FACTOR
+    const maxLines =
+      placementMaxLines ??
+      (placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : null)
+    const lines = wrapText(value, font, fontSize, maxWidth)
+    if (maxLines == null || lines.length <= maxLines) {
+      drawLines = maxLines != null ? lines.slice(0, maxLines) : lines
+      break
+    }
+    const nextSize = Math.max(minFont, fontSize - 0.5)
+    if (nextSize >= fontSize) {
+      break
+    }
+    fontSize = nextSize
+  }
+  if (drawLines.length === 0) {
+    const lineHeight = fontSize * MULTI_LINE_FACTOR
+    const maxLines =
+      placementMaxLines ??
+      (placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : 1)
+    const lines = wrapText(value, font, minFont, maxWidth)
+    drawLines = lines.slice(0, maxLines ?? lines.length)
+    fontSize = minFont
+  }
+  const lineHeight = fontSize * MULTI_LINE_FACTOR
+  return { fontSize, drawLines, lineHeight }
+}
+
 /**
  * @param {{ width: number | null | undefined }} placement
  */
