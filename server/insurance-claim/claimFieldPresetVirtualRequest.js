@@ -39,6 +39,7 @@ function applyVirtualFieldsToState(fields, options = {}) {
       bankName: '가상은행',
       accountNumber: '00123456789012',
       accountHolder: '가상홍길동',
+      holderSsn: '8002131234567',
     },
   }
 
@@ -81,7 +82,14 @@ export function buildVirtualClaimRequestForPresetTest(options = {}, fields = [])
       ...state.claimData,
       companySpecificFields: {},
     },
-    paymentData: { ...state.paymentData },
+    paymentData: { ...state.paymentData, holderSsn: state.paymentData.holderSsn ?? state.insured.ssn },
+    beneficiarySnapshot: {
+      name: '가상수익자',
+      ssn: '7501011234567',
+      phone: '01055556666',
+      address: '서울시 가상구 수익자로',
+      job: '가상수익직',
+    },
     guardianSnapshot: {
       name: '가상법정대리인',
     },

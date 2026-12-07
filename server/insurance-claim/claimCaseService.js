@@ -19,6 +19,15 @@ function text(value) {
   return value == null ? '' : String(value).trim()
 }
 
+/** @param {unknown} raw */
+export function normalizePaymentAccountType(raw) {
+  const value = text(raw) || 'auto_debit'
+  if (value === 'manual') {
+    return 'normal'
+  }
+  return value
+}
+
 function deriveBirthDateFromSsn(ssn, birthDate) {
   const bd = text(birthDate)
   if (bd) return bd
@@ -181,13 +190,18 @@ export function resolveEffectiveRequestData(caseCommon, companyOverrides = {}) {
     ...(common.companySpecificFields ?? {}),
     ...(overrides.companySpecificFields ?? {}),
   }
-  const paymentData = resolvePaymentHolder(
-    common,
-    overrides,
-    beneficiarySnapshot,
-    contractorForBeneficiary,
-    insuredSnapshot,
-  )
+  const paymentData = {
+    ...resolvePaymentHolder(
+      common,
+      overrides,
+      beneficiarySnapshot,
+      contractorForBeneficiary,
+      insuredSnapshot,
+    ),
+    accountType: normalizePaymentAccountType(
+      { ...common.paymentData, ...overrides?.paymentData }.accountType,
+    ),
+  }
   const guardianSnapshot = common.guardian ? personSnapshot(common.guardian) : null
   const guardian2Snapshot = common.guardian2 ? personSnapshot(common.guardian2) : null
 

@@ -162,10 +162,10 @@ export type ClaimCaseListResponse = {
 }
 
 export type ClaimRequestOverridesPatch = {
-  contractor?: Partial<ClaimCasePerson> & { mode?: string }
-  beneficiary?: Partial<ClaimCasePerson> & { mode?: string }
-  paymentData?: Record<string, string>
-  companySpecificFields?: Record<string, string>
+  contractor?: (Partial<ClaimCasePerson> & { mode?: string }) | null
+  beneficiary?: (Partial<ClaimCasePerson> & { mode?: string }) | null
+  paymentData?: Record<string, string> | null
+  companySpecificFields?: Record<string, string> | null
 }
 
 export type ClaimSignatureSignerStatus = {

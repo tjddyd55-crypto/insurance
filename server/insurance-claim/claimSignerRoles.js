@@ -130,6 +130,67 @@ function collectSignatureRolesFromFields(fields) {
   return roles
 }
 
+/**
+ * @param {object[]} claimFields
+ * @param {object[]} consentFields
+ */
+export function signatureRolesInForm(claimFields, consentFields) {
+  return collectSignatureRolesFromFields([...(claimFields ?? []), ...(consentFields ?? [])])
+}
+
+function isMinorInsuredCase(common) {
+  return (
+    isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate) ||
+    Boolean(text(common?.guardian?.name))
+  )
+}
+
+/**
+ * 미성년 피보험자·양식에 법정대리인 서명란이 없을 때 피보험자 서명을 법정대리인이 대행한다.
+ *
+ * @param {object} common
+ * @param {Set<ClaimSignerRole>} rolesInForm
+ */
+export function insuredSignatureProxyUsesGuardian(common, rolesInForm) {
+  return isMinorInsuredCase(common) && !rolesInForm.has('guardian')
+}
+
+/**
+ * @param {object} common
+ * @param {ClaimSignerRole} signerRole
+ * @param {Set<ClaimSignerRole>} [rolesInForm]
+ */
+export function personRecordForSignerVerification(common, signerRole, rolesInForm = new Set()) {
+  if (signerRole === 'insured' && insuredSignatureProxyUsesGuardian(common, rolesInForm)) {
+    return common?.guardian ?? null
+  }
+  if (signerRole === 'insured') return common?.insured
+  if (signerRole === 'contractor') return common?.contractor
+  if (signerRole === 'beneficiary') return common?.beneficiary
+  if (signerRole === 'guardian') return common?.guardian
+  if (signerRole === 'guardian2') return common?.guardian2
+  if (signerRole === 'delegate') return common?.claimant
+  return common?.insured
+}
+
+function buildInsuredSignerEntry(common, overrides, effectiveData, rolesInForm) {
+  const guardianName = text(common?.guardian?.name)
+  if (insuredSignatureProxyUsesGuardian(common, rolesInForm)) {
+    return {
+      role: /** @type {const} */ ('insured'),
+      label: '피보험자(법정대리인 서명)',
+      personName: guardianName,
+      signedBy: /** @type {const} */ ('guardian'),
+      missingSigner: !guardianName,
+    }
+  }
+  return {
+    role: /** @type {const} */ ('insured'),
+    label: ROLE_LABELS.insured,
+    personName: personNameFromCommon(common, 'insured', overrides, effectiveData),
+  }
+}
+
 function personNameFromCommon(common, role, overrides, effective) {
   if (role === 'insured') return text(effective?.insuredSnapshot?.name ?? common?.insured?.name)
   if (role === 'contractor') {
@@ -195,6 +256,11 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
     if (role === 'joint_custody' && !text(common?.guardian2?.name)) continue
     if (role === 'delegate' && !text(common?.claimant?.name)) continue
 
+    if (role === 'insured') {
+      out.push(buildInsuredSignerEntry(common, overrides, effectiveData, rolesInForm))
+      continue
+    }
+
     out.push({
       role,
       label: ROLE_LABELS[role] ?? role,
@@ -203,11 +269,7 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
   }
 
   if (rolesInForm.has('insured') && !out.some((s) => s.role === 'insured')) {
-    out.unshift({
-      role: 'insured',
-      label: ROLE_LABELS.insured,
-      personName: personNameFromCommon(common, 'insured', overrides, effectiveData),
-    })
+    out.unshift(buildInsuredSignerEntry(common, overrides, effectiveData, rolesInForm))
   }
 
   return out
