@@ -23,6 +23,8 @@ export function NewsletterCollectionsNav({
   onNotice,
   layout = 'stacked',
   search,
+  insurerFilterControls,
+  insurerFilterTags,
 }: {
   token: string | null | undefined
   collections: NewsletterCollectionsState
@@ -35,6 +37,10 @@ export function NewsletterCollectionsNav({
   layout?: 'stacked' | 'pc-row'
   /** pc-row 에서 맨 오른쪽에 들어갈 검색 입력 */
   search?: ReactNode
+  /** pc-row: 검색 뒤 보험회사 필터(생명/손해/초기화) */
+  insurerFilterControls?: ReactNode
+  /** pc-row: 툴바 바로 아래 선택 보험회사 태그 */
+  insurerFilterTags?: ReactNode
 }) {
   const { confirm, confirmDialog } = useConfirmDialog()
   const [nameDialog, setNameDialog] = useState<null | { mode: 'create' } | { mode: 'rename'; folderId: string; name: string }>(null)
@@ -123,7 +129,9 @@ export function NewsletterCollectionsNav({
           </div>
           <FormButton variant="action" size="sm" onClick={() => setNameDialog({ mode: 'create' })}>＋ 새 폴더</FormButton>
           {search ? <div className="newsletter-collections-toolbar__search">{search}</div> : null}
+          {insurerFilterControls}
         </div>
+        {insurerFilterTags ? insurerFilterTags : null}
         {activeFolder ? (
           <div className="newsletter-collections-toolbar__folder-bar">
             <span className="newsletter-collections-toolbar__folder-name">📁 {activeFolder.name} · {activeFolder.count}개</span>

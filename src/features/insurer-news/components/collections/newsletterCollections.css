@@ -329,6 +329,7 @@
 /* t296: PC 소식지 상단 한 줄 툴바 */
 .newsletter-collections-toolbar {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   margin: 0 0 var(--space-2);
@@ -342,8 +343,9 @@
   max-width: 260px;
 }
 .newsletter-collections-toolbar__search {
-  flex: 1 1 160px;
-  min-width: 160px;
+  flex: 1 1 96px;
+  min-width: 72px;
+  max-width: 320px;
 }
 .newsletter-collections-toolbar__search input {
   width: 100%;
@@ -405,4 +407,91 @@
   white-space: nowrap;
   font-size: 12px;
   color: var(--text-sub, #475569);
+}
+
+.newsletter-insurer-filter__dropdown {
+  position: relative;
+  flex: 0 0 auto;
+}
+.newsletter-insurer-filter__trigger--active {
+  background: #e8f5e9;
+  border-color: #81c784;
+  color: #2e7d32;
+}
+.newsletter-insurer-filter__panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  width: min(280px, 42vw);
+  max-height: 280px;
+  overflow: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+.newsletter-insurer-filter__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.newsletter-insurer-filter__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 13px;
+  color: var(--text-primary, var(--text-main));
+  cursor: pointer;
+}
+.newsletter-insurer-filter__panel-empty {
+  margin: 0;
+  padding: 4px 2px;
+  font-size: 13px;
+  color: var(--text-secondary, var(--text-sub));
+}
+.newsletter-insurer-filter__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 6px;
+}
+.newsletter-insurer-filter__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--bg-soft, #f8fafc);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-primary, var(--text-main));
+}
+.newsletter-insurer-filter__tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary, var(--text-sub));
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.newsletter-insurer-filter__tag-remove:hover {
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, var(--text-main));
 }
