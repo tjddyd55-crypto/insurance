@@ -144,3 +144,13 @@ test('positionAnchor=center 사각형도 같은 규칙', async (t) => {
   const span = inkSpan(ink, plan.y, plan.fontSize)
   assert.ok(Math.abs((span.top + span.bottom) / 2 - 500) < 0.01)
 })
+
+test('폰트: 문맥 대체 글리프 없음 — 레이아웃 글리프가 cmap 글리프와 동일(폭 계산 == 출력 폭)', async (t) => {
+  const font = await loadFont(t)
+  if (!font) return
+  const fk = font.embedder.font
+  const v = 'MRI 촬영 후 L4-5 disc 2026.12.01 / ABC123 통원'
+  const glyphs = fk.layout(v, font.embedder.fontFeatures).glyphs
+  const cmapIds = [...v].map((c) => fk.glyphForCodePoint(c.codePointAt(0)).id)
+  assert.deepEqual(glyphs.map((g) => g.id), cmapIds)
+})

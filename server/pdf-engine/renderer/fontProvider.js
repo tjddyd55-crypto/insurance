@@ -60,5 +60,14 @@ export async function embedKoreanFont(pdfDoc) {
    * 숫자만 보이고 한글이 비어 보이는 케이스가 보고되어 전체 폰트 임베드로 고정한다.
    * (파일 크기는 다소 증가하지만 출력 정확성을 우선)
    */
-  return pdfDoc.embedFont(bytes, { subset: false })
+  /*
+   * 폭 불일치 방지: Noto Sans KR 의 문맥 대체(calt/ccmp/locl/liga/dlig)가 켜져 있으면
+   * 한글 뒤 공백·숫자가 cmap 에 없는 대체 글리프(id 22586+)로 바뀐다. pdf-lib 는 /W 폭 배열을 cmap 글리프로만 만들기 때문에
+   * 대체 글리프는 뷰어에서 기본 폭(1000)으로 그려져 글자 간격이 벌어지고, 레이아웃 계산 폭과 실제 출력 폭이 달라진다
+   * (사각형 안에 들어가는지 계산이 틀어짐). 대체를 끄면 레이아웃 폭 == 출력 폭.
+   */
+  return pdfDoc.embedFont(bytes, {
+    subset: false,
+    features: { calt: false, ccmp: false, locl: false, liga: false, dlig: false, clig: false, rlig: false },
+  })
 }
