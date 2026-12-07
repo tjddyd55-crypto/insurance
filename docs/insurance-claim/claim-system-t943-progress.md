@@ -17,8 +17,8 @@
 | 08 | PDF 생성·병합·미리보기·다운로드 | 완료(U3 웹) |
 | 09 | 청구내역·재청구 | 완료(U3 웹) |
 | 10 | 팩스 발송 준비 (발송 미연동) | 완료(U3 웹) |
-| 11 | 통합 검수 | 대기 |
-| 12 | 운영 반영 | 대기 |
+| 11 | 통합 검수 | 진행 중 — 로컬 회귀 완료, DEV 검수 대기 |
+| 12 | 운영 반영 | 성용님 t944u 지시로 main PR·병합·운영 백업·배포 보류(develop/DEV+검수까지만) |
 
 ## 1. 확정 정책 (지시문 기준)
 - 신규/재청구/고객앱 청구는 하나의 "청구 건(case)" + 공통 작성 폼. 진입 방식(entry_type)만 다름.
@@ -82,3 +82,4 @@
 - 2026-12-08 U1 STEP 04/05 웹: `claimCasesApi.ts`, `claimCaseHelpers.ts`, `ClaimCustomerSelectPage`, `ClaimCustomerManagePage`, `ClaimCaseWizardPage`, `ClaimCaseCompaniesStep`, `ClaimCaseInfoStep`, 서명·첨부·검토 placeholder 스텝, `appRouter` 신규 case 흐름, `ClaimRequestHistoryPage` 고객 관리 링크, `ClaimRequestsPage` 청구하기 버튼; 테스트 `claimCaseHelpers.test.ts`·`ClaimCaseCompaniesStep.test.ts` 11 pass; `tsc` 신규 파일 무오류.
 - 2026-12-08 U2 STEP 06/07 웹: `ClaimCaseSignatureStep`(대면·비대면·signature-status·sign-links), `ClaimCaseAttachmentsStep`(업로드·순서/회전 PATCH·고객앱 import), `ClaimDocumentViewer`, `ClaimCaseAppFilesImportModal`, `ClaimAttachmentPdfThumbnails`, `claimDocumentViewerMath`·`claimAttachmentListReducer`, `claimCasesApi` 서명/첨부 blob API; `ClaimCaseWizardPage` 스텝 연동·`insurance-claim-form.css`; 테스트 `claimDocumentViewerMath.test.ts`·`claimAttachmentListReducer.test.ts` 7 pass.
 - 2026-12-08 U3 STEP 08/09/10 웹: `ClaimCaseReviewStep`(generate·에러 매핑·stored PDF 미리보기/다운로드·공유), `ClaimCaseFaxSection`, `ClaimCaseDetailPage`, `ClaimCaseReclaimModal`, `ClaimPublicSignPage`·`claimPublicSignApi`, `claimCaseDocumentDownload`·`claimCaseGenerateErrors`·`claimCaseFaxUi`, `appRouter` (`/claim-sign/:token`, `/insurance-claim/cases/:id/detail`), 고객앱 인박스 `청구하기`, `getCaseById` 요청 메타 확장; 테스트 5파일 13 pass; `tsc` U3 터치 파일 무오류.
+- 02:15 KST 로컬 회귀: 서버 2483 tests, 실패 38건 = develop 기준선(2447/38)과 동일 이름(신규 0). 웹 1420 tests, 기준선 대비 신규 실패 1건(nativeDialogAudit beforeunload) → beforeunload 제거, 이탈/백그라운드/언마운트 시 즉시 임시저장으로 수정. vite build 성공. 리뷰 수정: 레거시 생성 파일명 호환, 청구 토큰 키 HMAC 분리·비밀값 없으면 거부, 첨부 변환 실패 시 생성 실패, 고객앱 파일 고객 일치 재확인.
