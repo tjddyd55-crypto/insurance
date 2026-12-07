@@ -24,6 +24,13 @@ import { useNewsletterPickerSources } from '../components/collections/useNewslet
 import { removeNewsletterFromFolder } from '../services/newsletterCollections.service'
 import InsurerManagerNewsListPCView from './InsurerManagerNewsList/InsurerManagerNewsListPCView'
 import type { InsurerManagerNewsListViewProps } from './InsurerManagerNewsList/insurerManagerNewsListViewProps'
+import {
+  NewsletterInsurerFilterTags,
+  NewsletterInsurerFilterToolbarControls,
+  useNewsletterInsurerFilterOpenPanel,
+} from '../components/collections/NewsletterInsurerFilter'
+import { useNewsletterInsurerFilterState } from '../hooks/useNewsletterInsurerFilterState'
+import { applyNewsletterListFilters } from '../utils/newsletterInsurerFilter'
 
 type InsurerManagerNewsListPageProps = {
   channel?: NewsChannel
@@ -91,6 +98,8 @@ export function InsurerManagerNewsListPage({
   const [collectionView, setCollectionView] = useState<NewsletterCollectionView>({ kind: 'all' })
   const [collectionNotice, setCollectionNotice] = useState('')
   const [folderAddOpen, setFolderAddOpen] = useState(false)
+  const insurerFilter = useNewsletterInsurerFilterState(token, collectionsEnabled)
+  const { openPanel, setOpenPanel } = useNewsletterInsurerFilterOpenPanel()
 
   const canDeleteItem = useCallback(
     (item: NewsletterItem) => canDeleteNewsletter(item, user),
@@ -168,25 +177,20 @@ export function InsurerManagerNewsListPage({
     return pool.filter((item) => allowed.has(item.id))
   }, [collectionsEnabled, collectionView, collections.data, crossSources.items, items])
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    if (!q) {
-      return collectionScopedItems
-    }
-    return collectionScopedItems.filter((item) => {
-      const haystack = [
-        item.insurerName,
-        item.boardLabel,
-        item.title,
-        item.summary,
-        item.publishedAt,
-        formatTimestampSearchHaystack(item.publishedAt),
-      ]
-        .map((value) => String(value ?? '').toLowerCase())
-        .join('\n')
-      return haystack.includes(q)
-    })
-  }, [collectionScopedItems, searchQuery])
+  const filteredItems = useMemo(
+    () =>
+      applyNewsletterListFilters(collectionScopedItems, {
+        selectedInsurerCodes: insurerFilter.selectedCodes,
+        codeToName: insurerFilter.codeToName,
+        searchQuery,
+        formatTimestamp: formatTimestampSearchHaystack,
+      }),
+    [collectionScopedItems, insurerFilter.selectedCodes, insurerFilter.codeToName, searchQuery],
+  )
+
+  const insurerFilterActive = insurerFilter.selectedCodes.size > 0
+  const searchActive = searchQuery.trim() !== ''
+  const listIsEmpty = filteredItems.length === 0
 
   if (isPublicAccount) {
     return (
@@ -220,7 +224,8 @@ export function InsurerManagerNewsListPage({
     fetchScope,
     searchQuery,
     onSearchQueryChange: setSearchQuery,
-    noSearchResults: searchQuery.trim() !== '' && filteredItems.length === 0,
+    noSearchResults: searchActive && listIsEmpty,
+    noFilterResults: insurerFilterActive && !searchActive && listIsEmpty,
     onDeleteItem: handleDeleteItem,
     canDeleteItem,
     deleteBusyId,
@@ -261,6 +266,23 @@ export function InsurerManagerNewsListPage({
         onNotice={setCollectionNotice}
         layout="pc-row"
         search={search}
+        insurerFilterControls={
+          <NewsletterInsurerFilterToolbarControls
+            directoryState={insurerFilter.directoryState}
+            selectedCodes={insurerFilter.selectedCodes}
+            openPanel={openPanel}
+            onOpenPanelChange={setOpenPanel}
+            onToggleCode={insurerFilter.toggleCode}
+            onReset={insurerFilter.resetSelection}
+          />
+        }
+        insurerFilterTags={
+          <NewsletterInsurerFilterTags
+            selectedCodes={insurerFilter.selectedCodes}
+            codeToName={insurerFilter.codeToName}
+            onRemoveCode={insurerFilter.removeCode}
+          />
+        }
       />
     )
     if (collectionView.kind === 'favorites') {
