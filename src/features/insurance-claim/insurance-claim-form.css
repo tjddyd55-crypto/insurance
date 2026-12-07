@@ -1453,17 +1453,19 @@ button.claim-attach-item__thumb-wrap {
 .claim-doc-viewer__stage {
   flex: 1;
   overflow: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 12px;
   background: var(--bg-soft, #e5e7eb);
 }
 
 .claim-doc-viewer__image,
 .claim-doc-viewer__canvas {
-  max-width: 100%;
+  display: block;
+  margin: auto;
   transform-origin: center center;
+}
+
+.claim-doc-viewer__image {
+  max-width: 100%;
 }
 
 .claim-doc-viewer__error {
