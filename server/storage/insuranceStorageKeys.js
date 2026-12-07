@@ -113,6 +113,30 @@ export function buildInsuranceClaimRequestAttachmentKey({ userId, claimRequestId
 /**
  * @param {object} params
  * @param {string | number} params.userId
+ * @param {string | number} params.caseId
+ * @param {string} params.fileName
+ */
+export function buildInsuranceClaimCaseAttachmentKey({ userId, caseId, fileName }) {
+  const userSeg = sanitizeInsuranceStorageUserId(userId)
+  const caseSeg = sanitizeInsurancePathSegment(caseId)
+  const uniqueName = `${randomUUID()}-${sanitizeInsuranceStorageFileName(fileName)}`
+  const safeName = sanitizeInsuranceStorageFileName(uniqueName)
+  if (!userSeg || userSeg === '_' || !caseSeg || caseSeg === '_' || !safeName) {
+    throw new Error('userId, caseId and fileName are required')
+  }
+  return [
+    INSURANCE_STORAGE_PREFIX,
+    'claim-cases',
+    userSeg,
+    caseSeg,
+    INSURANCE_CLAIM_REQUEST_CATEGORY.ATTACHMENTS,
+    safeName,
+  ].join('/')
+}
+
+/**
+ * @param {object} params
+ * @param {string | number} params.userId
  * @param {string | number} params.claimRequestId
  * @param {'insured' | 'contractor'} params.role
  * @param {string} [params.fileName]

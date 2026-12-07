@@ -1,4 +1,7 @@
-const CLAIM_STATUSES = new Set(['draft', 'generated', 'downloaded', 'fax_ready', 'fax_sent', 'failed', 'cancelled'])
+const CLAIM_STATUSES = new Set([
+  'draft', 'signature_pending', 'ready', 'generated', 'downloaded',
+  'fax_ready', 'fax_sent', 'failed', 'cancelled',
+])
 
 /** @typedef {{ clause: string, params: unknown[] }} ClaimRequestScope */
 
@@ -45,6 +48,15 @@ function rowToDto(row) {
     additionalAttachmentMetadata: row.additional_attachment_metadata ?? [],
     generatedDocumentMetadata: row.generated_document_metadata ?? {},
     sourceClaimRequestId: row.source_claim_request_id,
+    caseId: row.case_id ?? null,
+    companyOverrides: row.company_overrides ?? {},
+    signedContentHash: row.signed_content_hash ?? null,
+    faxNumber: row.fax_number ?? null,
+    faxNumberSource: row.fax_number_source ?? null,
+    faxConfirmedAt: row.fax_confirmed_at ?? null,
+    faxStatus: row.fax_status ?? 'not_ready',
+    downloadLog: row.download_log ?? [],
+    resendOfRequestId: row.resend_of_request_id ?? null,
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -197,6 +209,105 @@ export async function softDelete(pool, gaId, id, deletedBy, scope) {
     [...scope.params, id, gaId, deletedBy ?? null],
   )
   return rows[0] ? { id: rows[0].id } : null
+}
+
+export async function createCaseLinkedDraft(pool, input) {
+  const { rows } = await pool.query(
+    `
+    INSERT INTO insurance_claim_requests
+      (ga_id, customer_id, insurance_company_id, case_id, status, insured_snapshot,
+       contractor_snapshot, contractor_same_as_insured, claim_data, payment_data,
+       company_overrides, created_by)
+    VALUES ($1, $2, $3, $4, 'draft', CAST($5 AS jsonb), NULL, true,
+            CAST($6 AS jsonb), CAST($7 AS jsonb), CAST($8 AS jsonb), $9)
+  RETURNING *
+    `,
+    [
+      input.gaId,
+      input.customerId ?? null,
+      input.insuranceCompanyId,
+      input.caseId,
+      json(input.insuredSnapshot, {}),
+      json(input.claimData, {}),
+      json(input.paymentData, {}),
+      json(input.companyOverrides, {}),
+      input.createdBy ?? null,
+    ],
+  )
+  return rowToDto(rows[0])
+}
+
+export async function listByCaseId(pool, gaId, caseId, scope) {
+  const p = scope.params.length
+  const casePh = `$${p + 1}`
+  const { sql, params } = scopedWhere(scope, gaId, `r.case_id = ${casePh}`, [caseId])
+  const { rows } = await pool.query(
+    `${SELECT_REQUEST} WHERE ${sql} ORDER BY r.insurance_company_id ASC, r.id ASC`,
+    params,
+  )
+  return rows.map(rowToDto)
+}
+
+export async function updateRequestOverrides(pool, gaId, requestId, overrides, scope) {
+  const current = await getById(pool, gaId, requestId, scope)
+  if (!current) return null
+  if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
+    const error = new Error('작성 중인 청구만 보험회사별 수정을 저장할 수 있습니다.')
+    error.code = 'CLAIM_REQUEST_LOCKED'
+    throw error
+  }
+  const next = { ...(current.companyOverrides ?? {}), ...overrides }
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const overridesPh = `$${p + 3}`
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_requests r SET company_overrides = CAST(${overridesPh} AS jsonb), updated_at = NOW()
+     WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
+     RETURNING *`,
+    [...scope.params, requestId, gaId, json(next, {})],
+  )
+  return rowToDto(rows[0])
+}
+
+export async function softDeleteDraftRequestsForCompanies(pool, gaId, caseId, companyIds, scope) {
+  if (!companyIds?.length) return []
+  const p = scope.params.length
+  const casePh = `$${p + 1}`
+  const companiesPh = `$${p + 2}`
+  const gaPh = `$${p + 3}`
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_requests r SET deleted_at = NOW(), updated_at = NOW()
+     WHERE r.case_id = ${casePh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL
+       AND r.status NOT IN ('generated', 'downloaded', 'fax_ready', 'fax_sent')
+       AND r.insurance_company_id = ANY(${companiesPh}::int[]) AND (${scope.clause})
+     RETURNING r.id, r.insurance_company_id, r.status`,
+    [...scope.params, caseId, companyIds, gaId],
+  )
+  return rows
+}
+
+export async function softDeleteAllCaseRequests(pool, gaId, caseId, deletedBy, scope) {
+  const p = scope.params.length
+  const casePh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const deletedByPh = `$${p + 3}`
+  await pool.query(
+    `UPDATE insurance_claim_requests r SET deleted_at = NOW(), deleted_by = ${deletedByPh}, updated_at = NOW()
+     WHERE r.case_id = ${casePh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})`,
+    [...scope.params, caseId, gaId, deletedBy ?? null],
+  )
+}
+
+export async function listLegacyByCustomerWithoutCase(pool, gaId, customerId, scope) {
+  const p = scope.params.length
+  const custPh = `$${p + 1}`
+  const { sql, params } = scopedWhere(scope, gaId, `r.customer_id = ${custPh} AND r.case_id IS NULL`, [customerId])
+  const { rows } = await pool.query(
+    `${SELECT_REQUEST} WHERE ${sql} ORDER BY r.created_at DESC, r.id DESC`,
+    params,
+  )
+  return rows.map(rowToDto)
 }
 
 export async function duplicateAsDraft(pool, gaId, id, createdBy, scope) {

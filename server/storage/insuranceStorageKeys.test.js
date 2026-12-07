@@ -4,6 +4,7 @@ import {
   INSURANCE_CLAIM_REQUEST_CATEGORY,
   assertInsuranceStorageKeyPrefix,
   buildInsuranceAdminNoticeImageKey,
+  buildInsuranceClaimCaseAttachmentKey,
   buildInsuranceClaimRequestAttachmentKey,
   buildInsuranceClaimRequestGeneratedKey,
   buildInsuranceClaimRequestKey,
@@ -45,6 +46,16 @@ describe('insuranceStorageKeys', () => {
       fileName: 'draft.jpg',
     })
     assert.match(key, /^insurance\/admin-notices\/temp\/admin-1\/[0-9a-f-]+-draft\.jpg$/)
+  })
+
+  test('buildInsuranceClaimCaseAttachmentKey stores under claim-cases attachments', () => {
+    const key = buildInsuranceClaimCaseAttachmentKey({
+      userId: 'agent-1',
+      caseId: 12,
+      fileName: 'scan.pdf',
+    })
+    assert.match(key, /^insurance\/claim-cases\/agent-1\/12\/attachments\/[0-9a-f-]+-scan\.pdf$/)
+    assert.doesNotThrow(() => assertInsuranceStorageKeyPrefix(key))
   })
 
   test('buildInsuranceClaimRequestAttachmentKey stores under attachments', () => {

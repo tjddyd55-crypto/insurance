@@ -1,0 +1,223 @@
+/** @typedef {{ clause: string, params: unknown[] }} ClaimCaseScope */
+
+function json(value, fallback) {
+  return JSON.stringify(value ?? fallback)
+}
+
+function rowToCaseDto(row, requests = []) {
+  if (!row) return null
+  return {
+    id: row.id,
+    gaId: row.ga_id,
+    customerId: row.customer_id,
+    createdBy: row.created_by,
+    entryType: row.entry_type,
+    sourceCaseId: row.source_case_id,
+    sourceRequestId: row.source_request_id,
+    customerClaimRequestId: row.customer_claim_request_id != null ? Number(row.customer_claim_request_id) : null,
+    status: row.status,
+    commonData: row.common_data ?? {},
+    attachments: row.attachments ?? [],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    requests,
+    appSubmittedAt: row.app_submitted_at ?? null,
+  }
+}
+
+function requestSummaryDto(row) {
+  const downloadLog = Array.isArray(row.download_log) ? row.download_log : []
+  return {
+    id: row.id,
+    insuranceCompanyId: row.insurance_company_id,
+    companyName: row.insurance_company_name ?? null,
+    companyType: row.company_type ?? null,
+    status: row.status,
+    faxStatus: row.fax_status ?? 'not_ready',
+    downloadCount: downloadLog.length,
+    generated: row.status === 'generated' || row.status === 'downloaded' || row.status === 'fax_ready' || row.status === 'fax_sent',
+    companyOverrides: row.company_overrides ?? {},
+  }
+}
+
+function scopedCaseWhere(scope, gaId, extraClause = '', extraParams = []) {
+  const params = [...scope.params, ...extraParams, gaId]
+  const gaPh = `$${scope.params.length + extraParams.length + 1}`
+  const scopeSql = scope.clause
+  const notDeleted = 'k.deleted_at IS NULL'
+  if (extraClause) {
+    return { sql: `k.ga_id = ${gaPh} AND ${notDeleted} AND (${scopeSql}) AND (${extraClause})`, params }
+  }
+  return { sql: `k.ga_id = ${gaPh} AND ${notDeleted} AND (${scopeSql})`, params }
+}
+
+const SELECT_CASE = `
+  SELECT k.*,
+         app.submitted_at AS app_submitted_at
+  FROM insurance_claim_cases k
+  LEFT JOIN customer_claim_requests app ON app.id = k.customer_claim_request_id
+`
+
+export async function createCase(pool, input) {
+  const { rows } = await pool.query(
+    `
+    INSERT INTO insurance_claim_cases
+      (ga_id, customer_id, created_by, entry_type, source_case_id, source_request_id,
+       customer_claim_request_id, status, common_data, attachments)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', CAST($8 AS jsonb), CAST($9 AS jsonb))
+    RETURNING *
+    `,
+    [
+      input.gaId,
+      input.customerId ?? null,
+      input.createdBy ?? null,
+      input.entryType ?? 'new',
+      input.sourceCaseId ?? null,
+      input.sourceRequestId ?? null,
+      input.customerClaimRequestId ?? null,
+      json(input.commonData, {}),
+      json(input.attachments, []),
+    ],
+  )
+  return rowToCaseDto(rows[0], [])
+}
+
+export async function getCaseById(pool, gaId, caseId, scope) {
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const { sql, params } = scopedCaseWhere(scope, gaId, `k.id = ${idPh}`, [caseId])
+  const { rows } = await pool.query(`${SELECT_CASE} WHERE ${sql} LIMIT 1`, params)
+  const caseRow = rows[0]
+  if (!caseRow) return null
+  const reqRows = await pool.query(
+    `
+    SELECT r.*, c.company_name AS insurance_company_name, c.company_type
+    FROM insurance_claim_requests r
+    JOIN insurance_companies c ON c.id = r.insurance_company_id
+    WHERE r.case_id = $1 AND r.ga_id = $2 AND r.deleted_at IS NULL
+    ORDER BY c.company_name ASC, r.id ASC
+    `,
+    [caseId, gaId],
+  )
+  return rowToCaseDto(
+    caseRow,
+    reqRows.rows.map((r) => ({
+      ...requestSummaryDto(r),
+      insuredSnapshot: r.insured_snapshot,
+      claimData: r.claim_data,
+      paymentData: r.payment_data,
+    })),
+  )
+}
+
+export async function listCasesByCustomer(pool, gaId, customerId, scope) {
+  const p = scope.params.length
+  const custPh = `$${p + 1}`
+  const { sql, params } = scopedCaseWhere(scope, gaId, `k.customer_id = ${custPh}`, [customerId])
+  const { rows } = await pool.query(
+    `${SELECT_CASE} WHERE ${sql} ORDER BY k.created_at DESC, k.id DESC`,
+    params,
+  )
+  const out = []
+  for (const row of rows) {
+    const { rows: reqRows } = await pool.query(
+      `
+      SELECT r.*, c.company_name AS insurance_company_name, c.company_type
+      FROM insurance_claim_requests r
+      JOIN insurance_companies c ON c.id = r.insurance_company_id
+      WHERE r.case_id = $1 AND r.ga_id = $2 AND r.deleted_at IS NULL
+      ORDER BY r.id ASC
+      `,
+      [row.id, gaId],
+    )
+    const attachments = Array.isArray(row.attachments) ? row.attachments : []
+    out.push({
+      ...rowToCaseDto(row, reqRows.map(requestSummaryDto)),
+      attachmentsCount: attachments.length,
+      requestSummaries: reqRows.map(requestSummaryDto),
+      sourceCaseId: row.source_case_id,
+    })
+  }
+  return out
+}
+
+export async function updateCaseDraft(pool, gaId, caseId, patch, scope) {
+  const current = await getCaseById(pool, gaId, caseId, scope)
+  if (!current) return null
+  if (current.status === 'generated') {
+    const error = new Error('PDF가 생성된 청구 건은 수정할 수 없습니다.')
+    error.code = 'CLAIM_CASE_LOCKED'
+    throw error
+  }
+  const commonData = patch.commonData !== undefined ? patch.commonData : current.commonData
+  const attachments = patch.attachments !== undefined ? patch.attachments : current.attachments
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const start = p + 3
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_cases k SET
+       common_data = CAST($${start} AS jsonb),
+       attachments = CAST($${start + 1} AS jsonb),
+       updated_at = NOW()
+     WHERE k.id = ${idPh} AND k.ga_id = ${gaPh} AND k.deleted_at IS NULL
+       AND k.status <> 'generated' AND (${scope.clause})
+     RETURNING *`,
+    [...scope.params, caseId, gaId, json(commonData, {}), json(attachments, [])],
+  )
+  return getCaseById(pool, gaId, caseId, scope)
+}
+
+export async function softDeleteCase(pool, gaId, caseId, deletedBy, scope) {
+  const current = await getCaseById(pool, gaId, caseId, scope)
+  if (!current) return null
+  if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
+    const error = new Error('작성 중인 청구 건만 삭제할 수 있습니다.')
+    error.code = 'CLAIM_CASE_NOT_DELETABLE'
+    throw error
+  }
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const deletedByPh = `$${p + 3}`
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_cases k SET deleted_at = NOW(), deleted_by = ${deletedByPh}, updated_at = NOW()
+     WHERE k.id = ${idPh} AND k.ga_id = ${gaPh} AND k.deleted_at IS NULL
+       AND k.status IN ('draft', 'signature_pending', 'ready') AND (${scope.clause})
+     RETURNING k.id`,
+    [...scope.params, caseId, gaId, deletedBy ?? null],
+  )
+  return rows[0] ? { id: rows[0].id } : null
+}
+
+export async function findActiveCaseByCustomerClaimRequestId(pool, gaId, customerClaimRequestId) {
+  const { rows } = await pool.query(
+    `
+    SELECT k.*
+    FROM insurance_claim_cases k
+    WHERE k.ga_id = $1
+      AND k.customer_claim_request_id = $2
+      AND k.entry_type = 'customer_app'
+      AND k.deleted_at IS NULL
+    LIMIT 1
+    `,
+    [gaId, customerClaimRequestId],
+  )
+  return rows[0] ? rowToCaseDto(rows[0], []) : null
+}
+
+export async function appendCaseAttachments(pool, gaId, caseId, newItems, scope) {
+  const current = await getCaseById(pool, gaId, caseId, scope)
+  if (!current) return null
+  if (current.status === 'generated') {
+    const error = new Error('PDF가 생성된 청구 건은 첨부를 추가할 수 없습니다.')
+    error.code = 'CLAIM_CASE_LOCKED'
+    throw error
+  }
+  const merged = [...(current.attachments ?? []), ...newItems]
+  return updateCaseDraft(pool, gaId, caseId, { attachments: merged }, scope)
+}
+
+export async function setCaseAttachments(pool, gaId, caseId, attachments, scope) {
+  return updateCaseDraft(pool, gaId, caseId, { attachments }, scope)
+}

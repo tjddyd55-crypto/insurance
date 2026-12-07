@@ -79,6 +79,7 @@ import {
   verifyClaimDocumentMatchesPreset,
 } from './insurance-claim/claimFieldPresetService.js'
 import { buildVirtualClaimRequestForPresetTest } from './insurance-claim/claimFieldPresetVirtualRequest.js'
+import { registerInsuranceClaimCaseRoutes } from './insurance-claim/registerInsuranceClaimCaseRoutes.js'
 
 const MAX_PDF_UPLOAD_FILES = 20
 const MAX_PDF_UPLOAD_BYTES_PER_FILE = 25 * 1024 * 1024
@@ -1073,6 +1074,14 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
     } catch (e) {
       handleDbError(e, req, res)
     }
+  })
+
+  registerInsuranceClaimCaseRoutes(apiRouter, {
+    pool,
+    claimRequestMw,
+    resolveClaimActorUserId,
+    resolveClaimStorageUserId,
+    handleDbError,
   })
 
   apiRouter.get('/insurance-claim/companies/:id/documents', requireAuth, async (req, res) => {
