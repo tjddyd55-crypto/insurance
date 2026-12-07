@@ -206,7 +206,18 @@ export async function generateClaimRequestDocuments(deps) {
     }
   }
 
-  const { buffer: attachmentsPdf } = await buildAttachmentsPdfBuffer(caseAttachments, readCaseAttachment)
+  const { buffer: attachmentsPdf, failed: failedAttachments } = await buildAttachmentsPdfBuffer(
+    caseAttachments,
+    readCaseAttachment,
+  )
+  if (failedAttachments?.length) {
+    return {
+      ok: false,
+      httpStatus: 400,
+      code: 'ATTACHMENT_UNREADABLE',
+      message: `첨부자료를 PDF로 변환하지 못했습니다: ${failedAttachments.join(', ')}. 파일을 다시 첨부해 주세요.`,
+    }
+  }
   /** @type {Buffer[]} */
   const fullParts = [claimRendered, consentMerged, ...extraBuffers]
   if (attachmentsPdf?.length) {

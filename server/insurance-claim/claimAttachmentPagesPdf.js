@@ -66,12 +66,22 @@ function addImagePage(pdfDoc, image, width, height) {
 export async function buildAttachmentsPdfBuffer(attachments, readBytes) {
   const pdfDoc = await PDFDocument.create()
   let pageCount = 0
+  /** @type {string[]} 읽기·변환 실패 파일명 — 임의 누락 없이 생성 실패로 처리한다. */
+  const failed = []
   for (const item of attachments ?? []) {
     if (!item || typeof item !== 'object') continue
     const fileName = String(item.fileName ?? 'file')
     const mime = normalizeClaimFileMime(item.contentType, fileName)
-    const bytes = await readBytes(item)
-    if (!bytes?.length) continue
+    let bytes = null
+    try {
+      bytes = await readBytes(item)
+    } catch {
+      bytes = null
+    }
+    if (!bytes?.length) {
+      failed.push(fileName)
+      continue
+    }
     const rotation = Number(item.rotation ?? 0)
 
     if (isClaimRasterImageMime(mime) || mime === 'image/webp') {
@@ -80,6 +90,7 @@ export async function buildAttachmentsPdfBuffer(attachments, readBytes) {
       try {
         normalized = await rasterForAttachmentPage(bytes, normMime, rotation)
       } catch {
+        failed.push(fileName)
         continue
       }
       const image =
@@ -105,13 +116,15 @@ export async function buildAttachmentsPdfBuffer(attachments, readBytes) {
         }
         pageCount += copied.length
       } catch {
-        /* skip */
+        failed.push(fileName)
       }
+      continue
     }
+    failed.push(fileName)
   }
   if (pageCount === 0) {
-    return { buffer: null, pageCount: 0 }
+    return { buffer: null, pageCount: 0, failed }
   }
   const buffer = Buffer.from(await pdfDoc.save())
-  return { buffer, pageCount }
+  return { buffer, pageCount, failed }
 }

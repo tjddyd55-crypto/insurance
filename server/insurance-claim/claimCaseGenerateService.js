@@ -19,6 +19,7 @@ export function buildStampRequestFromCase(caseRow, request) {
     claimData: effective.claimData,
     paymentData: effective.paymentData,
     guardianSnapshot: effective.guardianSnapshot,
+    guardian2Snapshot: effective.guardian2Snapshot ?? null,
     beneficiarySnapshot: effective.beneficiarySnapshot,
     signatureData: request.signatureData ?? {},
     _caseCommon: caseRow.commonData ?? {},
@@ -60,8 +61,8 @@ export async function generateCaseRequests(input) {
       readCaseAttachment: async (item) => {
         if (item.source === 'customer_app') {
           const { rows } = await pool.query(
-            `SELECT storage_key, file_name, request_id FROM customer_claim_request_files WHERE id = $1 LIMIT 1`,
-            [item.customerFileId],
+            `SELECT storage_key, file_name, request_id FROM customer_claim_request_files WHERE id = $1 AND customer_id = $2 LIMIT 1`,
+            [item.customerFileId, customerId],
           )
           const row = rows[0]
           if (!row) return null
