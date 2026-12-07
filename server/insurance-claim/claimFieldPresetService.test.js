@@ -28,7 +28,8 @@ test('manifest — 라이나손보 claim_form, 처브생명(생명보험)은 매
   const chubbLife = resolvePresetManifestForCompany('처브라이프', 'claim_form')
   assert.notEqual(chubbLife?.presetId, 'lina-general.claim_form.v1')
   const linaLife = resolvePresetManifestForCompany('라이나생명', 'claim_form')
-  assert.equal(linaLife, null)
+  // 생보 프리셋(lina-life) 추가 후: 라이나생명은 생보 프리셋으로, 손보(lina-general)로는 매칭되지 않아야 함
+  assert.equal(linaLife?.presetId, 'lina-life.claim_form.v1')
 })
 
 test('manifest — DB손보·흥국화재 프리셋 해석, 같은 그룹 생명보험사는 매칭하지 않음', () => {
