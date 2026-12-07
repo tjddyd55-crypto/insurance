@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 /**
  * 보험청구 전용 보험회사 설정 API — 일반 pdf_templates 와 분리.
  */
@@ -1047,7 +1048,11 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
     handleDbError,
   })
 
-  const jwtSecret = String(JWT_SECRET ?? process.env.JWT_SECRET ?? 'dev-only').trim()
+  // 청구 서명 세션·문서 다운로드 토큰은 로그인 JWT 와 키를 분리한다(같은 비밀값에서 파생).
+  const baseSecret = String(JWT_SECRET ?? process.env.JWT_SECRET ?? '').trim()
+  const jwtSecret = baseSecret
+    ? createHmac('sha256', baseSecret).update('onefc-claim-access-v1').digest('hex')
+    : ''
   registerInsuranceClaimCaseS2Routes(apiRouter, {
     pool,
     claimRequestMw,

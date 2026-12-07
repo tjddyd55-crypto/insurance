@@ -9,6 +9,9 @@ export const CLAIM_DOCUMENT_DOWNLOAD_KIND = 'claim_document_download'
  * @param {string} [expiresIn]
  */
 export function signClaimAccessToken(payload, jwtSecret, expiresIn = '30m') {
+  if (!String(jwtSecret ?? '').trim()) {
+    throw new Error('CLAIM_ACCESS_SECRET_MISSING')
+  }
   return jwt.sign(payload, jwtSecret, { expiresIn })
 }
 
@@ -18,6 +21,7 @@ export function signClaimAccessToken(payload, jwtSecret, expiresIn = '30m') {
  * @param {string} expectedKind
  */
 export function verifyClaimAccessToken(rawToken, jwtSecret, expectedKind) {
+  if (!String(jwtSecret ?? '').trim()) return null
   try {
     const decoded = jwt.verify(String(rawToken ?? ''), jwtSecret)
     if (!decoded || typeof decoded !== 'object') return null
