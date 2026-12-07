@@ -69,6 +69,7 @@ export default function ClaimDocumentViewer({
   const [error, setError] = useState('')
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [hostTick, setHostTick] = useState(0)
+  const [pdfDocVersion, setPdfDocVersion] = useState(0)
 
   const source = sources[index] ?? null
 
@@ -85,6 +86,7 @@ export default function ClaimDocumentViewer({
     void pdfDocRef.current?.destroy()
     pdfDocRef.current = null
     basePageRef.current = null
+    setPdfDocVersion(0)
   }, [])
 
   const effectiveZoom = useCallback(() => {
@@ -183,6 +185,7 @@ export default function ClaimDocumentViewer({
             return
           }
           pdfDocRef.current = doc
+          setPdfDocVersion((v) => v + 1)
           setNumPages(doc.numPages)
           setPageNo(Math.min(Math.max(1, initialPage), doc.numPages))
         }
@@ -200,7 +203,7 @@ export default function ClaimDocumentViewer({
   useEffect(() => {
     if (!open || source?.kind !== 'pdf') return
     void paintPdfPage()
-  }, [open, source?.kind, pageNo, rotation, fitMode, manualZoom, hostTick, paintPdfPage])
+  }, [open, source?.kind, pageNo, rotation, fitMode, manualZoom, hostTick, pdfDocVersion, paintPdfPage])
 
   useEffect(() => {
     if (!open) {

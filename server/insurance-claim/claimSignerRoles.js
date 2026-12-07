@@ -282,4 +282,18 @@ export function signatureDataKeyForRole(role) {
   return `${role}Signature`
 }
 
+/**
+ * 공개 서명 링크 요약에 표시할 서명자 역할 라벨.
+ *
+ * @param {object} common
+ * @param {ClaimSignerRole} signerRole
+ * @param {Set<ClaimSignerRole>} [rolesInForm]
+ */
+export function publicSignerRoleLabelForLink(common, signerRole, rolesInForm = new Set()) {
+  if (signerRole === 'insured' && insuredSignatureProxyUsesGuardian(common, rolesInForm)) {
+    return '피보험자(법정대리인 서명)'
+  }
+  return ROLE_LABELS[signerRole] ?? String(signerRole)
+}
+
 export { ROLE_LABELS as CLAIM_SIGNER_ROLE_LABELS }

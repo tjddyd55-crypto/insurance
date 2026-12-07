@@ -85,3 +85,4 @@
 - 02:15 KST 로컬 회귀: 서버 2483 tests, 실패 38건 = develop 기준선(2447/38)과 동일 이름(신규 0). 웹 1420 tests, 기준선 대비 신규 실패 1건(nativeDialogAudit beforeunload) → beforeunload 제거, 이탈/백그라운드/언마운트 시 즉시 임시저장으로 수정. vite build 성공. 리뷰 수정: 레거시 생성 파일명 호환, 청구 토큰 키 HMAC 분리·비밀값 없으면 거부, 첨부 변환 실패 시 생성 실패, 고객앱 파일 고객 일치 재확인.
 - F1: fax prep DB_ERROR 수정(insurance_contacts 컬럼), 첨부 한글 파일명 정규화
 - F2: 수익자/예금주 PDF 매핑, 미성년 대리 서명, 회사별 override UI, accountType 정합
+- F4: PDF 뷰어 렌더 수정, 단계 탭 한글, 썸네일 탭→뷰어, 공개서명 미성년 라벨

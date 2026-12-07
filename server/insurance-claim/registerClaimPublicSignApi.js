@@ -13,8 +13,8 @@ import {
   assertSignatureStorageKeyForRequest,
 } from './claimSignatureUtils.js'
 import {
-  CLAIM_SIGNER_ROLE_LABELS,
   personRecordForSignerVerification,
+  publicSignerRoleLabelForLink,
   signatureDataKeyForRole,
   signatureRolesInForm,
 } from './claimSignerRoles.js'
@@ -120,7 +120,7 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       res.json({
         status: link.completedAt ? 'completed' : 'open',
         expiresAt: link.expiresAt,
-        signerRoleLabel: CLAIM_SIGNER_ROLE_LABELS[link.signerRole] ?? link.signerRole,
+        signerRoleLabel: publicSignerRoleLabelForLink(caseRow.commonData, link.signerRole, rolesInForm),
         maskedSignerName: maskKoreanPersonName(person?.name),
         companies,
       })

@@ -939,6 +939,13 @@
   color: var(--text-secondary, var(--claim-subtext));
 }
 
+.insurance-claim-wizard-page .claim-wizard-steps {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .claim-wizard-steps {
   display: flex;
   flex-wrap: wrap;
@@ -1284,6 +1291,18 @@
 .claim-attach-item__thumb-wrap {
   max-width: min(360px, 100%);
   margin-bottom: 8px;
+}
+
+button.claim-attach-item__thumb-wrap {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: inherit;
+  font: inherit;
+  color: inherit;
 }
 
 .claim-attach-item__thumb {
