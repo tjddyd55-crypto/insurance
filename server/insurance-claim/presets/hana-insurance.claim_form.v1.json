@@ -55,8 +55,8 @@
         {
           "x": 213,
           "y": 656.02,
-          "width": 136.4,
-          "height": 12.6,
+          "width": 137.4,
+          "height": 13.6,
           "positionAnchor": "center",
           "fontSize": 8.1,
           "page": 0
@@ -241,8 +241,8 @@
         {
           "x": 213,
           "y": 638.42,
-          "width": 136.4,
-          "height": 12.4,
+          "width": 137.4,
+          "height": 13.4,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0,
@@ -343,8 +343,8 @@
         {
           "x": 213,
           "y": 603.62,
-          "width": 136.4,
-          "height": 12.4,
+          "width": 137.4,
+          "height": 13.4,
           "positionAnchor": "center",
           "fontSize": 8,
           "maskBackground": true,
@@ -722,7 +722,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고(내원)경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 33,
       "inputRole": "customer",
@@ -737,11 +737,8 @@
           "width": 255,
           "height": 15,
           "align": "left",
-          "fontSize": 8,
-          "maxLines": 1,
-          "verticalAnchor": "top",
-          "minFontSize": 7,
-          "autoShrink": true,
+          "fontSize": 9,
+          "minFontSize": 6,
           "page": 0
         }
       ]
@@ -761,8 +758,8 @@
         {
           "x": 184.7,
           "y": 438.72,
-          "width": 164.8,
-          "height": 12.4,
+          "width": 165.8,
+          "height": 13.4,
           "positionAnchor": "center",
           "fontSize": 7.5,
           "maskBackground": true,
@@ -809,8 +806,8 @@
         {
           "x": 220.2,
           "y": 421.32,
-          "width": 72,
-          "height": 12.2,
+          "width": 94.8,
+          "height": 13.2,
           "positionAnchor": "center",
           "fontSize": 7,
           "maskBackground": true,

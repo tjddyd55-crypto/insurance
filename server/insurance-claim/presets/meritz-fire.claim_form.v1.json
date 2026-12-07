@@ -46,10 +46,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 96,
-          "y": 736.1,
-          "width": 48,
-          "height": 18,
+          "x": 97,
+          "y": 724.56,
+          "width": 47,
+          "height": 24,
           "fontSize": 7,
           "align": "left"
         }
@@ -239,10 +239,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 96,
-          "y": 709.1,
-          "width": 48,
-          "height": 18,
+          "x": 97,
+          "y": 697.46,
+          "width": 47,
+          "height": 24.2,
           "fontSize": 7,
           "align": "left"
         }
@@ -427,10 +427,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 138.5,
-          "y": 682.1,
-          "width": 79,
-          "height": 18,
+          "x": 138.6,
+          "y": 682.56,
+          "width": 83.2,
+          "height": 24,
           "fontSize": 7,
           "align": "left",
           "positionAnchor": "center"
@@ -629,10 +629,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 107,
-          "y": 219,
-          "width": 78,
-          "height": 18,
+          "x": 106.9,
+          "y": 221.51,
+          "width": 78.4,
+          "height": 23.9,
           "fontSize": 9,
           "align": "left",
           "positionAnchor": "center"
@@ -1053,10 +1053,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 150,
-          "y": 656.5,
-          "width": 116,
-          "height": 19,
+          "x": 138.6,
+          "y": 655.56,
+          "width": 83.2,
+          "height": 24.2,
           "fontSize": 11,
           "align": "left",
           "positionAnchor": "center"
@@ -1254,10 +1254,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 96,
-          "y": 628.1,
-          "width": 48,
-          "height": 18,
+          "x": 97,
+          "y": 616.56,
+          "width": 47,
+          "height": 24,
           "fontSize": 7,
           "align": "left"
         }
@@ -1924,7 +1924,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "dataMapping": {
         "dataSourceType": "manual",
         "claimDataKey": "claimDescription"
@@ -1936,11 +1936,9 @@
           "y": 398,
           "width": 227,
           "height": 22,
-          "fontSize": 7.5,
+          "fontSize": 10,
           "align": "left",
-          "autoShrink": true,
-          "maxLines": 2,
-          "minFontSize": 7,
+          "minFontSize": 6,
           "maskBackground": true
         }
       ],
@@ -1981,10 +1979,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 187.5,
-          "y": 373,
-          "width": 241,
-          "height": 18,
+          "x": 185.85,
+          "y": 371.06,
+          "width": 248.3,
+          "height": 17.2,
           "fontSize": 9,
           "align": "left",
           "positionAnchor": "center"
@@ -2142,10 +2140,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 208.5,
-          "y": 332,
-          "width": 203,
-          "height": 12,
+          "x": 208.55,
+          "y": 331.06,
+          "width": 202.9,
+          "height": 17,
           "fontSize": 9,
           "align": "left",
           "positionAnchor": "center"
@@ -2284,10 +2282,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 384.5,
-          "y": 219,
-          "width": 143,
-          "height": 18,
+          "x": 385.8,
+          "y": 221.51,
+          "width": 144.6,
+          "height": 23.9,
           "fontSize": 9,
           "align": "left",
           "positionAnchor": "center"
@@ -2331,10 +2329,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 230,
-          "y": 219,
-          "width": 80,
-          "height": 18,
+          "x": 230.3,
+          "y": 221.51,
+          "width": 78.4,
+          "height": 23.9,
           "fontSize": 9,
           "align": "left",
           "positionAnchor": "center"

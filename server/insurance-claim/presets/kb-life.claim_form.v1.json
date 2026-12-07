@@ -884,7 +884,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고(내원)경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 33,
       "inputRole": "customer",
@@ -894,15 +894,13 @@
       },
       "placements": [
         {
-          "x": 131.9,
-          "y": 625.18,
-          "width": 202.5,
-          "height": 10.2,
+          "x": 129.4,
+          "y": 620.16,
+          "width": 207.5,
+          "height": 11.2,
           "align": "left",
           "fontSize": 6.5,
-          "maxLines": 1,
-          "verticalAnchor": "top",
-          "minFontSize": 6.5,
+          "minFontSize": 6,
           "page": 0
         }
       ]
@@ -921,9 +919,9 @@
       "placements": [
         {
           "x": 349.9,
-          "y": 668.1,
-          "width": 130.4,
-          "height": 10.2,
+          "y": 668.26,
+          "width": 131.4,
+          "height": 11.2,
           "positionAnchor": "center",
           "fontSize": 6.5,
           "maskBackground": true,
@@ -969,9 +967,9 @@
       "placements": [
         {
           "x": 233.15,
-          "y": 611.5,
-          "width": 206.5,
-          "height": 10.2,
+          "y": 611.66,
+          "width": 207.5,
+          "height": 11.2,
           "positionAnchor": "center",
           "fontSize": 6.5,
           "maskBackground": true,
@@ -1127,9 +1125,9 @@
       "placements": [
         {
           "x": 170.15,
-          "y": 513.2,
-          "width": 80.5,
-          "height": 10,
+          "y": 513.36,
+          "width": 81.5,
+          "height": 11,
           "positionAnchor": "center",
           "fontSize": 6.5,
           "page": 0
@@ -1326,9 +1324,9 @@
       "placements": [
         {
           "x": 413.9,
-          "y": 513.2,
-          "width": 66.8,
-          "height": 10,
+          "y": 513.36,
+          "width": 67.8,
+          "height": 11,
           "positionAnchor": "center",
           "fontSize": 6.5,
           "maskBackground": true,
@@ -1373,9 +1371,9 @@
       "placements": [
         {
           "x": 170.15,
-          "y": 499.2,
-          "width": 80.5,
-          "height": 10.2,
+          "y": 499.36,
+          "width": 81.5,
+          "height": 11.2,
           "positionAnchor": "center",
           "fontSize": 6.5,
           "maskBackground": true,
@@ -1397,9 +1395,9 @@
       "placements": [
         {
           "x": 295.55,
-          "y": 499.2,
-          "width": 81.7,
-          "height": 10.2,
+          "y": 499.36,
+          "width": 82.7,
+          "height": 11.2,
           "positionAnchor": "center",
           "fontSize": 6.5,
           "maskBackground": true,
@@ -1445,9 +1443,9 @@
       "placements": [
         {
           "x": 170.15,
-          "y": 482.1,
-          "width": 80.5,
-          "height": 16,
+          "y": 482.26,
+          "width": 81.5,
+          "height": 17,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,
@@ -1469,9 +1467,9 @@
       "placements": [
         {
           "x": 295.55,
-          "y": 482.1,
-          "width": 81.7,
-          "height": 16,
+          "y": 482.26,
+          "width": 82.7,
+          "height": 17,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,

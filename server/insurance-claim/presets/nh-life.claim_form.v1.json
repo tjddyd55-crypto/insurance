@@ -46,10 +46,10 @@
       },
       "placements": [
         {
-          "x": 155.1,
-          "y": 748.2,
-          "width": 71.5,
-          "height": 14.6,
+          "x": 155.05,
+          "y": 748.22,
+          "width": 69.5,
+          "height": 12.6,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -782,7 +782,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 19,
       "inputRole": "customer",
@@ -797,7 +797,8 @@
           "width": 238,
           "height": 14,
           "fontSize": 8,
-          "page": 0
+          "page": 0,
+          "minFontSize": 6
         }
       ],
       "textOutput": {
@@ -991,10 +992,10 @@
       },
       "placements": [
         {
-          "x": 155.1,
-          "y": 569.2,
-          "width": 71.5,
-          "height": 15.1,
+          "x": 155.05,
+          "y": 569.17,
+          "width": 69.5,
+          "height": 13.1,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1317,10 +1318,10 @@
       },
       "placements": [
         {
-          "x": 226.6,
-          "y": 547.6,
-          "width": 214.5,
-          "height": 23.7,
+          "x": 226.55,
+          "y": 547.57,
+          "width": 212.5,
+          "height": 21.7,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1340,10 +1341,10 @@
       },
       "placements": [
         {
-          "x": 425.1,
-          "y": 547.6,
-          "width": 99.1,
-          "height": 23.7,
+          "x": 425.15,
+          "y": 547.57,
+          "width": 97.1,
+          "height": 21.7,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0

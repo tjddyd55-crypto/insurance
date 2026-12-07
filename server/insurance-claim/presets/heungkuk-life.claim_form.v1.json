@@ -1450,7 +1450,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 36,
       "inputRole": "customer",
@@ -1465,9 +1465,10 @@
           "width": 1070.9,
           "height": 46.9,
           "positionAnchor": "center",
-          "fontSize": 9,
+          "fontSize": 10,
           "page": 0,
-          "maskBackground": true
+          "maskBackground": true,
+          "minFontSize": 6
         }
       ],
       "textOutput": {

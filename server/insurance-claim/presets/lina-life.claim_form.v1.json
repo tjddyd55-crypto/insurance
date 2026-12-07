@@ -46,10 +46,10 @@
       },
       "placements": [
         {
-          "x": 114.0,
-          "y": 664.4,
-          "width": 67.2,
-          "height": 21.4,
+          "x": 114,
+          "y": 664.66,
+          "width": 65.2,
+          "height": 19.4,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -372,10 +372,10 @@
       },
       "placements": [
         {
-          "x": 114.0,
-          "y": 604.0,
-          "width": 67.2,
-          "height": 21.3,
+          "x": 114,
+          "y": 604.21,
+          "width": 65.2,
+          "height": 19.3,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -698,10 +698,10 @@
       },
       "placements": [
         {
-          "x": 114.0,
-          "y": 578.2,
-          "width": 67.2,
-          "height": 24.9,
+          "x": 114,
+          "y": 578.41,
+          "width": 65.2,
+          "height": 22.9,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -767,10 +767,10 @@
       },
       "placements": [
         {
-          "x": 161.6,
-          "y": 508.2,
-          "width": 88.1,
-          "height": 22.3,
+          "x": 161.65,
+          "y": 508.41,
+          "width": 86.1,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -791,9 +791,9 @@
       "placements": [
         {
           "x": 301.8,
-          "y": 508.2,
-          "width": 118.8,
-          "height": 22.3,
+          "y": 508.41,
+          "width": 116.8,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 8,
           "page": 0
@@ -814,9 +814,9 @@
       "placements": [
         {
           "x": 305,
-          "y": 508.2,
+          "y": 508.41,
           "width": 22,
-          "height": 8,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 7,
           "page": 0
@@ -1224,7 +1224,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 28,
       "inputRole": "customer",
@@ -1238,8 +1238,9 @@
           "y": 302,
           "width": 145,
           "height": 12,
-          "fontSize": 8,
-          "page": 0
+          "fontSize": 7,
+          "page": 0,
+          "minFontSize": 6
         }
       ],
       "textOutput": {

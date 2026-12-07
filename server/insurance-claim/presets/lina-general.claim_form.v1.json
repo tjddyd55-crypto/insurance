@@ -49,8 +49,8 @@
         {
           "x": 185,
           "y": 638.02,
-          "width": 73.8,
-          "height": 19.8,
+          "width": 74.8,
+          "height": 20.8,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -400,8 +400,8 @@
         {
           "x": 185,
           "y": 614.17,
-          "width": 73.8,
-          "height": 20.1,
+          "width": 74.8,
+          "height": 21.1,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -751,8 +751,8 @@
         {
           "x": 277.2,
           "y": 590.32,
-          "width": 258.2,
-          "height": 19.8,
+          "width": 259.2,
+          "height": 20.8,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -774,8 +774,8 @@
         {
           "x": 515.75,
           "y": 590.32,
-          "width": 96.9,
-          "height": 19.8,
+          "width": 97.9,
+          "height": 20.8,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1539,8 +1539,8 @@
         {
           "x": 493.6,
           "y": 374.17,
-          "width": 137.4,
-          "height": 19.1,
+          "width": 138.4,
+          "height": 20.1,
           "positionAnchor": "center",
           "fontSize": 9.0
         }
@@ -1549,7 +1549,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고(내원)경위",
-      "fieldType": "textarea",
+      "fieldType": "text",
       "required": false,
       "orderIndex": 33,
       "inputRole": "customer",
@@ -1559,15 +1559,13 @@
       },
       "placements": [
         {
-          "x": 97.8,
-          "y": 350.5,
-          "width": 464.0,
-          "height": 24.0,
+          "x": 96.8,
+          "y": 310.32,
+          "width": 466,
+          "height": 50.6,
           "align": "left",
-          "fontSize": 9,
-          "maxLines": 2,
-          "minFontSize": 7,
-          "autoShrink": true,
+          "fontSize": 10,
+          "minFontSize": 6,
           "page": 0
         }
       ]
@@ -1587,8 +1585,8 @@
         {
           "x": 223.45,
           "y": 297.37,
-          "width": 252.3,
-          "height": 19.1,
+          "width": 253.3,
+          "height": 20.1,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1610,8 +1608,8 @@
         {
           "x": 493.6,
           "y": 297.37,
-          "width": 137.4,
-          "height": 19.1,
+          "width": 138.4,
+          "height": 20.1,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1701,8 +1699,8 @@
         {
           "x": 134.9,
           "y": 189.47,
-          "width": 75.2,
-          "height": 19.3,
+          "width": 76.2,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,
@@ -1889,8 +1887,8 @@
         {
           "x": 518.3,
           "y": 189.47,
-          "width": 88,
-          "height": 19.3,
+          "width": 89,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 9,
           "page": 0
@@ -1912,8 +1910,8 @@
         {
           "x": 134.9,
           "y": 166.17,
-          "width": 75.2,
-          "height": 19.3,
+          "width": 76.2,
+          "height": 20.3,
           "positionAnchor": "center",
           "fontSize": 9,
           "maskBackground": true,
