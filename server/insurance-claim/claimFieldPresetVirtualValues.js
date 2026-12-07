@@ -85,7 +85,11 @@ export function virtualValueForPresetField(field, options = {}) {
     return '2025-12-02'
   }
 
-  if (/written_date|accident_datetime|사고.*일시|작성일/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+  if (/written_date|작성일자|작성일/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '2025-12-02'
+  }
+
+  if (/accident_datetime|사고.*일시/i.test(`${fieldKey} ${field.label ?? ''}`)) {
     return '2025-12-02T14:35:00'
   }
 
@@ -94,7 +98,7 @@ export function virtualValueForPresetField(field, options = {}) {
   }
 
   if (fieldType === 'textarea' || /description|경위|content/i.test(fieldKey)) {
-    return '가상 치료경위: QA 검증용 다줄\n2025-12-02 내원 후 통통 치료.'
+    return '가상 치료경위: QA 검증용 여러 줄\n2025-12-02 내원 후 통원 치료.'
   }
 
   if (/hospital_name|병원/.test(fieldKey)) {
@@ -106,8 +110,11 @@ export function virtualValueForPresetField(field, options = {}) {
   if (/vehicle_number|차량번호/.test(fieldKey)) {
     return '12가3456'
   }
-  if (/vehicle_seat|탑승/.test(fieldKey)) {
+  if (fieldKey === 'claim_vehicle_seat') {
     return 'driver'
+  }
+  if (/vehicle_seat_other/.test(fieldKey)) {
+    return '가상기타좌석'
   }
   if (/auto_insurer|보험회사/.test(fieldKey)) {
     return '가상손보'
@@ -115,8 +122,17 @@ export function virtualValueForPresetField(field, options = {}) {
   if (/auto_manager|담당/.test(fieldKey)) {
     return '가상담당'
   }
+  if (fieldKey === 'claim_auto_phone') {
+    return '02-1234567'
+  }
   if (/auto_phone/.test(fieldKey)) {
     return '0212345678'
+  }
+  if (/claim_policy_number|policy_number/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return 'VP-0000-0001'
+  }
+  if (/claim_victim_name|victim_name/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '가상피해자'
   }
   if (/victim_phone|피해자.*연락|victim.*phone/i.test(`${fieldKey} ${field.label ?? ''}`)) {
     return '01012345678'
@@ -124,8 +140,14 @@ export function virtualValueForPresetField(field, options = {}) {
   if (/notify_extra_email/.test(fieldKey)) {
     return 'virtual@test.example'
   }
-  if (/notify_extra_fax/.test(fieldKey)) {
+  if (/notify_extra_fax|claim_notify_fax/.test(fieldKey)) {
     return '0212345678'
+  }
+  if (/claim_notify_email/.test(fieldKey)) {
+    return 'virtual@test.example'
+  }
+  if (/claim_notify_mail/.test(fieldKey)) {
+    return '서울시 가상구 우편로 3'
   }
   if (/notify_extra_phone/.test(fieldKey)) {
     return '0319876543'
@@ -138,6 +160,9 @@ export function virtualValueForPresetField(field, options = {}) {
   }
   if (/account_holder/.test(fieldKey)) {
     return '가상홍길동'
+  }
+  if (/account_relation/.test(fieldKey)) {
+    return '본인'
   }
   if (/intake_additional|추가접수/.test(`${fieldKey} ${field.label ?? ''}`)) {
     return 'VM-363-ADD-001'
@@ -154,8 +179,14 @@ export function virtualValueForPresetField(field, options = {}) {
   if (/accident_place|사고장소/.test(fieldKey)) {
     return '가상사고장소'
   }
-  if (/guardian|법정대리인/.test(`${fieldKey} ${field.label ?? ''}`)) {
+  if (fieldKey === 'claim_guardian_name' || fieldKey === 'signature_guardian') {
+    return fieldType === 'signature' ? null : '가상대리'
+  }
+  if (/^insured_|^contractor_|^payment_/.test(fieldKey)) {
     return null
+  }
+  if (/claim_notify_phone|notify_phone/.test(fieldKey)) {
+    return '01055556666'
   }
 
   return '가상값'
