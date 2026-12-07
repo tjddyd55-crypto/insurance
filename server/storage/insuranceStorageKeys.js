@@ -141,8 +141,19 @@ export function buildInsuranceClaimCaseAttachmentKey({ userId, caseId, fileName 
  * @param {'insured' | 'contractor'} params.role
  * @param {string} [params.fileName]
  */
+const SIGNATURE_ROLE_SEGMENTS = new Set([
+  'insured',
+  'contractor',
+  'beneficiary',
+  'guardian',
+  'guardian2',
+  'joint_custody',
+  'delegate',
+])
+
 export function buildInsuranceClaimRequestSignatureKey({ userId, claimRequestId, role, fileName }) {
-  const safeRole = role === 'contractor' ? 'contractor' : 'insured'
+  const roleStr = String(role ?? 'insured').trim().toLowerCase()
+  const safeRole = SIGNATURE_ROLE_SEGMENTS.has(roleStr) ? roleStr : 'insured'
   const uniqueName = `${safeRole}-${randomUUID()}-${sanitizeInsuranceStorageFileName(fileName ?? 'signature.png')}`
   return buildInsuranceClaimRequestKey({
     userId,
@@ -156,18 +167,25 @@ export function buildInsuranceClaimRequestSignatureKey({ userId, claimRequestId,
  * @param {string} documentType
  * @param {string | null | undefined} [consentTarget]
  */
-export function buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget = null) {
+export function buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget = null, generation = 1) {
   const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const genSeg = `g${Math.max(1, Number(generation) || 1)}`
   const type = String(documentType ?? 'document').trim().toLowerCase()
   if (type === 'claim_form' || type.includes('claim_form')) {
-    return `claim-form-${date}-${randomUUID().slice(0, 8)}.pdf`
+    return `claim-form-${genSeg}-${date}-${randomUUID().slice(0, 8)}.pdf`
   }
   if (type === 'consent_form' || type.includes('consent_form')) {
     const target = consentTarget === 'contractor' ? 'contractor' : 'insured'
-    return `consent-form-${target}-${date}-${randomUUID().slice(0, 8)}.pdf`
+    return `consent-form-${target}-${genSeg}-${date}-${randomUUID().slice(0, 8)}.pdf`
+  }
+  if (type === 'bundle') {
+    return `bundle-${genSeg}-${date}-${randomUUID().slice(0, 8)}.pdf`
+  }
+  if (type === 'full') {
+    return `full-${genSeg}-${date}-${randomUUID().slice(0, 8)}.pdf`
   }
   const safeType = sanitizeInsurancePathSegment(type, 48)
-  return `${safeType}-${date}-${randomUUID().slice(0, 8)}.pdf`
+  return `${safeType}-${genSeg}-${date}-${randomUUID().slice(0, 8)}.pdf`
 }
 
 /**
@@ -182,12 +200,13 @@ export function buildInsuranceClaimRequestGeneratedKey({
   claimRequestId,
   documentType,
   consentTarget = null,
+  generation = 1,
 }) {
   return buildInsuranceClaimRequestKey({
     userId,
     claimRequestId,
     category: INSURANCE_CLAIM_REQUEST_CATEGORY.GENERATED,
-    fileName: buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget),
+    fileName: buildInsuranceClaimRequestGeneratedFileName(documentType, consentTarget, generation),
   })
 }
 

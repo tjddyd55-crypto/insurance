@@ -171,15 +171,25 @@ export async function updateDraft(pool, gaId, id, patch, scope) {
 }
 
 export async function markGenerated(pool, gaId, id, metadata, scope) {
+  return markRequestGeneratedWithMeta(pool, gaId, id, metadata, null, scope)
+}
+
+export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, signedContentHash, scope) {
   const p = scope.params.length
   const idPh = `$${p + 1}`
   const metaPh = `$${p + 2}`
-  const gaPh = `$${p + 3}`
+  const gaPh = signedContentHash != null ? `$${p + 4}` : `$${p + 3}`
+  const hashSql = signedContentHash != null ? `, signed_content_hash = $${p + 3}` : ''
+  const params =
+    signedContentHash != null
+      ? [...scope.params, id, json(metadata, {}), signedContentHash, gaId]
+      : [...scope.params, id, json(metadata, {}), gaId]
   const { rows } = await pool.query(
-    `UPDATE insurance_claim_requests r SET status = 'generated', generated_document_metadata = CAST(${metaPh} AS jsonb), updated_at = NOW()
-     WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND r.status = 'draft' AND (${scope.clause})
+    `UPDATE insurance_claim_requests r SET status = 'generated', generated_document_metadata = CAST(${metaPh} AS jsonb)${hashSql}, updated_at = NOW()
+     WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL
+       AND r.status IN ('draft', 'signature_pending', 'ready') AND (${scope.clause})
      RETURNING *`,
-    [...scope.params, id, json(metadata, {}), gaId],
+    params,
   )
   return rowToDto(rows[0])
 }
@@ -308,6 +318,121 @@ export async function listLegacyByCustomerWithoutCase(pool, gaId, customerId, sc
     params,
   )
   return rows.map(rowToDto)
+}
+
+export async function updateRequestSignatureData(pool, gaId, requestId, signatureData, signedContentHash, scope) {
+  const current = await getById(pool, gaId, requestId, scope)
+  if (!current) return null
+  if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
+    const error = new Error('작성 중인 청구만 서명을 변경할 수 있습니다.')
+    error.code = 'CLAIM_REQUEST_LOCKED'
+    throw error
+  }
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const sigPh = `$${p + 3}`
+  const hashPh = `$${p + 4}`
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_requests r SET
+       signature_data = CAST(${sigPh} AS jsonb),
+       signed_content_hash = ${hashPh},
+       status = CASE WHEN r.status = 'draft' THEN 'signature_pending' ELSE r.status END,
+       updated_at = NOW()
+     WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
+     RETURNING *`,
+    [...scope.params, requestId, gaId, json(signatureData, {}), signedContentHash ?? null],
+  )
+  return rowToDto(rows[0])
+}
+
+export async function appendRequestDownloadLog(pool, gaId, requestId, entry, scope) {
+  const current = await getById(pool, gaId, requestId, scope)
+  if (!current) return null
+  const log = Array.isArray(current.downloadLog) ? [...current.downloadLog] : []
+  log.push(entry)
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const logPh = `$${p + 3}`
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_requests r SET
+       download_log = CAST(${logPh} AS jsonb),
+       status = CASE WHEN r.status = 'generated' THEN 'downloaded' ELSE r.status END,
+       updated_at = NOW()
+     WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
+     RETURNING *`,
+    [...scope.params, requestId, gaId, json(log, [])],
+  )
+  return rowToDto(rows[0])
+}
+
+export async function updateRequestFax(pool, gaId, requestId, faxPatch, scope) {
+  const current = await getById(pool, gaId, requestId, scope)
+  if (!current) return null
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const numPh = `$${p + 3}`
+  const srcPh = `$${p + 4}`
+  const confPh = `$${p + 5}`
+  const statusPh = `$${p + 6}`
+  const { rows } = await pool.query(
+    `UPDATE insurance_claim_requests r SET
+       fax_number = ${numPh},
+       fax_number_source = ${srcPh},
+       fax_confirmed_at = ${confPh},
+       fax_status = ${statusPh},
+       updated_at = NOW()
+     WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
+     RETURNING *`,
+    [
+      ...scope.params,
+      requestId,
+      gaId,
+      faxPatch.faxNumber ?? null,
+      faxPatch.faxNumberSource ?? null,
+      faxPatch.faxConfirmedAt ?? null,
+      faxPatch.faxStatus ?? 'not_ready',
+    ],
+  )
+  return rowToDto(rows[0])
+}
+
+export async function createResendSameRequest(pool, input, scope) {
+  const { rows } = await pool.query(
+    `
+    INSERT INTO insurance_claim_requests
+      (ga_id, customer_id, insurance_company_id, case_id, status,
+       insured_snapshot, contractor_snapshot, contractor_same_as_insured,
+       claim_data, payment_data, signature_data, company_overrides,
+       generated_document_metadata, signed_content_hash, resend_of_request_id, created_by,
+       fax_status)
+    VALUES ($1, $2, $3, $4, 'generated',
+            CAST($5 AS jsonb), CAST($6 AS jsonb), $7,
+            CAST($8 AS jsonb), CAST($9 AS jsonb), CAST($10 AS jsonb), CAST($11 AS jsonb),
+            CAST($12 AS jsonb), $13, $14, $15, 'not_ready')
+    RETURNING *
+    `,
+    [
+      input.gaId,
+      input.customerId,
+      input.insuranceCompanyId,
+      input.caseId,
+      json(input.insuredSnapshot, {}),
+      input.contractorSnapshot ? json(input.contractorSnapshot, {}) : null,
+      input.contractorSameAsInsured !== false,
+      json(input.claimData, {}),
+      json(input.paymentData, {}),
+      json(input.signatureData, {}),
+      json(input.companyOverrides, {}),
+      json(input.generatedDocumentMetadata, {}),
+      input.signedContentHash ?? null,
+      input.resendOfRequestId,
+      input.createdBy ?? null,
+    ],
+  )
+  return rowToDto(rows[0])
 }
 
 export async function duplicateAsDraft(pool, gaId, id, createdBy, scope) {

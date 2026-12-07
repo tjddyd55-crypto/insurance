@@ -221,3 +221,16 @@ export async function appendCaseAttachments(pool, gaId, caseId, newItems, scope)
 export async function setCaseAttachments(pool, gaId, caseId, attachments, scope) {
   return updateCaseDraft(pool, gaId, caseId, { attachments }, scope)
 }
+
+export async function updateCaseStatus(pool, gaId, caseId, status, scope) {
+  const p = scope.params.length
+  const idPh = `$${p + 1}`
+  const gaPh = `$${p + 2}`
+  const statusPh = `$${p + 3}`
+  await pool.query(
+    `UPDATE insurance_claim_cases k SET status = ${statusPh}, updated_at = NOW()
+     WHERE k.id = ${idPh} AND k.ga_id = ${gaPh} AND k.deleted_at IS NULL AND (${scope.clause})`,
+    [...scope.params, caseId, gaId, status],
+  )
+  return getCaseById(pool, gaId, caseId, scope)
+}

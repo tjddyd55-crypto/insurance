@@ -1,0 +1,340 @@
+import { createHash } from 'node:crypto'
+import { mergePdfUploadBuffers } from '../pdf-engine/pdf/mergePdfBuffers.js'
+import { stampPdf } from '../pdf-engine/renderer/stampPdf.js'
+import { assertAllTextLayoutsWithEmbeddedFont } from '../pdf-engine/renderer/pdfTextLayout.js'
+import { PDFDocument } from 'pdf-lib'
+import {
+  getActiveDocumentForCompany,
+  listDocumentFields,
+  listCompanyDocuments,
+} from './repository/insuranceClaimCompanyRepo.js'
+import { buildInsuranceClaimStampPayload } from './buildInsuranceClaimStampPayload.js'
+import {
+  buildGeneratedDocumentMetadataEntry,
+  resolveConsentFormTargets,
+} from './consentFormGeneration.js'
+import {
+  buildClaimRequestGeneratedDocumentStorageKey,
+  getClaimDocumentObject,
+  putClaimDocumentObject,
+} from './storage/claimDocumentStorage.js'
+import { claimFieldRowToDto } from './claimFieldDto.js'
+import { buildClaimGeneratedDownloadFileName } from './claimGeneratedDownloadNames.js'
+import { buildAttachmentsPdfBuffer } from './claimAttachmentPagesPdf.js'
+import { findMissingRequiredFields } from './claimRequiredFieldValidation.js'
+import { validateSignaturesForGenerate } from './claimSignatureState.js'
+
+function stableFieldsFingerprint(fields) {
+  const payload = (fields ?? []).map((f) => ({
+    fieldKey: f.fieldKey,
+    fieldType: f.fieldType,
+    required: f.required,
+    orderIndex: f.orderIndex,
+  }))
+  return createHash('sha256').update(JSON.stringify(payload), 'utf8').digest('hex')
+}
+
+async function pdfPageCount(buffer) {
+  const doc = await PDFDocument.load(buffer, { ignoreEncryption: true })
+  return doc.getPageCount()
+}
+
+/**
+ * 단일 request PDF 생성(청구서·동의서·bundle·full). 레거시 generate 라우트와 case generate 공유.
+ *
+ * @param {object} deps
+ * @param {import('pg').Pool} deps.pool
+ * @param {object} deps.request DB request DTO + effective snapshots + signatureData
+ * @param {string|number} deps.storageUserId
+ * @param {object[]} [deps.caseAttachments]
+ * @param {(attachment: object) => Promise<Buffer|null>} [deps.readCaseAttachment]
+ * @param {boolean} [deps.includeSignatures]
+ * @param {boolean} [deps.persist]
+ * @param {number} [deps.generation]
+ */
+export async function generateClaimRequestDocuments(deps) {
+  const {
+    pool,
+    request,
+    storageUserId,
+    caseAttachments = [],
+    readCaseAttachment = async () => null,
+    includeSignatures = true,
+    persist = true,
+    generation = 1,
+  } = deps
+
+  const requestForStamp = {
+    ...request,
+    _claimStorageUserId: storageUserId,
+    signatureData: includeSignatures ? (request.signatureData ?? {}) : {},
+  }
+
+  const claimDocument = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'claim_form')
+  if (!claimDocument) {
+    return { ok: false, httpStatus: 400, code: 'CLAIM_FORM_MISSING', message: '청구서 PDF 설정이 필요합니다.' }
+  }
+  const consentDocument = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'consent_form')
+  if (!consentDocument) {
+    return { ok: false, httpStatus: 400, code: 'CONSENT_FORM_MISSING', message: '동의서 PDF 설정이 필요합니다.' }
+  }
+
+  const claimFields = (await listDocumentFields(pool, claimDocument.id)).map(claimFieldRowToDto)
+  const consentFields = (await listDocumentFields(pool, consentDocument.id)).map(claimFieldRowToDto)
+
+  const missingClaim = findMissingRequiredFields(claimFields, requestForStamp, 'claim_form')
+  if (missingClaim.length > 0) {
+    return {
+      ok: false,
+      httpStatus: 400,
+      code: 'CLAIM_REQUIRED_MISSING',
+      message: '필수 항목을 입력해 주세요.',
+      labels: missingClaim,
+    }
+  }
+
+  const documentIds = [claimDocument.id, consentDocument.id]
+  if (includeSignatures) {
+    const sigCheck = validateSignaturesForGenerate(
+      request._caseCommon ?? {},
+      request.companyOverrides ?? {},
+      requestForStamp,
+      claimFields,
+      consentFields,
+      request.signatureData ?? {},
+      request.insuranceCompanyId,
+      documentIds,
+    )
+    if (!sigCheck.ok) {
+      return { ok: false, httpStatus: 400, ...sigCheck }
+    }
+    requestForStamp._signedContentHash = sigCheck.contentHash
+  }
+
+  const claimPayload = await buildInsuranceClaimStampPayload(claimFields, requestForStamp, 'claim_form')
+  const claimLayout = await assertAllTextLayoutsWithEmbeddedFont(claimFields, claimPayload.values)
+  if (!claimLayout.ok) {
+    const field = claimFields.find((f) => f.fieldKey === claimLayout.fieldKey)
+    return {
+      ok: false,
+      httpStatus: 400,
+      code: 'PDF_TEXT_OVERFLOW',
+      message: claimLayout.message ?? '입력값이 허용된 영역을 초과했습니다.',
+      fieldKey: claimLayout.fieldKey,
+      fieldLabel: field?.label ?? claimLayout.fieldKey,
+    }
+  }
+  const claimRendered = await stampPdf(
+    await getClaimDocumentObject(claimDocument.storageKey),
+    claimFields,
+    claimPayload.values,
+    claimPayload.signaturePngByFieldKey,
+  )
+
+  /** @type {Buffer[]} */
+  const consentBuffers = []
+  const consentTemplate = await getClaimDocumentObject(consentDocument.storageKey)
+  /** @type {Array<Record<string, unknown>>} */
+  const consentMetaEntries = []
+
+  for (const target of resolveConsentFormTargets(requestForStamp)) {
+    const missingConsent = findMissingRequiredFields(
+      consentFields,
+      requestForStamp,
+      'consent_form',
+      target.consentTarget,
+    )
+    if (missingConsent.length > 0) {
+      return {
+        ok: false,
+        httpStatus: 400,
+        code: 'CLAIM_REQUIRED_MISSING',
+        message: '필수 항목을 입력해 주세요.',
+        labels: missingConsent,
+      }
+    }
+    const consentPayload = await buildInsuranceClaimStampPayload(consentFields, requestForStamp, 'consent_form', {
+      consentTarget: target.consentTarget,
+    })
+    const consentLayout = await assertAllTextLayoutsWithEmbeddedFont(consentFields, consentPayload.values)
+    if (!consentLayout.ok) {
+      const field = consentFields.find((f) => f.fieldKey === consentLayout.fieldKey)
+      return {
+        ok: false,
+        httpStatus: 400,
+        code: 'PDF_TEXT_OVERFLOW',
+        message: consentLayout.message ?? '입력값이 허용된 영역을 초과했습니다.',
+        fieldKey: consentLayout.fieldKey,
+        fieldLabel: field?.label ?? consentLayout.fieldKey,
+      }
+    }
+    const consentRendered = await stampPdf(
+      consentTemplate,
+      consentFields,
+      consentPayload.values,
+      consentPayload.signaturePngByFieldKey,
+    )
+    consentBuffers.push(consentRendered)
+    consentMetaEntries.push({ buffer: consentRendered, target })
+  }
+
+  const consentMerged =
+    consentBuffers.length === 1
+      ? consentBuffers[0]
+      : (
+          await mergePdfUploadBuffers(
+            consentBuffers.map((buffer, index) => ({ buffer, fileName: `consent-${index}.pdf` })),
+          )
+        ).mergedBuffer
+  const bundleBuffer = (
+    await mergePdfUploadBuffers([
+      { buffer: claimRendered, fileName: 'claim.pdf' },
+      { buffer: consentMerged, fileName: 'consent.pdf' },
+    ])
+  ).mergedBuffer
+
+  const extraDocs = await listCompanyDocuments(pool, request.insuranceCompanyId)
+  /** @type {Buffer[]} */
+  const extraBuffers = []
+  for (const doc of extraDocs ?? []) {
+    const type = String(doc.documentType ?? '')
+    if (type !== 'extra_form' || !doc.isActive) continue
+    try {
+      extraBuffers.push(await getClaimDocumentObject(doc.storageKey))
+    } catch {
+      /* skip */
+    }
+  }
+
+  const { buffer: attachmentsPdf } = await buildAttachmentsPdfBuffer(caseAttachments, readCaseAttachment)
+  /** @type {Buffer[]} */
+  const fullParts = [claimRendered, consentMerged, ...extraBuffers]
+  if (attachmentsPdf?.length) {
+    fullParts.push(attachmentsPdf)
+  }
+  const fullBuffer = (
+    await mergePdfUploadBuffers(
+      fullParts.map((buffer, index) => ({ buffer, fileName: `part-${index}.pdf` })),
+    )
+  ).mergedBuffer
+
+  const customerName = request.insuredSnapshot?.name ?? ''
+  const companyName = request.insuranceCompanyName ?? ''
+  const generatedAt = new Date().toISOString()
+
+  const claimStorageKey = persist
+    ? buildClaimRequestGeneratedDocumentStorageKey({
+        userId: storageUserId,
+        claimRequestId: request.id,
+        documentType: 'claim_form',
+        generation,
+      })
+    : null
+  const consentStorageKey = persist
+    ? buildClaimRequestGeneratedDocumentStorageKey({
+        userId: storageUserId,
+        claimRequestId: request.id,
+        documentType: 'consent_form',
+        generation,
+      })
+    : null
+  const bundleStorageKey = persist
+    ? buildClaimRequestGeneratedDocumentStorageKey({
+        userId: storageUserId,
+        claimRequestId: request.id,
+        documentType: 'bundle',
+        generation,
+      })
+    : null
+  const fullStorageKey = persist
+    ? buildClaimRequestGeneratedDocumentStorageKey({
+        userId: storageUserId,
+        claimRequestId: request.id,
+        documentType: 'full',
+        generation,
+      })
+    : null
+
+  if (persist) {
+    await putClaimDocumentObject(claimStorageKey, claimRendered)
+    await putClaimDocumentObject(consentStorageKey, consentMerged)
+    await putClaimDocumentObject(bundleStorageKey, bundleBuffer)
+    await putClaimDocumentObject(fullStorageKey, fullBuffer)
+  }
+
+  const claimPages = await pdfPageCount(claimRendered)
+  const consentPages = await pdfPageCount(consentMerged)
+  const bundlePages = await pdfPageCount(bundleBuffer)
+  const fullPages = await pdfPageCount(fullBuffer)
+
+  const documents = [
+    {
+      kind: 'claim',
+      ...buildGeneratedDocumentMetadataEntry('claim_form', '청구서', claimStorageKey ?? 'preview'),
+      storageKey: claimStorageKey,
+      pageCount: claimPages,
+      fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'claim', generatedAt),
+      previewBuffer: persist ? undefined : claimRendered,
+    },
+    {
+      kind: 'consent',
+      ...buildGeneratedDocumentMetadataEntry('consent_form', '동의서', consentStorageKey),
+      storageKey: consentStorageKey,
+      pageCount: consentPages,
+      fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'consent', generatedAt),
+    },
+    {
+      kind: 'bundle',
+      type: 'bundle',
+      label: '청구서+동의서',
+      storageKey: bundleStorageKey,
+      pageCount: bundlePages,
+      fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'bundle', generatedAt),
+    },
+    {
+      kind: 'full',
+      type: 'full',
+      label: '전체서류',
+      storageKey: fullStorageKey,
+      pageCount: fullPages,
+      fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'full', generatedAt),
+    },
+  ]
+
+  const templateVersions = [
+    {
+      documentId: claimDocument.id,
+      documentType: 'claim_form',
+      storageKey: claimDocument.storageKey,
+      updatedAt: claimDocument.updatedAt ?? claimDocument.updated_at,
+      fieldsFingerprint: stableFieldsFingerprint(claimFields),
+    },
+    {
+      documentId: consentDocument.id,
+      documentType: 'consent_form',
+      storageKey: consentDocument.storageKey,
+      updatedAt: consentDocument.updatedAt ?? consentDocument.updated_at,
+      fieldsFingerprint: stableFieldsFingerprint(consentFields),
+    },
+  ]
+
+  const attachmentsSnapshot = (caseAttachments ?? []).map((a) => ({
+    id: a.id,
+    fileName: a.fileName,
+    pageCount: a.pageCount ?? null,
+    source: a.source,
+  }))
+
+  return {
+    ok: true,
+    metadata: {
+      generation,
+      generatedAt,
+      documents,
+      templateVersions,
+      attachmentsSnapshot,
+      signedContentHash: requestForStamp._signedContentHash ?? null,
+    },
+    consentMetaEntries,
+  }
+}
