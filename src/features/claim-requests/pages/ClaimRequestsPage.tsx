@@ -853,6 +853,15 @@ export default function ClaimRequestsPage() {
                 <h3>청구 요청</h3>
                 <div className="claim-requests-page__panel-head-tools">
                   <span>총 {rows.length}건</span>
+                  {embedInCustomerWorkspace && activeCustomerId ? (
+                    <FormButton
+                      htmlType="button"
+                      variant="primary"
+                      onClick={() => navigate(`/insurance-claim/new?customerId=${activeCustomerId}`)}
+                    >
+                      청구하기
+                    </FormButton>
+                  ) : null}
                   <FormButton htmlType="button" variant="secondary" onClick={() => void loadList()} disabled={loading}>
                     새로고침
                   </FormButton>

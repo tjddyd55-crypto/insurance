@@ -10,8 +10,8 @@
 | 01 | 좌표 30사 + 공통 렌더링 (#419,#421~#426) | 완료(develop/DEV). #427(사고경위 글자크기)은 성용님 '우선 놔둬봐'로 보류, open 유지·미병합 |
 | 02 | 기존 시스템 분석·설계 | 완료 (이 문서 2~5절) |
 | 03 | 청구 데이터·API | 완료(서버 case·첨부·테스트, S1) |
-| 04 | 고객·보험회사 선택 UI | 대기 |
-| 05 | 공통 청구정보 작성 UI | 대기 |
+| 04 | 고객·보험회사 선택 UI | 완료(U1 웹) |
+| 05 | 공통 청구정보 작성 UI | 완료(U1 웹, 서명/첨부/검토는 placeholder) |
 | 06 | 서명·동의 (대면/비대면) | 대기 |
 | 07 | 첨부자료 (썸네일·뷰어·고객앱 불러오기) | 대기 |
 | 08 | PDF 생성·병합·미리보기·다운로드 | 대기 |
@@ -72,10 +72,11 @@
 - 재청구: POST /api/insurance-claim/cases/:id/reclaim (새 case, 이전 case 연결, 첨부 복사, 서명 미상속)
 
 ## 5. 다음 작업 시작 위치
-- STEP 04 시작 (고객·보험회사 선택 UI)
+- STEP 06 시작 (서명·동의 UI, U2 — ClaimCaseSignatureStep 등 placeholder 교체)
 
 ## 6. 작업 로그
 - 2026-12-08 01:10 KST STEP 01 상태 확인: develop cbe15781b(#426). 보류 작업 fix/claim-description-fontsize-t940(cc0927ebc, PR #427 open)은 성용님 보류 지시로 병합하지 않고 그대로 둠. 미커밋 흔적 없음.
 - 2026-12-08 01:25 KST STEP 02 분석·설계 완료(위 1~4절).
 - S1 STEP 03 서버: `insurance_claim_cases`·`insurance_claim_sign_links`·`insurance_claim_requests` 확장(`initDb.js`); `insuranceClaimCaseRepo.js`, `claimCaseService.js`, `claimCaseAttachmentValidation.js`, `claimCaseAttachmentUtils.js`, `registerInsuranceClaimCaseRoutes.js`; 라우트 POST/GET/PATCH/DELETE cases, companies/availability, companies 동기화, overrides, reclaim, 첨부·고객앱 조회; 테스트 `node --test server/insurance-claim/*.test.js` 173 pass, 신규 `claimCaseService.test.js` 등 포함.
 - S2 STEP 06/08/09/10 서버: `claimSignerRoles.js`, `claimSignatureState.js`, `claimRequestDocumentGeneration.js`, `claimCaseGenerateService.js`, `registerInsuranceClaimCaseS2Routes.js`, `registerClaimPublicSignApi.js`, `claimSignedAccessTokens.js`, `insuranceClaimSignLinkRepo.js`, `claimFaxPrepService.js`, `claimResendSameService.js`, `claimAttachmentPagesPdf.js`; 라우트 대면·비대면 서명, case generate, 문서 download/link, resend-same, fax GET/PATCH, 공개 claim-sign·claim-documents; 레거시 `POST /insurance-claim/requests/:id/generate` 공유 생성기 이관; 테스트 `server/insurance-claim/*.test.js` 192 pass (+`claimSignerRoles`·`claimSignatureState`·`claimSystemS2Security` 등 9파일).
+- 2026-12-08 U1 STEP 04/05 웹: `claimCasesApi.ts`, `claimCaseHelpers.ts`, `ClaimCustomerSelectPage`, `ClaimCustomerManagePage`, `ClaimCaseWizardPage`, `ClaimCaseCompaniesStep`, `ClaimCaseInfoStep`, 서명·첨부·검토 placeholder 스텝, `appRouter` 신규 case 흐름, `ClaimRequestHistoryPage` 고객 관리 링크, `ClaimRequestsPage` 청구하기 버튼; 테스트 `claimCaseHelpers.test.ts`·`ClaimCaseCompaniesStep.test.ts` 11 pass; `tsc` 신규 파일 무오류.

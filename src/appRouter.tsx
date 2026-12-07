@@ -124,6 +124,9 @@ import InsuranceClaimCompanyDetailPage from './features/insurance-claim-admin/pa
 import InsuranceClaimDocumentEditorPage from './features/insurance-claim-admin/pages/InsuranceClaimDocumentEditorPage'
 import ClaimRequestFormPage from './features/insurance-claim/pages/ClaimRequestFormPage'
 import ClaimRequestHistoryPage from './features/insurance-claim/pages/ClaimRequestHistoryPage'
+import ClaimCustomerSelectPage from './features/insurance-claim/pages/ClaimCustomerSelectPage'
+import ClaimCustomerManagePage from './features/insurance-claim/pages/ClaimCustomerManagePage'
+import ClaimCaseWizardPage from './features/insurance-claim/pages/ClaimCaseWizardPage'
 import { InsurerManagerOnlyRoute } from './features/auth/InsurerManagerOnlyRoute'
 import { RequireNotInsurerManagerRoute } from './features/auth/RequireNotInsurerManagerRoute'
 import { AuditLogReaderRoute } from './features/auth/AuditLogReaderRoute'
@@ -496,7 +499,9 @@ export const appRouter = createBrowserRouter([
               {
                 element: <InsuranceClaimUserRoute />,
                 children: [
-                  { path: 'insurance-claim/new', element: <ClaimRequestFormPage /> },
+                  { path: 'insurance-claim/new', element: <ClaimCustomerSelectPage /> },
+                  { path: 'insurance-claim/customers/:customerId', element: <ClaimCustomerManagePage /> },
+                  { path: 'insurance-claim/cases/:caseId', element: <ClaimCaseWizardPage /> },
                   { path: 'insurance-claim/requests', element: <ClaimRequestHistoryPage /> },
                   { path: 'insurance-claim/requests/:id', element: <ClaimRequestFormPage /> },
                   { path: 'claim-requests', element: <ClaimRequestsRoutePage /> },
