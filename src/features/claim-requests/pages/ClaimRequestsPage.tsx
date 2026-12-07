@@ -17,6 +17,8 @@ import ClaimRequestListCard from '../components/ClaimRequestListCard'
 import { useAuth } from '../../auth/AuthProvider'
 import ClaimRequestsPageMobileView from './claim-requests/ClaimRequestsPageMobileView'
 import ClaimRequestsPagePCView from './claim-requests/ClaimRequestsPagePCView'
+import { resolveClaimRequestCustomerId } from '../utils/resolveClaimRequestCustomerId'
+import { createClaimCase } from '../../insurance-claim/api/claimCasesApi'
 import {
   createCustomerAppLink,
   createCustomerNews,
@@ -125,6 +127,7 @@ export default function ClaimRequestsPage() {
   const [actionBusy, setActionBusy] = useState(false)
   const [zipBusy, setZipBusy] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [insuranceClaimBusy, setInsuranceClaimBusy] = useState(false)
   const [customerClaimPageBusy, setCustomerClaimPageBusy] = useState(false)
   const displayedCode = createdCode || linkStatus?.agentCode || linkStatus?.linkCode || ''
   const customerClaimPageUrl = createdLink || getCustomerClaimPageUrl(linkStatus)
@@ -671,6 +674,28 @@ export default function ClaimRequestsPage() {
     }
   }, [activeCustomerId, detail?.customerId, token])
 
+  const handleStartInsuranceClaim = useCallback(async () => {
+    const customerId = resolveClaimRequestCustomerId(detail)
+    if (!token?.trim() || customerId == null || !detail) {
+      setError('연결된 고객 정보가 없어 청구를 시작할 수 없습니다.')
+      return
+    }
+    setInsuranceClaimBusy(true)
+    setError('')
+    try {
+      const { case: row } = await createClaimCase(token, {
+        customerId,
+        entryType: 'customer_app',
+        customerClaimRequestId: detail.id,
+      })
+      navigate(`/insurance-claim/cases/${row.id}?step=companies`)
+    } catch (startError) {
+      setError(startError instanceof Error ? startError.message : '청구 건 생성에 실패했습니다.')
+    } finally {
+      setInsuranceClaimBusy(false)
+    }
+  }, [detail, navigate, token])
+
   const claimDetailBody =
     selectedRow && !detail && !detailLoading ? (
       <div className="claim-requests-page__detail-empty">선택한 청구 요청 상세를 불러오지 못했습니다.</div>
@@ -702,6 +727,8 @@ export default function ClaimRequestsPage() {
         attachmentActionsVariant={isMobile ? 'mobile' : 'desktop'}
         formatDateTime={formatDateTime}
         statusLabel={statusLabel}
+        onStartInsuranceClaim={() => void handleStartInsuranceClaim()}
+        insuranceClaimBusy={insuranceClaimBusy}
       />
     )
 

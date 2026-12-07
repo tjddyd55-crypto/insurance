@@ -70,6 +70,48 @@ export function faxStatusLabel(faxStatus: string | null | undefined): string {
   return '팩스 미연동'
 }
 
+/** UI는 실제 fax_status가 sent일 때만 '발송 완료'를 노출한다. */
+export function displayFaxStatusLabel(faxStatus: string | null | undefined): string {
+  return faxStatusLabel(faxStatus)
+}
+
+export function formatClaimCaseNumber(caseId: number, createdAt: string | null | undefined): string {
+  const raw = String(createdAt ?? '').trim()
+  const datePart = raw.slice(0, 10).replace(/-/g, '')
+  const ymd = /^\d{8}$/.test(datePart) ? datePart : '00000000'
+  return `FC-${ymd}-${caseId}`
+}
+
+export type ClaimGeneratedDocEntry = {
+  kind: string
+  pageCount?: number | null
+  fileName?: string
+  label?: string
+}
+
+export function pageCountForGeneratedKind(
+  metadata: { documents?: ClaimGeneratedDocEntry[] } | null | undefined,
+  kind: string,
+): number | null {
+  const doc = (metadata?.documents ?? []).find((d) => d.kind === kind)
+  return doc?.pageCount != null ? Number(doc.pageCount) : null
+}
+
+export function attachmentPagesFromGenerated(
+  metadata: { documents?: ClaimGeneratedDocEntry[] } | null | undefined,
+): number {
+  const full = pageCountForGeneratedKind(metadata, 'full')
+  const bundle = pageCountForGeneratedKind(metadata, 'bundle')
+  if (full == null || bundle == null) return 0
+  return Math.max(0, full - bundle)
+}
+
+export const CLAIM_CASE_ENTRY_TYPE_LABELS: Record<string, string> = {
+  new: '신규',
+  reclaim: '재청구',
+  customer_app: '고객앱 접수',
+}
+
 export function caseStatusLabel(status: string): string {
   const key = String(status ?? '').trim()
   const map: Record<string, string> = {

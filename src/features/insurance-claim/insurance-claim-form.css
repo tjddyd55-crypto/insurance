@@ -1403,3 +1403,125 @@
 .claim-doc-viewer__error {
   color: var(--text-danger, #b91c1c);
 }
+
+.insurance-claim-case-detail-page .claim-detail-kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.insurance-claim-case-detail-page .claim-detail-kv__label {
+  color: var(--text-secondary, var(--claim-subtext));
+  min-width: 88px;
+}
+
+.claim-case-review__cards,
+.claim-case-detail__insurer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.claim-case-review__card,
+.claim-case-detail__insurer {
+  padding: 16px;
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 12px;
+  background: var(--bg-surface, var(--claim-surface));
+}
+
+.claim-case-review__actions,
+.claim-case-review__downloads,
+.claim-case-detail__actions,
+.claim-case-detail__redownload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.claim-case-review__error-panel {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--hint-border, var(--claim-border));
+  background: var(--hint-bg, var(--claim-soft));
+  border-radius: 8px;
+}
+
+.claim-case-review__link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--text-link, #2563eb);
+}
+
+.claim-case-fax {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default, var(--claim-border));
+}
+
+.claim-case-fax__number {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.claim-case-fax__phones {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.claim-case-fax__tel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--text-link, #2563eb);
+}
+
+.claim-case-fax__confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.claim-case-fax__note {
+  font-size: 0.875rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-case-reclaim-modal__footer {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.claim-public-sign-page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.claim-public-sign-page__field,
+.claim-public-sign-page__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.claim-public-sign-page__confirm {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+
+.claim-public-sign-page__pad {
+  width: 100%;
+  min-height: 180px;
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 8px;
+  margin: 12px 0;
+}

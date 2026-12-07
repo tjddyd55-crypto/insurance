@@ -7,10 +7,10 @@ import {
   createClaimCase,
   listCustomerClaimAppRequests,
   listCustomerClaimCases,
-  reclaimClaimCase,
   type ClaimCaseRecord,
 } from '../api/claimCasesApi'
 import ClaimCustomerAppImportModal from '../components/ClaimCustomerAppImportModal'
+import ClaimCaseReclaimModal from '../components/ClaimCaseReclaimModal'
 import InsuranceClaimSubnav from '../components/InsuranceClaimSubnav'
 import {
   caseStatusLabel,
@@ -45,6 +45,8 @@ export default function ClaimCustomerManagePage() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [importOpen, setImportOpen] = useState(false)
+  const [reclaimTarget, setReclaimTarget] = useState<ClaimCaseRecord | null>(null)
+  const [reclaimLegacy, setReclaimLegacy] = useState(false)
 
   const resetLocal = useCallback(() => {
     setCases([])
@@ -107,19 +109,6 @@ export default function ClaimCustomerManagePage() {
       navigate(`/insurance-claim/cases/${created.id}?step=companies`)
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '고객앱 청구 연결 실패')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleReclaim = async (caseId: number) => {
-    if (!token) return
-    setBusy(true)
-    try {
-      const { case: created } = await reclaimClaimCase(token, caseId)
-      navigate(`/insurance-claim/cases/${created.id}?step=companies`)
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : '재청구 생성 실패')
     } finally {
       setBusy(false)
     }
@@ -218,7 +207,21 @@ export default function ClaimCustomerManagePage() {
                 </div>
                 <div className="claim-case-manage__item-actions">
                   {isLegacy ? (
-                    <Link to={`/insurance-claim/requests/${id}`}>레거시 상세</Link>
+                    <>
+                      <Link to={`/insurance-claim/requests/${id}`}>레거시 상세</Link>
+                      <FormButton
+                        htmlType="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setReclaimTarget(row)
+                          setReclaimLegacy(true)
+                        }}
+                      >
+                        재청구
+                      </FormButton>
+                    </>
                   ) : (
                     <>
                       {canResume ? (
@@ -235,7 +238,7 @@ export default function ClaimCustomerManagePage() {
                           htmlType="button"
                           variant="secondary"
                           size="sm"
-                          onClick={() => navigate(`/insurance-claim/cases/${id}?step=review`)}
+                          onClick={() => navigate(`/insurance-claim/cases/${id}/detail`)}
                         >
                           상세보기
                         </FormButton>
@@ -245,7 +248,10 @@ export default function ClaimCustomerManagePage() {
                         variant="secondary"
                         size="sm"
                         disabled={busy}
-                        onClick={() => void handleReclaim(id)}
+                        onClick={() => {
+                          setReclaimTarget(row)
+                          setReclaimLegacy(false)
+                        }}
                       >
                         재청구
                       </FormButton>
@@ -266,6 +272,15 @@ export default function ClaimCustomerManagePage() {
         onClose={() => setImportOpen(false)}
         onImport={(requestId) => void handleImportApp(requestId)}
       />
+      {token ? (
+        <ClaimCaseReclaimModal
+          open={reclaimTarget != null}
+          onClose={() => setReclaimTarget(null)}
+          token={token}
+          source={reclaimTarget}
+          isLegacy={reclaimLegacy}
+        />
+      ) : null}
     </main>
   )
 }

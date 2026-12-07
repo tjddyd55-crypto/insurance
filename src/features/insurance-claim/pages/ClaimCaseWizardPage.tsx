@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { getCustomerById, searchCustomers } from '../../customers/api/customersApi'
 import { listCustomerRelations } from '../../customers/api/customerExtraApi'
@@ -39,6 +39,7 @@ function parseStep(raw: string | null): WizardStep {
 export default function ClaimCaseWizardPage() {
   const { token } = useAuth()
   const { caseId: caseIdParam } = useParams()
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const caseId = parseCaseId(caseIdParam)
   const step = parseStep(searchParams.get('step'))
@@ -84,7 +85,12 @@ export default function ClaimCaseWizardPage() {
       const locked = new Set(
         (row.requests ?? []).filter((r) => isClaimRequestLocked(r.status)).map((r) => r.insuranceCompanyId),
       )
-      const selected = (row.requests ?? []).map((r) => r.insuranceCompanyId)
+      const reclaimPreset = (location.state as { previousCompanyIds?: number[] } | null)?.previousCompanyIds
+      const selectedFromRow = (row.requests ?? []).map((r) => r.insuranceCompanyId)
+      const selected =
+        reclaimPreset && reclaimPreset.length > 0
+          ? [...new Set([...reclaimPreset, ...locked])]
+          : selectedFromRow
       setSelectedCompanyIds([...new Set([...selected, ...locked])])
       setDirty(false)
     } catch (e) {
@@ -92,7 +98,7 @@ export default function ClaimCaseWizardPage() {
     } finally {
       setLoading(false)
     }
-  }, [token, caseId])
+  }, [token, caseId, location.state])
 
   useEffect(() => {
     setCaseRecord(null)
@@ -366,7 +372,20 @@ export default function ClaimCaseWizardPage() {
           onNext={() => goStep('review')}
         />
       ) : null}
-      {step === 'review' ? <ClaimCaseReviewStep caseId={caseId} /> : null}
+      {caseRecord && token && step === 'review' ? (
+        <ClaimCaseReviewStep
+          token={token}
+          caseId={caseId}
+          caseRecord={caseRecord}
+          onCaseUpdated={(row) => {
+            setCaseRecord(row)
+            setCommonData(row.commonData)
+          }}
+          onGoInfo={() => goStep('info')}
+          onGoSignature={() => goStep('signature')}
+          onGoAttachments={() => goStep('attachments')}
+        />
+      ) : null}
     </main>
   )
 }

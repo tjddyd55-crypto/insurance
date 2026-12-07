@@ -23,6 +23,7 @@ import { openCustomerClaimWorkspace } from '../../customers/utils/customerClaimW
 import { claimRequestStatusLabel } from '../utils/claimRequestStatusUi'
 import { resolveClaimRequestCustomerId } from '../utils/resolveClaimRequestCustomerId'
 import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
+import { createClaimCase } from '../../insurance-claim/api/claimCasesApi'
 
 const STATUS_OPTIONS: Array<{ value: ClaimRequestStatus | ''; label: string }> = [
   { value: '', label: '전체' },
@@ -64,6 +65,7 @@ export default function ClaimInboxPage() {
   const [pdfBusy, setPdfBusy] = useState(false)
   const [statusNotice, setStatusNotice] = useState('')
   const [error, setError] = useState('')
+  const [insuranceClaimBusy, setInsuranceClaimBusy] = useState(false)
   const mobileDetailOpenRef = useRef(false)
   const modalHistoryPushedRef = useRef(false)
 
@@ -154,6 +156,28 @@ export default function ClaimInboxPage() {
     const timer = window.setTimeout(() => setStatusNotice(''), 4000)
     return () => window.clearTimeout(timer)
   }, [statusNotice])
+
+  const handleStartInsuranceClaim = useCallback(async () => {
+    const customerId = resolveClaimRequestCustomerId(detail)
+    if (!token?.trim() || customerId == null || !detail) {
+      setError('연결된 고객 정보가 없어 청구를 시작할 수 없습니다.')
+      return
+    }
+    setInsuranceClaimBusy(true)
+    setError('')
+    try {
+      const { case: row } = await createClaimCase(token, {
+        customerId,
+        entryType: 'customer_app',
+        customerClaimRequestId: detail.id,
+      })
+      navigate(`/insurance-claim/cases/${row.id}?step=companies`)
+    } catch (startError) {
+      setError(startError instanceof Error ? startError.message : '청구 건 생성에 실패했습니다.')
+    } finally {
+      setInsuranceClaimBusy(false)
+    }
+  }, [detail, navigate, token])
 
   const handleOpenInternalCustomerClaim = useCallback(() => {
     const customerId = resolveClaimRequestCustomerId(detail)
@@ -315,6 +339,8 @@ export default function ClaimInboxPage() {
       attachmentActionsVariant={isMobile ? 'mobile' : 'desktop'}
       formatDateTime={formatDateTime}
       statusLabel={inboxStatusLabel}
+      onStartInsuranceClaim={() => void handleStartInsuranceClaim()}
+      insuranceClaimBusy={insuranceClaimBusy}
     />
   )
 

@@ -1,4 +1,4 @@
-import { apiRequest, resolveApiUrl } from '../../../lib/apiClient'
+import { ApiError, apiRequest, resolveApiUrl } from '../../../lib/apiClient'
 import { parseContentDispositionFilename } from '../../../utils/downloadBlobFile'
 import type { ClaimDocumentFieldSpec } from './claimRequestsApi'
 
@@ -44,6 +44,33 @@ export type ClaimCaseAttachment = {
   addedAt?: string
 }
 
+export type ClaimGeneratedDocumentEntry = {
+  kind: string
+  pageCount?: number | null
+  fileName?: string
+  label?: string
+  storageKey?: string
+}
+
+export type ClaimGeneratedDocumentMetadata = {
+  generation?: number
+  generatedAt?: string
+  documents?: ClaimGeneratedDocumentEntry[]
+  templateVersions?: Array<{
+    documentId?: number
+    documentType?: string
+    updatedAt?: string
+    fieldsFingerprint?: string
+  }>
+}
+
+export type ClaimDownloadLogEntry = {
+  kind?: string
+  at?: string
+  userId?: string
+  platform?: string
+}
+
 export type ClaimCaseRequestSummary = {
   id: number
   insuranceCompanyId: number
@@ -51,12 +78,36 @@ export type ClaimCaseRequestSummary = {
   companyType: string | null
   status: string
   faxStatus: string
+  faxNumber?: string | null
+  faxNumberSource?: string | null
+  faxConfirmedAt?: string | null
   downloadCount: number
   generated: boolean
   companyOverrides: Record<string, unknown>
   insuredSnapshot?: Record<string, string>
   claimData?: Record<string, string>
   paymentData?: Record<string, string>
+  generatedDocumentMetadata?: ClaimGeneratedDocumentMetadata
+  downloadLog?: ClaimDownloadLogEntry[]
+}
+
+export type ClaimGenerateErrorPayload = {
+  code?: string
+  message?: string
+  labels?: string[]
+  roles?: string[]
+  fieldKey?: string
+  fieldLabel?: string
+}
+
+export type ClaimFaxPrepResponse = {
+  adminFaxNumber: string | null
+  source: string | null
+  faxNumber: string | null
+  confirmedAt: string | null
+  faxStatus: string
+  guidance: string | null
+  contactPhones: Array<{ label: string; phone: string }>
 }
 
 export type ClaimCaseRecord = {
@@ -129,8 +180,6 @@ export type ClaimSignatureStatusItem = {
   requestId: number
   requiredSigners: ClaimSignatureSignerStatus[]
 }
-
-export type ClaimFaxPrepPayload = Record<string, unknown>
 
 export type ClaimDocumentKind = 'claim' | 'consent' | 'bundle' | 'full'
 
@@ -376,14 +425,36 @@ export async function generateClaimCaseDocuments(
   caseId: number,
   requestIds?: number[],
 ) {
-  return apiRequest<{ case: ClaimCaseRecord; requests: ClaimCaseRequestSummary[] }>(
-    `/api/insurance-claim/cases/${caseId}/generate`,
-    {
-      method: 'POST',
-      token,
-      body: JSON.stringify(requestIds?.length ? { requestIds } : {}),
+  const response = await fetch(resolveApiUrl(`/api/insurance-claim/cases/${caseId}/generate`), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeader(token),
     },
-  )
+    body: JSON.stringify(requestIds?.length ? { requestIds } : {}),
+  })
+  const payload = (await response.json().catch(() => ({}))) as {
+    case?: ClaimCaseRecord
+    requests?: ClaimCaseRequestSummary[]
+    message?: string
+    code?: string
+    labels?: string[]
+    roles?: string[]
+    fieldKey?: string
+    fieldLabel?: string
+  }
+  if (!response.ok) {
+    throw new ApiError(payload.message ?? 'PDF 생성에 실패했습니다.', response.status, {
+      code: payload.code,
+      data: {
+        labels: payload.labels,
+        roles: payload.roles,
+        fieldKey: payload.fieldKey,
+        fieldLabel: payload.fieldLabel,
+      } satisfies ClaimGenerateErrorPayload,
+    })
+  }
+  return payload as { case: ClaimCaseRecord; requests: ClaimCaseRequestSummary[] }
 }
 
 export function buildClaimCaseDocumentDownloadUrl(
@@ -436,14 +507,14 @@ export async function getClaimCaseDocumentLink(
 }
 
 export async function postClaimCaseResendSame(token: string, caseId: number, requestId: number) {
-  return apiRequest<Record<string, unknown>>(
+  return apiRequest<{ ok: boolean; case: ClaimCaseRecord; request: ClaimCaseRequestSummary }>(
     `/api/insurance-claim/cases/${caseId}/requests/${requestId}/resend-same`,
     { method: 'POST', token },
   )
 }
 
 export async function getClaimCaseRequestFax(token: string, caseId: number, requestId: number) {
-  return apiRequest<ClaimFaxPrepPayload>(
+  return apiRequest<ClaimFaxPrepResponse>(
     `/api/insurance-claim/cases/${caseId}/requests/${requestId}/fax`,
     { token },
   )

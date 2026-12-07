@@ -14,9 +14,9 @@
 | 05 | 공통 청구정보 작성 UI | 완료(U1 웹, 서명/첨부/검토는 placeholder) |
 | 06 | 서명·동의 (대면/비대면) | 완료(U2 웹) |
 | 07 | 첨부자료 (썸네일·뷰어·고객앱 불러오기) | 완료(U2 웹) |
-| 08 | PDF 생성·병합·미리보기·다운로드 | 대기 |
-| 09 | 청구내역·재청구 | 대기 |
-| 10 | 팩스 발송 준비 (발송 미연동) | 대기 |
+| 08 | PDF 생성·병합·미리보기·다운로드 | 완료(U3 웹) |
+| 09 | 청구내역·재청구 | 완료(U3 웹) |
+| 10 | 팩스 발송 준비 (발송 미연동) | 완료(U3 웹) |
 | 11 | 통합 검수 | 대기 |
 | 12 | 운영 반영 | 대기 |
 
@@ -72,7 +72,7 @@
 - 재청구: POST /api/insurance-claim/cases/:id/reclaim (새 case, 이전 case 연결, 첨부 복사, 서명 미상속)
 
 ## 5. 다음 작업 시작 위치
-- STEP 08 시작 (PDF 생성·미리보기 UI, U3 — ClaimCaseReviewStep placeholder 교체)
+- STEP 11 통합 검수 (U4 / 수동·E2E)
 
 ## 6. 작업 로그
 - 2026-12-08 01:10 KST STEP 01 상태 확인: develop cbe15781b(#426). 보류 작업 fix/claim-description-fontsize-t940(cc0927ebc, PR #427 open)은 성용님 보류 지시로 병합하지 않고 그대로 둠. 미커밋 흔적 없음.
@@ -81,3 +81,4 @@
 - S2 STEP 06/08/09/10 서버: `claimSignerRoles.js`, `claimSignatureState.js`, `claimRequestDocumentGeneration.js`, `claimCaseGenerateService.js`, `registerInsuranceClaimCaseS2Routes.js`, `registerClaimPublicSignApi.js`, `claimSignedAccessTokens.js`, `insuranceClaimSignLinkRepo.js`, `claimFaxPrepService.js`, `claimResendSameService.js`, `claimAttachmentPagesPdf.js`; 라우트 대면·비대면 서명, case generate, 문서 download/link, resend-same, fax GET/PATCH, 공개 claim-sign·claim-documents; 레거시 `POST /insurance-claim/requests/:id/generate` 공유 생성기 이관; 테스트 `server/insurance-claim/*.test.js` 192 pass (+`claimSignerRoles`·`claimSignatureState`·`claimSystemS2Security` 등 9파일).
 - 2026-12-08 U1 STEP 04/05 웹: `claimCasesApi.ts`, `claimCaseHelpers.ts`, `ClaimCustomerSelectPage`, `ClaimCustomerManagePage`, `ClaimCaseWizardPage`, `ClaimCaseCompaniesStep`, `ClaimCaseInfoStep`, 서명·첨부·검토 placeholder 스텝, `appRouter` 신규 case 흐름, `ClaimRequestHistoryPage` 고객 관리 링크, `ClaimRequestsPage` 청구하기 버튼; 테스트 `claimCaseHelpers.test.ts`·`ClaimCaseCompaniesStep.test.ts` 11 pass; `tsc` 신규 파일 무오류.
 - 2026-12-08 U2 STEP 06/07 웹: `ClaimCaseSignatureStep`(대면·비대면·signature-status·sign-links), `ClaimCaseAttachmentsStep`(업로드·순서/회전 PATCH·고객앱 import), `ClaimDocumentViewer`, `ClaimCaseAppFilesImportModal`, `ClaimAttachmentPdfThumbnails`, `claimDocumentViewerMath`·`claimAttachmentListReducer`, `claimCasesApi` 서명/첨부 blob API; `ClaimCaseWizardPage` 스텝 연동·`insurance-claim-form.css`; 테스트 `claimDocumentViewerMath.test.ts`·`claimAttachmentListReducer.test.ts` 7 pass.
+- 2026-12-08 U3 STEP 08/09/10 웹: `ClaimCaseReviewStep`(generate·에러 매핑·stored PDF 미리보기/다운로드·공유), `ClaimCaseFaxSection`, `ClaimCaseDetailPage`, `ClaimCaseReclaimModal`, `ClaimPublicSignPage`·`claimPublicSignApi`, `claimCaseDocumentDownload`·`claimCaseGenerateErrors`·`claimCaseFaxUi`, `appRouter` (`/claim-sign/:token`, `/insurance-claim/cases/:id/detail`), 고객앱 인박스 `청구하기`, `getCaseById` 요청 메타 확장; 테스트 5파일 13 pass; `tsc` U3 터치 파일 무오류.

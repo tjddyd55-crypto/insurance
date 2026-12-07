@@ -106,6 +106,11 @@ export async function getCaseById(pool, gaId, caseId, scope) {
       insuredSnapshot: r.insured_snapshot,
       claimData: r.claim_data,
       paymentData: r.payment_data,
+      generatedDocumentMetadata: r.generated_document_metadata ?? {},
+      downloadLog: Array.isArray(r.download_log) ? r.download_log : [],
+      faxNumber: r.fax_number ?? null,
+      faxNumberSource: r.fax_number_source ?? null,
+      faxConfirmedAt: r.fax_confirmed_at ?? null,
     })),
   )
 }
