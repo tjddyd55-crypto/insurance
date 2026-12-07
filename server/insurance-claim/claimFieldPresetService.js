@@ -116,6 +116,18 @@ const PRESET_MANIFEST = [
     documentType: 'consent_form',
     fileName: 'hana-insurance.consent_form.v1.json',
   },
+  {
+    presetId: 'nh-fire.claim_form.v1',
+    companyMatch: ['nh-fire', 'NH농협손해보험', '농협손해보험', 'NH손보'],
+    documentType: 'claim_form',
+    fileName: 'nh-fire.claim_form.v1.json',
+  },
+  {
+    presetId: 'nh-fire.consent_form.v1',
+    companyMatch: ['nh-fire', 'NH농협손해보험', '농협손해보험', 'NH손보'],
+    documentType: 'consent_form',
+    fileName: 'nh-fire.consent_form.v1.json',
+  },
 ]
 
 function normalizeCompanyName(name) {
