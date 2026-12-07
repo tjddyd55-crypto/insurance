@@ -6698,6 +6698,18 @@ async function seedConsentTemplatesIfNeeded() {
 
 const INSURANCE_CLAIM_COMPANY_TYPES = ['life', 'non_life', 'mutual', 'other']
 const INSURANCE_CLAIM_DOCUMENT_TYPES = ['claim_form', 'consent_form', 'extra_form']
+/** SSOT for insurance_claim_requests.status — legacy init must not re-add a narrower CHECK before case columns exist. */
+const INSURANCE_CLAIM_REQUEST_STATUSES = [
+  'draft',
+  'signature_pending',
+  'ready',
+  'generated',
+  'downloaded',
+  'fax_ready',
+  'fax_sent',
+  'failed',
+  'cancelled',
+]
 
 /**
  * 보험청구 전용 보험회사 마스터·문서·좌표 스키마.
@@ -6833,11 +6845,6 @@ export async function ensureInsuranceClaimCompanySchema(executor) {
   await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS deleted_by TEXT NULL`)
   await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
   await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`)
-  await executor.query(`ALTER TABLE insurance_claim_requests DROP CONSTRAINT IF EXISTS insurance_claim_requests_status_check`)
-  await executor.query(`
-    ALTER TABLE insurance_claim_requests ADD CONSTRAINT insurance_claim_requests_status_check
-    CHECK (status IN ('draft', 'generated', 'downloaded', 'fax_ready', 'fax_sent', 'failed', 'cancelled'))
-  `)
   await executor.query(`CREATE INDEX IF NOT EXISTS insurance_claim_requests_ga_created_idx ON insurance_claim_requests (ga_id, created_at DESC)`)
   await executor.query(`CREATE INDEX IF NOT EXISTS insurance_claim_requests_customer_created_idx ON insurance_claim_requests (customer_id, created_at DESC)`)
   await executor.query(`CREATE INDEX IF NOT EXISTS insurance_claim_requests_source_idx ON insurance_claim_requests (source_claim_request_id)`)
@@ -6950,13 +6957,11 @@ export async function ensureInsuranceClaimCompanySchema(executor) {
   await executor.query(`ALTER TABLE insurance_claim_requests ADD COLUMN IF NOT EXISTS resend_of_request_id INTEGER NULL`)
   await executor.query(`CREATE INDEX IF NOT EXISTS insurance_claim_requests_case_id_idx ON insurance_claim_requests (case_id)`)
   await executor.query(`ALTER TABLE insurance_claim_requests DROP CONSTRAINT IF EXISTS insurance_claim_requests_status_check`)
+  const claimRequestStatusInList = INSURANCE_CLAIM_REQUEST_STATUSES.map((s) => `'${s}'`).join(', ')
   await executor.query(`
     ALTER TABLE insurance_claim_requests
     ADD CONSTRAINT insurance_claim_requests_status_check
-    CHECK (status IN (
-      'draft', 'signature_pending', 'ready', 'generated', 'downloaded',
-      'fax_ready', 'fax_sent', 'failed', 'cancelled'
-    ))
+    CHECK (status IN (${claimRequestStatusInList}))
   `)
   await executor.query(`
     ALTER TABLE insurance_claim_requests
