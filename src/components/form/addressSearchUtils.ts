@@ -124,3 +124,32 @@ export function parseAddressFromSave(address: string): AddressSearchValue {
 export function parseAddressFromStored(stored: string | null | undefined): AddressSearchValue {
   return parseAddressFromSave(String(stored ?? ''))
 }
+
+/**
+ * 주소 선택(카카오 oncomplete) 결과에서 저장용 "기본주소"를 고른다.
+ *
+ * 규칙:
+ *   - 사용자가 지번(J)으로 검색·선택해도 도로명주소를 우선 사용한다.
+ *   - 도로명주소(roadAddress, 없으면 autoRoadAddress)가 비어 있을 때만 지번주소를 쓴다.
+ *   - 도로명주소를 쓸 때 건물명이 있으면 " (건물명)" 을 붙인다. (기존 R 선택 동작과 동일)
+ *   - 이미 저장된 주소는 건드리지 않는다 (선택 시점에만 적용, 마이그레이션 없음).
+ */
+export function buildBaseAddress(data: {
+  roadAddress?: string
+  autoRoadAddress?: string
+  jibunAddress?: string
+  autoJibunAddress?: string
+  address?: string
+  buildingName?: string
+}): string {
+  const road = String(data.roadAddress ?? '').trim() || String(data.autoRoadAddress ?? '').trim()
+  if (road) {
+    const building = String(data.buildingName ?? '').trim()
+    return building ? `${road} (${building})` : road
+  }
+  return (
+    String(data.jibunAddress ?? '').trim() ||
+    String(data.autoJibunAddress ?? '').trim() ||
+    String(data.address ?? '').trim()
+  )
+}
