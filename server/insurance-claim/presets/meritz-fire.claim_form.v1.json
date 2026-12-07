@@ -46,11 +46,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 93,
-          "y": 725.1,
-          "width": 114,
-          "height": 22,
-          "fontSize": 11,
+          "x": 96,
+          "y": 736.1,
+          "width": 48,
+          "height": 18,
+          "fontSize": 7,
           "align": "left"
         }
       ]
@@ -239,11 +239,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 93,
-          "y": 698.1,
-          "width": 114,
-          "height": 22,
-          "fontSize": 11,
+          "x": 96,
+          "y": 709.1,
+          "width": 48,
+          "height": 18,
+          "fontSize": 7,
           "align": "left"
         }
       ]
@@ -427,12 +427,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 100,
-          "y": 671.1,
-          "width": 77,
-          "height": 22,
-          "fontSize": 11,
-          "align": "left"
+          "x": 138.5,
+          "y": 682.1,
+          "width": 79,
+          "height": 18,
+          "fontSize": 7,
+          "align": "left",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -628,12 +629,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 69,
-          "y": 208,
-          "width": 76,
-          "height": 22,
+          "x": 107,
+          "y": 219,
+          "width": 78,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -846,44 +848,96 @@
       "placements": [
         {
           "page": 0,
-          "x": 133,
-          "y": 74,
-          "width": 31,
-          "height": 9,
-          "fontSize": 11,
+          "x": 143,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
           "datePart": "year"
         },
         {
           "page": 0,
-          "x": 183,
-          "y": 74,
+          "x": 159,
+          "y": 78.5,
           "width": 14,
-          "height": 9,
-          "fontSize": 11,
+          "height": 11,
+          "fontSize": 9,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 181,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
           "datePart": "month"
         },
         {
           "page": 0,
-          "x": 214,
-          "y": 74,
-          "width": 12,
-          "height": 9,
-          "fontSize": 11,
+          "x": 197,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
           "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "x": 213,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "day"
+        },
+        {
+          "page": 0,
+          "x": 229,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
           "datePart": "day"
         }
       ],
       "textOutput": {
         "mode": "segments",
         "valueKind": "date",
+        "yearDigits": 2,
         "segments": [
           {
             "datePart": "year"
           },
           {
+            "datePart": "year"
+          },
+          {
             "datePart": "month"
+          },
+          {
+            "datePart": "month"
+          },
+          {
+            "datePart": "day"
           },
           {
             "datePart": "day"
@@ -908,12 +962,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 405,
-          "y": 69,
-          "width": 84,
-          "height": 21,
-          "fontSize": 11,
-          "align": "center"
+          "x": 368,
+          "y": 73,
+          "width": 75,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "maskBackground": true
         }
       ]
     },
@@ -930,12 +985,12 @@
       "placements": [
         {
           "page": 0,
-          "x": 472,
-          "y": 69,
-          "width": 84,
-          "height": 22,
-          "fontSize": null,
-          "align": "left"
+          "x": 525,
+          "y": 67,
+          "width": 30,
+          "height": 20,
+          "align": "left",
+          "fieldTypeHint": "signature"
         }
       ]
     },
@@ -952,12 +1007,12 @@
       "placements": [
         {
           "page": 0,
-          "x": 400,
-          "y": 95,
-          "width": 90,
-          "height": 32,
-          "fontSize": null,
-          "align": "left"
+          "x": 475,
+          "y": 65,
+          "width": 31,
+          "height": 18,
+          "align": "left",
+          "fieldTypeHint": "signature"
         }
       ]
     },
@@ -975,12 +1030,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 427,
-          "y": 671.1,
-          "width": 138,
-          "height": 22,
+          "x": 496,
+          "y": 682.1,
+          "width": 140,
+          "height": 18,
           "fontSize": 11,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 101,
@@ -997,12 +1053,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 93,
-          "y": 645,
-          "width": 114,
-          "height": 23,
+          "x": 150,
+          "y": 656.5,
+          "width": 116,
+          "height": 19,
           "fontSize": 11,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 102,
@@ -1197,11 +1254,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 93,
-          "y": 617.1,
-          "width": 114,
-          "height": 22,
-          "fontSize": 11,
+          "x": 96,
+          "y": 628.1,
+          "width": 48,
+          "height": 18,
+          "fontSize": 7,
           "align": "left"
         }
       ],
@@ -1257,10 +1314,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 469.9,
-          "y": 418.1,
-          "width": 12,
-          "height": 10,
+          "x": 490.32,
+          "y": 423,
+          "width": 7.56,
+          "height": 9.72,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "am",
@@ -1268,10 +1325,10 @@
         },
         {
           "page": 0,
-          "x": 521.9,
-          "y": 418.1,
-          "width": 12,
-          "height": 10,
+          "x": 542.16,
+          "y": 423.36,
+          "width": 7.56,
+          "height": 9.36,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "pm",
@@ -1292,10 +1349,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 100,
-          "y": 601,
-          "width": 8,
-          "height": 8,
+          "x": 100.08,
+          "y": 600.84,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "email",
@@ -1303,10 +1360,10 @@
         },
         {
           "page": 0,
-          "x": 287,
-          "y": 601,
-          "width": 8,
-          "height": 8,
+          "x": 286.92,
+          "y": 600.84,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "fax",
@@ -1314,10 +1371,10 @@
         },
         {
           "page": 0,
-          "x": 424,
-          "y": 601,
-          "width": 8,
-          "height": 8,
+          "x": 424.08,
+          "y": 600.84,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "phone",
@@ -1335,11 +1392,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 138,
-          "y": 601,
-          "width": 139,
+          "x": 224,
+          "y": 600.75,
+          "width": 52,
           "height": 8,
-          "fontSize": 9,
+          "fontSize": 6,
           "align": "left"
         }
       ],
@@ -1357,11 +1414,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 335,
-          "y": 601,
-          "width": 82,
+          "x": 340,
+          "y": 600.75,
+          "width": 86,
           "height": 8,
-          "fontSize": 9,
+          "fontSize": 7,
           "align": "left"
         }
       ],
@@ -1379,11 +1436,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 473,
-          "y": 601,
-          "width": 109,
+          "x": 476,
+          "y": 600.75,
+          "width": 80,
           "height": 8,
-          "fontSize": 9,
+          "fontSize": 7,
           "align": "left"
         }
       ],
@@ -1404,10 +1461,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 334,
-          "y": 556.5,
-          "width": 8,
-          "height": 8,
+          "x": 334.08,
+          "y": 556.2,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "yes",
@@ -1415,10 +1472,10 @@
         },
         {
           "page": 0,
-          "x": 424,
-          "y": 556.5,
-          "width": 8,
-          "height": 8,
+          "x": 424.08,
+          "y": 556.2,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "no",
@@ -1439,10 +1496,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 64,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 64.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "samsung_fire",
@@ -1450,10 +1507,10 @@
         },
         {
           "page": 0,
-          "x": 110,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 109.8,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "hyundai_marine",
@@ -1461,10 +1518,10 @@
         },
         {
           "page": 0,
-          "x": 156,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 155.88,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "db_insurance",
@@ -1472,10 +1529,10 @@
         },
         {
           "page": 0,
-          "x": 202,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 201.96,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "kb_insurance",
@@ -1483,10 +1540,10 @@
         },
         {
           "page": 0,
-          "x": 241,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 240.84,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "hanwha",
@@ -1494,10 +1551,10 @@
         },
         {
           "page": 0,
-          "x": 287,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 286.92,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "heungkuk",
@@ -1505,10 +1562,10 @@
         },
         {
           "page": 0,
-          "x": 334,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 334.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "lotte",
@@ -1516,10 +1573,10 @@
         },
         {
           "page": 0,
-          "x": 379,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 379.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "nh",
@@ -1527,10 +1584,10 @@
         },
         {
           "page": 0,
-          "x": 424,
-          "y": 540.5,
-          "width": 8,
-          "height": 8,
+          "x": 424.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "meritz",
@@ -1551,10 +1608,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 80,
-          "y": 466,
-          "width": 12,
-          "height": 10,
+          "x": 100.08,
+          "y": 470.52,
+          "width": 7.56,
+          "height": 9.36,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disease",
@@ -1562,10 +1619,10 @@
         },
         {
           "page": 0,
-          "x": 215.5,
-          "y": 466,
-          "width": 12,
-          "height": 10,
+          "x": 236.16,
+          "y": 470.52,
+          "width": 7.56,
+          "height": 9.36,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "injury",
@@ -1573,10 +1630,10 @@
         },
         {
           "page": 0,
-          "x": 339.5,
-          "y": 466,
-          "width": 12,
-          "height": 10,
+          "x": 323.28,
+          "y": 470.16,
+          "width": 7.56,
+          "height": 9.72,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "compensation",
@@ -1584,10 +1641,10 @@
         },
         {
           "page": 0,
-          "x": 469.5,
-          "y": 466,
-          "width": 12,
-          "height": 10,
+          "x": 453.24,
+          "y": 470.16,
+          "width": 7.56,
+          "height": 9.72,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "property",
@@ -1608,10 +1665,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 77,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 77.04,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "inpatient",
@@ -1619,10 +1676,10 @@
         },
         {
           "page": 0,
-          "x": 126.2,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 126,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "outpatient",
@@ -1630,10 +1687,10 @@
         },
         {
           "page": 0,
-          "x": 175.3,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 175.32,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "surgery",
@@ -1641,10 +1698,10 @@
         },
         {
           "page": 0,
-          "x": 224.5,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 224.28,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "diagnosis",
@@ -1652,10 +1709,10 @@
         },
         {
           "page": 0,
-          "x": 273.7,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 273.6,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "death",
@@ -1663,10 +1720,10 @@
         },
         {
           "page": 0,
-          "x": 322.8,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 322.92,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "disability",
@@ -1674,10 +1731,10 @@
         },
         {
           "page": 0,
-          "x": 372,
-          "y": 449,
-          "width": 8,
-          "height": 8,
+          "x": 371.88,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "driver",
@@ -1875,12 +1932,16 @@
       "placements": [
         {
           "page": 0,
-          "x": 68,
-          "y": 400,
-          "width": 239,
-          "height": 26,
-          "fontSize": 9,
-          "align": "left"
+          "x": 70.5,
+          "y": 398,
+          "width": 227,
+          "height": 22,
+          "fontSize": 7.5,
+          "align": "left",
+          "autoShrink": true,
+          "maxLines": 2,
+          "minFontSize": 7,
+          "maskBackground": true
         }
       ],
       "orderIndex": 117,
@@ -1897,12 +1958,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 359,
-          "y": 384,
-          "width": 228,
-          "height": 26,
+          "x": 473,
+          "y": 397,
+          "width": 230,
+          "height": 22,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 118,
@@ -1919,12 +1981,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 68,
-          "y": 362,
-          "width": 239,
-          "height": 22,
+          "x": 187.5,
+          "y": 373,
+          "width": 241,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 119,
@@ -1941,12 +2004,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 359,
-          "y": 362,
-          "width": 74,
-          "height": 22,
+          "x": 396,
+          "y": 373,
+          "width": 76,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 120,
@@ -1963,12 +2027,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 461,
-          "y": 362,
-          "width": 90,
-          "height": 22,
+          "x": 506,
+          "y": 373,
+          "width": 92,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "center",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 121,
@@ -1988,10 +2053,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 110,
-          "y": 347,
-          "width": 8,
-          "height": 8,
+          "x": 109.8,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "yes",
@@ -1999,10 +2064,10 @@
         },
         {
           "page": 0,
-          "x": 145,
-          "y": 347,
-          "width": 8,
-          "height": 8,
+          "x": 145.08,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "no",
@@ -2023,10 +2088,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 363,
-          "y": 347,
-          "width": 8,
-          "height": 8,
+          "x": 362.88,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "yes",
@@ -2034,10 +2099,10 @@
         },
         {
           "page": 0,
-          "x": 404,
-          "y": 347,
-          "width": 8,
-          "height": 8,
+          "x": 403.92,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "no",
@@ -2055,11 +2120,11 @@
       "placements": [
         {
           "page": 0,
-          "x": 530,
-          "y": 342,
-          "width": 59,
-          "height": 20,
-          "fontSize": 9,
+          "x": 568,
+          "y": 352,
+          "width": 22,
+          "height": 16,
+          "fontSize": 7,
           "align": "left"
         }
       ],
@@ -2077,12 +2142,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 108,
-          "y": 324,
-          "width": 201,
-          "height": 16,
+          "x": 208.5,
+          "y": 332,
+          "width": 203,
+          "height": 12,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 125,
@@ -2167,12 +2233,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 359,
-          "y": 297,
-          "width": 228,
-          "height": 25,
-          "fontSize": 9,
-          "align": "left"
+          "x": 382,
+          "y": 299,
+          "width": 185,
+          "height": 11,
+          "fontSize": 8,
+          "align": "left",
+          "maskBackground": true
         }
       ],
       "orderIndex": 128,
@@ -2192,10 +2259,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 124.5,
-          "y": 243,
-          "width": 12,
-          "height": 10,
+          "x": 145.08,
+          "y": 243.36,
+          "width": 7.56,
+          "height": 9.36,
           "fontSize": 10,
           "align": "center",
           "checkedValue": "yes",
@@ -2217,12 +2284,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 314,
-          "y": 208,
-          "width": 141,
-          "height": 22,
+          "x": 384.5,
+          "y": 219,
+          "width": 143,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 130,
@@ -2239,12 +2307,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 510,
-          "y": 208,
-          "width": 77,
-          "height": 22,
+          "x": 548.5,
+          "y": 219,
+          "width": 79,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 131,
@@ -2262,12 +2331,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 191,
-          "y": 208,
-          "width": 78,
-          "height": 22,
+          "x": 230,
+          "y": 219,
+          "width": 80,
+          "height": 18,
           "fontSize": 9,
-          "align": "left"
+          "align": "left",
+          "positionAnchor": "center"
         }
       ],
       "orderIndex": 132,
@@ -2284,17 +2354,39 @@
       "placements": [
         {
           "page": 0,
-          "x": 279,
-          "y": 81,
-          "width": 54,
-          "height": 8,
-          "fontSize": 9,
+          "x": 277,
+          "y": 81.5,
+          "width": 58,
+          "height": 10,
+          "fontSize": 8,
           "align": "left"
         }
       ],
       "orderIndex": 133,
       "inputRole": "customer",
       "required": false
+    },
+    {
+      "fieldKey": "claim_intake_additional",
+      "label": "추가접수",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 127,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 220,
+          "y": 299,
+          "width": 92,
+          "height": 11,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ]
     }
   ]
 }
