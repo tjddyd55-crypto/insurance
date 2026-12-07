@@ -37,8 +37,10 @@ test('manifest — DB손보·흥국화재 프리셋 해석, 같은 그룹 생명
   assert.equal(resolvePresetManifestForCompany('DB손해보험', 'consent_form')?.presetId, 'db-insurance.consent_form.v1')
   assert.equal(resolvePresetManifestForCompany('흥국화재', 'claim_form')?.presetId, 'heungkuk-fire.claim_form.v1')
   assert.equal(resolvePresetManifestForCompany('흥국화재', 'consent_form')?.presetId, 'heungkuk-fire.consent_form.v1')
-  assert.equal(resolvePresetManifestForCompany('DB생명', 'claim_form'), null)
-  assert.equal(resolvePresetManifestForCompany('흥국생명', 'claim_form'), null)
+  // 생보 프리셋 추가 후: 같은 그룹 생명보험사는 손보가 아닌 생보 프리셋으로 매칭
+  assert.equal(resolvePresetManifestForCompany('DB생명', 'claim_form')?.presetId, 'db-life.claim_form.v1')
+  assert.equal(resolvePresetManifestForCompany('KDB생명', 'claim_form')?.presetId, 'kdb-life.claim_form.v1')
+  assert.equal(resolvePresetManifestForCompany('흥국생명', 'claim_form')?.presetId, 'heungkuk-life.claim_form.v1')
 })
 
 test('프리셋 JSON 로드 및 필드 정규화', async () => {
