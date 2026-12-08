@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import FileUploader from '../../../../components/common/FileUploader'
 import { FormButton } from '../../../../components/form'
+import { useMediaQuery } from '../../../../hooks/useMediaQuery'
 import { useConfirmDialog } from '../../../../components/dialog'
 import ClaimAttachmentPdfThumbnails from '../../components/ClaimAttachmentPdfThumbnails'
 import ClaimAuthBlobImage from '../../components/ClaimAuthBlobImage'
@@ -57,8 +59,8 @@ export default function ClaimCaseAttachmentsStep({
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
   const pdfRef = useRef<HTMLInputElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   const { confirm, confirmDialog } = useConfirmDialog()
+  const isMobileAttachUi = useMediaQuery('(max-width: 899px)')
 
   useEffect(() => {
     setAttachments(caseRecord.attachments ?? [])
@@ -82,12 +84,13 @@ export default function ClaimCaseAttachmentsStep({
     [token, caseId, onCaseUpdated],
   )
 
-  const handleUpload = async (files: FileList | null) => {
-    if (!files?.length) return
+  const handleUpload = async (files: File[] | FileList | null) => {
+    const list = files == null ? [] : Array.isArray(files) ? files : [...files]
+    if (!list.length) return
     setUploading('upload')
     setError('')
     try {
-      const payload = await uploadClaimCaseAttachments(token, caseId, [...files])
+      const payload = await uploadClaimCaseAttachments(token, caseId, list)
       setAttachments(payload.case?.attachments ?? attachments)
       onCaseUpdated(payload.case!)
       if (payload.duplicates?.length) {
@@ -156,71 +159,86 @@ export default function ClaimCaseAttachmentsStep({
       </header>
 
       {error ? <p className="claim-case-step__error">{error}</p> : null}
-      {uploading ? <p className="claim-case-step__hint">업로드 중…</p> : null}
+      {isMobileAttachUi && uploading ? <p className="claim-case-step__hint">업로드 중…</p> : null}
 
       <div className="claim-attach-toolbar">
-        <FormButton htmlType="button" variant="primary" onClick={() => setAttachMenuOpen((v) => !v)}>
-          첨부하기
-        </FormButton>
-        {attachMenuOpen ? (
-          <div className="claim-attach-menu" role="menu">
-            <button type="button" role="menuitem" onClick={() => cameraRef.current?.click()}>
-              사진 촬영
-            </button>
-            <button type="button" role="menuitem" onClick={() => galleryRef.current?.click()}>
-              사진 선택
-            </button>
-            <button type="button" role="menuitem" onClick={() => pdfRef.current?.click()}>
-              PDF 파일 선택
-            </button>
-            <button type="button" role="menuitem" onClick={() => fileRef.current?.click()}>
-              PC 파일 선택
-            </button>
-            <button
-              type="button"
-              role="menuitem"
+        {!isMobileAttachUi ? (
+          <>
+            <div className="claim-attach-toolbar__uploader">
+              <FileUploader
+                accept="image/*,application/pdf"
+                multiple
+                disabled={Boolean(uploading)}
+                primaryHint="파일을 드래그하거나 클릭하여 선택하세요."
+                hintLines={['이미지·PDF 파일 첨부 가능']}
+                statusText={uploading ? '업로드 중…' : undefined}
+                onFiles={(files) => void handleUpload(files)}
+              />
+            </div>
+            <FormButton
+              htmlType="button"
+              variant="secondary"
               disabled={customerId == null}
-              onClick={() => {
-                setAttachMenuOpen(false)
-                setImportOpen(true)
-              }}
+              onClick={() => setImportOpen(true)}
             >
-              고객 앱 첨부자료 불러오기
-            </button>
-          </div>
-        ) : null}
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="claim-attach-input-hidden"
-          onChange={(e) => void handleUpload(e.target.files)}
-        />
-        <input
-          ref={galleryRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="claim-attach-input-hidden"
-          onChange={(e) => void handleUpload(e.target.files)}
-        />
-        <input
-          ref={pdfRef}
-          type="file"
-          accept="application/pdf"
-          multiple
-          className="claim-attach-input-hidden"
-          onChange={(e) => void handleUpload(e.target.files)}
-        />
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*,application/pdf"
-          multiple
-          className="claim-attach-input-hidden"
-          onChange={(e) => void handleUpload(e.target.files)}
-        />
+              고객 첨부자료 불러오기
+            </FormButton>
+          </>
+        ) : (
+          <>
+            <FormButton htmlType="button" variant="primary" onClick={() => setAttachMenuOpen((v) => !v)}>
+              첨부하기
+            </FormButton>
+            {attachMenuOpen ? (
+              <div className="claim-attach-menu" role="menu">
+                <button type="button" role="menuitem" onClick={() => cameraRef.current?.click()}>
+                  사진 촬영
+                </button>
+                <button type="button" role="menuitem" onClick={() => galleryRef.current?.click()}>
+                  사진 선택
+                </button>
+                <button type="button" role="menuitem" onClick={() => pdfRef.current?.click()}>
+                  PDF 파일 선택
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={customerId == null}
+                  onClick={() => {
+                    setAttachMenuOpen(false)
+                    setImportOpen(true)
+                  }}
+                >
+                  고객 앱 첨부자료 불러오기
+                </button>
+              </div>
+            ) : null}
+            <input
+              ref={cameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="claim-attach-input-hidden"
+              onChange={(e) => void handleUpload(e.target.files)}
+            />
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="claim-attach-input-hidden"
+              onChange={(e) => void handleUpload(e.target.files)}
+            />
+            <input
+              ref={pdfRef}
+              type="file"
+              accept="application/pdf"
+              multiple
+              className="claim-attach-input-hidden"
+              onChange={(e) => void handleUpload(e.target.files)}
+            />
+          </>
+        )}
         {attachments.length > 0 ? (
           <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void removeAll()}>
             전체 삭제
