@@ -13703,6 +13703,12 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   border-bottom: none;
 }
 
+/* 화재보험 소재지 카드: 라벨(주소/메모) 칸을 글자 폭만큼만 쓰고 값(주소/메모) 영역을 넓힌다. PC·모바일 공통. */
+.customer-fire-location-card .customer-quick-crud-card__row--wide,
+.customers-page--pc .customer-detail-read--accordion .customer-fire-location-card .customer-quick-crud-card__row--wide{
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
 .customers-page--pc .customer-detail-read--accordion .customer-relations-strip{
   border: none;
   background: transparent;

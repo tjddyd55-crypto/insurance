@@ -211,7 +211,7 @@ export function CustomerFireInsuranceQuickSection({
           {visibleLocations.map((loc, index) => {
             const item = customerFireInsuranceLocationRecordToFormItem(loc)
             return (
-              <article key={item.id ?? item.address} className="customer-quick-crud-card">
+              <article key={item.id ?? item.address} className="customer-quick-crud-card customer-fire-location-card">
                 <div className="customer-quick-crud-card__fields">
                   <h5 className="customer-detail-read__field-label" style={{ gridColumn: '1 / -1', margin: 0, fontWeight: 600 }}>
                     소재지 {index + 1}
