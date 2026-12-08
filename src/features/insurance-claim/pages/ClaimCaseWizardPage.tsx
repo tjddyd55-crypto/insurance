@@ -56,6 +56,8 @@ export default function ClaimCaseWizardPage() {
   const [companies, setCompanies] = useState<ClaimCompanyAvailability[]>([])
   const [selectedCompanyIds, setSelectedCompanyIds] = useState<number[]>([])
   const [templateFields, setTemplateFields] = useState<ClaimTemplateFieldSpec[]>([])
+  /** 선택 보험사 양식의 전체 fieldKey (union 은 고객 매핑 키로 합쳐져 일부 키가 빠지므로 별도 보관) */
+  const [templateFieldKeys, setTemplateFieldKeys] = useState<string[]>([])
   const [templateLoading, setTemplateLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -118,6 +120,7 @@ export default function ClaimCaseWizardPage() {
   useEffect(() => {
     if (!token || selectedCompanyIds.length === 0) {
       setTemplateFields([])
+      setTemplateFieldKeys([])
       return
     }
     let cancelled = false
@@ -131,6 +134,9 @@ export default function ClaimCaseWizardPage() {
         }
         if (!cancelled) {
           setTemplateFields(unionTemplateFieldsAcrossCompanies(perCompany))
+          setTemplateFieldKeys([
+            ...new Set(perCompany.flat().map((f) => String(f.fieldKey ?? '').trim()).filter(Boolean)),
+          ])
         }
       } finally {
         if (!cancelled) setTemplateLoading(false)
@@ -334,6 +340,7 @@ export default function ClaimCaseWizardPage() {
         <ClaimCaseInfoStep
           commonData={commonData}
           templateFields={templateFields}
+          templateFieldKeys={templateFieldKeys}
           templateLoading={templateLoading}
           disabled={caseRecord.status === 'generated'}
           saveState={saveState}

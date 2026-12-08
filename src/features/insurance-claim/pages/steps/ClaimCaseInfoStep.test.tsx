@@ -204,6 +204,18 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
     act(() => withField.root.unmount())
   })
 
+  it('별도 지정 uses templateFieldKeys (union drops customer-mapped claim_notify_name)', () => {
+    const { container, root } = renderStep(
+      { notifyTarget: 'other' },
+      {},
+      { templateFields: [], templateFieldKeys: ['claim_notify_name', 'claim_notify_phone'] },
+    )
+    expect(container.querySelector('.claim-case-info__notify-other')).not.toBeNull()
+    expect(container.querySelector('.claim-case-info__notify-other')?.textContent).toContain('이름')
+    expect(container.querySelector('.claim-case-info__notify-other')?.textContent).toContain('연락처')
+    act(() => root.unmount())
+  })
+
   it('manual account shows bank, account number, holder only', () => {
     const { container, root } = renderStep(
       {},
