@@ -1,4 +1,3 @@
-import { buildCustomerNextAgeDateSql } from '../../lib/customerNextAgeDateSql.js'
 import {
   AI_SEMANTIC_DATA_CLASS,
   getAiSemanticField,
@@ -128,7 +127,6 @@ function makeParam(state, value) {
 }
 
 function columnExpression(semantic, alias) {
-  if (semantic.key === 'customer.nextAgeDate') return buildCustomerNextAgeDateSql(alias)
   const safeColumn = semantic.storage.column
   const base = `${alias}.${safeColumn}`
   if (semantic.valueType === 'json') {
