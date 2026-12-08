@@ -1062,6 +1062,61 @@
   color: var(--text-secondary, var(--claim-subtext));
 }
 
+.claim-case-info__claim-type {
+  grid-column: 1 / -1;
+}
+
+.claim-case-info__claim-type-group {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: 480px;
+  gap: 0;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: var(--claim-text);
+  background: var(--input-bg, var(--bg-surface));
+  border: 1px solid var(--input-border, var(--border-default));
+  cursor: pointer;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn + .claim-case-info__claim-type-btn {
+  margin-left: -1px;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn--selected {
+  z-index: 1;
+  color: var(--text-on-brand, #fff);
+  background: var(--brand-primary, #16a34a);
+  border-color: var(--brand-primary, #16a34a);
+  font-weight: 600;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.claim-case-step--info .claim-case-info__claim-type-btn:focus-visible {
+  outline: 2px solid var(--brand-primary, #16a34a);
+  outline-offset: 1px;
+}
+
 .claim-case-info__expander {
   min-height: 40px;
   margin: 8px 0;

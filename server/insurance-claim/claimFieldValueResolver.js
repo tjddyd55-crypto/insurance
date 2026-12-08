@@ -21,6 +21,47 @@ const ACCOUNT_TYPE_LABELS = {
   auto_debit: '자동이체',
 }
 
+const ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS = new Set([
+  'claim_accident_datetime',
+  'claim_accident_date',
+  'claim_accident_place',
+  'accident_datetime',
+  'accident_date',
+  'accident_place',
+])
+
+function resolvedClaimType(claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  const raw =
+    valueByKey(data, 'claimType') ||
+    valueByKey(data, 'claim_type') ||
+    valueByKey(data, 'type')
+  return String(raw ?? '').trim()
+}
+
+function isDiseaseClaim(claimData) {
+  return resolvedClaimType(claimData) === 'disease'
+}
+
+function shouldBlankAccidentFieldForDisease(fieldKey, claimData) {
+  if (!isDiseaseClaim(claimData)) {
+    return false
+  }
+  const key = String(fieldKey ?? '').trim()
+  return ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key)
+}
+
+function resolveClaimTypeCheckboxValue(fieldKey, claimType) {
+  const match = String(fieldKey ?? '').match(/^claim_type_(disease|injury|traffic)$/)
+  if (!match) {
+    return null
+  }
+  if (!claimType) {
+    return ''
+  }
+  return match[1] === claimType ? 'yes' : ''
+}
+
 function text(value) {
   return value == null ? '' : String(value)
 }
@@ -246,6 +287,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     input.contractorSameAsInsured === false && input.contractorSnapshot
       ? input.contractorSnapshot
       : insured
+  const claimType = resolvedClaimType(input.claimData ?? {})
   /** @type {Record<string, string>} */
   const out = {}
 
@@ -258,6 +300,17 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     const mapping = field.dataMapping ?? {}
 
     if (fieldType === 'signature') {
+      continue
+    }
+
+    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType)
+    if (claimTypeCheckbox !== null) {
+      out[key] = claimTypeCheckbox
+      continue
+    }
+
+    if (shouldBlankAccidentFieldForDisease(key, input.claimData)) {
+      out[key] = ''
       continue
     }
 

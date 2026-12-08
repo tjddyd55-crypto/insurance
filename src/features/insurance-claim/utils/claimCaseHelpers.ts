@@ -75,10 +75,25 @@ export function displayFaxStatusLabel(faxStatus: string | null | undefined): str
   return faxStatusLabel(faxStatus)
 }
 
-export function formatClaimCaseNumber(caseId: number, createdAt: string | null | undefined): string {
+function formatKstYmdCompact(createdAt: string | null | undefined): string {
   const raw = String(createdAt ?? '').trim()
+  if (!raw) return '00000000'
+  const parsed = new Date(raw)
+  if (!Number.isNaN(parsed.getTime())) {
+    const ymd = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(parsed)
+    return ymd.replace(/-/g, '')
+  }
   const datePart = raw.slice(0, 10).replace(/-/g, '')
-  const ymd = /^\d{8}$/.test(datePart) ? datePart : '00000000'
+  return /^\d{8}$/.test(datePart) ? datePart : '00000000'
+}
+
+export function formatClaimCaseNumber(caseId: number, createdAt: string | null | undefined): string {
+  const ymd = formatKstYmdCompact(createdAt)
   return `FC-${ymd}-${caseId}`
 }
 
@@ -119,6 +134,11 @@ export function caseStatusLabel(status: string): string {
     signature_pending: '서명 대기',
     ready: '작성 완료',
     generated: 'PDF 생성됨',
+    downloaded: '다운로드됨',
+    fax_ready: '팩스 준비',
+    fax_sent: '팩스 발송',
+    failed: '실패',
+    cancelled: '취소',
   }
   return map[key] ?? key
 }
@@ -236,12 +256,48 @@ export function validateClaimInfoStepMinimal(common: ClaimCaseCommonData): strin
   if (!claimType) {
     return '사고 유형(질병/상해/교통사고)을 선택해 주세요.'
   }
+  if (claimType === 'disease') {
+    return null
+  }
   const accidentDate = String(claimData.accidentDate ?? claimData.accident_date ?? '').trim()
   const treatmentDate = String(claimData.treatmentDate ?? claimData.treatment_date ?? '').trim()
   if (!accidentDate && !treatmentDate) {
     return '사고일자 또는 진료일자를 입력해 주세요.'
   }
   return null
+}
+
+const CLAIM_TYPE_CHECKBOX_FIELD_KEYS = new Set([
+  'claim_type_disease',
+  'claim_type_injury',
+  'claim_type_traffic',
+  'claim_type_other',
+  'claim_claim_type',
+])
+
+const ACCIDENT_FIELDS_HIDDEN_FOR_DISEASE = new Set([
+  'claim_accident_datetime',
+  'claim_accident_date',
+  'claim_accident_place',
+  'accident_datetime',
+  'accident_date',
+  'accident_place',
+])
+
+export function isTemplateFieldHiddenForClaimType(
+  fieldKey: string,
+  claimType: string | undefined,
+): boolean {
+  const key = String(fieldKey ?? '').trim()
+  if (!key) return true
+  if (CLAIM_TYPE_CHECKBOX_FIELD_KEYS.has(key) || /^claim_type_/.test(key)) {
+    return true
+  }
+  const type = String(claimType ?? '').trim()
+  if (type === 'disease' && ACCIDENT_FIELDS_HIDDEN_FOR_DISEASE.has(key)) {
+    return true
+  }
+  return false
 }
 
 export function defaultGuardianFromCommon(common: ClaimCaseCommonData): ClaimCasePerson {

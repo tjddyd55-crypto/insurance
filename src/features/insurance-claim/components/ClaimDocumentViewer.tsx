@@ -71,6 +71,7 @@ export default function ClaimDocumentViewer({
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [hostTick, setHostTick] = useState(0)
   const [pdfDocVersion, setPdfDocVersion] = useState(0)
+  const [paintedZoom, setPaintedZoom] = useState<number | null>(null)
 
   const source = sources[index] ?? null
 
@@ -88,6 +89,7 @@ export default function ClaimDocumentViewer({
     pdfDocRef.current = null
     basePageRef.current = null
     setPdfDocVersion(0)
+    setPaintedZoom(null)
   }, [])
 
   const effectiveZoom = useCallback(() => {
@@ -144,6 +146,9 @@ export default function ClaimDocumentViewer({
       })
       renderTaskRef.current = task
       await task.promise
+      if (gen === renderGenRef.current) {
+        setPaintedZoom(zoom)
+      }
     } catch (e) {
       if (!isPdfJsRenderingCancelled(e)) {
         setError('PDF 페이지를 표시하지 못했습니다.')
@@ -171,6 +176,7 @@ export default function ClaimDocumentViewer({
     setManualZoom(1)
     setPan({ x: 0, y: 0 })
     setError('')
+    setPaintedZoom(null)
   }, [open, initialIndex, initialPage])
 
   useEffect(() => {
@@ -246,7 +252,7 @@ export default function ClaimDocumentViewer({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose, numPages, source?.kind])
 
-  const zoomPercent = Math.round(effectiveZoom() * 100)
+  const zoomPercent = Math.round((paintedZoom ?? effectiveZoom()) * 100)
 
   const handleWheel = (e: ReactWheelEvent) => {
     if (source?.kind !== 'pdf' && !imageUrl) return

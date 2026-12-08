@@ -1785,65 +1785,106 @@
       },
       "placements": [
         {
-          "x": 198.5,
-          "y": 525.87,
-          "width": 4.0,
-          "height": 4.5,
+          "x": 150.4,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
           "positionAnchor": "center",
-          "fontSize": 8,
+          "fontSize": 9,
           "align": "center",
           "datePart": "year",
-          "page": 1
+          "page": 1,
+          "charIndex": 0
         },
         {
-          "x": 231,
-          "y": 525.87,
-          "width": 4.0,
-          "height": 4.5,
+          "x": 166.3,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
           "positionAnchor": "center",
-          "fontSize": 8,
+          "fontSize": 9,
+          "align": "center",
+          "datePart": "year",
+          "page": 1,
+          "charIndex": 1
+        },
+        {
+          "x": 182.15,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
+          "positionAnchor": "center",
+          "fontSize": 9,
+          "align": "center",
+          "datePart": "year",
+          "page": 1,
+          "charIndex": 2
+        },
+        {
+          "x": 198.05,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
+          "positionAnchor": "center",
+          "fontSize": 9,
+          "align": "center",
+          "datePart": "year",
+          "page": 1,
+          "charIndex": 3
+        },
+        {
+          "x": 222.4,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
+          "positionAnchor": "center",
+          "fontSize": 9,
           "align": "center",
           "datePart": "month",
-          "page": 1
+          "page": 1,
+          "charIndex": 0
         },
         {
-          "x": 271,
-          "y": 525.87,
-          "width": 4.0,
-          "height": 4.5,
+          "x": 238.3,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
           "positionAnchor": "center",
-          "fontSize": 8,
+          "fontSize": 9,
+          "align": "center",
+          "datePart": "month",
+          "page": 1,
+          "charIndex": 1
+        },
+        {
+          "x": 262.65,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
+          "positionAnchor": "center",
+          "fontSize": 9,
           "align": "center",
           "datePart": "day",
-          "page": 1
+          "page": 1,
+          "charIndex": 0
         },
         {
-          "x": 319,
-          "y": 525.87,
-          "width": 4.0,
-          "height": 4.5,
+          "x": 278.55,
+          "y": 525.6,
+          "width": 12,
+          "height": 16,
           "positionAnchor": "center",
-          "fontSize": 8,
+          "fontSize": 9,
           "align": "center",
-          "datePart": "hour",
-          "page": 1
-        },
-        {
-          "x": 347.5,
-          "y": 525.87,
-          "width": 4.0,
-          "height": 4.5,
-          "positionAnchor": "center",
-          "fontSize": 8,
-          "align": "center",
-          "datePart": "minute",
-          "page": 1
+          "datePart": "day",
+          "page": 1,
+          "charIndex": 1
         }
       ],
       "textOutput": {
         "mode": "segments",
         "valueKind": "datetime",
-        "yearDigits": 2
+        "yearDigits": 4
       }
     },
     {
