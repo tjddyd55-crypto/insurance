@@ -12,6 +12,9 @@ import {
   normalizeDateOrNull,
   tryInsertAutomationSendDedupe,
 } from './smsAutomationRunRepository.js'
+import { loadCustomerSmsOptOutMap } from './smsMarketingSendability.js'
+import { loadOptOutPhoneSet } from './smsScope.js'
+import { normalizeSmsPhone } from './smsPhone.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 
 function normalizeBaseDate(raw) {
@@ -233,6 +236,15 @@ export async function runAutomationRule(executor, scope, ruleId, options = {}) {
     skippedDuplicate: 0,
   }
 
+  const sendableItems = preview.items.filter((item) => item.sendable)
+  const phones = sendableItems.map((item) => normalizeSmsPhone(item.phone)).filter(Boolean)
+  const optOutSet = await loadOptOutPhoneSet(executor, { tenantId: scope.tenantId, phones })
+  const customerOptOutMap = await loadCustomerSmsOptOutMap(
+    executor,
+    scope,
+    sendableItems.map((item) => Number(item.customerId)),
+  )
+
   try {
     for (const item of preview.items) {
       const executionItem = normalizeExecutionItem(item)
@@ -246,6 +258,23 @@ export async function runAutomationRule(executor, scope, ruleId, options = {}) {
           ruleId,
           triggerType: preview.rule.triggerType,
           item: executionItem,
+          sendStatus: 'EXCLUDED',
+        })
+        continue
+      }
+
+      const phone = normalizeSmsPhone(executionItem.phone)
+      const customerOptedOut = customerOptOutMap.get(Number(executionItem.customerId)) === true
+      if (customerOptedOut || (phone && optOutSet.has(phone))) {
+        const excludedReason = customerOptedOut ? 'customer_sms_opt_out' : 'opt_out'
+        await insertAutomationRunItem(executor, {
+          runId: run.id,
+          tenantId: scope.tenantId,
+          gaId: run.gaId,
+          userId: scope.userId,
+          ruleId,
+          triggerType: preview.rule.triggerType,
+          item: { ...executionItem, sendable: false, excludedReason },
           sendStatus: 'EXCLUDED',
         })
         continue

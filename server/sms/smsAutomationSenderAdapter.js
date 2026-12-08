@@ -39,6 +39,7 @@ export async function sendAutomationSms(executor, scope, input) {
     message: input.messageBody,
     customerId: input.customerId,
     messageType: 'info',
+    marketingSms: true,
     title: '자동문자',
   })
 }

@@ -19,6 +19,7 @@ import type { SmsScheduledRule } from '../../types/smsScheduled.types'
 import { validateSmsScheduledSave } from '../../utils/smsScheduledValidation'
 import { computeNextRunAtPreview } from '../../utils/smsScheduledSummary'
 import { buildReservationPreviewSubstitution } from '../../utils/smsReservationPreviewSubstitution'
+import { formatSmsSendExclusionReasonsSummary } from '../../utils/smsSendTargetExclusionLabels'
 import { formatKrMobileDisplay } from '../../smsDisplayUtils'
 import SmsComposerLayout from '../composer/SmsComposerLayout'
 import SmsPhonePreview from '../composer/SmsPhonePreview'
@@ -534,6 +535,11 @@ export default function SmsSendWorkspace({
             <p>
               발송 가능 {preview.sendableCount}건 / 제외 {preview.skippedCount}건
             </p>
+            {formatSmsSendExclusionReasonsSummary(preview.skipReasonCounts) ? (
+              <p className="sms-module__muted">
+                제외 사유: {formatSmsSendExclusionReasonsSummary(preview.skipReasonCounts)}
+              </p>
+            ) : null}
           </div>
         ) : null
       }

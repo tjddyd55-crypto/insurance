@@ -13,6 +13,7 @@ import {
 import { dedupeCustomersById, dedupeCustomersForSearch } from '../lib/customerSearchDedupe.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { isValidKoreanMobilePhone, normalizeSmsPhone } from './smsPhone.js'
+import { evaluateMarketingSmsRecipientSkip } from './smsMarketingSendability.js'
 import { loadOptOutPhoneSet } from './smsScope.js'
 
 const MAX_SEARCH_RESULTS = 5000
@@ -82,17 +83,15 @@ function readCustomerSmsOptOut(row) {
 }
 
 function buildEligibility(row, optOutSet) {
-  const phone = normalizeSmsPhone(row.phone)
-  if (!phone) {
-    return { canSend: false, blockedReason: 'no_phone' }
+  const evaluated = evaluateMarketingSmsRecipientSkip({
+    phone: row.phone,
+    customer: row,
+    optOutPhoneSet: optOutSet,
+  })
+  return {
+    canSend: evaluated.sendable,
+    blockedReason: evaluated.skipReason,
   }
-  if (!isValidKoreanMobilePhone(phone)) {
-    return { canSend: false, blockedReason: 'invalid_phone' }
-  }
-  if (optOutSet.has(phone)) {
-    return { canSend: false, blockedReason: 'opt_out' }
-  }
-  return { canSend: true, blockedReason: null }
 }
 
 function mapCustomerRow(row, optOutSet, today = new Date()) {
@@ -293,6 +292,9 @@ export function mergeRecipientSelections(existing, incoming, options = {}) {
     } else if (blockedReason === 'opt_out') {
       canSend = false
       skipped.opt_out += 1
+    } else if (blockedReason === 'customer_sms_opt_out') {
+      canSend = false
+      skipped.customer_sms_opt_out = (skipped.customer_sms_opt_out ?? 0) + 1
     }
 
     seenCustomerIds.add(item.customerId)

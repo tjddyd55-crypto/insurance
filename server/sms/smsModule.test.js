@@ -364,6 +364,38 @@ test('sendSingleSms rejects when settings missing', async () => {
   )
 })
 
+test('previewSmsCampaign excludes customer sms_opt_out', async () => {
+  const pool = createMockPool({
+    accounts: [],
+    senders: [
+      {
+        tenant_id: TENANT_ID,
+        user_id: USER_A,
+        sender_number: '01012345678',
+        status: 'verified',
+      },
+    ],
+    customers: [
+      { id: 1, user_id: USER_A, name: 'Kim', phone: '01011112222', sms_opt_out: true },
+      { id: 2, user_id: USER_A, name: 'Lee', phone: '01022223333', sms_opt_out: false },
+    ],
+    optOuts: [],
+    queries: [],
+    nextAccountId: 1,
+    nextSenderId: 1,
+    nextCampaignId: 1,
+    recipients: [],
+    campaigns: [],
+  })
+  const preview = await previewSmsCampaign(pool, { tenantId: TENANT_ID, userId: USER_A }, {
+    senderNumber: '01012345678',
+    message: '안녕하세요 {고객명}님',
+    customerIds: [1, 2],
+  })
+  assert.equal(preview.sendableCount, 1)
+  assert.equal(preview.skipReasonCounts.customer_sms_opt_out, 1)
+})
+
 test('previewSmsCampaign excludes opt-out and duplicate phones', async () => {
   const state = {
     accounts: [],
