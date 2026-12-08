@@ -206,24 +206,26 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
             </p>
           </div>
 
-          <div className="sms-templates-workspace__form-actions">
-            {loadedId == null ? (
-              <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleNewSave()}>
-                새 템플릿 저장
-              </FormButton>
-            ) : (
-              <>
-                <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleUpdateLoaded()}>
-                  수정 저장
+          <div className="sms-module__actions sms-module__actions--compose-footer sms-templates-workspace__form-actions">
+            <div className="sms-module__actions-row">
+              {loadedId == null ? (
+                <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleNewSave()}>
+                  새 템플릿 저장
                 </FormButton>
-                <FormButton type="button" variant="secondary" disabled={busy || !canSave} onClick={() => void handleSaveAsNew()}>
-                  새 템플릿으로 저장
-                </FormButton>
-                <FormButton type="button" variant="secondary" disabled={busy} onClick={handleClearLoad}>
-                  불러오기 해제
-                </FormButton>
-              </>
-            )}
+              ) : (
+                <>
+                  <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleUpdateLoaded()}>
+                    수정 저장
+                  </FormButton>
+                  <FormButton type="button" variant="secondary" disabled={busy || !canSave} onClick={() => void handleSaveAsNew()}>
+                    새 템플릿으로 저장
+                  </FormButton>
+                  <FormButton type="button" variant="secondary" disabled={busy} onClick={handleClearLoad}>
+                    불러오기 해제
+                  </FormButton>
+                </>
+              )}
+            </div>
           </div>
         </section>
 
