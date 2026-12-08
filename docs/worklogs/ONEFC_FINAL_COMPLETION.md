@@ -59,3 +59,12 @@
 - 관련 웹 최종: 55 files / 236 tests PASS (`/tmp/onefc-target-web-final.log`).
 - 로컬 QA 계정 bootstrap 시 기존 코드의 invited_by_user_id NOT NULL 누락으로 실패 확인. 기존 운영 데이터에 영향 없음. 로컬 fixture는 self-inviter를 지정해 준비, bootstrap 플래그는 종료됨. 별도 bootstrap 결함은 기록만 유지.
 - 현재 프로세스: 기존 npm dev의 Vite 유지, backend는 /tmp/onefc-qa-server.log로 새로 기동(최신 코드). SMS_MODULE_REAL_SEND_ENABLED/SMS_AUTOMATION_SCHEDULER_ENABLED/SMS_AI_RECURRING_ENABLED 모두 false.
+
+## PR 및 UI 검수 진행
+
+- 초안 PR #465: https://github.com/tjddyd55-crypto/insurance/pull/465 (base develop), feature push 완료. main/develop/운영 반영은 아직 없음.
+- 최신 웹 빌드 PASS: `/tmp/onefc-build-final.log` (35.42초, exit 0, bundle size 경고만).
+- 로고/화재 관련 4 files, 25 tests PASS. iM 공식 출처 미확인 보충 이미지는 표시하지 않고 기존 텍스트 fallback 사용; 로고 테스트 16 PASS.
+- 로컬 USER 로그인 및 청구 고객선택 접근 PASS. SUPER_ADMIN 청구 USER 전용 경로는 dashboard로 redirect되어 기존 권한 제한 유지 확인.
+- 가상 고객/청구를 로컬 DB에만 생성하여 UI 1920/1366/390 검수 진행. 실제 운영/DEV 테스트 데이터 생성 없음. fixture manifest `/workspace/.onefc-local-fixtures.json`; local helpers `dev/onefc-*.mjs` (ignored).
+- 최초 UI helper의 create customer 응답 경로 오해(data.id)를 수정. undefined ID 화면 결과는 검증 증빙에서 제외. 최종 유효 fixture 로그: `/tmp/onefc-claim-ui-final.log`.

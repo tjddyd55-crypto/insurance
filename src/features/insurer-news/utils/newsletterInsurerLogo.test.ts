@@ -70,10 +70,8 @@ describe('resolveInsurerLogoWithSupplements', () => {
     expect(resolveInsurerLogoWithSupplements('IBK연금보험', lifeSites, 'life')).toBe('/assets/ibk.png')
   })
 
-  it('iM라이프는 사이트가 없을 때 life 번들 보충 로고를 쓴다', () => {
-    expect(resolveInsurerLogoWithSupplements('iM라이프', lifeSites, 'life')).toBe(
-      '/assets/insurers/im_life.png',
-    )
+  it('iM라이프는 공식 사이트 로고가 없으면 텍스트로 표시한다', () => {
+    expect(resolveInsurerLogoWithSupplements('iM라이프', lifeSites, 'life')).toBeUndefined()
     expect(resolveInsurerLogoWithSupplements('DGB생명', lifeSites, 'life')).toBe(
       '/assets/insurers/dgb_life.png',
     )
