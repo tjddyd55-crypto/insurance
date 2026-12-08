@@ -75,10 +75,8 @@ describe('resolveContactCardInsurerLogoPath', () => {
     )
   })
 
-  it('iM라이프 보충 로고 (DGB생명 사이트와 구분)', () => {
-    expect(resolveContactCardInsurerLogoPath('LIFE', 'iM라이프', extendedCatalog)).toBe(
-      '/assets/insurers/im_life.png',
-    )
+  it('iM라이프는 출처 미확인 보충 로고를 표시하지 않는다', () => {
+    expect(resolveContactCardInsurerLogoPath('LIFE', 'iM라이프', extendedCatalog)).toBeUndefined()
   })
 
   it('라이나손보 보충 및 MG·에별솔해 예별 로고', () => {

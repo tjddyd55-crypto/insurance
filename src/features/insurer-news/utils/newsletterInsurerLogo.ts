@@ -25,7 +25,7 @@ const aliases: Record<string, string> = {
 /** 설계사이트에 없을 때만 (카테고리, 정규화 key)로 번들 로고를 찾는다. */
 const bundleLogoSupplements: Record<'life' | 'non_life', Record<string, string>> = {
   life: {
-    im라이프: '/assets/insurers/im_life.png',
+    // iM supplement has no verified official source; keep the text fallback.
   },
   non_life: {
     라이나손보: '/assets/insurers/lina_insurance.png',
