@@ -48,6 +48,8 @@ import {
   formatSaveResultsMessage,
   saveContactCardWorkspace,
 } from '../utils/saveContactCardWorkspace'
+import { resolveContactCardInsurerLogoPath } from '../utils/contactCardInsurerLogo'
+import { CompanyCardInsurerTitle } from '../components/CompanyCardInsurerTitle'
 
 const TAB_SHORT_LABEL: Record<InsuranceCategory, string> = {
   LIFE: '생명',
@@ -121,6 +123,8 @@ export default function InsuranceCompanyContactsViewPage({
   const [insurerCatalog, setInsurerCatalog] = useState<InsurerSite[]>([])
   const [insurerCatalogError, setInsurerCatalogError] = useState('')
   const [insurerCatalogLoading, setInsurerCatalogLoading] = useState(false)
+  /** 조회 모드 카드 로고용. 편집 카탈로그와 별도로 로드하며 실패 시 조용히 비운다. */
+  const [logoInsurerSites, setLogoInsurerSites] = useState<InsurerSite[]>([])
   const [pinnedEditCardKeys, setPinnedEditCardKeys] = useState<Set<string>>(() => new Set())
   const [selectedEditCardKey, setSelectedEditCardKey] = useState('')
   const copyNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -203,6 +207,36 @@ export default function InsuranceCompanyContactsViewPage({
   useEffect(() => {
     void loadInsurerCatalog()
   }, [loadInsurerCatalog])
+
+  useEffect(() => {
+    if (!token) {
+      setLogoInsurerSites([])
+      return
+    }
+    let cancelled = false
+    void fetchActiveInsurerSites(token)
+      .then((response) => {
+        if (cancelled) {
+          return
+        }
+        const items = Array.isArray(response.items) ? response.items : []
+        setLogoInsurerSites(items)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLogoInsurerSites([])
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
+  const resolveLogoPath = useCallback(
+    (category: InsuranceCategory, companyName: string) =>
+      resolveContactCardInsurerLogoPath(category, companyName, logoInsurerSites),
+    [logoInsurerSites],
+  )
 
   const directoryForTab = useMemo(() => {
     const byTab = directoryList
@@ -536,9 +570,29 @@ export default function InsuranceCompanyContactsViewPage({
             {isGaStaff ? <aside className="insurance-contacts-editor-list" aria-label="등록된 보험사">
               <strong>등록된 보험사</strong>
               <div className="insurance-contacts-editor-list__items">
-                {visibleEditDrafts.map((draft) => <FormButton key={draft.cardKey} htmlType="button" variant="secondary" className={draft.cardKey === selectedEditDraft?.cardKey ? 'is-selected' : ''} aria-current={draft.cardKey === selectedEditDraft?.cardKey ? 'true' : undefined} onClick={() => setSelectedEditCardKey(draft.cardKey)}>
-                  <span>{draft.companyName || draft.companyCode || '새 보험사'}</span>{draft.markedForDeletion ? <small>삭제 예정</small> : null}
-                </FormButton>)}
+                {visibleEditDrafts.map((draft) => {
+                  const listLabel = draft.companyName || draft.companyCode || '새 보험사'
+                  const listLogoPath = draft.companyName
+                    ? resolveLogoPath(draft.category, draft.companyName)
+                    : undefined
+                  return (
+                    <FormButton
+                      key={draft.cardKey}
+                      htmlType="button"
+                      variant="secondary"
+                      className={draft.cardKey === selectedEditDraft?.cardKey ? 'is-selected' : ''}
+                      aria-current={draft.cardKey === selectedEditDraft?.cardKey ? 'true' : undefined}
+                      onClick={() => setSelectedEditCardKey(draft.cardKey)}
+                    >
+                      <CompanyCardInsurerTitle
+                        as="span"
+                        companyName={listLabel}
+                        logoPath={listLogoPath}
+                      />
+                      {draft.markedForDeletion ? <small>삭제 예정</small> : null}
+                    </FormButton>
+                  )
+                })}
               </div>
             </aside> : null}
             {(isGaStaff ? (selectedEditDraft ? [selectedEditDraft] : []) : visibleEditDrafts).map((draft) => (
@@ -551,6 +605,11 @@ export default function InsuranceCompanyContactsViewPage({
                 allowExistingCompanyEdit={isPersonalMode}
                 enableGeneralRequest={!isPersonalMode}
                 lockCategory={isGaStaff}
+                logoPath={
+                  draft.companyName
+                    ? resolveLogoPath(draft.category, draft.companyName)
+                    : undefined
+                }
                 onChange={(next) => updateDraft(draft.cardKey, next)}
                 onRemoveCard={() => markCardRemoved(draft.cardKey)}
               />
@@ -558,16 +617,26 @@ export default function InsuranceCompanyContactsViewPage({
           </div>
         ) : (
           <div className="insurance-contacts-cards">
-            {filteredList.map((c) => (!isPersonalMode && activeTab === 'GENERAL' ? <GeneralRequestCard key={`${c.companyCode}:${c.id}`} entry={c} onCopyFeedback={showCopyFeedback} /> :
-              <CompanyCard
-                key={`${c.companyCode}:${c.id}`}
-                variant="directory"
-                entry={c}
-                showEditButton={false}
-                onCopyFeedback={showCopyFeedback}
-                changeSummary={isPersonalMode ? undefined : changeSummaries.get(String(c.id))}
-              />
-            ))}
+            {filteredList.map((c) =>
+              !isPersonalMode && activeTab === 'GENERAL' ? (
+                <GeneralRequestCard
+                  key={`${c.companyCode}:${c.id}`}
+                  entry={c}
+                  onCopyFeedback={showCopyFeedback}
+                  logoPath={resolveLogoPath('GENERAL', c.name)}
+                />
+              ) : (
+                <CompanyCard
+                  key={`${c.companyCode}:${c.id}`}
+                  variant="directory"
+                  entry={c}
+                  showEditButton={false}
+                  onCopyFeedback={showCopyFeedback}
+                  changeSummary={isPersonalMode ? undefined : changeSummaries.get(String(c.id))}
+                  logoPath={resolveLogoPath(activeTab, c.name)}
+                />
+              ),
+            )}
           </div>
         )}
       </section>
