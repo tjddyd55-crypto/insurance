@@ -1,4 +1,5 @@
 import { serializeFieldDataMapping } from '../../pdf-engine/schema/fieldDataMapping.js'
+import { serializePlacementsColumn, parsePlacementsColumn } from '../../pdf-engine/schema/placementsColumn.js'
 
 const COMPANY_TYPES = new Set(['life', 'non_life', 'mutual', 'other'])
 const DOCUMENT_TYPES = new Set(['claim_form', 'consent_form', 'extra_form'])
@@ -267,7 +268,7 @@ export async function replaceDocumentFields(pool, documentId, fields) {
           f.inputOrder ?? null,
           mappingSerialized,
           optionsJson,
-          JSON.stringify(f.placements ?? []),
+          JSON.stringify(serializePlacementsColumn(f.placements ?? [], f.textOutput)),
         ],
       )
     }
@@ -285,6 +286,42 @@ export async function replaceDocumentFields(pool, documentId, fields) {
 }
 
 /** 청구 작성 화면 연동용 — 활성 회사 + 문서 메타 */
+export async function assessCompanyClaimReadiness(pool, companyId) {
+  const claimDoc = await getActiveDocumentForCompany(pool, companyId, 'claim_form')
+  const consentDoc = await getActiveDocumentForCompany(pool, companyId, 'consent_form')
+  const claimFields = claimDoc ? await listDocumentFields(pool, claimDoc.id) : []
+  const consentFields = consentDoc ? await listDocumentFields(pool, consentDoc.id) : []
+  const ready =
+  Boolean(claimDoc && claimFields.length > 0 && consentDoc && consentFields.length > 0)
+  let reason = ''
+  if (!claimDoc) reason = '청구서 양식이 없습니다.'
+  else if (claimFields.length === 0) reason = '청구서 필드가 설정되지 않았습니다.'
+  else if (!consentDoc) reason = '동의서 양식이 없습니다.'
+  else if (consentFields.length === 0) reason = '동의서 필드가 설정되지 않았습니다.'
+  return { ready, reason }
+}
+
+/** @returns {Promise<Array<{ id: number, companyName: string, companyType: string, faxNumber: string, logo: null, ready: boolean, reason: string }>>} */
+export async function listActiveCompaniesWithAvailability(pool) {
+  const companies = await listActiveCompaniesForClaimFlow(pool)
+  const out = []
+  for (const company of companies) {
+    const { ready, reason } = await assessCompanyClaimReadiness(pool, company.id)
+    out.push({
+      id: company.id,
+      companyName: company.companyName,
+      companyType: company.companyType === 'life' || company.companyType === 'non_life'
+        ? company.companyType
+        : 'non_life',
+      faxNumber: company.faxNumber,
+      logo: null,
+      ready,
+      reason: ready ? '' : reason,
+    })
+  }
+  return out
+}
+
 export async function listActiveCompaniesForClaimFlow(pool) {
   const { rows } = await pool.query(
     `

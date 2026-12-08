@@ -33,6 +33,25 @@ export const PDF_INPUT_ROLE_LABELS: Record<PdfInputRole, string> = {
   disabled: '사용 안 함',
 }
 
+export const PDF_TEXT_OUTPUT_MODES = ['text', 'segments', 'digits'] as const
+export type PdfTextOutputMode = (typeof PDF_TEXT_OUTPUT_MODES)[number]
+
+export type PdfDigitAlign = 'left' | 'right'
+
+export type PdfDatePart = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
+
+export interface PdfTextOutputConfig {
+  mode: PdfTextOutputMode
+  digitCount?: number | null
+  digitAlign?: PdfDigitAlign
+  gapAfterIndex?: number | null
+  extraGapPt?: number | null
+  segmentPreset?: string | null
+  valueKind?: 'digits_only' | 'any'
+  minLength?: number | null
+  maxLength?: number | null
+}
+
 export interface PdfPlacement {
   /** 0-based 페이지 인덱스. */
   page: number
@@ -53,6 +72,18 @@ export interface PdfPlacement {
   checkedValue?: string | null
   /** checkbox 전용 — 기본 check(✓). lines 는 레거시 라인 마크. */
   checkboxStyle?: 'check' | 'lines' | null
+  /** digits 모드: 이 칸에 출력할 문자 인덱스(0부터). */
+  charIndex?: number | null
+  /** segments 모드: 원문 슬라이스 시작(포함). */
+  sliceStart?: number | null
+  /** segments 모드: 원문 슬라이스 끝(미포함). */
+  sliceEnd?: number | null
+  /** segments 모드: 날짜·시간 구성요소. */
+  datePart?: PdfDatePart | null
+  /**
+   * corner(기본): x,y = 박스 좌하단. center: x,y = 박스 가로 중심 + 글자 baseline(digits 칸).
+   */
+  positionAnchor?: 'center' | null
 }
 
 export type PdfFieldDataSourceType = 'manual' | 'customer'
@@ -104,6 +135,8 @@ export interface PdfFieldSpec {
    */
   options: string[] | null
   placements: PdfPlacement[]
+  /** text/textarea 전용 — 청구 PDF 출력 분할 모드. 미설정·text 는 전체 문자열. */
+  textOutput?: PdfTextOutputConfig | null
 }
 
 export interface PdfSourceFileMetadata {

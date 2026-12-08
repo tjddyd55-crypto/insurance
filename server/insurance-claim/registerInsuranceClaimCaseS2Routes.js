@@ -1,0 +1,559 @@
+import multer from 'multer'
+import { createHash, randomBytes } from 'node:crypto'
+import { buildClaimRequestScopeWhere } from './claimRequestAccessScope.js'
+import { buildClaimCaseScopeWhere } from './claimRequestAccessScope.js'
+import {
+  computeSignedContentHash,
+  resolveEffectiveRequestData,
+} from './claimCaseService.js'
+import {
+  getById as getClaimRequestById,
+  listByCaseId,
+  updateRequestSignatureData,
+  appendRequestDownloadLog,
+  updateRequestFax,
+} from './repository/insuranceClaimRequestRepo.js'
+import { getCaseById } from './repository/insuranceClaimCaseRepo.js'
+import {
+  buildClaimRequestSignatureStorageKey,
+  getClaimRequestAttachmentObject,
+  putClaimRequestAttachmentObject,
+} from './storage/claimRequestAttachmentStorage.js'
+import { getClaimDocumentObject } from './storage/claimDocumentStorage.js'
+import {
+  assertPngSignatureBytes,
+  assertSignatureStorageKeyForRequest,
+} from './claimSignatureUtils.js'
+import {
+  signatureDataKeyForRole,
+  CLAIM_SIGNER_ROLE_LABELS,
+} from './claimSignerRoles.js'
+import { buildSignatureStatusForRequest } from './claimSignatureState.js'
+import {
+  getActiveDocumentForCompany,
+  listDocumentFields,
+} from './repository/insuranceClaimCompanyRepo.js'
+import { claimFieldRowToDto } from './claimFieldDto.js'
+import { generateCaseRequests, buildStampRequestFromCase } from './claimCaseGenerateService.js'
+import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
+import { buildClaimFaxPrepPayload } from './claimFaxPrepService.js'
+import { createResendSameCaseAndRequest } from './claimResendSameService.js'
+import {
+  revokeOpenLinksForCaseRole,
+  createSignLink,
+  hashClaimSignLinkToken,
+} from './repository/insuranceClaimSignLinkRepo.js'
+import {
+  signClaimDocumentDownloadToken,
+} from './claimSignedAccessTokens.js'
+import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
+import { normalizeClaimFaxNumberInput } from './claimSignatureUtils.js'
+import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
+
+const uploadSignature = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+})
+
+function parsePositiveInt(raw) {
+  const n = Number(raw)
+  if (!Number.isInteger(n) || n < 1) return null
+  return n
+}
+
+function resolvePublicOrigin(req) {
+  const env = String(process.env.PUBLIC_APP_ORIGIN ?? '').trim().replace(/\/$/, '')
+  if (env) return env
+  const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0].trim()
+  const host = String(req.headers['x-forwarded-host'] ?? req.get('host') ?? '').split(',')[0].trim()
+  if (!host) return ''
+  return `${proto}://${host}`
+}
+
+async function loadCaseScoped(pool, req, caseId) {
+  const scope = buildClaimCaseScopeWhere(req)
+  const row = await getCaseById(pool, req.insuranceClaimGaId, caseId, scope)
+  if (!row) return null
+  return enrichCaseRequestsWithPdfStale(pool, row)
+}
+
+async function loadRequestInCase(pool, req, caseId, requestId) {
+  const scope = buildClaimRequestScopeWhere(req)
+  const request = await getClaimRequestById(pool, req.insuranceClaimGaId, requestId, scope)
+  if (!request || request.caseId !== caseId) return null
+  return request
+}
+
+async function documentIdsForCompany(pool, companyId) {
+  const claim = await getActiveDocumentForCompany(pool, companyId, 'claim_form')
+  const consent = await getActiveDocumentForCompany(pool, companyId, 'consent_form')
+  const ids = []
+  if (claim?.id) ids.push(claim.id)
+  if (consent?.id) ids.push(consent.id)
+  return ids
+}
+
+function storageKeyFromMetadata(request, kind) {
+  const docs = request.generatedDocumentMetadata?.documents ?? []
+  const found = docs.find((d) => d.kind === kind || d.type === kind)
+  return found?.storageKey ?? null
+}
+
+/**
+ * @param {import('express').Router} apiRouter
+ * @param {{ pool: import('pg').Pool, claimRequestMw: unknown[], resolveClaimActorUserId: Function, resolveClaimStorageUserId: Function, handleDbError: Function, jwtSecret: string }} deps
+ */
+export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
+  const {
+    pool,
+    claimRequestMw,
+    resolveClaimActorUserId,
+    resolveClaimStorageUserId,
+    handleDbError,
+    jwtSecret,
+  } = deps
+
+  apiRouter.post(
+    '/insurance-claim/cases/:caseId/requests/:requestId/signatures',
+    ...claimRequestMw,
+    uploadSignature.single('file'),
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const role = String(req.body?.role ?? 'insured').trim()
+        if (!CLAIM_SIGNER_ROLE_LABELS[role]) {
+          return res.status(400).json({ message: '서명 역할이 올바르지 않습니다.' })
+        }
+        const method = String(req.body?.method ?? 'in_person').trim()
+        if (method !== 'in_person') {
+          return res.status(400).json({ message: '대면 서명만 이 API에서 처리합니다.' })
+        }
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const scope = buildClaimRequestScopeWhere(req)
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+
+        const file = req.file
+        if (!file?.buffer?.length) return res.status(400).json({ message: '서명 이미지를 선택해 주세요.' })
+        const png = assertPngSignatureBytes(file.buffer)
+        if (!png.ok) return res.status(400).json({ message: png.message })
+
+        const userId = resolveClaimStorageUserId(req, request)
+        if (!userId) return res.status(500).json({ message: '서명 저장 사용자 정보를 확인할 수 없습니다.' })
+
+        const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
+        const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
+        const contentHash = computeSignedContentHash(effective, request.insuranceCompanyId, documentIds)
+
+        const applyRaw = req.body?.applyToRequestIds ?? req.body?.apply_to_request_ids
+        const applyIds = Array.isArray(applyRaw)
+          ? applyRaw.map((id) => parsePositiveInt(id)).filter((id) => id != null)
+          : [requestId]
+
+        const signerName = String(req.body?.signerName ?? req.body?.signer_name ?? '').trim()
+        const signedAt = new Date().toISOString()
+
+        for (const targetId of applyIds) {
+          const target = await loadRequestInCase(pool, req, caseId, targetId)
+          if (!target) continue
+          const storageKey = buildClaimRequestSignatureStorageKey(userId, targetId, role, 'signature.png')
+          await putClaimRequestAttachmentObject(storageKey, file.buffer, 'image/png')
+          const scoped = assertSignatureStorageKeyForRequest(storageKey, userId, targetId)
+          if (!scoped.ok) return res.status(400).json({ message: scoped.message })
+
+          const signatureData = { ...(target.signatureData ?? {}) }
+          signatureData[signatureDataKeyForRole(role)] = {
+            storageKey,
+            signedAt,
+            method: 'in_person',
+            signerName,
+            contentHash,
+          }
+          await updateRequestSignatureData(
+            pool,
+            req.insuranceClaimGaId,
+            targetId,
+            signatureData,
+            contentHash,
+            scope,
+          )
+        }
+
+        res.json({ ok: true, role, contentHash })
+      } catch (error) {
+        if (error?.code === 'CLAIM_REQUEST_LOCKED') return res.status(409).json({ message: error.message })
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.delete(
+    '/insurance-claim/cases/:caseId/requests/:requestId/signatures',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const role = String(req.query?.role ?? '').trim()
+        if (!CLAIM_SIGNER_ROLE_LABELS[role]) {
+          return res.status(400).json({ message: '서명 역할이 올바르지 않습니다.' })
+        }
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const scope = buildClaimRequestScopeWhere(req)
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+
+        const signatureData = { ...(request.signatureData ?? {}) }
+        delete signatureData[signatureDataKeyForRole(role)]
+        const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
+        const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
+        const contentHash = computeSignedContentHash(effective, request.insuranceCompanyId, documentIds)
+        const updated = await updateRequestSignatureData(
+          pool,
+          req.insuranceClaimGaId,
+          requestId,
+          signatureData,
+          contentHash,
+          scope,
+        )
+        res.json({ request: updated })
+      } catch (error) {
+        if (error?.code === 'CLAIM_REQUEST_LOCKED') return res.status(409).json({ message: error.message })
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.get('/insurance-claim/cases/:caseId/signature-status', ...claimRequestMw, async (req, res) => {
+    try {
+      const caseId = parsePositiveInt(req.params.caseId)
+      const caseRow = await loadCaseScoped(pool, req, caseId)
+      if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      const scope = buildClaimRequestScopeWhere(req)
+      const requests = await listByCaseId(pool, req.insuranceClaimGaId, caseId, scope)
+      const out = []
+      for (const request of requests) {
+        const claimDoc = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'claim_form')
+        const consentDoc = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'consent_form')
+        const claimFields = claimDoc
+          ? (await listDocumentFields(pool, claimDoc.id)).map(claimFieldRowToDto)
+          : []
+        const consentFields = consentDoc
+          ? (await listDocumentFields(pool, consentDoc.id)).map(claimFieldRowToDto)
+          : []
+        const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
+        const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
+        const contentHash = computeSignedContentHash(
+          effective,
+          request.insuranceCompanyId,
+          documentIds,
+        )
+        const requiredSigners = buildSignatureStatusForRequest(
+          caseRow.commonData ?? {},
+          request.companyOverrides ?? {},
+          effective,
+          claimFields,
+          consentFields,
+          request.signatureData ?? {},
+          contentHash,
+        )
+        out.push({ requestId: request.id, requiredSigners })
+      }
+      res.json({ requests: out })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/insurance-claim/cases/:caseId/sign-links', ...claimRequestMw, async (req, res) => {
+    try {
+      const caseId = parsePositiveInt(req.params.caseId)
+      const role = String(req.body?.role ?? '').trim()
+      if (!CLAIM_SIGNER_ROLE_LABELS[role]) {
+        return res.status(400).json({ message: '서명 역할이 올바르지 않습니다.' })
+      }
+      const caseRow = await loadCaseScoped(pool, req, caseId)
+      if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      const scope = buildClaimRequestScopeWhere(req)
+      const allRequests = await listByCaseId(pool, req.insuranceClaimGaId, caseId, scope)
+      const rawIds = req.body?.requestIds ?? req.body?.request_ids
+      const requestIds = Array.isArray(rawIds) && rawIds.length > 0
+        ? rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null)
+        : allRequests.map((r) => r.id)
+
+      await revokeOpenLinksForCaseRole(pool, caseId, role)
+      const token = randomBytes(32).toString('base64url')
+      const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000)
+      await createSignLink(pool, {
+        caseId,
+        requestIds,
+        signerRole: role,
+        tokenHash: hashClaimSignLinkToken(token),
+        expiresAt,
+        createdBy: resolveClaimActorUserId(req),
+      })
+      const origin = resolvePublicOrigin(req)
+      const url = origin ? `${origin}/claim-sign/${token}` : `/claim-sign/${token}`
+      res.status(201).json({ url, expiresAt: expiresAt.toISOString() })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/insurance-claim/cases/:caseId/generate', ...claimRequestMw, async (req, res) => {
+    try {
+      const caseId = parsePositiveInt(req.params.caseId)
+      const caseRow = await loadCaseScoped(pool, req, caseId)
+      if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      const scope = buildClaimRequestScopeWhere(req)
+      const caseScope = buildClaimCaseScopeWhere(req)
+      let requests = await listByCaseId(pool, req.insuranceClaimGaId, caseId, scope)
+      const rawIds = req.body?.requestIds ?? req.body?.request_ids
+      if (Array.isArray(rawIds) && rawIds.length > 0) {
+        const selected = new Set(rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null))
+        requests = requests.filter((r) => selected.has(r.id))
+      }
+      requests = requests.filter((r) => !['generated', 'downloaded'].includes(r.status))
+      if (requests.length === 0) {
+        return res.status(400).json({ message: '생성할 청구 요청이 없습니다.' })
+      }
+      const storageUserId = resolveClaimStorageUserId(req, requests[0])
+      const userId = resolveClaimActorUserId(req)
+      const result = await generateCaseRequests({
+        pool,
+        gaId: req.insuranceClaimGaId,
+        caseRow,
+        requests,
+        storageUserId,
+        userId,
+        scope,
+        caseScope,
+        customerId: caseRow.customerId,
+      })
+      if (!result.ok) {
+        return res.status(result.httpStatus ?? 400).json({
+          message: result.message,
+          code: result.code,
+          labels: result.labels,
+          roles: result.roles,
+          fieldKey: result.fieldKey,
+          fieldLabel: result.fieldLabel,
+        })
+      }
+      const full = await loadCaseScoped(pool, req, caseId)
+      res.json({ case: full, requests: result.requests })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/preview/:kind',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const kind = String(req.params.kind ?? '').trim()
+        if (kind !== 'claim' && kind !== 'consent') {
+          return res.status(400).json({ message: '미리보기 종류는 claim 또는 consent 여야 합니다.' })
+        }
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+
+        const stampRequest = buildStampRequestFromCase(caseRow, {
+          id: request.id,
+          insuranceCompanyId: request.insuranceCompanyId,
+          insuranceCompanyName: request.insuranceCompanyName ?? request.companyName ?? null,
+          companyOverrides: request.companyOverrides ?? {},
+          signatureData: {},
+        })
+        const gen = await generateClaimRequestDocuments({
+          pool,
+          request: stampRequest,
+          storageUserId: 'agent-preview',
+          includeSignatures: false,
+          persist: false,
+          caseAttachments: [],
+        })
+        if (!gen.ok) return res.status(400).json({ message: gen.message, code: gen.code })
+        const doc = gen.metadata.documents.find((d) => d.kind === kind)
+        const buffer = doc?.previewBuffer ?? null
+        if (!buffer?.length) {
+          return res.status(404).json({ message: '미리보기를 생성할 수 없습니다.' })
+        }
+        res.setHeader('Content-Type', 'application/pdf')
+        res.setHeader('Content-Disposition', buildContentDisposition('preview.pdf', 'inline'))
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.end(buffer)
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/documents/:kind',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const kind = String(req.params.kind ?? '').trim()
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        const storageKey = storageKeyFromMetadata(request, kind)
+        if (!storageKey) return res.status(404).json({ message: '생성된 문서를 찾을 수 없습니다.' })
+        const buffer = await getClaimDocumentObject(storageKey)
+        const docs = request.generatedDocumentMetadata?.documents ?? []
+        const meta = docs.find((d) => d.kind === kind) ?? {}
+        const mode = String(req.query?.disposition ?? 'attachment') === 'inline' ? 'inline' : 'attachment'
+        const scope = buildClaimRequestScopeWhere(req)
+        await appendRequestDownloadLog(
+          pool,
+          req.insuranceClaimGaId,
+          requestId,
+          {
+            kind,
+            at: new Date().toISOString(),
+            userId: resolveClaimActorUserId(req),
+            platform: String(req.headers['x-client-platform'] ?? 'web'),
+          },
+          scope,
+        )
+        res.setHeader('Content-Type', 'application/pdf')
+        res.setHeader(
+          'Content-Disposition',
+          buildContentDisposition(String(meta.fileName ?? `${kind}.pdf`), mode),
+        )
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.end(buffer)
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/documents/:kind/link',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const kind = String(req.params.kind ?? '').trim()
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        const storageKey = storageKeyFromMetadata(request, kind)
+        if (!storageKey) return res.status(404).json({ message: '생성된 문서를 찾을 수 없습니다.' })
+        const token = signClaimDocumentDownloadToken(
+          {
+            gaId: req.insuranceClaimGaId,
+            requestId,
+            kind,
+            storageKey,
+          },
+          jwtSecret,
+        )
+        const origin = resolvePublicOrigin(req)
+        const path = `/api/public/claim-documents/${encodeURIComponent(token)}`
+        res.json({ url: origin ? `${origin}${path}` : path, expiresInSeconds: 600 })
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.post(
+    '/insurance-claim/cases/:caseId/requests/:requestId/resend-same',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const scope = buildClaimRequestScopeWhere(req)
+        const caseScope = buildClaimCaseScopeWhere(req)
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        const result = await createResendSameCaseAndRequest({
+          pool,
+          gaId: req.insuranceClaimGaId,
+          scope,
+          caseScope,
+          sourceCase: caseRow,
+          sourceRequest: request,
+          userId: resolveClaimActorUserId(req),
+          createdBy: resolveClaimActorUserId(req),
+        })
+        if (!result.ok) {
+          return res.status(result.httpStatus ?? 400).json({ message: result.message })
+        }
+        res.status(201).json(result)
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/fax',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        const payload = await buildClaimFaxPrepPayload(
+          pool,
+          req.insuranceClaimGaId,
+          String(req.user?.id ?? ''),
+          request,
+        )
+        res.json(payload)
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.patch(
+    '/insurance-claim/cases/:caseId/requests/:requestId/fax',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        const normalized = normalizeClaimFaxNumberInput(req.body?.faxNumber ?? req.body?.fax_number)
+        if (!normalized.ok) return res.status(400).json({ message: normalized.message })
+        const confirmed = Boolean(req.body?.confirmed)
+        const scope = buildClaimRequestScopeWhere(req)
+        const updated = await updateRequestFax(
+          pool,
+          req.insuranceClaimGaId,
+          requestId,
+          {
+            faxNumber: normalized.digits,
+            faxNumberSource: 'manual',
+            faxConfirmedAt: confirmed ? new Date().toISOString() : request.faxConfirmedAt,
+            faxStatus: 'pending',
+          },
+          scope,
+        )
+        // fax_status 'sent' 는 발송 API 미구현 — 이 경로에서는 기록하지 않는다.
+        res.json({ request: updated })
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+}

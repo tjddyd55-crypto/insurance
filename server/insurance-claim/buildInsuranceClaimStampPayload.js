@@ -1,6 +1,16 @@
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import {
+  isDisagreeConsentPlacement,
+  resolveConsentCheckboxValues,
+} from './resolveConsentCheckboxValues.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
+import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
+import {
+  signatureDataKeyForRole,
+  signatureRoleFromFieldSpec,
+} from './claimSignerRoles.js'
+import { assertSignatureStorageKeyForRequest } from './claimSignatureUtils.js'
 
 function isContractorSignatureField(field) {
   const key = String(field.fieldKey ?? '')
@@ -12,13 +22,27 @@ function isContractorSignatureField(field) {
 }
 
 /**
- * 동의서 PDF — checkbox 필드는 consent_form 생성 시 항상 전체 체크.
- * checkedValue 유무와 관계없이 모든 placement를 checked로 만든다.
+ * @deprecated 테스트 호환 — 운영 경로는 resolveConsentCheckboxValues 사용.
+ * 동의서 PDF — 레거시: checkbox 전체 체크. 신규 프리셋·#363 이후 사용 금지.
  */
+function isLegacyConsentCheckboxField(field) {
+  const mapping = field.dataMapping ?? {}
+  if (mapping.consentChoice === true) return false
+  const placements = Array.isArray(field.placements) ? field.placements : []
+  const checkedValues = new Set(
+    placements.map((p) => placementCheckedValue(p)).filter((v) => v != null && String(v).trim() !== ''),
+  )
+  if (checkedValues.has('agree') && checkedValues.has('disagree')) return false
+  return true
+}
+
 export function applyConsentFormCheckboxValues(fields, values) {
   const out = { ...values }
   for (const field of fields) {
     if (field.fieldType !== 'checkbox') {
+      continue
+    }
+    if (!isLegacyConsentCheckboxField(field)) {
       continue
     }
     const key = String(field.fieldKey ?? '')
@@ -32,12 +56,17 @@ export function applyConsentFormCheckboxValues(fields, values) {
     }
     const checkedValues = [
       ...new Set(
-        placements.map((placement) => {
-          const value = placementCheckedValue(placement)
-          return value != null && String(value).trim() !== '' ? String(value).trim() : 'true'
-        }),
+        placements
+          .filter((placement) => !isDisagreeConsentPlacement(field, placement))
+          .map((placement) => {
+            const value = placementCheckedValue(placement)
+            return value != null && String(value).trim() !== '' ? String(value).trim() : 'true'
+          }),
       ),
     ]
+    if (checkedValues.length === 0) {
+      continue
+    }
     if (checkedValues.length === 1) {
       out[key] = checkedValues[0]
     } else {
@@ -47,11 +76,34 @@ export function applyConsentFormCheckboxValues(fields, values) {
   return out
 }
 
-export async function loadInsuranceClaimSignaturePngs(fields, signatureData, consentTarget = null) {
+/**
+ * @param {object} signatureData
+ * @param {import('./claimSignerRoles.js').ClaimSignerRole|null} role
+ */
+function metaForSignerRole(signatureData, role) {
+  if (!role) return null
+  const primary = signatureData?.[signatureDataKeyForRole(role)] ?? null
+  if (primary) return primary
+  if (role === 'guardian' || role === 'guardian2' || role === 'joint_custody') {
+    return signatureData?.guardianSignature ?? null
+  }
+  if (role === 'insured') return signatureData?.insuredSignature ?? null
+  if (role === 'contractor') return signatureData?.contractorSignature ?? null
+  return null
+}
+
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec[]} fields
+ * @param {object} signatureData
+ * @param {'insured'|'contractor'|null} [consentTarget]
+ * @param {{ claimRequestId?: number|string, storageUserId?: string|number }} [scope]
+ */
+export async function loadInsuranceClaimSignaturePngs(fields, signatureData, consentTarget = null, scope = {}) {
   /** @type {Record<string, Buffer>} */
   const signaturePngByFieldKey = {}
   const insured = signatureData?.insuredSignature ?? null
   const contractor = signatureData?.contractorSignature ?? null
+  const guardian = signatureData?.guardianSignature ?? null
 
   for (const field of fields) {
     if (field.fieldType !== 'signature') {
@@ -61,17 +113,39 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     if (!fieldKey) {
       continue
     }
-    let meta
-    if (consentTarget === 'contractor') {
-      meta = contractor
-    } else if (consentTarget === 'insured') {
-      meta = insured
-    } else {
-      meta = isContractorSignatureField(field) ? contractor : insured
+    const role = signatureRoleFromFieldSpec(field)
+    let meta = metaForSignerRole(signatureData, role)
+    if (!meta) {
+      const label = String(field.label ?? '')
+      const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
+      if (isGuardianSig && guardian) {
+        meta = guardian
+      } else if (consentTarget === 'contractor') {
+        meta = contractor
+      } else if (consentTarget === 'insured') {
+        meta = insured
+      } else {
+        meta = isContractorSignatureField(field) ? contractor : insured
+      }
+    }
+    const inlineBase64 = String(meta?.inlinePngBase64 ?? '').trim()
+    if (inlineBase64) {
+      try {
+        signaturePngByFieldKey[fieldKey] = Buffer.from(inlineBase64, 'base64')
+        continue
+      } catch {
+        /* fall through to storage */
+      }
     }
     const storageKey = String(meta?.storageKey ?? '').trim()
     if (!storageKey) {
       continue
+    }
+    if (scope?.claimRequestId != null && scope?.storageUserId != null) {
+      const scoped = assertSignatureStorageKeyForRequest(storageKey, scope.storageUserId, scope.claimRequestId)
+      if (!scoped.ok) {
+        continue
+      }
     }
     try {
       const buf = await getClaimRequestAttachmentObject(storageKey)
@@ -96,12 +170,26 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
   const consentTarget = options.consentTarget ?? null
   let values = resolveInsuranceClaimFieldValues(fields, request, { documentType, consentTarget })
   if (documentType === 'consent_form') {
-    values = applyConsentFormCheckboxValues(fields, values)
+    const legacyCheckboxFields = fields.filter(
+      (field) => field.fieldType === 'checkbox' && isLegacyConsentCheckboxField(field),
+    )
+    values = applyConsentFormCheckboxValues(legacyCheckboxFields, values)
+    values = resolveConsentCheckboxValues(fields, values, request)
   }
-  const signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
+  let signaturePngByFieldKey = await loadInsuranceClaimSignaturePngs(
     fields,
     request.signatureData ?? {},
     documentType === 'consent_form' ? consentTarget : null,
+    {
+      claimRequestId: request.id,
+      storageUserId: request._claimStorageUserId,
+    },
   )
+  if (options.qaInjectVirtualSignatures === true) {
+    signaturePngByFieldKey = {
+      ...buildQaSignaturePngByFieldKey(fields),
+      ...signaturePngByFieldKey,
+    }
+  }
   return { values, signaturePngByFieldKey }
 }

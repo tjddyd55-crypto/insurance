@@ -40,8 +40,8 @@ export type { DynamicNewsletterBoardMenuItem }
 export const USER_MENU_FEATURE_FLAGS = {
   /** 대분류 「전자서명」(발송·발송내역) */
   topLevelElectronicSignature: false,
-  /** 대분류 「보험청구」(새청구·청구내역) */
-  topLevelInsuranceClaim: false,
+  /** 대분류 「청구하기」(신규 청구·청구내역·고객 앱 접수) */
+  topLevelInsuranceClaim: true,
   /** 고객관리 > 고객소식지 */
   customerManagementNewsletter: true,
   /** 고객관리 > 청구관리 */
@@ -188,7 +188,7 @@ type BuildGaTenantDashboardMenuOptions = {
   includeCustomerManagementNewsletter?: boolean
   /** 고객관리 하위 「청구관리」 */
   includeCustomerManagementClaim?: boolean
-  /** USER 전용 대분류 「보험청구」(새청구·청구내역) */
+  /** USER 전용 대분류 「청구하기」 */
   includeTopLevelInsuranceClaim?: boolean
   /** GA_ADMIN 전용 — 업무편의에 「공유 계정관리」(스태프 열람) 노출 */
   includeSharedAccountManagement?: boolean
@@ -276,9 +276,14 @@ export function buildGaTenantDashboardMenu(
 
   const insuranceClaimMenu: GaTenantDashboardMenuEntry[] = includeTopLevelInsuranceClaim
     ? [
-        { type: 'section', label: '보험청구' },
+        { type: 'section', label: '청구하기' },
         { type: 'link', label: INSURANCE_CLAIM_NEW_MENU.label, path: INSURANCE_CLAIM_NEW_MENU.path },
         { type: 'link', label: INSURANCE_CLAIM_HISTORY_MENU.label, path: INSURANCE_CLAIM_HISTORY_MENU.path },
+        {
+          type: 'link',
+          label: INSURANCE_CLAIM_APP_INBOX_MENU.label,
+          path: INSURANCE_CLAIM_APP_INBOX_MENU.path,
+        },
       ]
     : []
 
@@ -318,9 +323,9 @@ export function buildGaTenantDashboardMenu(
     { type: 'section', label: '신청서' },
     ...applicationItems,
 
-    ...(includeUserContractSignatures ? userContractSignatures : []),
-
     ...insuranceClaimMenu,
+
+    ...(includeUserContractSignatures ? userContractSignatures : []),
 
     { type: 'section', label: '팀관리' },
     { type: 'link', label: '팀원리스트', path: '/team/members' },
@@ -451,13 +456,18 @@ const PDF_TEMPLATE_ADMIN_MENU: GaTenantMenuItem = {
 }
 
 const INSURANCE_CLAIM_NEW_MENU: GaTenantMenuItem = {
-  label: '새청구',
+  label: '신규 청구',
   path: '/insurance-claim/new',
 }
 
 const INSURANCE_CLAIM_HISTORY_MENU: GaTenantMenuItem = {
   label: '청구내역',
   path: '/insurance-claim/requests',
+}
+
+const INSURANCE_CLAIM_APP_INBOX_MENU: GaTenantMenuItem = {
+  label: '고객 앱 접수 청구',
+  path: '/claim-requests?claimTab=inbox',
 }
 
 const INSURANCE_CLAIM_COMPANY_ADMIN_MENU: GaTenantMenuItem = {

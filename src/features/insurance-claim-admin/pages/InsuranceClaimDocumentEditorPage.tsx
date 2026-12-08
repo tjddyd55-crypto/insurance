@@ -14,6 +14,7 @@ import { normalizePdfFieldKeys } from '../../pdf-engine/pdfFieldKey'
 import { dedupeRadioPlacementsInFields, validatePdfTemplateFieldsForSave } from '../../pdf-engine/validatePdfTemplateFieldsForSave'
 import { pdfFieldSpecsForSavePayload, readPdfFieldDataMappingFromField } from '../../pdf-engine/lib/resolvePdfFieldValue'
 import { persistFieldsSavedToast, persistFieldsSkippedToast } from '../../pdf-engine/lib/pdfTemplateEditorPersistPolicy'
+import InsuranceClaimPresetPanel from '../components/InsuranceClaimPresetPanel'
 import '../../pdf-engine/pdf-engine.css'
 import '../insurance-claim-admin.css'
 
@@ -123,6 +124,16 @@ export default function InsuranceClaimDocumentEditorPage() {
       <p className="insurance-claim-admin-page__hint">
         보험청구 전용 PDF 좌표입니다.
       </p>
+      {token?.trim() ? (
+        <InsuranceClaimPresetPanel
+          token={token}
+          documentId={documentId}
+          onFieldsPatched={(next) => {
+            setFields(next.map(coerceFieldForEditor))
+            setFieldsDirty(false)
+          }}
+        />
+      ) : null}
       {error ? (
         <p className="insurance-claim-admin-page__error" role="alert">
           {error}
@@ -137,6 +148,7 @@ export default function InsuranceClaimDocumentEditorPage() {
       {!loading && pdfBuffer ? (
         <PdfCoordinateEditor
           editorVariant="compact"
+          enableClaimTextOutput
           pdfBuffer={pdfBuffer}
           pageCount={pageCount}
           fields={fields}

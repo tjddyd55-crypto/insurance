@@ -225,6 +225,90 @@ export function resolveTemplateFieldType(field: ClaimTemplateFieldSpec): string 
   return configured || 'text'
 }
 
+function placementCheckedValueFromSpec(
+  placement: NonNullable<ClaimTemplateFieldSpec['placements']>[number],
+): string | null {
+  const fromChecked =
+    placement?.checkedValue != null ? String(placement.checkedValue).trim() : ''
+  if (fromChecked) return fromChecked
+  const legacy = (placement as { optionValue?: string }).optionValue
+  if (legacy != null && String(legacy).trim() !== '') {
+    return String(legacy).trim()
+  }
+  return null
+}
+
+export function templateCheckboxPlacementOptions(
+  field: ClaimTemplateFieldSpec,
+): Array<{ value: string; label: string }> {
+  const placements = field.placements ?? []
+  const seen = new Set<string>()
+  const options: Array<{ value: string; label: string }> = []
+  for (const placement of placements) {
+    const value = placementCheckedValueFromSpec(placement)
+    if (!value || seen.has(value)) continue
+    seen.add(value)
+    const optionLabel = (placement as { optionLabel?: string }).optionLabel
+    options.push({
+      value,
+      label: optionLabel?.trim() ? optionLabel : value,
+    })
+  }
+  return options
+}
+
+export function isMultiSelectCheckboxTemplateField(field: ClaimTemplateFieldSpec): boolean {
+  const mapping = field.dataMapping ?? {}
+  if (mapping.consentChoice === true) {
+    return false
+  }
+  const options = templateCheckboxPlacementOptions(field)
+  if (options.length <= 1) return false
+  const values = options.map((o) => o.value)
+  if (values.includes('yes') && values.includes('no') && values.length === 2) {
+    return false
+  }
+  if (values.includes('agree') && values.includes('disagree')) {
+    return false
+  }
+  if (values.includes('am') && values.includes('pm')) {
+    return false
+  }
+  const key = String(field.fieldKey ?? '').toLowerCase()
+  if (/notify_channel|coverage|other_insurance/.test(key)) {
+    return true
+  }
+  return options.length > 2
+}
+
+export function parseMultiCheckboxValue(raw: string): string[] {
+  const str = String(raw ?? '').trim()
+  if (!str) return []
+  if (str === 'true' || str === '1') return ['true']
+  try {
+    const parsed = JSON.parse(str)
+    if (Array.isArray(parsed)) {
+      return parsed.map((item) => String(item)).filter(Boolean)
+    }
+  } catch {
+    /* plain string */
+  }
+  return [str]
+}
+
+export function toggleMultiCheckboxValue(current: string, toggledValue: string, checked: boolean): string {
+  const selected = new Set(parseMultiCheckboxValue(current))
+  if (checked) {
+    selected.add(toggledValue)
+  } else {
+    selected.delete(toggledValue)
+  }
+  const next = [...selected]
+  if (next.length === 0) return ''
+  if (next.length === 1) return next[0]!
+  return JSON.stringify(next)
+}
+
 function readPersonValue(person: ClaimPersonSnapshot, fieldName: string): string {
   const key = personFieldKey(fieldName)
   if (!key) {

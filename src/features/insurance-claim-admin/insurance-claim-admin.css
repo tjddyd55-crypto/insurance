@@ -173,3 +173,32 @@
     padding: 16px;
   }
 }
+
+.insurance-claim-admin-page--document-editor .insurance-claim-admin-page__preset-panel {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.insurance-claim-admin-page--document-editor .insurance-claim-admin-page__section-title {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.insurance-claim-admin-page--document-editor .insurance-claim-admin-page__preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.insurance-claim-admin-page--document-editor .insurance-claim-admin-page__error-list,
+.insurance-claim-admin-page--document-editor .insurance-claim-admin-page__hint-list {
+  margin: 8px 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-secondary);
+}

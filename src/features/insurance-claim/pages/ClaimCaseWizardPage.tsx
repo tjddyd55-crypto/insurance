@@ -1,0 +1,490 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../auth/AuthProvider'
+import { getCustomerById } from '../../customers/api/customersApi'
+import { listClaimCompanyFormFields } from '../api/claimRequestsApi'
+import {
+  getClaimCase,
+  listClaimCompaniesAvailability,
+  patchClaimCase,
+  putClaimCaseCompanies,
+  type ClaimCaseCommonData,
+  type ClaimCaseRecord,
+  type ClaimCompanyAvailability,
+} from '../api/claimCasesApi'
+import ClaimPageShell from '../components/ClaimPageShell'
+import { isClaimRequestLocked, serializeCommonDataForSave, unionTemplateFieldsAcrossCompanies } from '../utils/claimCaseHelpers'
+import type { ClaimTemplateFieldSpec } from '../utils/claimTemplateFormFields'
+import { ClaimCaseCompaniesStep } from './steps/ClaimCaseCompaniesStep'
+import ClaimCaseInfoStep from './steps/ClaimCaseInfoStep'
+import ClaimCaseAttachmentsStep from './steps/ClaimCaseAttachmentsStep'
+import ClaimCaseReviewStep from './steps/ClaimCaseReviewStep'
+import ClaimCaseSignatureStep from './steps/ClaimCaseSignatureStep'
+import '../insurance-claim-form.css'
+
+const ANCHOR_STEPS = ['companies', 'info', 'signature', 'attachments', 'review'] as const
+type AnchorStep = (typeof ANCHOR_STEPS)[number]
+
+const ANCHOR_SECTION_ID: Record<AnchorStep, string> = {
+  companies: 'claim-section-companies',
+  info: 'claim-section-info',
+  signature: 'claim-section-signature',
+  attachments: 'claim-section-attachments',
+  review: 'claim-section-review',
+}
+
+function parseCaseId(raw: string | undefined): number | null {
+  const n = Number(raw)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+function parseAnchorStep(raw: string | null): AnchorStep | null {
+  const key = String(raw ?? '').trim()
+  return (ANCHOR_STEPS as readonly string[]).includes(key) ? (key as AnchorStep) : null
+}
+
+function scrollToSection(sectionId: string) {
+  const el = document.getElementById(sectionId)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+export default function ClaimCaseWizardPage() {
+  const { token } = useAuth()
+  const { caseId: caseIdParam } = useParams()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const caseId = parseCaseId(caseIdParam)
+  const anchorStep = parseAnchorStep(searchParams.get('step'))
+
+  const [caseRecord, setCaseRecord] = useState<ClaimCaseRecord | null>(null)
+  const [commonData, setCommonData] = useState<ClaimCaseCommonData | null>(null)
+  const [companies, setCompanies] = useState<ClaimCompanyAvailability[]>([])
+  const [selectedCompanyIds, setSelectedCompanyIds] = useState<number[]>([])
+  const [templateFields, setTemplateFields] = useState<ClaimTemplateFieldSpec[]>([])
+  const [templateFieldKeys, setTemplateFieldKeys] = useState<string[]>([])
+  const [templateLoading, setTemplateLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [companiesBusy, setCompaniesBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [saveError, setSaveError] = useState('')
+  const [dirty, setDirty] = useState(false)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const companiesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const skipCompaniesPersistRef = useRef(true)
+  const lastSavedJsonRef = useRef('')
+  const lastPersistedCompaniesRef = useRef('')
+
+  const scrollToAnchor = useCallback((step: AnchorStep) => {
+    scrollToSection(ANCHOR_SECTION_ID[step])
+  }, [])
+
+  const loadCase = useCallback(async () => {
+    if (!token || caseId == null) return
+    setLoading(true)
+    setError('')
+    try {
+      const [{ case: row }, availability] = await Promise.all([
+        getClaimCase(token, caseId),
+        listClaimCompaniesAvailability(token),
+      ])
+      setCaseRecord(row)
+      setCommonData(row.commonData)
+      lastSavedJsonRef.current = JSON.stringify(row.commonData ?? {})
+      setCompanies(availability.companies)
+      const locked = new Set(
+        (row.requests ?? []).filter((r) => isClaimRequestLocked(r.status)).map((r) => r.insuranceCompanyId),
+      )
+      const reclaimPreset = (location.state as { previousCompanyIds?: number[] } | null)?.previousCompanyIds
+      const selectedFromRow = (row.requests ?? []).map((r) => r.insuranceCompanyId)
+      const selected =
+        reclaimPreset && reclaimPreset.length > 0
+          ? [...new Set([...reclaimPreset, ...locked])]
+          : selectedFromRow
+      const nextSelected = [...new Set([...selected, ...locked])]
+      setSelectedCompanyIds(nextSelected)
+      lastPersistedCompaniesRef.current = JSON.stringify([...nextSelected].sort((a, b) => a - b))
+      skipCompaniesPersistRef.current = true
+      setDirty(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '청구 건을 불러오지 못했습니다.')
+    } finally {
+      setLoading(false)
+    }
+  }, [token, caseId, location.state])
+
+  useEffect(() => {
+    setCaseRecord(null)
+    setCommonData(null)
+    setSelectedCompanyIds([])
+    setTemplateFields([])
+    setDirty(false)
+    if (caseId == null) return
+    void loadCase()
+  }, [caseId, loadCase])
+
+  useEffect(() => {
+    if (!anchorStep || loading) return
+    const id = window.requestAnimationFrame(() => scrollToAnchor(anchorStep))
+    return () => window.cancelAnimationFrame(id)
+  }, [anchorStep, loading, scrollToAnchor])
+
+  useEffect(() => {
+    if (loading || !location.hash) return
+    const sectionId = location.hash.replace(/^#/, '')
+    if (!sectionId.startsWith('claim-section-')) return
+    const frame = window.requestAnimationFrame(() => scrollToSection(sectionId))
+    return () => window.cancelAnimationFrame(frame)
+  }, [location.hash, loading])
+
+  useEffect(() => {
+    if (!token || selectedCompanyIds.length === 0) {
+      setTemplateFields([])
+      setTemplateFieldKeys([])
+      return
+    }
+    let cancelled = false
+    setTemplateLoading(true)
+    void (async () => {
+      try {
+        const perCompany: ClaimTemplateFieldSpec[][] = []
+        for (const companyId of selectedCompanyIds) {
+          const fields = await listClaimCompanyFormFields(token, companyId)
+          perCompany.push(fields)
+        }
+        if (!cancelled) {
+          setTemplateFields(unionTemplateFieldsAcrossCompanies(perCompany))
+          setTemplateFieldKeys([
+            ...new Set(perCompany.flat().map((f) => String(f.fieldKey ?? '').trim()).filter(Boolean)),
+          ])
+        }
+      } finally {
+        if (!cancelled) setTemplateLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [token, selectedCompanyIds])
+
+  const persistCommonData = useCallback(
+    async (data: ClaimCaseCommonData, options?: { silent?: boolean }) => {
+      if (!token || caseId == null) return
+      if (!options?.silent) setSaveState('saving')
+      try {
+        const payload = serializeCommonDataForSave(data)
+        const { case: updated } = await patchClaimCase(token, caseId, { commonData: payload })
+        setCaseRecord(updated)
+        setCommonData(updated.commonData)
+        lastSavedJsonRef.current = JSON.stringify(updated.commonData ?? {})
+        setDirty(false)
+        setSaveState('saved')
+        setSaveError('')
+      } catch (e) {
+        setSaveState('error')
+        setSaveError(e instanceof Error ? e.message : '임시 저장 실패')
+      }
+    },
+    [token, caseId],
+  )
+
+  const scheduleAutosave = useCallback(
+    (data: ClaimCaseCommonData) => {
+      setDirty(true)
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = setTimeout(() => {
+        void persistCommonData(data, { silent: true })
+      }, 1500)
+    },
+    [persistCommonData],
+  )
+
+  const handleCommonChange = (next: ClaimCaseCommonData) => {
+    setCommonData(next)
+    scheduleAutosave(next)
+  }
+
+  const persistCompanies = useCallback(
+    async (companyIds: number[]) => {
+      if (!token || caseId == null) return
+      setCompaniesBusy(true)
+      setError('')
+      try {
+        const { case: updated } = await putClaimCaseCompanies(token, caseId, companyIds)
+        setCaseRecord(updated)
+        setCommonData(updated.commonData)
+        lastPersistedCompaniesRef.current = JSON.stringify([...companyIds].sort((a, b) => a - b))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : '보험회사 저장 실패')
+      } finally {
+        setCompaniesBusy(false)
+      }
+    },
+    [token, caseId],
+  )
+
+  const scheduleCompaniesPersist = useCallback(
+    (companyIds: number[]) => {
+      const serialized = JSON.stringify([...companyIds].sort((a, b) => a - b))
+      if (serialized === lastPersistedCompaniesRef.current) return
+      if (companiesTimerRef.current) clearTimeout(companiesTimerRef.current)
+      companiesTimerRef.current = setTimeout(() => {
+        void persistCompanies(companyIds)
+      }, 600)
+    },
+    [persistCompanies],
+  )
+
+  useEffect(() => {
+    if (skipCompaniesPersistRef.current) {
+      skipCompaniesPersistRef.current = false
+      return
+    }
+    if (caseId == null || loading) return
+    scheduleCompaniesPersist(selectedCompanyIds)
+  }, [selectedCompanyIds, caseId, loading, scheduleCompaniesPersist])
+
+  const pendingDataRef = useRef<ClaimCaseCommonData | null>(null)
+  useEffect(() => {
+    pendingDataRef.current = dirty ? commonData : null
+  }, [dirty, commonData])
+
+  useEffect(() => {
+    const flush = () => {
+      const pending = pendingDataRef.current
+      if (!pending) return
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+      pendingDataRef.current = null
+      void persistCommonData(pending, { silent: true })
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibility)
+      flush()
+    }
+  }, [persistCommonData])
+
+  const toggleCompany = (companyId: number) => {
+    setSelectedCompanyIds((prev) => {
+      if (prev.includes(companyId)) return prev.filter((id) => id !== companyId)
+      return [...prev, companyId]
+    })
+  }
+
+  const clearCompanies = () => {
+    const locked = new Set(
+      (caseRecord?.requests ?? [])
+        .filter((r) => isClaimRequestLocked(r.status))
+        .map((r) => r.insuranceCompanyId),
+    )
+    setSelectedCompanyIds([...locked])
+  }
+
+  const pickCustomerForRole = async (
+    role: 'insured' | 'contractor' | 'beneficiary',
+    customerId: number,
+  ) => {
+    if (!token || !commonData) return
+    const customer = await getCustomerById(token, customerId)
+    if (!customer) return
+    const person = {
+      customerId: customer.id,
+      name: customer.name ?? '',
+      ssn: customer.ssn ?? '',
+      phone: customer.phone ?? '',
+      address: customer.address ?? '',
+      job: customer.job ?? '',
+      relationToInsured: '',
+    }
+    const next = { ...commonData }
+    if (role === 'insured') {
+      next.insured = {
+        ...next.insured,
+        customerId: person.customerId,
+        name: person.name,
+        ssn: person.ssn,
+        phone: person.phone,
+        address: person.address,
+        job: person.job,
+      }
+    } else if (role === 'contractor') {
+      next.contractor = person
+      next.contractorMode = 'different'
+    } else if (role === 'beneficiary') {
+      next.beneficiary = person
+      next.beneficiaryMode = 'custom'
+    }
+    handleCommonChange(next)
+  }
+
+  const refetchCase = useCallback(async () => {
+    if (!token || caseId == null) return
+    const { case: row } = await getClaimCase(token, caseId)
+    setCaseRecord(row)
+    setCommonData(row.commonData)
+  }, [token, caseId])
+
+  const customerLabel = useMemo(() => {
+    if (!caseRecord?.customerId) return ''
+    return `고객 #${caseRecord.customerId}`
+  }, [caseRecord?.customerId])
+
+  const hasSelectedInsurers = selectedCompanyIds.length > 0
+  const insurerHint = (
+    <p className="claim-single-page-section__hint">보험회사를 먼저 선택해 주세요.</p>
+  )
+
+  if (caseId == null) {
+    return (
+      <ClaimPageShell title="청구 작성">
+        <p>잘못된 청구 건 ID입니다.</p>
+      </ClaimPageShell>
+    )
+  }
+
+  return (
+    <ClaimPageShell
+      title="청구 작성"
+      subtitle={
+        <>
+          {customerLabel}
+          {caseRecord ? ` · 건 #${caseRecord.id}` : null}
+        </>
+      }
+      headerExtra={
+        caseRecord?.customerId ? (
+          <Link to={`/insurance-claim/customers/${caseRecord.customerId}`}>고객 통합 이력</Link>
+        ) : null
+      }
+      className="insurance-claim-single-page"
+    >
+      {loading ? <p>불러오는 중…</p> : null}
+      {error ? <p className="claim-case-step__error">{error}</p> : null}
+
+      {caseRecord && commonData ? (
+        <div className="claim-single-page">
+          <div className="claim-single-page__layout">
+            <aside
+              id="claim-section-companies"
+              className="claim-single-page__insurers"
+              aria-label="보험회사 선택"
+            >
+              <ClaimCaseCompaniesStep
+                variant="panel"
+                companies={companies}
+                caseRecord={caseRecord}
+                selectedIds={selectedCompanyIds}
+                busy={companiesBusy}
+                error={error}
+                onToggle={toggleCompany}
+                onClearAll={clearCompanies}
+              />
+            </aside>
+
+            <div className="claim-single-page__sections">
+              <div className="claim-single-page-section claim-single-page-section--mobile-insurers">
+                <h2 className="claim-single-page-section__title">보험회사</h2>
+                <ClaimCaseCompaniesStep
+                  variant="panel"
+                  companies={companies}
+                  caseRecord={caseRecord}
+                  selectedIds={selectedCompanyIds}
+                  busy={companiesBusy}
+                  error={error}
+                  onToggle={toggleCompany}
+                  onClearAll={clearCompanies}
+                />
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">청구 정보</h2>
+                <ClaimCaseInfoStep
+                  variant="embedded"
+                  commonData={commonData}
+                  templateFields={templateFields}
+                  templateFieldKeys={templateFieldKeys}
+                  templateLoading={templateLoading}
+                  disabled={caseRecord.status === 'generated'}
+                  saveState={saveState}
+                  saveError={saveError}
+                  overflowFieldKey={null}
+                  insuredCustomerId={caseRecord.customerId ?? undefined}
+                  onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
+                  onChange={handleCommonChange}
+                  onSaveNow={() => void persistCommonData(commonData)}
+                  onNext={() => {}}
+                  token={token ?? undefined}
+                  caseId={caseId ?? undefined}
+                  caseRequests={caseRecord.requests}
+                  onCaseUpdated={(row) => {
+                    setCaseRecord(row)
+                    void refetchCase()
+                  }}
+                />
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">서명</h2>
+                {!hasSelectedInsurers ? insurerHint : null}
+                {hasSelectedInsurers && token ? (
+                  <ClaimCaseSignatureStep
+                    variant="embedded"
+                    token={token}
+                    caseId={caseId}
+                    caseRecord={caseRecord}
+                  />
+                ) : null}
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">첨부자료</h2>
+                {token ? (
+                  <ClaimCaseAttachmentsStep
+                    variant="embedded"
+                    token={token}
+                    caseId={caseId}
+                    caseRecord={caseRecord}
+                    onCaseUpdated={(row) => {
+                      setCaseRecord(row)
+                      setCommonData(row.commonData)
+                      void refetchCase()
+                    }}
+                  />
+                ) : null}
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">최종 확인·PDF</h2>
+                {!hasSelectedInsurers ? insurerHint : null}
+                {hasSelectedInsurers && token ? (
+                  <ClaimCaseReviewStep
+                    variant="embedded"
+                    token={token}
+                    caseId={caseId}
+                    caseRecord={caseRecord}
+                    saveState={saveState}
+                    onSaveDraft={() => void persistCommonData(commonData)}
+                    onCaseUpdated={(row) => {
+                      setCaseRecord(row)
+                      setCommonData(row.commonData)
+                    }}
+                    onGoInfo={() => scrollToAnchor('info')}
+                    onGoSignature={() => scrollToAnchor('signature')}
+                    onGoAttachments={() => scrollToAnchor('attachments')}
+                  />
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </ClaimPageShell>
+  )
+}

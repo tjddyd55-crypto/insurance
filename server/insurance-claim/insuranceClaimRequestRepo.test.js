@@ -88,6 +88,8 @@ test('duplicate creates a separate draft and preserves the source request id', a
 
 test('claim request status allowlist includes lifecycle values', () => {
   assert.equal(isClaimRequestStatus('draft'), true)
+  assert.equal(isClaimRequestStatus('signature_pending'), true)
+  assert.equal(isClaimRequestStatus('ready'), true)
   assert.equal(isClaimRequestStatus('fax_sent'), true)
   assert.equal(isClaimRequestStatus('unknown'), false)
 })

@@ -47,6 +47,7 @@ export type ClaimRequestDraft = {
   selectedCustomerAttachmentIds: number[]
   additionalAttachmentMetadata: ClaimAttachmentMetadata[]
   sourceClaimRequestId: number | null
+  caseId?: number | null
   createdAt?: string
   updatedAt?: string
 }
