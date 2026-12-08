@@ -25,6 +25,7 @@ export function inferAiSmsGroupAgeColumnLabel(appliedConditions: string[]): '보
 const RESTRICTION_LABELS: Record<string, string> = {
   no_phone: '연락처 없음',
   opt_out: '수신거부',
+  customer_sms_opt_out: '고객 수신거부',
   invalid_phone: '발송 제한',
 }
 

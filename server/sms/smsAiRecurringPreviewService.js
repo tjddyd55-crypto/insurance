@@ -43,10 +43,16 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     targetType: config.targetType,
     blockedReason: null,
   }
+  /** @type {{ code: string; message: string } | null} */
+  let targetError = null
   try {
     targets = await resolveAiRecurringTargetCustomers(executor, scope, config, { todayYmd: today })
-  } catch {
-    targets = { ...targets, resolveError: true }
+  } catch (error) {
+    const err = /** @type {Error & { code?: string; publicMessage?: string; status?: number }} */ (error)
+    targetError = {
+      code: String(err.code ?? err.message ?? 'sms_ai_recurring_target_resolve_failed'),
+      message: String(err.publicMessage ?? err.message ?? '발송 대상을 조회하지 못했습니다.'),
+    }
   }
 
   const targetCounts = {
@@ -68,7 +74,10 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
 
   const manualBody = String(options.messageBody ?? '').trim()
   if (manualBody) {
-    const validated = validateGeneratedSmsBody(manualBody, config.length, { referenceCorpus })
+    const validated = validateGeneratedSmsBody(manualBody, config.length, {
+      referenceCorpus,
+      ruleKeywords: config.keywords,
+    })
     const body = validated.ok ? validated.body : manualBody
     const bytes = estimateSmsByteLength(body)
     const messageType = resolveMessageType(body)
@@ -89,6 +98,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
       charCount: body.length,
       referenceSources,
       targetCounts,
+      targetError,
       estimatedSendUnits: cost.estimatedSendUnits,
       estimatedPrice: cost.estimatedPrice,
       costNote: cost.costNote,
@@ -117,6 +127,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
       charCount: cached.messageBody.length,
       referenceSources: cached.referenceSources ?? referenceSources,
       targetCounts,
+      targetError,
       estimatedSendUnits: cost.estimatedSendUnits,
       estimatedPrice: cost.estimatedPrice,
       costNote: cost.costNote,
@@ -156,7 +167,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     options.generationDeps ?? defaultSmsAiRecurringGenerationDeps,
   )
 
-  const body = gen.ok ? gen.body : String(rule.messageBody ?? '')
+  const body = gen.ok ? gen.body : ''
   const bytes = estimateSmsByteLength(body)
   const messageType = resolveMessageType(body)
   const cost = estimateAiRecurringSendCost(body, {
@@ -186,6 +197,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     byteLength: bytes,
     referenceSources,
     targetCounts,
+    targetError,
     generationError: gen.ok ? null : gen.message,
     charCount: body.length,
     estimatedSendUnits: cost.estimatedSendUnits,

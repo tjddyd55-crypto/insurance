@@ -36,6 +36,16 @@ function mixedHundred() {
   return rows
 }
 
+test('customer sms opt-out flag is restricted for AI paths without changing phone eligibility bits', () => {
+  const split = partitionSmsCustomersBySendability([
+    { customerId: 1, canSend: true, smsOptOut: true },
+    { customerId: 2, canSend: true, smsOptOut: false },
+  ])
+  assert.equal(split.sendableCount, 1)
+  assert.equal(split.restrictedCount, 1)
+  assert.equal(split.restricted[0].blockedReason, 'customer_sms_opt_out')
+})
+
 test('혼합 100명 중 38명 가능, 62명 제한이고 중복 id 는 한 번만 센다', () => {
   const rows = mixedHundred()
   rows.push(customer(1, true))

@@ -14,7 +14,7 @@ export function resolveReferenceMaterialStatusOnIngest(input, nowYmd) {
   if (input.instructionRisk || input.conflict) {
     return {
       status: 'needs_review',
-      needsReviewReason: input.instructionRisk ? 'instruction_like_paste' : 'conflicting_info',
+      needsReviewReason: input.instructionRisk ? 'instruction_like_text' : 'conflicting_info',
     }
   }
 

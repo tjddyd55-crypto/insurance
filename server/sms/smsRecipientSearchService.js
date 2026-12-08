@@ -77,6 +77,10 @@ function matchesInsuranceAge(row, from, to, today = new Date()) {
   )
 }
 
+function readCustomerSmsOptOut(row) {
+  return row?.sms_opt_out === true
+}
+
 function buildEligibility(row, optOutSet) {
   const phone = normalizeSmsPhone(row.phone)
   if (!phone) {
@@ -117,6 +121,7 @@ function mapCustomerRow(row, optOutSet, today = new Date()) {
           : `상령일 D-${sangnyeongDday}`,
     canSend: eligibility.canSend,
     blockedReason: eligibility.blockedReason,
+    smsOptOut: readCustomerSmsOptOut(row),
   }
 }
 
@@ -150,7 +155,8 @@ export async function searchSmsRecipientCustomers(executor, scope, query = {}) {
       c.insurance_age,
       c.next_age_date,
       c.birth_date,
-      c.created_at
+      c.created_at,
+      c.sms_opt_out
     FROM customers c
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
@@ -224,7 +230,8 @@ export async function loadSmsRecipientCustomersByIds(executor, scope, customerId
       c.insurance_age,
       c.next_age_date,
       c.birth_date,
-      c.created_at
+      c.created_at,
+      c.sms_opt_out
     FROM customers c
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id

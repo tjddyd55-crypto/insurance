@@ -207,6 +207,13 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
             </tr>
           </thead>
           <tbody>
+            {!loading && rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="sms-ai-reference-panel__empty">
+                  등록된 참고자료가 없습니다.
+                </td>
+              </tr>
+            ) : null}
             {rows.map((row) => (
               <tr
                 key={row.id}

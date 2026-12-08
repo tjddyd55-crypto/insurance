@@ -7,7 +7,7 @@ async function loadOwnedGroupRow(executor, scope, groupId) {
   const r = await systemQuery(
     executor,
     `
-    SELECT id, name, group_type, ai_query, tenant_id, user_id, medical_filter_meta
+    SELECT id, name, group_type, ai_query, tenant_id, user_id
     FROM sms_recipient_groups
     WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND archived_at IS NULL
     LIMIT 1
