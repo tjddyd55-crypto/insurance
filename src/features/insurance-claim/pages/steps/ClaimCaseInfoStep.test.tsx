@@ -226,4 +226,10 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
     expect(textarea?.getAttribute('rows')).toBe('4')
     act(() => root.unmount())
   })
+
+  it('accident datetime column includes hidden input-mode row for PC alignment', () => {
+    const { container, root } = renderStep({ claimType: 'injury' })
+    expect(container.querySelector('.claim-case-info__accident-mode-placeholder')).toBeTruthy()
+    act(() => root.unmount())
+  })
 })

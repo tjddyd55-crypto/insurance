@@ -1087,10 +1087,20 @@
   text-overflow: ellipsis;
 }
 
-.claim-company-group__list--multi {
-  display: flex;
-  flex-wrap: wrap;
+.claim-company-group__list.claim-company-group__list--multi {
+  /* 그룹(생명·손해) 내부 2열 균등 버튼 — PC 한 행 최대 4개 */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
+}
+
+.claim-company-group__list.claim-company-group__list--multi .claim-company-option--multi {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+  justify-content: center;
 }
 
 .claim-company-group__list--multi .claim-company-option__name {
@@ -1206,6 +1216,196 @@
   color: var(--text-secondary, var(--claim-subtext));
 }
 
+.claim-person-search .customer-relations-modal__results {
+  position: static;
+  flex: none;
+  width: 100%;
+  max-height: 260px;
+  margin-top: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 0;
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 8px;
+  background: var(--bg-surface, var(--claim-surface));
+  box-sizing: border-box;
+}
+
+.claim-person-search .customer-relations-modal__results:has(> .customer-relations-modal__search-status) {
+  max-height: none;
+  margin-top: 4px;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.claim-person-search .customer-relations-modal__search-status {
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-person-search .related-list--pc {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .claim-person-search .customer-relations-result-list {
+    display: none;
+  }
+
+  .claim-person-search .related-list--pc {
+    display: block;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    overflow: hidden;
+    background: transparent;
+  }
+
+  .claim-person-search .related-list .row {
+    display: grid;
+    grid-template-columns: minmax(72px, 1fr) minmax(84px, 0.8fr) minmax(96px, 1.2fr);
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    min-height: 40px;
+    border-bottom: 1px solid var(--border-default, var(--claim-border));
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .claim-person-search .related-list .row:last-child {
+    border-bottom: none;
+  }
+
+  .claim-person-search .related-list__header {
+    font-size: 12px;
+    color: var(--text-sub, var(--text-secondary, var(--claim-subtext)));
+    background: var(--bg-soft, var(--claim-soft));
+  }
+
+  .claim-person-search .related-list .name {
+    font-weight: 600;
+    color: var(--text-main, var(--text-primary, var(--claim-text)));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .claim-person-search .related-list .birth {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary, var(--claim-subtext));
+    font-size: 13px;
+  }
+
+  .claim-person-search .related-list .phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--text-secondary, var(--claim-subtext));
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .claim-person-search .related-list .phone > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .claim-person-search .related-list__linked {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--brand-primary, #16a34a) 18%, transparent);
+    color: var(--brand, var(--brand-primary, #16a34a));
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .claim-person-search .related-list__row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .claim-person-search .related-list__row:hover:not(.related-list__row--disabled) {
+    background: color-mix(in srgb, var(--brand-primary, #16a34a) 8%, transparent);
+  }
+
+  .claim-person-search .related-list__row:focus-visible {
+    outline: 2px solid var(--brand-primary, #16a34a);
+    outline-offset: -2px;
+  }
+
+  .claim-person-search .related-list__row--disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+  .claim-person-search .related-list__body {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .claim-person-search .related-list__empty {
+    padding: 10px 12px;
+    color: var(--text-sub, var(--text-secondary, var(--claim-subtext)));
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 899px) {
+  .claim-person-search .related-list--pc {
+    display: none;
+  }
+
+  .claim-person-search .customer-relations-result-list {
+    display: block;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .claim-person-search .customer-relations-result-item {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    min-height: 40px;
+    border: none;
+    border-bottom: 1px solid var(--border-default, var(--claim-border));
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .claim-person-search .customer-relations-result-list__item:last-child .customer-relations-result-item,
+  .claim-person-search .customer-relations-result-list__empty {
+    border-bottom: none;
+  }
+
+  .claim-person-search .customer-relations-result-item:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--brand-primary, #16a34a) 8%, transparent);
+  }
+}
+
 .claim-case-info__insured-change-toggle {
   margin-top: 10px;
   min-height: 40px;
@@ -1241,9 +1441,16 @@
   margin: 0;
 }
 
-.claim-case-info__input-mode-spacer {
-  min-height: 40px;
-  height: 40px;
+.claim-case-info__accident-mode-placeholder {
+  visibility: hidden;
+  pointer-events: none;
+  margin: 0;
+}
+
+@media (max-width: 899px) {
+  .claim-case-info__accident-mode-placeholder {
+    display: none;
+  }
 }
 
 .claim-case-info__attachment-hint {
@@ -1253,13 +1460,16 @@
   align-items: center;
 }
 
-.claim-case-info__description-textarea {
-  margin-top: 8px;
-  width: 100%;
+.insurance-claim-form__section .form-textarea.claim-case-info__description-textarea {
+  height: auto;
   min-height: 112px;
   padding: 10px 12px;
+  border: 1px solid var(--claim-border, var(--input-border, var(--border-default)));
+  border-radius: 10px;
   resize: vertical;
-  border: 1px solid var(--input-border, var(--border-default));
+  margin-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .claim-case-info__account-manual {

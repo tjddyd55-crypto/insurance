@@ -113,6 +113,9 @@ describe('ClaimCaseCompaniesStep (t955 R2)', () => {
     expect(groups).toBeTruthy()
     expect(container.querySelector('.claim-company-group--life')).toBeTruthy()
     expect(container.querySelector('.claim-company-group--non-life')).toBeTruthy()
+    expect(
+      container.querySelector('.claim-company-group__list.claim-company-group__list--multi'),
+    ).toBeTruthy()
 
     const selectedBtn = container.querySelector('.claim-company-option.is-selected')
     expect(selectedBtn).toBeTruthy()
