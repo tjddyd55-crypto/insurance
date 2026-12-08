@@ -294,7 +294,7 @@ export function isTemplateFieldHiddenForClaimType(
     return true
   }
   const type = String(claimType ?? '').trim()
-  if (type === 'disease' && ACCIDENT_FIELDS_HIDDEN_FOR_DISEASE.has(key)) {
+  if (type !== 'injury' && type !== 'traffic' && ACCIDENT_FIELDS_HIDDEN_FOR_DISEASE.has(key)) {
     return true
   }
   return false

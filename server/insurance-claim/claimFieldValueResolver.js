@@ -39,12 +39,14 @@ function resolvedClaimType(claimData) {
   return String(raw ?? '').trim()
 }
 
-function isDiseaseClaim(claimData) {
-  return resolvedClaimType(claimData) === 'disease'
+/** 사고일시·장소는 상해·교통사고에서만 찍는다(질병·미선택은 공란 — spec t952 §7). */
+function accidentFieldsAllowedForClaim(claimData) {
+  const t = resolvedClaimType(claimData)
+  return t === 'injury' || t === 'traffic'
 }
 
 function shouldBlankAccidentFieldForDisease(fieldKey, claimData) {
-  if (!isDiseaseClaim(claimData)) {
+  if (accidentFieldsAllowedForClaim(claimData)) {
     return false
   }
   const key = String(fieldKey ?? '').trim()

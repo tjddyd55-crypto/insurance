@@ -82,7 +82,7 @@ const CLAIM_TYPE_OPTIONS = [
 ] as const
 
 function resolveClaimTypeValue(claimData: ClaimCaseCommonData['claimData']): string {
-  return String(claimData?.claimType ?? claimData?.claim_type ?? '').trim() || 'disease'
+  return String(claimData?.claimType ?? claimData?.claim_type ?? '').trim()
 }
 
 export default function ClaimCaseInfoStep({
