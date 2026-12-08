@@ -140,7 +140,15 @@ describe('latest selected group and cart sources', () => {
       await act(async () => { (element as HTMLElement).click() })
     }
     const button = (text: string) => [...host!.querySelectorAll('button')].find((node) => node.textContent?.trim() === text) ?? null
-    const activeName = () => host!.querySelector('.sms-bulk-group-row--active .sms-bulk-group-row__name')?.textContent
+    const activeName = () => {
+      const nameEl = host!.querySelector('.sms-bulk-group-row--active .sms-bulk-group-row__name')
+      if (!nameEl) return undefined
+      return Array.from(nameEl.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim()
+    }
     await click(host!.querySelector('[aria-label="A 선택"]'))
     expect(activeName()).toBe('A')
     expect(state().selectedGroupId).toBe(10)
