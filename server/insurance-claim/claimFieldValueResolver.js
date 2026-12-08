@@ -48,7 +48,7 @@ const NOTIFY_TARGET_CHECKBOX_KEYS = new Set([
   'claim_notify_target_other',
 ])
 
-const NOTIFY_OTHER_CONTACT_FIELD_KEYS = new Set(['claim_notify_name', 'claim_notify_extra_phone'])
+const NOTIFY_OTHER_CONTACT_FIELD_KEYS = new Set(['claim_notify_name', 'claim_notify_extra_phone', 'claim_notify_phone'])
 
 function resolvedClaimType(claimData) {
   const data = claimData && typeof claimData === 'object' ? claimData : {}
@@ -140,11 +140,12 @@ function resolveNotifyOtherContactFieldValue(fieldKey, claimData, field) {
         valueByKey(data, 'claim_notify_name'),
     )
   }
-  if (key === 'claim_notify_extra_phone') {
+  if (key === 'claim_notify_extra_phone' || key === 'claim_notify_phone') {
     return text(
       valueByKey(data, 'notifyPhone') ||
         valueByKey(data, 'notify_phone') ||
         valueByKey(data, 'notify_extra_phone') ||
+        valueByKey(data, key) ||
         valueByKey(data, 'claim_notify_extra_phone'),
     )
   }

@@ -283,6 +283,7 @@ test('보상안내 별도 지정 — other일 때만 이름·연락처 채움', 
   const fields = [
     { fieldKey: 'claim_notify_name', fieldType: 'text' },
     { fieldKey: 'claim_notify_extra_phone', fieldType: 'text' },
+    { fieldKey: 'claim_notify_phone', fieldType: 'text', dataMapping: { dataSourceType: 'claim', claimFieldKey: 'claim_notify_phone' } },
     { fieldKey: 'claim_notify_target_other', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
   ]
   const filled = resolveInsuranceClaimFieldValues(fields, {
@@ -296,6 +297,7 @@ test('보상안내 별도 지정 — other일 때만 이름·연락처 채움', 
   })
   assert.equal(filled.claim_notify_name, '안내담당')
   assert.equal(filled.claim_notify_extra_phone, '010-0000-0000')
+  assert.equal(filled.claim_notify_phone, '010-0000-0000')
 
   const blank = resolveInsuranceClaimFieldValues(fields, {
     ...sampleInput,
