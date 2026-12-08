@@ -1,6 +1,5 @@
 import type { CustomerRecord } from '../domain/types'
-import { calculateInsuranceAgeFromRrn, formatLocalYmd } from './insuranceAge'
-import { formatDateYmdInput } from './insuranceInfo'
+import { resolveCustomerInsuranceMetrics } from '../../../../shared/customerInsuranceMetrics.js'
 
 export type CustomerListMetrics = {
   insuranceAge: number | null
@@ -8,19 +7,11 @@ export type CustomerListMetrics = {
 }
 
 export function getCustomerListMetrics(c: CustomerRecord): CustomerListMetrics {
-  const computed = calculateInsuranceAgeFromRrn(c.ssn ?? '')
-  if (computed) {
-    return {
-      insuranceAge: computed.insuranceAge,
-      maturityYmd: formatLocalYmd(computed.maturityDate),
-    }
-  }
-  if (c.insuranceAge != null && c.nextAgeDate) {
-    const ymd = formatDateYmdInput(c.nextAgeDate)
-    return {
-      insuranceAge: c.insuranceAge,
-      maturityYmd: ymd !== '-' ? ymd : null,
-    }
-  }
-  return { insuranceAge: null, maturityYmd: null }
+  const metrics = resolveCustomerInsuranceMetrics({
+    ssn: c.ssn,
+    birth_date: c.birthDate,
+    insurance_age: c.insuranceAge,
+    next_age_date: c.nextAgeDate,
+  })
+  return { insuranceAge: metrics.insuranceAge, maturityYmd: metrics.maturityYmd }
 }
