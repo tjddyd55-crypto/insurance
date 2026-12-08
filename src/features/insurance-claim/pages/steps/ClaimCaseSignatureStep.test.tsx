@@ -5,17 +5,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaimCaseRecord } from '../../api/claimCasesApi'
 import ClaimCaseSignatureStep from './ClaimCaseSignatureStep'
 
-const getStatusMock = vi.fn()
-const getFieldsMock = vi.fn()
+const { getStatusMock, unsignedPreviewFetcherMock } = vi.hoisted(() => ({
+  getStatusMock: vi.fn(),
+  unsignedPreviewFetcherMock: vi.fn(
+    (_token: string, _caseId: number, _requestId: number, _kind: string) => async () => new Blob(),
+  ),
+}))
 
 vi.mock('../../api/claimCasesApi', () => ({
   getClaimCaseSignatureStatus: (...args: unknown[]) => getStatusMock(...args),
   createClaimCaseSignLink: vi.fn(),
   postClaimCaseInPersonSignature: vi.fn(),
+  buildClaimCaseUnsignedPreviewFetcher: unsignedPreviewFetcherMock,
 }))
 
-vi.mock('../../api/claimRequestsApi', () => ({
-  getClaimCompanyDocumentFields: (...args: unknown[]) => getFieldsMock(...args),
+vi.mock('../../components/ClaimDocumentViewer', () => ({
+  default: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="claim-doc-viewer" className="claim-doc-viewer" /> : null,
 }))
 
 vi.mock('../../../consent/components/SignaturePad', () => {
@@ -76,7 +82,7 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     getStatusMock.mockReset()
-    getFieldsMock.mockReset()
+    unsignedPreviewFetcherMock.mockClear()
     getStatusMock.mockResolvedValue({
       requests: [
         {
@@ -93,14 +99,13 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
         },
       ],
     })
-    getFieldsMock.mockResolvedValue({ fields: [] })
   })
 
   afterEach(() => {
     document.body.innerHTML = ''
   })
 
-  it('shows consent preview on step and simplified sign modal without ack checkbox', async () => {
+  it('opens unsigned PDF viewer from step and sign modal without ack checkbox', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -121,9 +126,18 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
       await Promise.resolve()
     })
 
-    expect(
-      [...container.querySelectorAll('button')].some((b) => b.textContent?.trim() === '청구서·동의서 확인'),
-    ).toBe(true)
+    const previewButtons = [...container.querySelectorAll('button')].filter(
+      (b) => b.textContent?.trim() === '청구서·동의서 확인',
+    )
+    expect(previewButtons.length).toBe(1)
+
+    await act(async () => {
+      previewButtons[0]!.click()
+    })
+
+    expect(document.body.querySelector('[data-testid="claim-doc-viewer"]')).toBeTruthy()
+    expect(unsignedPreviewFetcherMock).toHaveBeenCalledWith('tok', 1, 100, 'claim')
+    expect(unsignedPreviewFetcherMock).toHaveBeenCalledWith('tok', 1, 100, 'consent')
 
     const signBtn = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === '서명하기')
     expect(signBtn).toBeTruthy()
@@ -139,6 +153,17 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
     expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '재작성')).toBe(true)
     expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '취소')).toBe(true)
     expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '서명 완료')).toBe(true)
+
+    const modalPreviewBtn = [...modal!.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === '청구서·동의서 확인',
+    )
+    expect(modalPreviewBtn).toBeTruthy()
+
+    await act(async () => {
+      modalPreviewBtn!.click()
+    })
+    expect(document.body.querySelector('[data-testid="claim-doc-viewer"]')).toBeTruthy()
+    expect(document.body.querySelector('.claim-signature-modal')).toBeTruthy()
 
     act(() => root.unmount())
   })

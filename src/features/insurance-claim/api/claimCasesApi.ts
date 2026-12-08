@@ -457,6 +457,40 @@ export async function generateClaimCaseDocuments(
   return payload as { case: ClaimCaseRecord; requests: ClaimCaseRequestSummary[] }
 }
 
+export type ClaimUnsignedPreviewKind = 'claim' | 'consent'
+
+export function buildClaimCaseUnsignedPreviewUrl(
+  caseId: number,
+  requestId: number,
+  kind: ClaimUnsignedPreviewKind,
+) {
+  return resolveApiUrl(`/api/insurance-claim/cases/${caseId}/requests/${requestId}/preview/${kind}`)
+}
+
+export function buildClaimCaseUnsignedPreviewFetcher(
+  token: string,
+  caseId: number,
+  requestId: number,
+  kind: ClaimUnsignedPreviewKind,
+): () => Promise<Blob> {
+  return async () => {
+    const response = await fetch(buildClaimCaseUnsignedPreviewUrl(caseId, requestId, kind), {
+      headers: authHeader(token),
+    })
+    if (!response.ok) {
+      let message = '문서 미리보기를 불러오지 못했습니다.'
+      try {
+        const payload = (await response.json()) as { message?: string }
+        if (payload.message?.trim()) message = payload.message.trim()
+      } catch {
+        // ignore
+      }
+      throw new Error(message)
+    }
+    return response.blob()
+  }
+}
+
 export function buildClaimCaseDocumentDownloadUrl(
   caseId: number,
   requestId: number,
