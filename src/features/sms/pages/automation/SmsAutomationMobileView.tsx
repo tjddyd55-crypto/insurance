@@ -25,11 +25,12 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
 
   return (
     <main className="page sms-module-page sms-module-page--mobile sms-automation-rules-page sms-automation-rules-page--mobile page--with-back">
-      <div className="sms-module__topbar sms-module__topbar--mobile">
-        <SmsModuleNav variant="mobile" activeTab="automations" />
-      </div>
+      <div className="sms-module__workspace sms-module__workspace--mobile">
+        <div className="sms-module__topbar sms-module__topbar--mobile">
+          <SmsModuleNav variant="mobile" activeTab="automations" />
+        </div>
 
-      <div className="sms-module__content">
+        <div className="sms-module__content">
         <header className="sms-automation-rules-page__header">
           <h1 className="sms-automation-rules-page__title">자동문자</h1>
         </header>
@@ -96,6 +97,7 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
         ) : null}
 
         {aiState.section === 'reference' ? <SmsAiReferenceMaterialsPanel variant="mobile" /> : null}
+        </div>
       </div>
     </main>
   )
