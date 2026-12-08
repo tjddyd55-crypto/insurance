@@ -9,6 +9,7 @@ import { formatSmsBlockedReason } from '../../utils/smsRecipientEligibility'
 import SmsBulkGroupsPanel from './SmsBulkGroupsPanel'
 import SmsAiGroupPanel from './SmsAiGroupPanel'
 import { useSmsAiGroupState } from '../../hooks/useSmsAiGroupState'
+import { consumeAiGroupRecreatePrefillName } from '../../utils/smsAiGroupRecreatePrefill'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 
 type SmsBulkRecipientWorkspaceProps = {
@@ -645,6 +646,14 @@ export default function SmsBulkRecipientWorkspace({
     },
   })
 
+  useEffect(() => {
+    const prefill = consumeAiGroupRecreatePrefillName()
+    if (prefill) {
+      aiGroupState.prepareLegacyRecreate(prefill)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot prefill from navigation
+  }, [])
+
   const searchPanel = (
     <>
       <h2 className="sms-bulk-panel__title">1. 고객 찾기</h2>
@@ -675,6 +684,7 @@ export default function SmsBulkRecipientWorkspace({
       layout={variant}
       onManagementChange={setGroupManaging}
       onLoaded={() => setGroupsOpen(false)}
+      onRecreateAiGroup={groupsOnly ? aiGroupState.prepareLegacyRecreate : undefined}
       bottomSlot={groupsOnly ? aiGroupPanel : undefined}
     />
   )

@@ -528,9 +528,29 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                     {state.selectedTargetGroup?.groupType === 'AI' ? (
                       <div className="sms-ai-recurring-editor__group-ai-meta">
                         {state.selectedTargetGroup.conditionsSaved === false ? (
-                          <p className="sms-automation-rules__muted">
-                            조건 미저장 기존 AI 그룹 (저장 당시 고객 기준)
-                          </p>
+                          <div className="sms-legacy-ai-group-notice">
+                            <p className="sms-automation-rules__muted">
+                              저장된 AI 조건이 없는 이전 AI 그룹입니다. 최신 고객을 자동으로 조회하려면 AI 그룹 만들기로 조건을 다시 설정하세요.
+                            </p>
+                            <Link
+                              to="/sms/groups"
+                              className="sms-automation-rules__preview-footnote-link"
+                              onClick={() => {
+                                if (state.selectedTargetGroup?.name) {
+                                  try {
+                                    sessionStorage.setItem(
+                                      'sms_ai_group_recreate_prefill_name',
+                                      state.selectedTargetGroup.name,
+                                    )
+                                  } catch {
+                                    /* ignore */
+                                  }
+                                }
+                              }}
+                            >
+                              조건 재설정 (그룹발송 · AI 그룹 만들기)
+                            </Link>
+                          </div>
                         ) : null}
                         {state.selectedTargetGroup.appliedConditions?.length ? (
                           <ul className="sms-automation-rules__muted">
