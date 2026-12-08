@@ -1472,13 +1472,14 @@
   box-sizing: border-box;
 }
 
-.claim-case-info__account-manual {
+.claim-case-step--info .insurance-claim-form__grid.claim-case-info__account-manual {
   margin-top: 10px;
   grid-template-columns: 1fr;
 }
 
+/* PC: 은행명(짧게) · 계좌번호(넓게) · 예금주(짧게) 한 줄 */
 @media (min-width: 768px) {
-  .claim-case-info__account-manual {
+  .claim-case-step--info .insurance-claim-form__grid.claim-case-info__account-manual {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   }
 }
