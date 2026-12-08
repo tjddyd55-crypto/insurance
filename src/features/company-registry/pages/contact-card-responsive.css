@@ -1,5 +1,43 @@
 /* Fit contact cards to actual available content width, not Electron viewport width.
    Keep a maximum of four columns and reserve enough width for contact actions. */
+.insurance-contacts-view .company-card__title .company-card__title-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.insurance-contacts-view .company-card__title .company-card__title-inner--text-only,
+.insurance-contacts-view .company-card__title .company-card__title-inner--with-logo {
+  min-height: 26px;
+}
+
+.insurance-contacts-view .company-card__title-logo {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.insurance-contacts-view .company-card__title-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.insurance-contacts-view .company-card__title-inline {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.insurance-contacts-view .insurance-contacts-editor-list__items button .company-card__title-inline {
+  text-align: left;
+}
+
 .pc-root .insurance-contacts-view .insurance-contacts-list-wrap {
   container-type: inline-size;
   min-width: 0;
