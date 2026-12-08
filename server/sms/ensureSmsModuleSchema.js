@@ -181,6 +181,56 @@ export async function ensureSmsModuleSchema(executor) {
   `)
 
   await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS group_type TEXT NOT NULL DEFAULT 'MANUAL'
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_source_text TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_query JSONB
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_applied_conditions JSONB
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_query_saved_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS members_refreshed_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_type_backfilled_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups DROP CONSTRAINT IF EXISTS sms_recipient_groups_group_type_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD CONSTRAINT sms_recipient_groups_group_type_check
+    CHECK (group_type IN ('MANUAL', 'AI'))
+  `)
+  await executor.query(`
+    UPDATE sms_recipient_groups
+    SET group_type = 'AI'
+    WHERE ai_type_backfilled_at IS NULL
+      AND group_type = 'MANUAL'
+      AND ai_query IS NULL
+      AND description = 'AI 그룹 만들기로 생성'
+  `)
+  await executor.query(`
+    UPDATE sms_recipient_groups
+    SET ai_type_backfilled_at = NOW()
+    WHERE ai_type_backfilled_at IS NULL
+  `)
+
+  await executor.query(`
     CREATE TABLE IF NOT EXISTS sms_templates (
       id BIGSERIAL PRIMARY KEY,
       tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -539,6 +589,10 @@ export async function ensureSmsModuleSchema(executor) {
     ALTER TABLE sms_automation_rules
     ADD COLUMN IF NOT EXISTS last_run_status TEXT
   `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD COLUMN IF NOT EXISTS config_updated_at TIMESTAMPTZ
+  `)
 
   await executor.query(`
     CREATE TABLE IF NOT EXISTS sms_ai_recurring_occurrences (
@@ -631,5 +685,52 @@ export async function ensureSmsModuleSchema(executor) {
       change_summary TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
+  `)
+
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS category TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS keywords TEXT[] NOT NULL DEFAULT '{}'
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS summary TEXT NOT NULL DEFAULT ''
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS customer_usable_info TEXT NOT NULL DEFAULT ''
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    DROP CONSTRAINT IF EXISTS sms_ai_reference_materials_category_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD CONSTRAINT sms_ai_reference_materials_category_check CHECK (
+      category IS NULL OR category IN (
+        'new_product', 'coverage_change', 'premium_change', 'eligibility_change',
+        'sales_end', 'health_info', 'regulation_change', 'other'
+      )
+    )
+  `)
+
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS review_reason TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS reference_sources JSONB NOT NULL DEFAULT '[]'::jsonb
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS executed_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS occurrence_meta JSONB NOT NULL DEFAULT '{}'::jsonb
   `)
 }

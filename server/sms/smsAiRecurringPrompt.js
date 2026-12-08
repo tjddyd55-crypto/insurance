@@ -54,6 +54,7 @@ export function wrapReferenceDataBlocksForUserPayload(blocks) {
  *   recentSummaries?: string[];
  *   referenceSnippets?: Array<{ insurer?: string; product?: string; topic?: string; text: string }>;
  *   occurrenceIndex: number;
+ *   targetAggregateText?: string;
  * }} input
  */
 export function buildAiRecurringUserPrompt(input) {
@@ -67,7 +68,10 @@ export function buildAiRecurringUserPrompt(input) {
     '고객 개인정보(이름, 연락처, 주민번호, 병력)는 알 수 없습니다. 특정 고객을 가정하지 마세요.',
     '인사말에 고객 이름 대신 반드시 `{고객명}` 토큰만 사용하세요.',
     '마크다운, 제목, 설명 문장 없이 문자 본문만 출력하세요.',
-    '사실 단정·보장·공포 조장·가입 강요 금지. 일반 정보 수준으로 작성하세요.',
+    '사실 단정·보장·공포 조장·가입 권유·보험료·보장금액·가입조건·지급 확정 표현 금지.',
+    '참고자료가 없으면 키워드 기반 일반 안내만 작성하고 특정 상품명·보험사명·금액을 넣지 마세요.',
+    '참고자료에 있는 사실만 반영하고, 없는 상품·금액·자격을 만들지 마세요.',
+    '치환 토큰은 {고객명} 및 {담당자명} {담당자연락처} {기준일} {D일} 만 사용하세요.',
     '',
     `발송 예정일: ${input.scheduledDateYmd}`,
     input.seasonLabel ? `계절/시기: ${input.seasonLabel}` : null,
@@ -77,6 +81,10 @@ export function buildAiRecurringUserPrompt(input) {
     `길이: ${LENGTH_LABELS[input.length] ?? LENGTH_LABELS.normal}`,
     input.extraInstructions ? `추가 지시: ${String(input.extraInstructions).trim()}` : null,
   ].filter(Boolean)
+
+  if (input.targetAggregateText) {
+    parts.push('', '발송 대상 특성(집계·개인정보 없음):', String(input.targetAggregateText))
+  }
 
   const recent = (input.recentSummaries ?? []).slice(0, 5)
   if (recent.length) {

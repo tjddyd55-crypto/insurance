@@ -18,17 +18,29 @@ export default function SmsAutomationKindTabs({ section, onChange, variant }: Pr
       ? 'sms-automation-rules-page--pc'
       : 'sms-automation-rules-page--mobile'
   return (
-    <div className={`sms-automation-kind-tabs sms-automation-kind-tabs--${variant} ${scope}`}>
-      {TABS.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          className={`customer-workspace-page__tab${section === tab.id ? ' customer-workspace-page__tab--active' : ''}`}
-          onClick={() => onChange(tab.id)}
-        >
-          {tab.label}
-        </button>
-      ))}
+    <div
+      className={`sms-automation-kind-tabs sms-automation-kind-tabs--${variant} ${scope}`}
+      role="tablist"
+      aria-label="문자 자동화 종류"
+    >
+      {TABS.map((tab) => {
+        const selected = section === tab.id
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`sms-automation-kind-tab-${tab.id}`}
+            aria-selected={selected}
+            aria-pressed={selected}
+            tabIndex={selected ? 0 : -1}
+            className={`sms-automation-kind-tabs__tab${selected ? ' sms-automation-kind-tabs__tab--active' : ''}`}
+            onClick={() => onChange(tab.id)}
+          >
+            {tab.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

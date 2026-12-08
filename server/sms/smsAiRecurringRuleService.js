@@ -1,7 +1,13 @@
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { computeNextAiRecurringScheduledAt } from './smsAiRecurringSchedule.js'
-import { mapAiRecurringRuleRowToApi, normalizeAiRecurringConfig } from './smsAiRecurringConfig.js'
+import {
+  mapAiRecurringRuleRowToApi,
+  mergeAiRecurringConfigPreservingPin,
+  normalizeAiRecurringConfig,
+  stripClientSuppliedNextOccurrenceBody,
+} from './smsAiRecurringConfig.js'
+import { assertSmsRecipientGroupForRecurringTarget } from './smsRecipientGroupService.js'
 
 async function loadRule(executor, scope, ruleId) {
   const r = await systemQuery(
@@ -49,8 +55,18 @@ export async function listAiRecurringRules(executor, scope) {
   return r.rows.map(mapAiRecurringRuleRowToApi)
 }
 
+async function validateRecurringConfigGroups(executor, scope, config) {
+  const targetType = String(config.targetType ?? '').toLowerCase()
+  if (targetType === 'manual_group' || targetType === 'ai_group') {
+    await assertSmsRecipientGroupForRecurringTarget(executor, scope, targetType, config.groupId)
+  }
+}
+
 export async function createAiRecurringRule(executor, scope, input) {
-  const config = normalizeAiRecurringConfig(input.aiRecurring ?? input)
+  const config = normalizeAiRecurringConfig(
+    stripClientSuppliedNextOccurrenceBody(input.aiRecurring ?? input),
+  )
+  await validateRecurringConfigGroups(executor, scope, config)
   const ruleName = String(input.ruleName ?? input.rule_name ?? '').trim()
   if (!ruleName) {
     const err = new Error('sms_ai_recurring_name_required')
@@ -67,9 +83,9 @@ export async function createAiRecurringRule(executor, scope, input) {
     INSERT INTO sms_automation_rules (
       tenant_id, user_id, ga_id,
       rule_name, trigger_type, send_time, message_body, is_active,
-      day_offset, ai_recurring_config, next_scheduled_at
+      day_offset, ai_recurring_config, next_scheduled_at, config_updated_at
     )
-    VALUES ($1,$2,$3,$4,'AI_RECURRING',$5,$6,$7,0,$8::jsonb,$9)
+    VALUES ($1,$2,$3,$4,'AI_RECURRING',$5,$6,$7,0,$8::jsonb,$9,NOW())
     RETURNING *
     `,
     [
@@ -95,10 +111,17 @@ export async function updateAiRecurringRule(executor, scope, ruleId, input) {
     err.publicMessage = 'AI 정기 자동문자 규칙을 찾을 수 없습니다.'
     throw err
   }
-  const mergedConfig = normalizeAiRecurringConfig({
-    ...(existing.ai_recurring_config ?? {}),
-    ...(input.aiRecurring ?? input),
+  const prevStored =
+    existing.ai_recurring_config && typeof existing.ai_recurring_config === 'object'
+      ? existing.ai_recurring_config
+      : {}
+  const patch = stripClientSuppliedNextOccurrenceBody(input.aiRecurring ?? input)
+  const normalizedConfig = normalizeAiRecurringConfig({
+    ...prevStored,
+    ...patch,
   })
+  const mergedConfig = mergeAiRecurringConfigPreservingPin(prevStored, normalizedConfig)
+  await validateRecurringConfigGroups(executor, scope, mergedConfig)
   const ruleName = String(input.ruleName ?? input.rule_name ?? existing.rule_name).trim()
   const nextScheduledAt = computeAndPersistNextSchedule(mergedConfig)
 
@@ -111,6 +134,7 @@ export async function updateAiRecurringRule(executor, scope, ruleId, input) {
         is_active = $3,
         ai_recurring_config = $4::jsonb,
         next_scheduled_at = $5,
+        config_updated_at = NOW(),
         updated_at = NOW()
     WHERE id = $6 AND tenant_id = $7 AND user_id = $8 AND deleted_at IS NULL
     RETURNING *
@@ -149,10 +173,13 @@ export async function deleteAiRecurringRule(executor, scope, ruleId) {
   return { id: ruleId, deleted: true }
 }
 
-export async function getAiRecurringRuleById(executor, scope, ruleId) {
+/**
+ * @param {{ includeInternal?: boolean }} [options] — includeInternal: full stored aiRecurring (nextOccurrenceBody) for server execution
+ */
+export async function getAiRecurringRuleById(executor, scope, ruleId, options = {}) {
   const row = await loadRule(executor, scope, ruleId)
   if (!row || row.trigger_type !== 'AI_RECURRING') {
     return null
   }
-  return mapAiRecurringRuleRowToApi(row)
+  return mapAiRecurringRuleRowToApi(row, options)
 }
