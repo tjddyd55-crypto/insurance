@@ -108,13 +108,13 @@ describe('validateClaimInfoStepMinimal', () => {
     ).toBeNull()
   })
 
-  it('requires accident or treatment date for injury', () => {
+  it('requires accident datetime for injury', () => {
     expect(
       validateClaimInfoStepMinimal({
         ...minimalCommon(),
         claimData: { claimType: 'injury' },
       }),
-    ).toMatch(/사고일자/)
+    ).toMatch(/사고일시/)
   })
 })
 

@@ -2,6 +2,8 @@
  * 보험청구 전용 좌표 필드 값 해석기.
  * 일반 PDF 엔진의 customer mapping 스키마는 변경하지 않고, 청구 생성 경로에서만 호출한다.
  */
+import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
+
 const GROUP_KEY_ALIASES = {
   insured: ['insured_', 'policyholder_', 'customer_', '피보험'],
   contractor: ['contractor_', 'secondary_', '계약자'],
@@ -28,6 +30,22 @@ const ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS = new Set([
   'accident_datetime',
   'accident_date',
   'accident_place',
+])
+
+const DESCRIPTION_FIELD_KEYS = new Set([
+  'claim_description',
+  'description',
+  'claim_accident_content',
+  'accident_content',
+  'treatment_content',
+  'claim_treatment_content',
+])
+
+const NOTIFY_TARGET_CHECKBOX_KEYS = new Set([
+  'claim_notify_target',
+  'claim_notify_target_insured',
+  'claim_notify_target_contractor',
+  'claim_notify_target_other',
 ])
 
 function resolvedClaimType(claimData) {
@@ -62,6 +80,105 @@ function resolveClaimTypeCheckboxValue(fieldKey, claimType) {
     return ''
   }
   return match[1] === claimType ? 'yes' : ''
+}
+
+function resolvedNotifyTarget(claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  return String(valueByKey(data, 'notifyTarget') || valueByKey(data, 'notify_target') || '').trim()
+}
+
+function defaultCheckedValueForField(field) {
+  const placements = Array.isArray(field?.placements) ? field.placements : []
+  const first = placements[0]
+  if (first) {
+    const fromPlacement = placementCheckedValue(first)
+    if (fromPlacement) {
+      return fromPlacement
+    }
+  }
+  return 'yes'
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} claimData
+ * @returns {string | null} null = 이 필드는 처리하지 않음(레거시 동작 유지)
+ */
+function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
+  const key = String(fieldKey ?? '')
+  if (!NOTIFY_TARGET_CHECKBOX_KEYS.has(key)) {
+    return null
+  }
+  const notifyTarget = resolvedNotifyTarget(claimData)
+  if (!notifyTarget) {
+    return null
+  }
+
+  const pdfTarget = notifyTarget === 'planner' ? 'other' : notifyTarget
+
+  if (key === 'claim_notify_target') {
+    const placements = Array.isArray(field.placements) ? field.placements : []
+    for (const placement of placements) {
+      const checked = placementCheckedValue(placement)
+      if (checked && checked === pdfTarget) {
+        return checked
+      }
+    }
+    return pdfTarget
+  }
+
+  const selectedKeyByTarget = {
+    insured: 'claim_notify_target_insured',
+    contractor: 'claim_notify_target_contractor',
+    other: 'claim_notify_target_other',
+  }
+  const selectedFieldKey = selectedKeyByTarget[pdfTarget]
+  if (!selectedFieldKey) {
+    return ''
+  }
+  if (key === selectedFieldKey) {
+    return defaultCheckedValueForField(field)
+  }
+  return ''
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} paymentData
+ * @returns {string | null}
+ */
+function resolveAutoDebitCheckboxValue(fieldKey, field, paymentData) {
+  if (String(fieldKey ?? '') !== 'claim_auto_debit') {
+    return null
+  }
+  const type = String(valueByKey(paymentData ?? {}, 'accountType') || 'auto_debit').trim()
+  if (type === 'auto_debit') {
+    return defaultCheckedValueForField(field)
+  }
+  return ''
+}
+
+function shouldBlankForAttachmentInputMode(fieldKey, claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  const key = String(fieldKey ?? '')
+
+  const placeMode = String(
+    valueByKey(data, 'accidentPlaceInputMode') || valueByKey(data, 'accident_place_input_mode') || '',
+  ).trim()
+  if (placeMode === 'attachment' && ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key) && key.includes('place')) {
+    return true
+  }
+
+  const descMode = String(
+    valueByKey(data, 'descriptionInputMode') || valueByKey(data, 'description_input_mode') || '',
+  ).trim()
+  if (descMode === 'attachment' && DESCRIPTION_FIELD_KEYS.has(key)) {
+    return true
+  }
+
+  return false
 }
 
 function text(value) {
@@ -311,7 +428,24 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
+    const notifyCheckbox = resolveNotifyTargetCheckboxValue(key, field, input.claimData ?? {})
+    if (notifyCheckbox !== null) {
+      out[key] = notifyCheckbox
+      continue
+    }
+
+    const autoDebitCheckbox = resolveAutoDebitCheckboxValue(key, field, input.paymentData ?? {})
+    if (autoDebitCheckbox !== null) {
+      out[key] = autoDebitCheckbox
+      continue
+    }
+
     if (shouldBlankAccidentFieldForDisease(key, input.claimData)) {
+      out[key] = ''
+      continue
+    }
+
+    if (shouldBlankForAttachmentInputMode(key, input.claimData)) {
       out[key] = ''
       continue
     }

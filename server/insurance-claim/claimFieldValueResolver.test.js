@@ -279,6 +279,83 @@ test('청구 유형 체크박스 — 선택한 유형만 yes', () => {
   assert.equal(isCheckboxPlacementChecked(diseaseValues.claim_type_injury, fields[1].placements[0]), false)
 })
 
+test('보상안내 대상 — notifyTarget이 있으면 선택한 체크박스만 체크', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_notify_target_insured',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target_contractor',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target_other',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target',
+      fieldType: 'checkbox',
+      placements: [
+        { checkedValue: 'insured' },
+        { checkedValue: 'contractor' },
+        { checkedValue: 'other' },
+      ],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, notifyTarget: 'contractor' },
+  })
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_insured, fields[0].placements[0]), false)
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_contractor, fields[1].placements[0]), true)
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_other, fields[2].placements[0]), false)
+  assert.equal(values.claim_notify_target, 'contractor')
+})
+
+test('자동이체 계좌 — accountType auto_debit이면 claim_auto_debit 체크', () => {
+  const field = {
+    fieldKey: 'claim_auto_debit',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'agree' }],
+  }
+  const checked = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    paymentData: { ...sampleInput.paymentData, accountType: 'auto_debit' },
+  })
+  assert.equal(isCheckboxPlacementChecked(checked.claim_auto_debit, field.placements[0]), true)
+
+  const unchecked = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    paymentData: { ...sampleInput.paymentData, accountType: 'normal' },
+  })
+  assert.equal(isCheckboxPlacementChecked(unchecked.claim_auto_debit, field.placements[0]), false)
+})
+
+test('자료 첨부 모드 — 사고장소·경위 텍스트는 공란', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'claim_accident_place', fieldType: 'text' },
+      { fieldKey: 'claim_description', fieldType: 'textarea' },
+    ],
+    {
+      ...sampleInput,
+      claimData: {
+        claimType: 'injury',
+        accidentPlace: '서울',
+        description: '다침',
+        accidentPlaceInputMode: 'attachment',
+        descriptionInputMode: 'attachment',
+      },
+    },
+  )
+  assert.equal(values.claim_accident_place, '')
+  assert.equal(values.claim_description, '')
+})
+
 test('청구서 claim_form — 기존 필드 매핑 유지', () => {
   const values = resolveInsuranceClaimFieldValues(
     [

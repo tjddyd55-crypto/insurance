@@ -26,6 +26,7 @@ test('buildInitialCommonData new: missing customer fields stay empty', () => {
   assert.equal(data.insured.name, '아이')
   assert.equal(data.insured.ssn, '')
   assert.equal(data.paymentData.accountType, 'auto_debit')
+  assert.equal(data.claimData.notifyTarget, 'insured')
 })
 
 test('buildInitialCommonData customer_app uses memo/title only for claimDescription', () => {
