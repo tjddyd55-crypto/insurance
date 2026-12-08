@@ -1,4 +1,5 @@
 import type { AiRecurringOccurrenceHistory } from '../types/smsAiRecurringTypes'
+import { formatSmsAiGroupRestrictionBadge } from './smsAiGroupCustomerListPresentation'
 
 export function formatAiRecurringTargetTypeLabel(type: string | null | undefined): string {
   switch (String(type ?? '').toLowerCase()) {
@@ -32,25 +33,27 @@ export function formatAiRecurringSendStatusLabel(occ: AiRecurringOccurrenceHisto
   return occ.runOutcomeLabel ?? occ.runStatus ?? '—'
 }
 
+/** 이력 한 줄용 — 접두어 「AI 생성:」 과 조합 */
 export function formatAiRecurringAiStatusLabel(status: string): string {
   switch (status) {
     case 'GENERATED':
-      return 'AI 작성 완료'
+      return '완료'
     case 'FAILED':
-      return 'AI 작성 실패'
+      return '실패'
     case 'SKIPPED':
-      return 'AI 생략'
+      return '생략'
     case 'PENDING':
-      return 'AI 대기'
+      return '대기'
     default:
       return status
   }
 }
 
+/** 이력 한 줄용 — 접두어 「승인:」 과 조합 */
 export function formatAiRecurringApprovalLabel(status: string): string {
   switch (status) {
     case 'PENDING_APPROVAL':
-      return '승인 대기'
+      return '대기'
     case 'APPROVED':
       return '승인됨'
     case 'REJECTED':
@@ -62,4 +65,70 @@ export function formatAiRecurringApprovalLabel(status: string): string {
     default:
       return status
   }
+}
+
+export function formatAiRecurringFailureReason(code: string | null | undefined): string {
+  if (!code) return ''
+  switch (code) {
+    case 'no_sendable_targets':
+      return '발송 가능 대상 없음'
+    case 'no_reference_material':
+      return '참고자료 없음'
+    case 'inactive':
+      return '비활성 규칙'
+    default:
+      return code
+  }
+}
+
+export function formatAiRecurringReviewReason(code: string | null | undefined): string {
+  if (!code) return ''
+  switch (code) {
+    case 'specific_insurer_product':
+      return '특정 보험사·상품 언급(확인 필요)'
+    case 'promotional':
+      return '광고성 문구(확인 필요)'
+    default:
+      return code
+  }
+}
+
+export function formatAiRecurringExcludedReasonCode(code: string): string {
+  const normalized = code.trim()
+  if (!normalized) return code
+
+  if (normalized === 'opt_out' || normalized === 'customer_sms_opt_out') {
+    return formatSmsAiGroupRestrictionBadge(normalized) ?? normalized
+  }
+
+  switch (normalized) {
+    case 'no_phone':
+    case 'missing_phone':
+      return '휴대폰 번호 없음'
+    case 'invalid_phone':
+      return '휴대폰 번호 오류'
+    case 'deleted':
+      return '삭제된 고객'
+    case 'opt_out_or_blocked':
+    case 'restricted':
+      return '발송 제한'
+    case 'duplicate':
+      return '중복'
+    default:
+      if (normalized.toLowerCase().includes('medical')) {
+        return '의료정보 필터'
+      }
+      return normalized
+  }
+}
+
+export function formatAiRecurringExcludedReasonsSummary(
+  reasons: Record<string, number> | null | undefined,
+): string | null {
+  if (!reasons || Object.keys(reasons).length === 0) {
+    return null
+  }
+  return Object.entries(reasons)
+    .map(([k, v]) => `${formatAiRecurringExcludedReasonCode(k)} ${v}`)
+    .join(', ')
 }

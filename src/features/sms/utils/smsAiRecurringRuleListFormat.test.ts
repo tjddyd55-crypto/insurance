@@ -13,6 +13,10 @@ describe('formatAiRecurringScheduleKst', () => {
   it('returns em dash when missing', () => {
     expect(formatAiRecurringScheduleKst(null)).toBe('—')
   })
+
+  it('uses 00:00 at KST midnight instead of 24:00', () => {
+    expect(formatAiRecurringScheduleKst('2026-12-07T15:00:00.000Z')).toBe('2026-12-08 00:00')
+  })
 })
 
 describe('formatAiRecurringRuleLastRunStatusLabel', () => {

@@ -16,6 +16,9 @@ import type {
 import {
   formatAiRecurringAiStatusLabel,
   formatAiRecurringApprovalLabel,
+  formatAiRecurringExcludedReasonsSummary,
+  formatAiRecurringFailureReason,
+  formatAiRecurringReviewReason,
   formatAiRecurringSendStatusLabel,
   formatAiRecurringTargetTypeLabel,
 } from '../../utils/smsAiRecurringOccurrenceLabels'
@@ -39,15 +42,6 @@ type State = ReturnType<typeof useSmsAiRecurringState>
 type Props = {
   state: State
   variant: 'pc' | 'mobile'
-}
-
-function formatKoDateTime(iso: string | null | undefined) {
-  if (!iso) return '—'
-  try {
-    return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })
-  } catch {
-    return iso
-  }
 }
 
 function KeywordSection({
@@ -295,18 +289,13 @@ function OccurrenceHistoryItem({
       ? occ.referenceSources.map((r) => `${r.insurer}/${r.product}/${r.topic}`).join(', ')
       : '참고자료 미사용'
 
-  const excludedReasons =
-    occ.excludedReasons && Object.keys(occ.excludedReasons).length > 0
-      ? Object.entries(occ.excludedReasons)
-          .map(([k, v]) => `${k} ${v}`)
-          .join(', ')
-      : null
+  const excludedReasons = formatAiRecurringExcludedReasonsSummary(occ.excludedReasons)
 
   return (
     <li className="sms-ai-recurring-history__item">
       <p>
-        <strong>예정</strong> {formatKoDateTime(occ.scheduledAt)} · <strong>실행</strong>{' '}
-        {formatKoDateTime(occ.executedAt)}
+        <strong>예정</strong> {formatAiRecurringScheduleKst(occ.scheduledAt)} · <strong>실행</strong>{' '}
+        {formatAiRecurringScheduleKst(occ.executedAt)}
       </p>
       <p className="sms-automation-rules__muted">
         대상 {formatAiRecurringTargetTypeLabel(occ.targetType)}
@@ -319,11 +308,11 @@ function OccurrenceHistoryItem({
       <p className="sms-automation-rules__muted">키워드: {occ.keywordsUsed.join(', ') || '—'}</p>
       <p className="sms-automation-rules__muted">참고: {refs}</p>
       <pre className="sms-ai-recurring-preview__body">{occ.messageBody || '—'}</pre>
-      <p className="sms-automation-rules__muted">
-        AI {formatAiRecurringAiStatusLabel(occ.aiStatus)}
-        {occ.failureReason ? ` · ${occ.failureReason}` : ''} · 승인 {formatAiRecurringApprovalLabel(occ.approvalStatus)} ·
-        발송 {formatAiRecurringSendStatusLabel(occ)}
-        {occ.reviewReason ? ` · 검토 ${occ.reviewReason}` : ''}
+      <p className="sms-automation-rules__muted sms-ai-recurring-history__meta">
+        AI 생성: {formatAiRecurringAiStatusLabel(occ.aiStatus)}
+        {occ.failureReason ? ` · ${formatAiRecurringFailureReason(occ.failureReason)}` : ''} · 승인:{' '}
+        {formatAiRecurringApprovalLabel(occ.approvalStatus)} · 발송 {formatAiRecurringSendStatusLabel(occ)}
+        {occ.reviewReason ? ` · 검토 사유: ${formatAiRecurringReviewReason(occ.reviewReason)}` : ''}
         {occ.runCounts
           ? ` · 성공 ${occ.runCounts.success} / 실패 ${occ.runCounts.failed}`
           : ''}
@@ -491,6 +480,12 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                   ) : null}
                 </div>
 
+                {selectedRule?.nextScheduledAt ? (
+                  <p className="sms-automation-rules__hint sms-ai-recurring-editor__next-schedule">
+                    다음 발송 예정: {formatAiRecurringScheduleKst(selectedRule.nextScheduledAt)}
+                  </p>
+                ) : null}
+
                 <label className="sms-automation-rules__field">
                   <span className="sms-automation-rules__label">발송 대상</span>
                   <FormSelect
@@ -547,7 +542,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                         <p className="sms-automation-rules__muted">
                           최신 조건 기준 {state.selectedTargetGroup.recipientCount}명
                           {state.selectedTargetGroup.membersRefreshedAt
-                            ? ` (갱신 ${formatKoDateTime(state.selectedTargetGroup.membersRefreshedAt)})`
+                            ? ` (갱신 ${formatAiRecurringScheduleKst(state.selectedTargetGroup.membersRefreshedAt)})`
                             : ''}
                         </p>
                       </div>
@@ -631,12 +626,6 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                   ) : null}
                 </label>
               </div>
-
-              {selectedRule?.nextScheduledAt ? (
-                <p className="sms-automation-rules__muted">
-                  다음 발송 예정: {formatAiRecurringScheduleKst(selectedRule.nextScheduledAt)}
-                </p>
-              ) : null}
 
               <KeywordSection
                 config={state.config}
@@ -732,6 +721,11 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
               />
             ))}
           </ul>
+          <div className="sms-ai-recurring-history__footer">
+            <FormButton htmlType="button" variant="secondary" onClick={() => state.setHistoryOpen(false)}>
+              닫기
+            </FormButton>
+          </div>
         </div>
       </Modal>
     </div>
