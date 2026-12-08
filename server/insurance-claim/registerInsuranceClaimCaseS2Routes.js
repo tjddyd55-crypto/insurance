@@ -366,7 +366,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const stampRequest = buildStampRequestFromCase(caseRow, {
           id: request.id,
           insuranceCompanyId: request.insuranceCompanyId,
-          insuranceCompanyName: request.companyName,
+          insuranceCompanyName: request.insuranceCompanyName ?? request.companyName ?? null,
           companyOverrides: request.companyOverrides ?? {},
           signatureData: {},
         })
