@@ -99,3 +99,14 @@
 - 화재 모바일 UI 실제 확인: 소재지 카드 주소/메모 라벨 약26px, 값 영역 약246px, 행 overflow 없음(282px). 주소·상세주소·메모·수정/삭제·추가 버튼 확인. `/tmp/onefc-ui/mobile-fire.png`, `/tmp/onefc-fire-ui-expanded.log`.
 - 마지막 환경 draft 재확인: revision3, RAILWAY_API_TOKEN `has_saved_binding=false`, 실행 환경 secrets=[], network allowed_hosts=[]. 사용자의 연결 완료 응답과 달리 현재 머신 반영 미확인. 같은 환경에 안전하게 저장·적용·게시한 뒤 읽기 전용 접근부터 재개해야 함.
 - 새 최종 커밋 push 후 CI는 다시 실행되므로 기존 run 결과와 구분. 전체 CI green/DEV 실제 시각 실행/Production 배포가 확인되기 전 최종 완료 식별자 사용 금지.
+
+- 최신 PR #465 CI run 48030284990 (cdc5f1fd): 서버 및 웹 FAIL. develop 기준 run 48021687398 대비 GitHub가 표시한 실패 파일에서 nativeDialogAudit, 청구 스키마, 연락처 소유권 검사 제거 확인. 결제 finalizePayment와 googleTasks 실패 파일이 추가 표기됐으며 해당 디렉터리의 소스·테스트에는 PR 변경 없음. GitHub annotations는 전체 실패 목록을 보장하지 않음.
+- Railway 재확인: 환경 초안 토큰 바인딩 미저장, 런타임 접근 목록 미반영, API CONNECT 403. DEV 시간 도래 검수 및 운영 반영 대기.
+
+## 2026-12-08 KST — PR #465 재개
+
+- Railway HTTP 시크릿이 적용되어 이전 CONNECT 차단 기록을 대체한다. API 조회로 DEV scheduler의 SMS_MODULE_REAL_SEND_ENABLED=false, SMS_AUTOMATION_SCHEDULER_ENABLED=true, SMS_AI_RECURRING_ENABLED=true를 확인했다. DEV app과 sender도 실발송 false다. 실제 시간 도래 실행 이력은 미검증이다.
+- DEV와 Production 웹 /backend/health에 대한 Cloud 프록시 CONNECT가 모두 403을 반환했다. 서비스 자체 HTTP 응답은 얻지 못했다.
+- 최신 PR CI 48035319981 (9644de9b)는 웹/서버 실패. develop 48021687398의 결제·권한·고객관계·AI 읽기 실패가 비교 주석에 남아 있다. PR 실행에 추가 표기된 결제 멱등성 payment_not_pending 및 Google Tasks pagination 기대치 불일치도 로컬 재현했으며 해당 경로는 PR 변경이 없다. 운영 장애 여부 미검증.
+- AI 예약·타깃·생성·중복·이력·미리보기·콘텐츠 정책·참고자료 관련 로컬 테스트 31 통과. DEV 시간 도래 및 실제 업무 흐름 판정과 별개다.
+- 라이나손보 기존 PDF 테스트가 참조하는 /workspace/t907-qa/pdf10/split2가 없고 삼성생명 원본도 작업 파일에서 확인되지 않았다. 원본 접근 경로 요청. 좌표 변경 및 배포 없음.
