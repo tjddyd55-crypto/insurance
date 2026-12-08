@@ -956,9 +956,30 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.claim-case-step--info .insurance-claim-form__section {
+  margin-bottom: 12px;
+  padding: 16px 20px;
+}
+
+.claim-case-step--info .insurance-claim-form__section h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--claim-text);
+}
+
+.claim-case-step--info .insurance-claim-form__field {
+  gap: 10px;
+}
+
+.claim-case-step--info .insurance-claim-form__label {
+  font-size: 0.8125rem;
+}
+
 .claim-case-step--info .insurance-claim-form__grid {
   display: grid;
-  gap: 12px 14px;
+  gap: 12px 16px;
   grid-template-columns: 1fr;
 }
 
@@ -1100,8 +1121,115 @@
   display: flex;
   flex-wrap: nowrap;
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   gap: 0;
+}
+
+.claim-person-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.claim-person-search__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.claim-person-search__row .form-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.claim-person-search__linked-panel {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 10px;
+  background: var(--bg-soft, var(--claim-soft));
+}
+
+.claim-person-search__linked-title {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-case-info__insured-change-toggle {
+  margin-top: 10px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--btn-primary-bg, #2563eb);
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.claim-case-info__accident-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px 16px;
+}
+
+@media (min-width: 768px) {
+  .claim-case-info__accident-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.claim-case-info__accident-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.claim-case-info__accident-col .claim-case-info__choice {
+  margin: 0;
+}
+
+.claim-case-info__input-mode-spacer {
+  min-height: 40px;
+  height: 40px;
+}
+
+.claim-case-info__attachment-hint {
+  min-height: 40px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.claim-case-info__description-textarea {
+  margin-top: 8px;
+  width: 100%;
+  min-height: 112px;
+  padding: 10px 12px;
+  resize: vertical;
+  border: 1px solid var(--input-border, var(--border-default));
+}
+
+.claim-case-info__account-manual {
+  margin-top: 10px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .claim-case-info__account-manual {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+.claim-case-info__notify-other {
+  margin-top: 10px;
 }
 
 .claim-case-step--info .claim-case-info__claim-type-btn {

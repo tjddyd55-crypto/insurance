@@ -17,10 +17,8 @@ type Props = {
   onContractorSameAsInsuredChange: (same: boolean) => void
   getFieldValue: (field: ClaimTemplateFieldSpec) => string
   onFieldChange: (field: ClaimTemplateFieldSpec, value: string) => void
-  customerQuery: string
-  customerMatches: Array<{ id: number; name: string; phone?: string }>
-  onCustomerQueryChange: (value: string) => void
-  onCustomerSearch: () => void
+  token?: string
+  insuredCustomerId?: number
   onCustomerSelect: (customerId: number) => void
 }
 
@@ -245,10 +243,8 @@ export default function ClaimTemplateFieldsSection({
   onContractorSameAsInsuredChange,
   getFieldValue,
   onFieldChange,
-  customerQuery,
-  customerMatches,
-  onCustomerQueryChange,
-  onCustomerSearch,
+  token,
+  insuredCustomerId,
   onCustomerSelect,
 }: Props) {
   if (loading) {
@@ -267,10 +263,8 @@ export default function ClaimTemplateFieldsSection({
         선택한 보험회사 청구서 좌표 설정에 등록된 항목입니다.
       </p>
       <ClaimRequestPersonCustomerSearch
-        query={customerQuery}
-        matches={customerMatches}
-        onQueryChange={onCustomerQueryChange}
-        onSearch={onCustomerSearch}
+        token={token}
+        insuredCustomerId={insuredCustomerId}
         onSelect={onCustomerSelect}
       />
       <ContractorSameControl
