@@ -48,6 +48,7 @@ import {
 } from './claimSignedAccessTokens.js'
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
 import { normalizeClaimFaxNumberInput } from './claimSignatureUtils.js'
+import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
 
 const uploadSignature = multer({
   storage: multer.memoryStorage(),
@@ -71,7 +72,9 @@ function resolvePublicOrigin(req) {
 
 async function loadCaseScoped(pool, req, caseId) {
   const scope = buildClaimCaseScopeWhere(req)
-  return getCaseById(pool, req.insuranceClaimGaId, caseId, scope)
+  const row = await getCaseById(pool, req.insuranceClaimGaId, caseId, scope)
+  if (!row) return null
+  return enrichCaseRequestsWithPdfStale(pool, row)
 }
 
 async function loadRequestInCase(pool, req, caseId, requestId) {

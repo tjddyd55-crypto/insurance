@@ -41,7 +41,7 @@ export default function ClaimCaseReclaimModal({ open, onClose, token, source, is
         ? await reclaimLegacyRequestAsCase(token, source.id)
         : await reclaimClaimCase(token, source.id)
       onClose()
-      navigate(`/insurance-claim/cases/${result.case.id}?step=companies`, {
+      navigate(`/insurance-claim/cases/${result.case.id}`, {
         state: { previousCompanyIds: result.previousCompanyIds },
       })
     } catch (e) {

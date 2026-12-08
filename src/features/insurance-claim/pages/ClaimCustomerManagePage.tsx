@@ -11,7 +11,7 @@ import {
 } from '../api/claimCasesApi'
 import ClaimCustomerAppImportModal from '../components/ClaimCustomerAppImportModal'
 import ClaimCaseReclaimModal from '../components/ClaimCaseReclaimModal'
-import InsuranceClaimSubnav from '../components/InsuranceClaimSubnav'
+import ClaimPageShell from '../components/ClaimPageShell'
 import {
   caseStatusLabel,
   claimTypeLabel,
@@ -88,7 +88,7 @@ export default function ClaimCustomerManagePage() {
     setBusy(true)
     try {
       const { case: created } = await createClaimCase(token, { customerId, entryType: 'new' })
-      navigate(`/insurance-claim/cases/${created.id}?step=companies`)
+      navigate(`/insurance-claim/cases/${created.id}`)
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '청구 건 생성 실패')
     } finally {
@@ -106,7 +106,7 @@ export default function ClaimCustomerManagePage() {
         customerClaimRequestId,
       })
       setImportOpen(false)
-      navigate(`/insurance-claim/cases/${created.id}?step=companies`)
+      navigate(`/insurance-claim/cases/${created.id}`)
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '고객앱 청구 연결 실패')
     } finally {
@@ -124,23 +124,18 @@ export default function ClaimCustomerManagePage() {
 
   if (customerId == null) {
     return (
-      <main className="page insurance-claim-page">
+      <ClaimPageShell title="고객별 통합 이력">
         <p>잘못된 고객 ID입니다.</p>
-      </main>
+      </ClaimPageShell>
     )
   }
 
   return (
-    <main className="page insurance-claim-page insurance-claim-customer-manage-page">
-      <InsuranceClaimSubnav />
-      <header className="page-header">
-        <h1>
-          {customerName} · 고객별 통합 이력
-        </h1>
-        <p className="claim-case-manage__disclaimer">
-          PDF 다운로드는 보험회사 접수·지급 완료를 뜻하지 않습니다.
-        </p>
-      </header>
+    <ClaimPageShell
+      title={`${customerName} · 고객별 통합 이력`}
+      subtitle="PDF 다운로드는 보험회사 접수·지급 완료를 뜻하지 않습니다."
+      className="insurance-claim-customer-manage-page"
+    >
 
       <div className="claim-case-manage__actions">
         <FormButton htmlType="button" variant="primary" disabled={busy} onClick={() => void startNewClaim()}>
@@ -229,7 +224,7 @@ export default function ClaimCustomerManagePage() {
                           htmlType="button"
                           variant="primary"
                           size="sm"
-                          onClick={() => navigate(`/insurance-claim/cases/${id}?step=companies`)}
+                          onClick={() => navigate(`/insurance-claim/cases/${id}`)}
                         >
                           이어서 작성
                         </FormButton>
@@ -281,6 +276,6 @@ export default function ClaimCustomerManagePage() {
           isLegacy={reclaimLegacy}
         />
       ) : null}
-    </main>
+    </ClaimPageShell>
   )
 }

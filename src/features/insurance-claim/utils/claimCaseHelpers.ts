@@ -281,6 +281,34 @@ const CLAIM_TYPE_CHECKBOX_FIELD_KEYS = new Set([
   'claim_claim_type',
 ])
 
+const INTERNAL_CLAIM_MAPPING_FIELD_KEYS = new Set([
+  'claim_intake_new',
+  'claim_type_other',
+  'claim_claim_type',
+])
+
+/** PDF 매핑용 내부 키 — 고객 UI에 노출하지 않는다 */
+export function isInternalClaimMappingFieldKey(fieldKey: string): boolean {
+  const key = String(fieldKey ?? '').trim()
+  if (!key) return true
+  if (INTERNAL_CLAIM_MAPPING_FIELD_KEYS.has(key)) return true
+  if (CLAIM_TYPE_CHECKBOX_FIELD_KEYS.has(key)) return true
+  if (key.startsWith('claim_intake_')) return true
+  if (key.startsWith('claim_type_')) return true
+  if (key.endsWith('_check')) return true
+  if (/^consent_/.test(key)) return true
+  if (
+    key.startsWith('claim_notify_') &&
+    key !== 'claim_notify_name' &&
+    key !== 'claim_notify_extra_phone' &&
+    key !== 'notify_name' &&
+    key !== 'notify_phone'
+  ) {
+    return true
+  }
+  return false
+}
+
 const ACCIDENT_FIELDS_HIDDEN_FOR_DISEASE = new Set([
   'claim_accident_datetime',
   'claim_accident_date',

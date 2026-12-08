@@ -345,6 +345,7 @@ export async function generateClaimRequestDocuments(deps) {
       documents,
       templateVersions,
       attachmentsSnapshot,
+      attachmentIds: (caseAttachments ?? []).map((a) => a.id).filter((id) => id != null),
       signedContentHash: requestForStamp._signedContentHash ?? null,
     },
     consentMetaEntries,

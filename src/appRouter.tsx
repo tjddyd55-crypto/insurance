@@ -122,7 +122,7 @@ import { InsuranceClaimUserGate } from './features/auth/InsuranceClaimUserGate'
 import InsuranceClaimCompanyListPage from './features/insurance-claim-admin/pages/InsuranceClaimCompanyListPage'
 import InsuranceClaimCompanyDetailPage from './features/insurance-claim-admin/pages/InsuranceClaimCompanyDetailPage'
 import InsuranceClaimDocumentEditorPage from './features/insurance-claim-admin/pages/InsuranceClaimDocumentEditorPage'
-import ClaimRequestFormPage from './features/insurance-claim/pages/ClaimRequestFormPage'
+import ClaimLegacyRequestPage from './features/insurance-claim/pages/ClaimLegacyRequestPage'
 import ClaimRequestHistoryPage from './features/insurance-claim/pages/ClaimRequestHistoryPage'
 import ClaimCustomerSelectPage from './features/insurance-claim/pages/ClaimCustomerSelectPage'
 import ClaimCustomerManagePage from './features/insurance-claim/pages/ClaimCustomerManagePage'
@@ -507,7 +507,7 @@ export const appRouter = createBrowserRouter([
                   { path: 'insurance-claim/cases/:caseId/detail', element: <ClaimCaseDetailPage /> },
                   { path: 'insurance-claim/cases/:caseId', element: <ClaimCaseWizardPage /> },
                   { path: 'insurance-claim/requests', element: <ClaimRequestHistoryPage /> },
-                  { path: 'insurance-claim/requests/:id', element: <ClaimRequestFormPage /> },
+                  { path: 'insurance-claim/requests/:id', element: <ClaimLegacyRequestPage /> },
                   { path: 'claim-requests', element: <ClaimRequestsRoutePage /> },
                 ],
               },

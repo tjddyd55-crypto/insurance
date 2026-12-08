@@ -11,7 +11,9 @@ export type ClaimCaseCompaniesStepProps = {
   error: string
   onToggle: (companyId: number) => void
   onClearAll: () => void
-  onNext: () => void
+  onNext?: () => void
+  /** wizard: 단계 이동 UI · panel: 좌측 고정 선택 패널 */
+  variant?: 'wizard' | 'panel'
 }
 
 function lockedCompanyIds(caseRecord: ClaimCaseRecord): Set<number> {
@@ -33,7 +35,9 @@ export function ClaimCaseCompaniesStep({
   onToggle,
   onClearAll,
   onNext,
+  variant = 'wizard',
 }: ClaimCaseCompaniesStepProps) {
+  const isPanel = variant === 'panel'
   const locked = useMemo(() => lockedCompanyIds(caseRecord), [caseRecord])
   const isReclaim = caseRecord.entryType === 'reclaim'
 
@@ -71,9 +75,11 @@ export function ClaimCaseCompaniesStep({
   )
 
   return (
-    <section className="claim-case-step claim-case-step--companies">
+    <section
+      className={`claim-case-step claim-case-step--companies${isPanel ? ' claim-company-panel claim-case-step--embedded' : ''}`}
+    >
       <header className="claim-case-step__header">
-        <h2>보험회사 선택</h2>
+        <h2>{isPanel ? '보험회사' : '보험회사 선택'}</h2>
         <p>청구할 보험회사를 모두 선택하세요. 생명·손해 보험을 함께 선택할 수 있습니다.</p>
         {isReclaim ? (
           <p className="claim-case-step__hint">
@@ -120,16 +126,23 @@ export function ClaimCaseCompaniesStep({
         })}
         {selectedIds.length > 0 ? (
           <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={onClearAll}>
-            전체 취소
+            {isPanel ? '전체 해제' : '전체 취소'}
           </FormButton>
         ) : null}
       </div>
 
-      <footer className="claim-case-step__footer">
-        <FormButton htmlType="button" variant="primary" disabled={busy || selectedIds.length === 0} onClick={onNext}>
-          다음
-        </FormButton>
-      </footer>
+      {!isPanel && onNext ? (
+        <footer className="claim-case-step__footer">
+          <FormButton
+            htmlType="button"
+            variant="primary"
+            disabled={busy || selectedIds.length === 0}
+            onClick={onNext}
+          >
+            다음
+          </FormButton>
+        </footer>
+      ) : null}
     </section>
   )
 }

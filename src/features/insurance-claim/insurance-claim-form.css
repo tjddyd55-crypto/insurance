@@ -11,9 +11,10 @@
 
 .app-main-content .page.insurance-claim-page,
 .app-main-content .page.insurance-claim-form-page,
-.app-main-content .page.insurance-claim-history-page {
-  width: min(1480px, calc(100vw - 48px));
-  max-width: min(1480px, calc(100vw - 48px));
+.app-main-content .page.insurance-claim-history-page,
+.app-main-content .page.insurance-claim-shell {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: min(1000px, calc(100vw - 32px));
   margin-left: auto;
   margin-right: auto;
   padding: 28px 0 56px;
@@ -949,21 +950,144 @@
   color: var(--text-secondary, var(--claim-subtext));
 }
 
-.app-main-content .page.insurance-claim-page.insurance-claim-wizard-page,
-.app-main-content .page.insurance-claim-page.insurance-claim-case-detail-page,
-.insurance-claim-wizard-page {
-  box-sizing: border-box;
-  width: min(1000px, calc(100vw - 32px));
-  max-width: 1000px;
-  margin-inline: auto;
-  padding-inline: 16px;
+.claim-single-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 100%;
 }
 
-.insurance-claim-wizard-page .claim-wizard-steps {
+.claim-single-page-section--mobile-insurers {
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .claim-single-page-section--mobile-insurers {
+    display: none;
+  }
+
+  .claim-single-page__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .claim-single-page__insurers {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+}
+
+@media (max-width: 899px) {
+  .claim-single-page__insurers {
+    display: none;
+  }
+}
+
+.claim-app-files-import__group--highlight {
+  border: 1px solid var(--btn-primary-bg, #2563eb);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--bg-soft, var(--claim-soft));
+}
+
+.claim-case-human-summary__block {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-default, var(--claim-border));
+}
+
+.claim-case-human-summary__block h3 {
+  margin: 0 0 6px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.claim-case-human-summary__block p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-attach-customer-app-cta {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hint-border, var(--claim-border));
+  background: var(--hint-bg, var(--claim-soft));
+}
+
+.claim-single-page__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.claim-single-page-section {
+  background: var(--bg-surface, var(--claim-surface));
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 10px;
+  padding: 16px 18px;
   box-sizing: border-box;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+}
+
+.claim-single-page-section__title {
+  margin: 0 0 12px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--claim-text);
+}
+
+.claim-single-page-section__hint {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-case-step--embedded:not(.claim-case-step--companies) .claim-case-step__header,
+.claim-case-step--embedded > .claim-case-step__footer {
+  display: none;
+}
+
+.claim-case-step--embedded.claim-case-step--info {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.claim-case-step--embedded.claim-case-step--info .insurance-claim-form__section {
+  background: var(--bg-surface, var(--claim-surface));
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+}
+
+.claim-company-panel .claim-company-groups--two-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.claim-company-panel .claim-company-group__list--multi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.claim-company-panel .claim-case-step__header h2 {
+  font-size: 1rem;
+}
+
+.claim-case-review__status--stale {
+  color: var(--text-danger, #b91c1c);
+  border-color: var(--text-danger, #b91c1c);
 }
 
 .claim-case-step--info .insurance-claim-form__section {
