@@ -68,3 +68,11 @@
 - 로컬 USER 로그인 및 청구 고객선택 접근 PASS. SUPER_ADMIN 청구 USER 전용 경로는 dashboard로 redirect되어 기존 권한 제한 유지 확인.
 - 가상 고객/청구를 로컬 DB에만 생성하여 UI 1920/1366/390 검수 진행. 실제 운영/DEV 테스트 데이터 생성 없음. fixture manifest `/workspace/.onefc-local-fixtures.json`; local helpers `dev/onefc-*.mjs` (ignored).
 - 최초 UI helper의 create customer 응답 경로 오해(data.id)를 수정. undefined ID 화면 결과는 검증 증빙에서 제외. 최종 유효 fixture 로그: `/tmp/onefc-claim-ui-final.log`.
+
+## 날짜 경계·화면 최종 보완
+
+- 당일 상령일 D-day=0은 기존 자동발송 정책을 위해 유지(오늘 포함 다음 상령일). 다음 날부터 다음 연도로 이동. JS/SQL 비교 연산을 일치시킴. 당일을 무조건 다음 연도로 미루지 않음.
+- 서버 호스트 시간대와 무관하게 기본 오늘은 KST 달력 날짜로 계산. UTC 16시/KST 다음 날 경계 포함 상령일 테스트 13 PASS.
+- 유효 로컬 fixture: customer 2 / case 1. 1920/1366/390 좁은 PC 화면 및 390 touch/coarse 모바일에서 고객선택/고객이력/통합작성/전체이력 4경로 렌더링, 가로 overflow 없음. 1920 PC와 390 touch 모바일 스크린샷 직접 확인. 증빙 `/tmp/onefc-ui`, 로그 `/tmp/onefc-claim-ui-final.log`, `/tmp/onefc-mobile-ui.log`.
+- 한 페이지 작성의 섹션 구조/PC 좌우·모바일 세로 배치 확인. DB에 원본 보험회사 문서 등록이 없어 보험사 선택·실제 원본 PDF 출력/서명 반영/재청구·고객앱 원본 첨부의 최종 E2E는 UNVERIFIED. 자동화 단위 테스트 PASS와 구분.
+- UI 가상 데이터는 로컬 전용, 재개용 보존. DEV/Production 기존 테스트 데이터 식별/정리는 인증 확보 후 수행.
