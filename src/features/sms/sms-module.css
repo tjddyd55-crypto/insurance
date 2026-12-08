@@ -2325,6 +2325,13 @@
   font-size: 0.875rem;
 }
 
+.sms-bulk-group-row__type {
+  margin-left: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
 .sms-bulk-group-row__count,
 .sms-bulk-group-row__last {
   color: #475569;

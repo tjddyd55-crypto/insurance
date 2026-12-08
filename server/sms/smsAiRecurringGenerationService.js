@@ -3,6 +3,7 @@ import {
   assertNoCustomerPiiInAiPayload,
   validateGeneratedSmsBody,
 } from './smsAiRecurringContentPolicy.js'
+import { buildReferenceCorpusForValidation } from './smsAiRecurringCompliance.js'
 import { isTooSimilarToRecent } from './smsAiRecurringTextSimilarity.js'
 import { defaultSmsAiRecurringGenerationDeps } from './smsAiRecurringOpenAiDeps.js'
 
@@ -28,7 +29,10 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
     recentSummaries: input.recentSummaries,
     referenceSnippets: input.referenceSnippets,
     occurrenceIndex: input.occurrenceIndex,
+    targetAggregateText: input.targetAggregateText,
   })
+
+  const referenceCorpus = buildReferenceCorpusForValidation(input.referenceSnippets ?? [])
 
   const piiCheck = assertNoCustomerPiiInAiPayload(built.prompt)
   if (!piiCheck.ok) {
@@ -57,7 +61,7 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
       continue
     }
 
-    const validated = validateGeneratedSmsBody(raw, input.length)
+    const validated = validateGeneratedSmsBody(raw, input.length, { referenceCorpus })
     if (!validated.ok) {
       lastError = validated
       continue

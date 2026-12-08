@@ -54,6 +54,10 @@ export type AiReferenceMaterial = {
   insurer: string
   product: string
   topic: string
+  category: string | null
+  keywords: string[]
+  summary: string
+  customerUsableInfo: string
   status: string
   effectiveFrom: string | null
   effectiveTo: string | null
@@ -72,30 +76,51 @@ export type AiRecurringPreview = {
   byteLength: number
   charCount?: number
   estimatedCostUnits?: number
+  estimatedSendUnits?: Array<{ type: 'SMS' | 'LMS'; count: number }>
+  estimatedPrice?: number | null
+  costNote?: string
+  targetCounts?: { matched: number; sendable: number; excluded: number }
+  cached?: boolean
+  validationOnly?: boolean
   disclaimer?: string
-  referenceSources: Array<{ id: number; insurer: string; product: string; topic: string }>
+  referenceSources: Array<{ id: number; insurer: string; product: string; topic: string; category?: string | null }>
   generationError: string | null
 }
 
 export type AiRecurringOccurrenceHistory = {
   id: number
+  ruleName?: string | null
   scheduledAt: string
+  executedAt?: string | null
+  targetType?: string | null
+  targetGroup?: { id: number; name: string; type: string | null } | null
+  matchedCount?: number | null
+  sendableCount?: number | null
+  excludedCount?: number | null
+  excludedReasons?: Record<string, number> | null
   keywordsUsed: string[]
   messageBody: string
   aiStatus: string
   failureReason: string | null
+  reviewReason?: string | null
   approvalStatus: string
   runId: number | null
   runStatus: string | null
   runMode: string | null
+  runOutcomeLabel?: string | null
   runCounts: {
     total: number
     sendable: number
     excluded: number
     success: number
     failed: number
+    simulated?: number
+    skippedDuplicate?: number
   } | null
   messageType: 'SMS' | 'LMS' | null
   byteLength: number
   estimatedCostUnits: number | null
+  referenceSourceIds?: number[]
+  referenceSources?: Array<{ id: number; insurer: string; product: string; topic: string; category?: string | null }>
+  occurrenceMeta?: Record<string, unknown>
 }

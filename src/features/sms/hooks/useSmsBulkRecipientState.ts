@@ -6,6 +6,7 @@ import {
   deleteSmsRecipientGroup,
   fetchSmsRecipientGroupMembers,
   fetchSmsRecipientGroups,
+  type SmsRecipientGroupApiRow,
   updateSmsRecipientGroup,
 } from '../api/smsRecipientGroupsApi'
 import {
@@ -39,7 +40,7 @@ export function useSmsBulkRecipientState() {
   const [selectedRecipients, setSelectedRecipients] = useState<SmsSelectedRecipient[]>([])
   const [recipientViewFilter, setRecipientViewFilter] = useState<SmsBulkRecipientViewFilter>('all')
   const [mobileTab, setMobileTab] = useState<SmsBulkMobileTab>('search')
-  const [groups, setGroups] = useState<SmsRecipientGroupSummary[]>([])
+  const [groups, setGroups] = useState<SmsRecipientGroupApiRow[]>([])
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
   const [groupMembers, setGroupMembers] = useState<SmsBulkSearchCustomer[]>([])
   const memberRequestRef = useRef(0)

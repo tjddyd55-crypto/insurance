@@ -10,6 +10,225 @@
   margin: 12px 0 16px;
 }
 
+.sms-automation-rules-page--pc .sms-automation-kind-tabs__tab,
+.sms-automation-rules-page--mobile .sms-automation-kind-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sms-automation-rules-page--pc .sms-automation-kind-tabs__tab--active,
+.sms-automation-rules-page--mobile .sms-automation-kind-tabs__tab--active {
+  border-color: var(--primary-border, #bbf7d0);
+  background: var(--primary-soft, #dcfce7);
+  color: var(--primary-active, #166534);
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-panel__editor,
+.sms-automation-rules-page--mobile .sms-ai-recurring-panel__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__wide,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__wide {
+  width: 100%;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__select-narrow {
+  max-width: 320px;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__select-narrow {
+  max-width: 100%;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__active-toggle .sms-automation-rules__checkbox-field {
+  min-height: 40px;
+  align-items: center;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__date-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__date-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__weekday,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__weekday {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--btn-secondary-border);
+  border-radius: 8px;
+  background: var(--btn-secondary-surface);
+  color: var(--btn-secondary-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__weekday--on,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__weekday--on {
+  border-color: var(--primary-border, #bbf7d0);
+  background: var(--primary-soft, #dcfce7);
+  color: var(--primary-active, #166534);
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__keywords-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__keyword-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+@media (max-width: 1100px) {
+  .sms-automation-rules-page--pc .sms-ai-recurring-editor__keyword-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__keyword-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__keyword-cell,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__keyword-cell {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__keyword-cell .form-field,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__keyword-cell .form-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__keyword-remove,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__keyword-remove {
+  flex: none;
+  width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__footer {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-editor__footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__footer-actions,
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__delete {
+  width: 100%;
+}
+
+.sms-automation-rules-page--mobile .sms-ai-recurring-editor__footer-actions button {
+  flex: 1 1 auto;
+}
+
+.sms-automation-rules-page--pc .sms-ai-recurring-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__ingest-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 12px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__status-filter,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__status-filter {
+  max-width: 160px;
+  margin-bottom: 12px;
+}
+
+.sms-automation-rules-page--pc .sms-ai-reference-panel__detail-span,
+.sms-automation-rules-page--mobile .sms-ai-reference-panel__detail-span {
+  grid-column: 1 / -1;
+}
+
 .sms-automation-rules-page--pc .sms-ai-recurring-panel__layout,
 .sms-automation-rules-page--mobile .sms-ai-recurring-panel__layout {
   display: grid;
@@ -22,15 +241,6 @@
   }
 }
 
-.sms-automation-rules-page--pc .sms-ai-recurring-panel__editor,
-.sms-automation-rules-page--mobile .sms-ai-recurring-panel__editor {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-height: min(72vh, 720px);
-  overflow-y: auto;
-  padding-right: 4px;
-}
 
 .sms-automation-rules-page--pc .sms-ai-reference-panel__paste,
 .sms-automation-rules-page--mobile .sms-ai-reference-panel__paste {

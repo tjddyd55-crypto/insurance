@@ -73,6 +73,27 @@ test('manual run does not end with not_due when outside scheduler window', async
       if (sql.includes('UPDATE sms_automation_rules')) {
         return { rowCount: 1, rows: [] }
       }
+      if (sql.includes('FROM customers')) {
+        return {
+          rowCount: 1,
+          rows: [
+            {
+              id: 11,
+              name: '테스트',
+              phone: '01012345678',
+              gender: 'male',
+              insurance_age: 40,
+              birth_date: null,
+              ssn: null,
+              next_age_date: null,
+              created_at: new Date(),
+            },
+          ],
+        }
+      }
+      if (sql.includes('sms_opt_out')) {
+        return { rowCount: 0, rows: [] }
+      }
       return { rowCount: 0, rows: [] }
     },
   }

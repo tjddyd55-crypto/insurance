@@ -1,9 +1,27 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
 import FormSelect from '../../../../components/form/FormSelect'
+import FormTextarea from '../../../../components/form/FormTextarea'
 import Modal from '../../../../components/ui/Modal'
 import type { useSmsAiRecurringState } from '../../hooks/useSmsAiRecurringState'
-import type { AiRecurringConfig } from '../../types/smsAiRecurringTypes'
+import type { AiRecurringConfig, AiRecurringOccurrenceHistory, AiRecurringPreview } from '../../types/smsAiRecurringTypes'
+import {
+  formatAiRecurringAiStatusLabel,
+  formatAiRecurringApprovalLabel,
+  formatAiRecurringSendStatusLabel,
+  formatAiRecurringTargetTypeLabel,
+} from '../../utils/smsAiRecurringOccurrenceLabels'
+import { ensureKeywordInputRows, validateAiRecurringKeywords } from '../../utils/smsAiRecurringKeywords'
+import {
+  AI_RECURRING_WEEKDAY_OPTIONS,
+  scheduleNeedsAnchorStartDate,
+  scheduleNeedsIntervalN,
+  scheduleNeedsMonthDay,
+  scheduleNeedsWeekdays,
+  toggleAiRecurringWeekday,
+} from '../../utils/smsAiRecurringWeekdays'
 
 type State = ReturnType<typeof useSmsAiRecurringState>
 
@@ -12,48 +30,250 @@ type Props = {
   variant: 'pc' | 'mobile'
 }
 
-function KeywordFields({
+function formatKoDateTime(iso: string | null | undefined) {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })
+  } catch {
+    return iso
+  }
+}
+
+function KeywordSection({
   config,
   onChange,
+  onBlurValidate,
+  validationMessage,
 }: {
   config: AiRecurringConfig
   onChange: (patch: Partial<AiRecurringConfig>) => void
+  onBlurValidate: () => void
+  validationMessage: string | null
 }) {
-  const keywords = config.keywords.length ? config.keywords : ['']
+  const rows = ensureKeywordInputRows(config.keywords)
   return (
-    <div className="sms-ai-recurring__keywords">
-      {keywords.map((kw, idx) => (
-        <div key={idx} className="sms-ai-recurring__keyword-row">
-          <FormInput
-            value={kw}
-            onChange={(e) => {
-              const next = [...keywords]
-              next[idx] = e.target.value
-              onChange({ keywords: next })
-            }}
-          />
-          {keywords.length > 1 ? (
-            <FormButton
+    <section className="sms-ai-recurring-editor__keywords">
+      <div className="sms-ai-recurring-editor__keywords-head">
+        <h3 className="sms-automation-rules__label">문자 작성 키워드</h3>
+        <FormButton
+          htmlType="button"
+          variant="secondary"
+          className="sms-ai-recurring-editor__keyword-add"
+          onClick={() => onChange({ keywords: [...rows, ''] })}
+        >
+          + 키워드 추가
+        </FormButton>
+      </div>
+      <div className="sms-ai-recurring-editor__keyword-grid">
+        {rows.map((kw, idx) => (
+          <div key={idx} className="sms-ai-recurring-editor__keyword-cell">
+            <FormInput
+              aria-label={`키워드 ${idx + 1}`}
+              value={kw}
+              onChange={(e) => {
+                const next = [...rows]
+                next[idx] = e.target.value
+                onChange({ keywords: next })
+              }}
+              onBlur={onBlurValidate}
+            />
+            <button
               type="button"
-              variant="secondary"
-              onClick={() => onChange({ keywords: keywords.filter((_, i) => i !== idx) })}
+              className="sms-ai-recurring-editor__keyword-remove"
+              aria-label="키워드 삭제"
+              disabled={rows.length <= 1 && !kw.trim()}
+              onClick={() => {
+                const next = rows.filter((_, i) => i !== idx)
+                onChange({ keywords: ensureKeywordInputRows(next) })
+              }}
             >
-              삭제
-            </FormButton>
-          ) : null}
-        </div>
-      ))}
-      <FormButton
-        type="button"
-        variant="secondary"
-        onClick={() => onChange({ keywords: [...keywords, ''] })}
-      >
-        키워드 추가
-      </FormButton>
-      <p className="sms-automation-rules__hint">
-        최소 1개 키워드가 필요합니다. 매월 29~31일 설정 시 해당 일이 없는 달에는 말일에 발송됩니다.
-      </p>
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+      {validationMessage ? (
+        <p className="sms-automation-rules__hint sms-automation-rules__alert--error">{validationMessage}</p>
+      ) : (
+        <p className="sms-automation-rules__hint">매월 29~31일 설정 시 해당 일이 없는 달에는 말일에 발송됩니다.</p>
+      )}
+    </section>
+  )
+}
+
+function WeekdayToggles({
+  weekdays,
+  onChange,
+}: {
+  weekdays: number[]
+  onChange: (next: number[]) => void
+}) {
+  return (
+    <div className="sms-ai-recurring-editor__weekdays" role="group" aria-label="발송 요일">
+      {AI_RECURRING_WEEKDAY_OPTIONS.map((opt) => {
+        const active = weekdays.includes(opt.value)
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            className={`sms-ai-recurring-editor__weekday${active ? ' sms-ai-recurring-editor__weekday--on' : ''}`}
+            aria-pressed={active}
+            onClick={() => onChange(toggleAiRecurringWeekday(weekdays, opt.value))}
+          >
+            {opt.label}
+          </button>
+        )
+      })}
     </div>
+  )
+}
+
+function AiRecurringPreviewPanel({
+  preview,
+  editBody,
+  onEditBody,
+  loading,
+  actionLoading,
+  onOpen,
+  onRegenerate,
+  onValidate,
+  onPin,
+}: {
+  preview: AiRecurringPreview | null
+  editBody: string
+  onEditBody: (v: string) => void
+  loading: boolean
+  actionLoading: boolean
+  onOpen: () => void
+  onRegenerate: () => void
+  onValidate: () => void
+  onPin: () => void
+}) {
+  const costLabel =
+    preview?.estimatedPrice != null
+      ? `예상 비용 약 ${preview.estimatedPrice.toLocaleString('ko-KR')}원`
+      : preview?.costNote ?? '예상 비용 정보 없음'
+
+  return (
+    <section className="sms-ai-recurring-preview">
+      <div className="sms-ai-recurring-preview__head">
+        <FormButton htmlType="button" variant="secondary" onClick={onOpen} disabled={loading || actionLoading}>
+          AI 문자 미리보기
+        </FormButton>
+      </div>
+      {preview ? (
+        <>
+          <p className="sms-automation-rules__preview-hint">
+            {preview.disclaimer ??
+              '미리보기는 예시이며 실제 회차마다 새로 생성됩니다. 미리보기로 발송되지 않습니다.'}
+          </p>
+          {preview.targetCounts ? (
+            <div className="sms-automation-rules__preview-summary-cards">
+              <div className="sms-automation-rules__preview-summary-card">
+                <span>대상 일치</span>
+                <strong>{preview.targetCounts.matched}</strong>
+              </div>
+              <div className="sms-automation-rules__preview-summary-card sms-automation-rules__preview-summary-card--sendable">
+                <span>발송 가능</span>
+                <strong>{preview.targetCounts.sendable}</strong>
+              </div>
+              <div className="sms-automation-rules__preview-summary-card sms-automation-rules__preview-summary-card--excluded">
+                <span>제외</span>
+                <strong>{preview.targetCounts.excluded}</strong>
+              </div>
+            </div>
+          ) : null}
+          <FormTextarea
+            className="sms-automation-rules__textarea"
+            value={editBody}
+            onChange={(e) => onEditBody(e.target.value)}
+            rows={8}
+            aria-label="AI 미리보기 본문"
+          />
+          <p className="sms-automation-rules__muted">
+            {preview.messageType} · {preview.charCount ?? editBody.length}자 · {preview.byteLength}byte · {costLabel}
+            {preview.cached ? ' · 캐시' : ''}
+          </p>
+          {preview.keywords?.length ? (
+            <p className="sms-automation-rules__muted">사용 키워드: {preview.keywords.join(', ')}</p>
+          ) : null}
+          {preview.referenceSources.length > 0 ? (
+            <ul className="sms-automation-rules__muted">
+              {preview.referenceSources.map((src) => (
+                <li key={src.id}>
+                  {src.insurer} / {src.product} / {src.topic}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="sms-ai-recurring-preview__actions">
+            <FormButton htmlType="button" variant="secondary" onClick={onValidate} disabled={actionLoading || loading}>
+              내용 확인
+            </FormButton>
+            <FormButton htmlType="button" variant="secondary" onClick={onRegenerate} disabled={actionLoading || loading}>
+              다시 생성
+            </FormButton>
+            <FormButton htmlType="button" variant="secondary" onClick={onPin} disabled={actionLoading || loading}>
+              다음 회차에 이 문구 사용
+            </FormButton>
+          </div>
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+function OccurrenceHistoryItem({
+  occ,
+  onApprove,
+}: {
+  occ: AiRecurringOccurrenceHistory
+  onApprove: () => void
+}) {
+  const refs =
+    occ.referenceSources && occ.referenceSources.length > 0
+      ? occ.referenceSources.map((r) => `${r.insurer}/${r.product}/${r.topic}`).join(', ')
+      : '참고자료 미사용'
+
+  const excludedReasons =
+    occ.excludedReasons && Object.keys(occ.excludedReasons).length > 0
+      ? Object.entries(occ.excludedReasons)
+          .map(([k, v]) => `${k} ${v}`)
+          .join(', ')
+      : null
+
+  return (
+    <li className="sms-ai-recurring-history__item">
+      <p>
+        <strong>예정</strong> {formatKoDateTime(occ.scheduledAt)} · <strong>실행</strong>{' '}
+        {formatKoDateTime(occ.executedAt)}
+      </p>
+      <p className="sms-automation-rules__muted">
+        대상 {formatAiRecurringTargetTypeLabel(occ.targetType)}
+        {occ.targetGroup?.name ? ` · ${occ.targetGroup.name}` : ''}
+        {occ.matchedCount != null ? ` · 일치 ${occ.matchedCount}` : ''}
+        {occ.sendableCount != null ? ` · 발송가능 ${occ.sendableCount}` : ''}
+        {occ.excludedCount != null ? ` · 제외 ${occ.excludedCount}` : ''}
+        {excludedReasons ? ` (${excludedReasons})` : ''}
+      </p>
+      <p className="sms-automation-rules__muted">키워드: {occ.keywordsUsed.join(', ') || '—'}</p>
+      <p className="sms-automation-rules__muted">참고: {refs}</p>
+      <pre className="sms-ai-recurring-preview__body">{occ.messageBody || '—'}</pre>
+      <p className="sms-automation-rules__muted">
+        AI {formatAiRecurringAiStatusLabel(occ.aiStatus)}
+        {occ.failureReason ? ` · ${occ.failureReason}` : ''} · 승인 {formatAiRecurringApprovalLabel(occ.approvalStatus)} ·
+        발송 {formatAiRecurringSendStatusLabel(occ)}
+        {occ.reviewReason ? ` · 검토 ${occ.reviewReason}` : ''}
+        {occ.runCounts
+          ? ` · 성공 ${occ.runCounts.success} / 실패 ${occ.runCounts.failed}`
+          : ''}
+      </p>
+      {occ.approvalStatus === 'PENDING_APPROVAL' ? (
+        <FormButton htmlType="button" variant="secondary" onClick={onApprove}>
+          승인·발송
+        </FormButton>
+      ) : null}
+    </li>
   )
 }
 
@@ -61,13 +281,22 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
   const showEditor = state.isCreating || state.selectedId != null
   const rootMod =
     variant === 'pc' ? 'sms-automation-rules-page--pc' : 'sms-automation-rules-page--mobile'
+  const [keywordHint, setKeywordHint] = useState<string | null>(null)
+
+  const selectedRule = state.selectedId != null ? state.rules.find((r) => r.id === state.selectedId) : null
 
   return (
     <div className={`sms-ai-recurring-panel ${rootMod}`}>
+      {state.error ? (
+        <div className="sms-automation-rules__alert sms-automation-rules__alert--error">{state.error}</div>
+      ) : null}
+      {state.notice ? (
+        <div className="sms-automation-rules__alert sms-automation-rules__alert--success">{state.notice}</div>
+      ) : null}
       <div className="sms-ai-recurring-panel__layout">
         <section className="sms-automation-rules__list-panel">
           <div className="sms-automation-rules__list-actions">
-            <FormButton type="button" onClick={state.startCreate}>
+            <FormButton htmlType="button" onClick={state.startCreate}>
               AI 정기 규칙 추가
             </FormButton>
           </div>
@@ -82,9 +311,9 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                 >
                   <strong>{rule.ruleName}</strong>
                   <span className="sms-automation-rules__muted">
-                    {rule.aiRecurring?.keywords?.slice(0, 3).join(', ') || '키워드 없음'} ·{' '}
-                    {rule.sendTime} · 다음 {rule.nextScheduledAt ? formatKoDate(rule.nextScheduledAt) : '—'} ·{' '}
-                    {rule.lastRunStatus ?? '미실행'} · {rule.isActive ? '사용' : '중지'}
+                    {rule.aiRecurring?.keywords?.slice(0, 3).join(', ') || '키워드 없음'} · {rule.sendTime} · 다음{' '}
+                    {rule.nextScheduledAt ? formatKoDateTime(rule.nextScheduledAt) : '—'} · {rule.lastRunStatus ?? '미실행'} ·{' '}
+                    {rule.isActive ? '사용' : '중지'}
                   </span>
                 </button>
               </li>
@@ -92,264 +321,342 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
           </ul>
         </section>
 
-        <section className="sms-ai-recurring-panel__editor">
+        <section className="sms-ai-recurring-panel__editor sms-ai-recurring-editor">
           {showEditor ? (
-            <>
-              <FormInput label="자동발송 이름" value={state.ruleName} onChange={(e) => state.setRuleName(e.target.value)} />
-              <label className="form-field">
-                <span className="form-field__label">사용 여부</span>
-                <input type="checkbox" checked={state.isActive} onChange={(e) => state.setIsActive(e.target.checked)} />
-              </label>
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">생성 모드</span>
-                <FormSelect
-                  value={state.config.generationMode}
-                  onChange={(e) =>
-                    state.setConfig({
-                      ...state.config,
-                      generationMode: e.target.value as AiRecurringConfig['generationMode'],
-                    })
-                  }
-                  options={[
-                    { value: 'keyword', label: '키워드' },
-                    { value: 'reference', label: '참고자료' },
-                    { value: 'mixed', label: '혼합 (권장)' },
-                  ]}
-                />
-              </label>
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">발송 방식</span>
-                <FormSelect
-                  value={state.config.sendMode}
-                  onChange={(e) =>
-                    state.setConfig({ ...state.config, sendMode: e.target.value as AiRecurringConfig['sendMode'] })
-                  }
-                  options={[
-                    { value: 'confirm', label: 'AI 작성 후 확인 및 발송 (기본)' },
-                    { value: 'auto', label: 'AI 작성 후 자동 발송' },
-                  ]}
-                />
-                {state.config.sendMode === 'auto' ? (
-                  <p className="sms-automation-rules__hint sms-automation-rules__alert--error">
-                    자동 발송은 승인 없이 고객에게 전달됩니다. 정책·내용 오류 시 즉시 중지할 수 있도록 신중히 선택하세요.
-                  </p>
-                ) : null}
-              </label>
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">발송 주기</span>
-                <FormSelect
-                  value={state.config.scheduleType}
-                  onChange={(e) =>
-                    state.setConfig({
-                      ...state.config,
-                      scheduleType: e.target.value as AiRecurringConfig['scheduleType'],
-                    })
-                  }
-                  options={[
-                    { value: 'daily', label: '매일' },
-                    { value: 'weekly', label: '매주' },
-                    { value: 'biweekly', label: '격주' },
-                    { value: 'monthly', label: '매월' },
-                    { value: 'every_n_days', label: 'N일마다' },
-                    { value: 'every_n_weeks', label: 'N주마다' },
-                  ]}
-                />
-              </label>
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">발송 시간 (HH:mm)</span>
-                <FormInput
-                  value={state.config.sendTime}
-                  onChange={(e) => state.setConfig({ ...state.config, sendTime: e.target.value })}
-                />
-              </label>
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">시작일</span>
-                <FormInput
-                  type="date"
-                  value={state.config.startDate}
-                  onChange={(e) => state.setConfig({ ...state.config, startDate: e.target.value })}
-                />
-              </label>
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">종료일 (선택)</span>
-                <FormInput
-                  type="date"
-                  value={state.config.endDate ?? ''}
-                  onChange={(e) =>
-                    state.setConfig({ ...state.config, endDate: e.target.value.trim() || null })
-                  }
-                />
-              </label>
-              {(state.config.scheduleType === 'weekly' ||
-                state.config.scheduleType === 'biweekly' ||
-                state.config.scheduleType === 'every_n_weeks') ? (
+            <div className="sms-ai-recurring-editor__form">
+              <div className="sms-ai-recurring-editor__grid">
                 <label className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">요일 (월=1 … 일=7)</span>
+                  <span className="sms-automation-rules__label">규칙 이름</span>
                   <FormInput
-                    value={state.config.weekdays.join(',')}
+                    className="sms-automation-rules__control"
+                    value={state.ruleName}
+                    onChange={(e) => state.setRuleName(e.target.value)}
+                  />
+                </label>
+                <label className="sms-automation-rules__field sms-ai-recurring-editor__active-toggle">
+                  <span className="sms-automation-rules__label">사용 여부</span>
+                  <span className="sms-automation-rules__checkbox-field">
+                    <input
+                      type="checkbox"
+                      checked={state.isActive}
+                      onChange={(e) => state.setIsActive(e.target.checked)}
+                    />
+                    사용
+                  </span>
+                </label>
+
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">발송 주기</span>
+                  <FormSelect
+                    className="sms-automation-rules__control"
+                    value={state.config.scheduleType}
                     onChange={(e) =>
                       state.setConfig({
                         ...state.config,
-                        weekdays: e.target.value
-                          .split(',')
-                          .map((v) => Number(v.trim()))
-                          .filter((n) => n >= 1 && n <= 7),
+                        scheduleType: e.target.value as AiRecurringConfig['scheduleType'],
                       })
                     }
-                  />
-                </label>
-              ) : null}
-              {state.config.scheduleType === 'biweekly' ? (
-                <label className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">격주 기준 시작일</span>
-                  <FormInput
-                    type="date"
-                    value={state.config.anchorStartDate}
-                    onChange={(e) =>
-                      state.setConfig({ ...state.config, anchorStartDate: e.target.value })
-                    }
-                  />
-                </label>
-              ) : null}
-              {(state.config.scheduleType === 'every_n_days' ||
-                state.config.scheduleType === 'every_n_weeks') ? (
-                <label className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">간격 N</span>
-                  <FormInput
-                    type="number"
-                    value={String(state.config.intervalN)}
-                    onChange={(e) =>
-                      state.setConfig({ ...state.config, intervalN: Number(e.target.value) || 1 })
-                    }
-                  />
-                </label>
-              ) : null}
-              {state.config.scheduleType === 'monthly' ? (
-                <label className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">매월 발송일 (29~31은 말일 보정)</span>
-                  <FormInput
-                    type="number"
-                    value={String(state.config.monthDay)}
-                    onChange={(e) =>
-                      state.setConfig({ ...state.config, monthDay: Number(e.target.value) || 1 })
-                    }
-                  />
-                </label>
-              ) : null}
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">대상</span>
-                <FormSelect
-                  value={state.config.targetType}
-                  onChange={(e) =>
-                    state.setConfig({
-                      ...state.config,
-                      targetType: e.target.value as AiRecurringConfig['targetType'],
-                    })
-                  }
-                  options={[
-                    { value: 'manual_group', label: '수동 그룹' },
-                    { value: 'ai_group', label: 'AI 그룹' },
-                    { value: 'all_sendable', label: '전체 발송 가능 고객' },
-                  ]}
-                />
-              </label>
-              {state.config.targetType !== 'all_sendable' ? (
-                <label className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">대상 그룹</span>
-                  <FormSelect
-                    value={state.config.groupId ? String(state.config.groupId) : ''}
-                    onChange={(e) =>
-                      state.setConfig({ ...state.config, groupId: Number(e.target.value) || null })
-                    }
                     options={[
-                      { value: '', label: '그룹 선택' },
-                      ...state.groups.map((g) => ({ value: String(g.id), label: `${g.name} (${g.recipientCount}명)` })),
+                      { value: 'daily', label: '매일' },
+                      { value: 'weekly', label: '매주' },
+                      { value: 'biweekly', label: '격주' },
+                      { value: 'monthly', label: '매월' },
+                      { value: 'every_n_days', label: 'N일마다' },
+                      { value: 'every_n_weeks', label: 'N주마다' },
                     ]}
                   />
                 </label>
-              ) : null}
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">발신번호</span>
-                <FormSelect
-                  value={state.config.senderNumberId ? String(state.config.senderNumberId) : ''}
-                  onChange={(e) =>
-                    state.setConfig({ ...state.config, senderNumberId: Number(e.target.value) || 0 })
-                  }
-                  options={[
-                    { value: '', label: '발신번호 선택 (검증 완료만)' },
-                    ...state.senders.map((s) => ({
-                      value: String(s.id),
-                      label: `${s.label || s.senderNumber} (${s.senderNumber})`,
-                    })),
-                  ]}
-                />
-              </label>
-              {state.selectedId ? (
+                <div className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">시작일 · 종료일(선택)</span>
+                  <div className="sms-ai-recurring-editor__date-row">
+                    <FormInput
+                      type="date"
+                      className="sms-automation-rules__control"
+                      value={state.config.startDate}
+                      onChange={(e) => state.setConfig({ ...state.config, startDate: e.target.value })}
+                    />
+                    <FormInput
+                      type="date"
+                      className="sms-automation-rules__control"
+                      value={state.config.endDate ?? ''}
+                      onChange={(e) =>
+                        state.setConfig({ ...state.config, endDate: e.target.value.trim() || null })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">발송 시간 (HH:mm)</span>
+                  <FormInput
+                    className="sms-automation-rules__control"
+                    value={state.config.sendTime}
+                    onChange={(e) => state.setConfig({ ...state.config, sendTime: e.target.value })}
+                  />
+                </label>
+                <div className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">요일 / 날짜</span>
+                  {scheduleNeedsWeekdays(state.config.scheduleType) ? (
+                    <WeekdayToggles
+                      weekdays={state.config.weekdays}
+                      onChange={(weekdays) => state.setConfig({ ...state.config, weekdays })}
+                    />
+                  ) : scheduleNeedsMonthDay(state.config.scheduleType) ? (
+                    <>
+                      <FormInput
+                        type="number"
+                        className="sms-automation-rules__control sms-automation-rules__control--narrow"
+                        value={String(state.config.monthDay)}
+                        onChange={(e) =>
+                          state.setConfig({ ...state.config, monthDay: Number(e.target.value) || 1 })
+                        }
+                      />
+                      <p className="sms-automation-rules__hint">29~31일은 해당 일이 없는 달 말일에 발송됩니다.</p>
+                    </>
+                  ) : scheduleNeedsIntervalN(state.config.scheduleType) ? (
+                    <FormInput
+                      type="number"
+                      className="sms-automation-rules__control sms-automation-rules__control--narrow"
+                      value={String(state.config.intervalN)}
+                      onChange={(e) =>
+                        state.setConfig({ ...state.config, intervalN: Number(e.target.value) || 1 })
+                      }
+                    />
+                  ) : (
+                    <p className="sms-automation-rules__muted">매일 발송 — 요일·날짜 설정 없음</p>
+                  )}
+                  {scheduleNeedsAnchorStartDate(state.config.scheduleType) ? (
+                    <FormInput
+                      type="date"
+                      className="sms-automation-rules__control"
+                      value={state.config.anchorStartDate}
+                      onChange={(e) =>
+                        state.setConfig({ ...state.config, anchorStartDate: e.target.value })
+                      }
+                    />
+                  ) : null}
+                </div>
+
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">발송 대상</span>
+                  <FormSelect
+                    className="sms-automation-rules__control"
+                    value={state.config.targetType}
+                    onChange={(e) => state.setTargetType(e.target.value as AiRecurringConfig['targetType'])}
+                    options={[
+                      { value: 'manual_group', label: '수동 그룹' },
+                      { value: 'ai_group', label: 'AI 그룹' },
+                      { value: 'all_sendable', label: '전체 발송 가능 고객' },
+                    ]}
+                  />
+                </label>
+                {state.config.targetType !== 'all_sendable' ? (
+                  <label className="sms-automation-rules__field">
+                    <span className="sms-automation-rules__label">대상 그룹</span>
+                    <FormSelect
+                      className="sms-automation-rules__control sms-ai-recurring-editor__select-narrow"
+                      value={state.config.groupId ? String(state.config.groupId) : ''}
+                      onChange={(e) =>
+                        state.setConfig({ ...state.config, groupId: Number(e.target.value) || null })
+                      }
+                      options={[
+                        { value: '', label: state.groupsLoading ? '불러오는 중…' : '그룹 선택' },
+                        ...state.targetGroups.map((g) => ({
+                          value: String(g.id),
+                          label: `${g.name} (${g.recipientCount}명)`,
+                        })),
+                      ]}
+                    />
+                    {state.targetGroups.length === 0 && !state.groupsLoading ? (
+                      <p className="sms-automation-rules__hint">
+                        해당 유형의 그룹이 없습니다.{' '}
+                        <Link to="/sms/groups" className="sms-automation-rules__preview-footnote-link">
+                          그룹발송 탭
+                        </Link>
+                        에서 만드세요.
+                      </p>
+                    ) : null}
+                    {state.selectedTargetGroup?.groupType === 'AI' ? (
+                      <div className="sms-ai-recurring-editor__group-ai-meta">
+                        {state.selectedTargetGroup.conditionsSaved === false ? (
+                          <p className="sms-automation-rules__muted">
+                            조건 미저장 기존 AI 그룹 (저장 당시 고객 기준)
+                          </p>
+                        ) : null}
+                        {state.selectedTargetGroup.appliedConditions?.length ? (
+                          <ul className="sms-automation-rules__muted">
+                            {state.selectedTargetGroup.appliedConditions.map((line) => (
+                              <li key={line}>{line}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        <p className="sms-automation-rules__muted">
+                          최신 조건 기준 {state.selectedTargetGroup.recipientCount}명
+                          {state.selectedTargetGroup.membersRefreshedAt
+                            ? ` (갱신 ${formatKoDateTime(state.selectedTargetGroup.membersRefreshedAt)})`
+                            : ''}
+                        </p>
+                      </div>
+                    ) : null}
+                  </label>
+                ) : null}
+
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">발신번호</span>
+                  <FormSelect
+                    className="sms-automation-rules__control sms-ai-recurring-editor__select-narrow"
+                    value={state.config.senderNumberId ? String(state.config.senderNumberId) : ''}
+                    onChange={(e) =>
+                      state.setConfig({ ...state.config, senderNumberId: Number(e.target.value) || 0 })
+                    }
+                    options={[
+                      { value: '', label: '발신번호 선택 (검증 완료만)' },
+                      ...state.senders.map((s) => ({
+                        value: String(s.id),
+                        label: `${s.label || s.senderNumber} (${s.senderNumber})`,
+                      })),
+                    ]}
+                  />
+                </label>
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">참고자료 활용 기간</span>
+                  <FormSelect
+                    className="sms-automation-rules__control sms-ai-recurring-editor__select-narrow"
+                    value={state.config.referencePeriodDays == null ? 'all' : String(state.config.referencePeriodDays)}
+                    onChange={(e) =>
+                      state.setConfig({
+                        ...state.config,
+                        referencePeriodDays: e.target.value === 'all' ? null : Number(e.target.value),
+                      })
+                    }
+                    options={[
+                      { value: '7', label: '참고 7일' },
+                      { value: '14', label: '참고 14일' },
+                      { value: '30', label: '참고 30일 (기본)' },
+                      { value: '90', label: '참고 90일' },
+                      { value: 'all', label: '참고 전체' },
+                    ]}
+                  />
+                </label>
+
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">생성 모드</span>
+                  <FormSelect
+                    className="sms-automation-rules__control"
+                    value={state.config.generationMode}
+                    onChange={(e) =>
+                      state.setConfig({
+                        ...state.config,
+                        generationMode: e.target.value as AiRecurringConfig['generationMode'],
+                      })
+                    }
+                    options={[
+                      { value: 'keyword', label: '키워드' },
+                      { value: 'reference', label: '참고자료' },
+                      { value: 'mixed', label: '혼합 (권장)' },
+                    ]}
+                  />
+                </label>
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">발송 방식</span>
+                  <FormSelect
+                    className="sms-automation-rules__control"
+                    value={state.config.sendMode}
+                    onChange={(e) =>
+                      state.setConfig({ ...state.config, sendMode: e.target.value as AiRecurringConfig['sendMode'] })
+                    }
+                    options={[
+                      { value: 'confirm', label: 'AI 작성 후 확인 및 발송 (기본)' },
+                      { value: 'auto', label: 'AI 작성 후 자동 발송' },
+                    ]}
+                  />
+                  {state.config.sendMode === 'auto' ? (
+                    <p className="sms-automation-rules__hint sms-automation-rules__alert--error">
+                      자동 발송은 승인 없이 고객에게 전달됩니다. 정책·내용 오류 시 즉시 중지할 수 있도록 신중히 선택하세요.
+                    </p>
+                  ) : null}
+                </label>
+              </div>
+
+              {selectedRule?.nextScheduledAt ? (
                 <p className="sms-automation-rules__muted">
-                  다음 발송 예정:{' '}
-                  {state.rules.find((r) => r.id === state.selectedId)?.nextScheduledAt
-                    ? formatKoDate(state.rules.find((r) => r.id === state.selectedId)!.nextScheduledAt!)
-                    : '저장 후 표시'}
+                  다음 발송 예정: {formatKoDateTime(selectedRule.nextScheduledAt)}
                 </p>
               ) : null}
-              <label className="sms-automation-rules__field">
-                <span className="sms-automation-rules__label">참고 기간</span>
-                <FormSelect
-                className="sms-automation-rules__control"
-                value={state.config.referencePeriodDays == null ? 'all' : String(state.config.referencePeriodDays)}
-                onChange={(e) =>
-                  state.setConfig({
-                    ...state.config,
-                    referencePeriodDays: e.target.value === 'all' ? null : Number(e.target.value),
-                  })
-                }
-                  options={[
-                    { value: '7', label: '참고 7일' },
-                    { value: '14', label: '참고 14일' },
-                    { value: '30', label: '참고 30일 (기본)' },
-                    { value: '90', label: '참고 90일' },
-                    { value: 'all', label: '참고 전체' },
-                  ]}
-                />
-              </label>
-              <KeywordFields
+
+              <KeywordSection
                 config={state.config}
                 onChange={(patch) => state.setConfig({ ...state.config, ...patch })}
+                onBlurValidate={() => {
+                  const result = validateAiRecurringKeywords(state.config.keywords)
+                  setKeywordHint(result.ok ? null : result.message)
+                }}
+                validationMessage={keywordHint}
               />
-              <div className="sms-ai-recurring-panel__actions">
-                <FormButton type="button" onClick={() => void state.saveRule()} disabled={state.saving}>
-                  저장
-                </FormButton>
+
+              <label className="sms-automation-rules__field sms-ai-recurring-editor__wide">
+                <span className="sms-automation-rules__label">AI 추가 지시사항</span>
+                <FormTextarea
+                  className="sms-automation-rules__textarea"
+                  rows={4}
+                  value={state.config.extraInstructions ?? ''}
+                  onChange={(e) =>
+                    state.setConfig({
+                      ...state.config,
+                      extraInstructions: e.target.value.trim() ? e.target.value : null,
+                    })
+                  }
+                />
+              </label>
+
+              {state.selectedId ? (
+                <AiRecurringPreviewPanel
+                  preview={state.preview}
+                  editBody={state.previewEditBody}
+                  onEditBody={state.setPreviewEditBody}
+                  loading={state.previewLoading}
+                  actionLoading={state.previewActionLoading}
+                  onOpen={() => void state.loadPreview(false)}
+                  onRegenerate={() => void state.loadPreview(true)}
+                  onValidate={() => void state.validatePreviewBody()}
+                  onPin={() => void state.pinPreviewForNextOccurrence()}
+                />
+              ) : null}
+
+              <div className="sms-ai-recurring-editor__footer">
                 {state.selectedId ? (
-                  <FormButton type="button" variant="secondary" onClick={() => void state.removeRule()} disabled={state.saving}>
+                  <FormButton
+                    htmlType="button"
+                    variant="secondary"
+                    className="sms-ai-recurring-editor__delete"
+                    onClick={() => void state.removeRule()}
+                    disabled={state.saving}
+                  >
                     삭제
                   </FormButton>
-                ) : null}
-                {state.selectedId ? (
-                  <>
+                ) : (
+                  <span />
+                )}
+                <div className="sms-ai-recurring-editor__footer-actions">
+                  <FormButton htmlType="button" variant="secondary" onClick={state.cancelEdit} disabled={state.saving}>
+                    취소
+                  </FormButton>
+                  <FormButton htmlType="button" onClick={() => void state.saveRule()} disabled={state.saving}>
+                    저장
+                  </FormButton>
+                  {state.selectedId ? (
                     <FormButton
-                      type="button"
-                      variant="secondary"
-                      onClick={() => void state.loadPreview()}
-                      disabled={state.previewLoading}
-                    >
-                      AI 미리보기
-                    </FormButton>
-                    <FormButton
-                      type="button"
+                      htmlType="button"
                       variant="secondary"
                       onClick={() => void state.loadHistory()}
                       disabled={state.historyLoading}
                     >
-                      이력
+                      발송 이력
                     </FormButton>
-                  </>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
-              {state.preview ? (
-                <AiRecurringPreviewBox preview={state.preview} onRegenerate={() => void state.loadPreview()} />
-              ) : null}
-            </>
+            </div>
           ) : (
             <p className="sms-automation-rules__muted">AI 정기 규칙을 선택하거나 새로 추가하세요.</p>
           )}
@@ -361,81 +668,17 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
           {state.historyLoading ? <p className="sms-automation-rules__muted">불러오는 중…</p> : null}
           <ul className="sms-ai-recurring-history__list">
             {state.occurrences.map((occ) => (
-              <li key={occ.id} className="sms-ai-recurring-history__item">
-                <p>
-                  <strong>{formatKoDate(occ.scheduledAt)}</strong> · AI {occ.aiStatus}
-                  {occ.failureReason ? ` · ${occ.failureReason}` : ''} · 승인 {occ.approvalStatus}
-                </p>
-                <p className="sms-automation-rules__muted">
-                  키워드 {occ.keywordsUsed.join(', ') || '—'} · {occ.messageType ?? '—'} · {occ.byteLength}byte
-                  {occ.runCounts
-                    ? ` · 대상 ${occ.runCounts.total}/발송가능 ${occ.runCounts.sendable}/성공 ${occ.runCounts.success}/실패 ${occ.runCounts.failed}`
-                    : ''}
-                </p>
-                {occ.approvalStatus === 'PENDING_APPROVAL' ? (
-                  <FormButton
-                    type="button"
-                    variant="secondary"
-                    onClick={() => void state.approveOccurrence(occ.id, occ.messageBody, true)}
-                  >
-                    승인·발송
-                  </FormButton>
-                ) : null}
-              </li>
+              <OccurrenceHistoryItem
+                key={occ.id}
+                occ={occ}
+                onApprove={() =>
+                  void state.approveOccurrence(occ.id, occ.messageBody, true)
+                }
+              />
             ))}
           </ul>
         </div>
       </Modal>
-    </div>
-  )
-}
-
-function formatKoDate(iso: string) {
-  try {
-    return new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })
-  } catch {
-    return iso
-  }
-}
-
-function AiRecurringPreviewBox({
-  preview,
-  onRegenerate,
-}: {
-  preview: {
-    messageBody: string
-    messageType: string
-    byteLength: number
-    charCount?: number
-    estimatedCostUnits?: number
-    disclaimer?: string
-    referenceSources: Array<{ id: number; insurer: string; product: string; topic: string }>
-  }
-  onRegenerate: () => void
-}) {
-  const body = preview.messageBody
-  const meta = `${preview.messageType} · ${preview.charCount ?? body.length}자 · ${preview.byteLength}byte · 예상 ${preview.estimatedCostUnits ?? 1}건/수신자`
-  const sources = preview.referenceSources.length
-  return (
-    <div className="sms-ai-recurring-preview">
-      <p className="sms-automation-rules__hint">
-        {preview.disclaimer ??
-          '미리보기는 예시이며 실제 회차마다 새로 생성됩니다. 미리보기로 발송되지 않습니다.'}
-      </p>
-      <pre className="sms-ai-recurring-preview__body">{body}</pre>
-      <p className="sms-automation-rules__muted">{meta}</p>
-      {sources > 0 ? (
-        <ul className="sms-automation-rules__muted">
-          {preview.referenceSources.map((src) => (
-            <li key={src.id}>
-              [내부] #{src.id} {src.insurer}/{src.product}/{src.topic}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <FormButton type="button" variant="secondary" onClick={onRegenerate}>
-        다시 생성
-      </FormButton>
     </div>
   )
 }
