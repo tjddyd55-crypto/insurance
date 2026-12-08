@@ -13,19 +13,13 @@ import {
   patchAiReferenceMaterialStatus,
 } from '../../api/smsAiRecurringApi'
 import type { AiReferenceMaterial } from '../../types/smsAiRecurringTypes'
+import { formatAiRecurringDateKst } from '../../utils/smsAiRecurringRuleListFormat'
+import { smsAiReferenceCategorySelectOptions } from '../../utils/smsAiReferenceMaterialCategoryLabels'
+import { formatSmsAiReferenceNeedsReviewReason } from '../../utils/smsAiReferenceMaterialReviewLabels'
 import { referenceMaterialStatusLabel } from '../../utils/referenceMaterialStatusLabels'
 
 type Props = {
   variant: 'pc' | 'mobile'
-}
-
-function formatKoDate(iso: string | null | undefined) {
-  if (!iso) return '—'
-  try {
-    return new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })
-  } catch {
-    return iso
-  }
 }
 
 export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
@@ -224,9 +218,9 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
                 <td>{row.product}</td>
                 <td>{row.topic}</td>
                 <td>{referenceMaterialStatusLabel(row.status)}</td>
-                <td>{formatKoDate(row.updatedAt)}</td>
+                <td>{formatAiRecurringDateKst(row.updatedAt)}</td>
                 <td>
-                  {formatKoDate(row.effectiveFrom)} ~ {formatKoDate(row.effectiveTo)}
+                  {formatAiRecurringDateKst(row.effectiveFrom)} ~ {formatAiRecurringDateKst(row.effectiveTo)}
                 </td>
               </tr>
             ))}
@@ -234,13 +228,21 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
         </table>
       </div>
 
-      <Modal open={detailOpen && Boolean(selected)} onClose={() => setDetailOpen(false)} ariaLabel="AI 참고자료 상세">
+      <Modal
+        open={detailOpen && Boolean(selected)}
+        onClose={() => setDetailOpen(false)}
+        ariaLabel="AI 참고자료 상세"
+        usePortal
+        panelClassName="sms-ai-reference-panel__detail-modal"
+      >
         {selected ? (
           <div className="sms-ai-reference-panel__detail">
             <h3 className="sms-ai-reference-panel__detail-title">참고자료 #{selected.id}</h3>
             <p className="sms-automation-rules__muted">
               상태 {referenceMaterialStatusLabel(selected.status)}
-              {selected.needsReviewReason ? ` · 확인 사유: ${selected.needsReviewReason}` : ''}
+              {selected.needsReviewReason
+                ? ` · 확인 필요 사유: ${formatSmsAiReferenceNeedsReviewReason(selected.needsReviewReason)}`
+                : ''}
             </p>
             <div className="sms-ai-reference-panel__detail-grid">
               <label>
@@ -257,7 +259,12 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
               </label>
               <label>
                 분류
-                <FormInput value={editCategory} onChange={(e) => setEditCategory(e.target.value)} />
+                <FormSelect
+                  className="sms-automation-rules__control"
+                  value={editCategory.trim() || 'other'}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  options={smsAiReferenceCategorySelectOptions()}
+                />
               </label>
               <label className="sms-ai-reference-panel__detail-span">
                 키워드 (쉼표 구분)
