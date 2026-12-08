@@ -762,7 +762,16 @@ function AccidentDatetimeField({ disabled, value, onChange }: AccidentDatetimeFi
   return (
     <div className="claim-case-info__accident-col">
       <span className="insurance-claim-form__label">사고일시</span>
-      <div className="claim-case-info__input-mode-spacer" aria-hidden="true" />
+      <div className="claim-case-info__accident-mode-placeholder" aria-hidden="true">
+        <ClaimCaseHorizontalChoice
+          labelId="claim-case-datetime-input-mode-placeholder"
+          label="입력 방식"
+          value="direct"
+          options={INPUT_MODE_OPTIONS}
+          disabled
+          onChange={() => {}}
+        />
+      </div>
       <FormInput
         type="datetime-local"
         value={value}
