@@ -333,13 +333,16 @@ export default function ClaimCaseReviewStep({
               ) : (
                 <p className="claim-case-review__pending">다시 생성 후 미리보기·다운로드를 사용할 수 있습니다.</p>
               )}
-              <ClaimCaseFaxSection
-                token={token}
-                caseId={caseId}
-                requestId={req.id}
-                companyName={req.companyName}
-                generated={generated && !stale}
-              />
+              {/* t967: 단일 페이지 최종 확인에는 팩스 UI를 두지 않는다. */}
+              {!isEmbedded ? (
+                <ClaimCaseFaxSection
+                  token={token}
+                  caseId={caseId}
+                  requestId={req.id}
+                  companyName={req.companyName}
+                  generated={generated && !stale}
+                />
+              ) : null}
             </article>
           )
         })}
