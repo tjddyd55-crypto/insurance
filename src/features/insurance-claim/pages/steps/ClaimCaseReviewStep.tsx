@@ -27,7 +27,10 @@ type Props = {
   onCaseUpdated: (row: ClaimCaseRecord) => void
   onGoInfo: () => void
   onGoSignature: () => void
-  onGoAttachments: () => void
+  onGoAttachments?: () => void
+  onSaveDraft?: () => void
+  saveState?: 'idle' | 'saving' | 'saved' | 'error'
+  variant?: 'wizard' | 'embedded'
 }
 
 const DOWNLOAD_KINDS: Array<{ kind: ClaimDocumentKind; label: string }> = [
@@ -48,6 +51,7 @@ function resolvePdfStatusLabel(
 ): { label: string; mod: string } {
   const generated = isRequestGenerated(req)
   if (busy) return { label: '생성 중…', mod: 'busy' }
+  if (generated && req.pdfStale) return { label: '수정됨 · 다시 생성 필요', mod: 'stale' }
   if (generated) return { label: '생성 완료', mod: 'done' }
   if (generateError) return { label: '생성 실패', mod: 'error' }
   return { label: '생성 전', mod: 'pending' }
@@ -82,7 +86,7 @@ function GenerateErrorPanel({
           ))}
         </ul>
         <Link className="claim-case-review__link" to="#" onClick={(e) => { e.preventDefault(); onGoInfo() }}>
-          청구정보 단계로 이동
+          청구 정보 섹션으로 이동
         </Link>
       </div>
     )
@@ -97,7 +101,7 @@ function GenerateErrorPanel({
           ))}
         </ul>
         <Link className="claim-case-review__link" to="#" onClick={(e) => { e.preventDefault(); onGoSignature() }}>
-          서명 단계로 이동
+          서명 섹션으로 이동
         </Link>
       </div>
     )
@@ -109,7 +113,7 @@ function GenerateErrorPanel({
           <strong>{errorView.fieldLabel}</strong> — 입력 내용을 줄여 주세요.
         </p>
         <Link className="claim-case-review__link" to="#" onClick={(e) => { e.preventDefault(); onGoInfo() }}>
-          청구정보 단계로 이동
+          청구 정보 섹션으로 이동
         </Link>
       </div>
     )
@@ -125,7 +129,11 @@ export default function ClaimCaseReviewStep({
   onGoInfo,
   onGoSignature,
   onGoAttachments,
+  onSaveDraft,
+  saveState = 'idle',
+  variant = 'wizard',
 }: Props) {
+  const isEmbedded = variant === 'embedded'
   const [busy, setBusy] = useState(false)
   const [generateError, setGenerateError] = useState<ClaimGenerateErrorView | null>(null)
   const [requests, setRequests] = useState<ClaimCaseRequestSummary[]>(() => caseRecord.requests ?? [])
@@ -190,18 +198,40 @@ export default function ClaimCaseReviewStep({
   }
 
   return (
-    <section className="claim-case-step claim-case-review" aria-label="최종 검토">
-      <header className="claim-case-step__header claim-case-review__header">
-        <h2>최종 확인·PDF</h2>
+    <section
+      className={`claim-case-step claim-case-review${isEmbedded ? ' claim-case-step--embedded' : ''}`}
+      id="claim-section-review"
+      aria-label="최종 검토"
+    >
+      {!isEmbedded ? (
+        <header className="claim-case-step__header claim-case-review__header">
+          <h2>최종 확인·PDF</h2>
+          <p className="claim-case-step__hint claim-case-review__hint">
+            PDF 다운로드는 보험회사 접수 완료를 의미하지 않습니다.
+          </p>
+        </header>
+      ) : (
         <p className="claim-case-step__hint claim-case-review__hint">
           PDF 다운로드는 보험회사 접수 완료를 의미하지 않습니다.
         </p>
-      </header>
+      )}
 
       <div className="claim-case-review__toolbar">
-        <FormButton htmlType="button" variant="secondary" onClick={onGoAttachments}>
-          첨부로 돌아가기
-        </FormButton>
+        {!isEmbedded && onGoAttachments ? (
+          <FormButton htmlType="button" variant="secondary" onClick={onGoAttachments}>
+            첨부로 돌아가기
+          </FormButton>
+        ) : null}
+        {onSaveDraft ? (
+          <FormButton
+            htmlType="button"
+            variant="secondary"
+            loading={saveState === 'saving'}
+            onClick={onSaveDraft}
+          >
+            임시저장
+          </FormButton>
+        ) : null}
         <FormButton htmlType="button" variant="primary" loading={busy} onClick={() => void handleGenerate()}>
           PDF 생성
         </FormButton>
@@ -218,6 +248,8 @@ export default function ClaimCaseReviewStep({
         {displayRequests.map((req) => {
           const meta = req.generatedDocumentMetadata
           const generated = isRequestGenerated(req)
+          const stale = Boolean(req.pdfStale)
+          const allowPreviewDownload = generated && !stale
           const status = resolvePdfStatusLabel(req, busy, generateError)
           const claimPages = pageCountForGeneratedKind(meta, 'claim')
           const consentPages = pageCountForGeneratedKind(meta, 'consent')
@@ -239,9 +271,14 @@ export default function ClaimCaseReviewStep({
                 </span>
               </div>
               {statusDetail ? <p className="claim-case-step__error">{statusDetail}</p> : null}
+              {stale ? (
+                <p className="claim-case-step__hint">
+                  청구 내용 또는 첨부가 변경되었습니다. PDF를 다시 생성해 주세요.
+                </p>
+              ) : null}
               {!generated ? (
                 <p className="claim-case-review__pending">PDF 생성 후 다운로드·미리보기를 사용할 수 있습니다.</p>
-              ) : (
+              ) : allowPreviewDownload ? (
                 <>
                   <p className="claim-case-review__doc-summary">보험회사별 실제 발송 문서</p>
                   <ul className="claim-case-review__page-list">
@@ -293,13 +330,15 @@ export default function ClaimCaseReviewStep({
                     </FormButton>
                   </div>
                 </>
+              ) : (
+                <p className="claim-case-review__pending">다시 생성 후 미리보기·다운로드를 사용할 수 있습니다.</p>
               )}
               <ClaimCaseFaxSection
                 token={token}
                 caseId={caseId}
                 requestId={req.id}
                 companyName={req.companyName}
-                generated={generated}
+                generated={generated && !stale}
               />
             </article>
           )

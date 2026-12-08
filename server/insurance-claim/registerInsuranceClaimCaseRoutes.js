@@ -44,6 +44,7 @@ import { assertCustomerRowAccessibleByVisibility } from '../lib/customerRowVisib
 import { readInsuranceClaimDownloadBuffer } from './readInsuranceClaimDownloadBuffer.js'
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
+import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
 
 const MAX_ATTACH = 25 * 1024 * 1024
 const uploadCaseAttachments = multer({
@@ -84,7 +85,9 @@ async function loadCustomerRow(pool, gaId, customerId) {
 }
 
 async function getCaseScoped(pool, req, caseId) {
-  return getCaseById(pool, req.insuranceClaimGaId, caseId, parseCaseScope(req))
+  const row = await getCaseById(pool, req.insuranceClaimGaId, caseId, parseCaseScope(req))
+  if (!row) return null
+  return enrichCaseRequestsWithPdfStale(pool, row)
 }
 
 async function assertCustomerAppRequestForUser(pool, gaId, userId, customerId, appRequestId) {

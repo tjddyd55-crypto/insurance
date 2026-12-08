@@ -29,6 +29,7 @@ export type ClaimCaseInfoStepProps = {
   caseId?: number
   caseRequests?: ClaimCaseRequestSummary[]
   onCaseUpdated?: (next: ClaimCaseRecord) => void
+  variant?: 'wizard' | 'embedded'
 }
 
 const CLAIM_TYPE_OPTIONS = [
@@ -191,7 +192,9 @@ export default function ClaimCaseInfoStep({
   caseId,
   caseRequests = [],
   onCaseUpdated,
+  variant = 'wizard',
 }: ClaimCaseInfoStepProps) {
+  const isEmbedded = variant === 'embedded'
   const [companyOverridesOpen, setCompanyOverridesOpen] = useState(false)
   const [insuredSearchOpen, setInsuredSearchOpen] = useState(false)
 
@@ -274,11 +277,16 @@ export default function ClaimCaseInfoStep({
   const showNotifyOtherFields = notifyTargetUiValue === 'other' && (notifyNeedsName || notifyNeedsPhone)
 
   return (
-    <section className="claim-case-step claim-case-step--info">
-      <header className="claim-case-step__header">
-        <h2>공통 청구 정보</h2>
-        <p>선택한 모든 보험회사에 공통으로 적용됩니다. 고객 DB에는 저장하지 않습니다.</p>
-      </header>
+    <section
+      className={`claim-case-step claim-case-step--info${isEmbedded ? ' claim-case-step--embedded' : ''}`}
+      id="claim-section-info"
+    >
+      {!isEmbedded ? (
+        <header className="claim-case-step__header">
+          <h2>공통 청구 정보</h2>
+          <p>선택한 모든 보험회사에 공통으로 적용됩니다. 고객 DB에는 저장하지 않습니다.</p>
+        </header>
+      ) : null}
 
       <section className="insurance-claim-form__section">
         <h3>피보험자</h3>
@@ -730,29 +738,33 @@ export default function ClaimCaseInfoStep({
         <p className="claim-case-step__hint">회사별 override 저장을 사용하려면 청구 건을 불러온 뒤 다시 시도해 주세요.</p>
       ) : null}
 
-      <div className="claim-case-step__save-row">
-        <span className="claim-case-step__save-status">
-          {saveState === 'saving' ? '저장 중…' : null}
-          {saveState === 'saved' ? '임시 저장됨' : null}
-          {saveState === 'error' ? saveError || '저장 실패' : null}
-        </span>
-        <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={onSaveNow}>
-          임시저장
-        </FormButton>
-      </div>
+      {!isEmbedded ? (
+        <div className="claim-case-step__save-row">
+          <span className="claim-case-step__save-status">
+            {saveState === 'saving' ? '저장 중…' : null}
+            {saveState === 'saved' ? '임시 저장됨' : null}
+            {saveState === 'error' ? saveError || '저장 실패' : null}
+          </span>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={onSaveNow}>
+            임시저장
+          </FormButton>
+        </div>
+      ) : null}
 
       {validationError ? <p className="claim-case-step__error">{validationError}</p> : null}
 
-      <footer className="claim-case-step__footer">
-        <FormButton
-          htmlType="button"
-          variant="primary"
-          disabled={disabled || Boolean(validationError)}
-          onClick={handleNext}
-        >
-          다음
-        </FormButton>
-      </footer>
+      {!isEmbedded ? (
+        <footer className="claim-case-step__footer">
+          <FormButton
+            htmlType="button"
+            variant="primary"
+            disabled={disabled || Boolean(validationError)}
+            onClick={handleNext}
+          >
+            다음
+          </FormButton>
+        </footer>
+      ) : null}
     </section>
   )
 }

@@ -26,8 +26,11 @@ type Props = {
   caseId: number
   caseRecord: ClaimCaseRecord
   onCaseUpdated: (record: ClaimCaseRecord) => void
-  onBack: () => void
-  onNext: () => void
+  onBack?: () => void
+  onNext?: () => void
+  variant?: 'wizard' | 'embedded'
+  /** 고객 앱 접수 건 — import 모달에서 해당 요청 그룹 강조 */
+  highlightCustomerClaimRequestId?: number | null
 }
 
 function formatBytes(size: number): string {
@@ -48,7 +51,10 @@ export default function ClaimCaseAttachmentsStep({
   onCaseUpdated,
   onBack,
   onNext,
+  variant = 'wizard',
+  highlightCustomerClaimRequestId = null,
 }: Props) {
+  const isEmbedded = variant === 'embedded'
   const [attachments, setAttachments] = useState<ClaimCaseAttachment[]>(caseRecord.attachments ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -151,12 +157,37 @@ export default function ClaimCaseAttachmentsStep({
 
   const customerId = caseRecord.customerId
 
+  const showCustomerAppImportCta =
+    isEmbedded &&
+    caseRecord.entryType === 'customer_app' &&
+    caseRecord.customerClaimRequestId != null &&
+    attachments.length === 0
+
   return (
-    <section className="claim-case-step claim-case-step--attachments">
-      <header className="claim-case-step__header">
-        <h2>첨부자료</h2>
-        <p>진단서·영수증 등 추가 서류를 첨부하세요.</p>
-      </header>
+    <section
+      className={`claim-case-step claim-case-step--attachments${isEmbedded ? ' claim-case-step--embedded' : ''}`}
+      id="claim-section-attachments"
+    >
+      {!isEmbedded ? (
+        <header className="claim-case-step__header">
+          <h2>첨부자료</h2>
+          <p>진단서·영수증 등 추가 서류를 첨부하세요.</p>
+        </header>
+      ) : null}
+
+      {showCustomerAppImportCta ? (
+        <div className="claim-attach-customer-app-cta">
+          <p>고객 앱으로 접수된 첨부자료를 이 청구 건으로 가져올 수 있습니다.</p>
+          <FormButton
+            htmlType="button"
+            variant="primary"
+            disabled={customerId == null}
+            onClick={() => setImportOpen(true)}
+          >
+            고객 앱 접수 첨부자료 불러오기
+          </FormButton>
+        </div>
+      ) : null}
 
       {error ? <p className="claim-case-step__error">{error}</p> : null}
       {isMobileAttachUi && uploading ? <p className="claim-case-step__hint">업로드 중…</p> : null}
@@ -316,14 +347,16 @@ export default function ClaimCaseAttachmentsStep({
 
       {attachments.length === 0 ? <p className="claim-case-step__hint">첨부된 파일이 없습니다.</p> : null}
 
-      <footer className="claim-case-step__footer">
-        <FormButton htmlType="button" variant="secondary" onClick={onBack}>
-          이전
-        </FormButton>
-        <FormButton htmlType="button" variant="primary" onClick={onNext}>
-          다음
-        </FormButton>
-      </footer>
+      {!isEmbedded && onBack && onNext ? (
+        <footer className="claim-case-step__footer">
+          <FormButton htmlType="button" variant="secondary" onClick={onBack}>
+            이전
+          </FormButton>
+          <FormButton htmlType="button" variant="primary" onClick={onNext}>
+            다음
+          </FormButton>
+        </footer>
+      ) : null}
 
       {customerId != null ? (
         <ClaimCaseAppFilesImportModal
@@ -332,6 +365,7 @@ export default function ClaimCaseAttachmentsStep({
           customerId={customerId}
           attached={attachments}
           busy={busy}
+          highlightRequestId={highlightCustomerClaimRequestId ?? caseRecord.customerClaimRequestId ?? undefined}
           onClose={() => setImportOpen(false)}
           onConfirm={(ids) => void handleImportApp(ids)}
         />

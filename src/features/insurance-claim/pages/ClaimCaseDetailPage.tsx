@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
 import { getCustomerById } from '../../customers/api/customersApi'
-import InsuranceClaimSubnav from '../components/InsuranceClaimSubnav'
+import ClaimPageShell from '../components/ClaimPageShell'
+import ClaimCaseHumanSummary from '../components/ClaimCaseHumanSummary'
 import ClaimCaseReclaimModal from '../components/ClaimCaseReclaimModal'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../components/ClaimDocumentViewer'
 import { getClaimCase, type ClaimCaseRecord, type ClaimDocumentKind } from '../api/claimCasesApi'
@@ -100,9 +101,9 @@ export default function ClaimCaseDetailPage() {
 
   if (caseId == null) {
     return (
-      <main className="page insurance-claim-page">
+      <ClaimPageShell title="청구 상세">
         <p>잘못된 청구 건 ID입니다.</p>
-      </main>
+      </ClaimPageShell>
     )
   }
 
@@ -110,12 +111,11 @@ export default function ClaimCaseDetailPage() {
   const claimNumber = caseRecord ? formatClaimCaseNumber(caseRecord.id, caseRecord.createdAt) : ''
 
   return (
-    <main className="page insurance-claim-page insurance-claim-case-detail-page">
-      <InsuranceClaimSubnav />
-      <header className="page-header">
-        <h1>청구 상세</h1>
-        <p className="claim-case-manage__disclaimer">PDF 다운로드는 보험회사 접수·지급 완료를 뜻하지 않습니다.</p>
-      </header>
+    <ClaimPageShell
+      title="청구 상세"
+      subtitle="PDF 다운로드는 보험회사 접수·지급 완료를 뜻하지 않습니다."
+      className="insurance-claim-case-detail-page"
+    >
 
       {loading ? <p>불러오는 중…</p> : null}
       {error ? <p className="claim-case-step__error">{error}</p> : null}
@@ -169,9 +169,11 @@ export default function ClaimCaseDetailPage() {
                 {claimTypeLabel(claimData.claimType)} · {String(claimData.claimDescription ?? '').trim() || '—'}
               </span>
             </div>
+            <ClaimCaseHumanSummary caseRecord={caseRecord} />
+
             <div className="claim-case-detail__actions">
-              <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}?step=review`}>
-                검토·PDF
+              <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}#claim-section-review`}>
+                작성·PDF
               </Link>
               <FormButton htmlType="button" variant="primary" onClick={() => setReclaimOpen(true)}>
                 재청구
@@ -260,6 +262,6 @@ export default function ClaimCaseDetailPage() {
           <ClaimDocumentViewer open={viewerOpen} onClose={() => setViewerOpen(false)} sources={viewerSources} />
         </>
       ) : null}
-    </main>
+    </ClaimPageShell>
   )
 }
