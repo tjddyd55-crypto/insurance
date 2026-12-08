@@ -1,3 +1,4 @@
+import { calculateInsuranceAgeFromRrn, formatLocalYmd } from '../../shared/customerInsuranceMetrics.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
 import { resolveCustomerAddressRegion } from './addressRegion.js'
 import { resolveCustomerGenderForSave } from '../lib/inferGenderFromResidentNumber.js'
@@ -19,33 +20,15 @@ function normalizeExpiryDate(value) {
 import { resolveTenantByAuthenticatedLegacyGaId } from '../lib/resolveTenantByAuthenticatedLegacyGaId.js'
 
 function calculateInsuranceInfoFromRrn(rrnRaw) {
-  const digits = String(rrnRaw ?? '').replace(/\D/g, '')
-  if (digits.length < 7) {
-    return { age: null, nextAgeDate: null }
-  }
-  const yy = Number(digits.slice(0, 2))
-  const mm = Number(digits.slice(2, 4))
-  const dd = Number(digits.slice(4, 6))
-  const genderCode = Number(digits[6])
-  const century = genderCode === 1 || genderCode === 2 || genderCode === 5 || genderCode === 6 ? 1900 : 2000
-  const birthYear = century + yy
-  const birth = new Date(birthYear, mm - 1, dd)
-  const now = new Date()
-  let age = now.getFullYear() - birth.getFullYear()
-  const m = now.getMonth() - birth.getMonth()
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
-    age -= 1
-  }
-  const nextAgeDate = new Date(birth)
-  nextAgeDate.setFullYear(birth.getFullYear() + age + 1)
-  return { age, nextAgeDate }
+  const metrics = calculateInsuranceAgeFromRrn(rrnRaw)
+  return { age: metrics?.insuranceAge ?? null, nextAgeDate: metrics?.maturityDate ?? null }
 }
 
 function nextAgeDateToSqlDate(d) {
   if (!d || !(d instanceof Date) || Number.isNaN(d.getTime())) {
     return null
   }
-  return d.toISOString().slice(0, 10)
+  return formatLocalYmd(d)
 }
 
 function normalizeCustomerNotesInput(raw) {

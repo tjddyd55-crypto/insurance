@@ -18,20 +18,25 @@ export function calculateInsuranceAgeFromBirthDate(birthDate, today = new Date()
   const birth = startOfDay(birthDate)
   const todayNorm = startOfDay(today)
 
-  let age = todayNorm.getFullYear() - birth.getFullYear()
-  const thisYearBirthday = new Date(todayNorm.getFullYear(), birth.getMonth(), birth.getDate())
-
-  if (todayNorm < thisYearBirthday) {
-    age -= 1
+  // Keep the established birthday + six calendar months rule (including
+  // JavaScript's month-end overflow), but anchor it to the latest birthday.
+  let birthdayYear = todayNorm.getFullYear()
+  if (todayNorm < new Date(birthdayYear, birth.getMonth(), birth.getDate())) {
+    birthdayYear -= 1
   }
-
-  const maturityDate = new Date(
-    thisYearBirthday.getFullYear(),
-    thisYearBirthday.getMonth() + 6,
-    thisYearBirthday.getDate(),
-  )
-
-  const insuranceAge = todayNorm >= startOfDay(maturityDate) ? age + 1 : age
+  const age = birthdayYear - birth.getFullYear()
+  const thresholdForYear = (year) => {
+    const birthday = new Date(year, birth.getMonth(), birth.getDate())
+    return new Date(year, birthday.getMonth() + 6, birthday.getDate())
+  }
+  const threshold = thresholdForYear(birthdayYear)
+  const insuranceAge = todayNorm >= threshold ? age + 1 : age
+  let nextBirthdayYear = birthdayYear
+  let maturityDate = threshold
+  while (maturityDate <= todayNorm) {
+    nextBirthdayYear += 1
+    maturityDate = thresholdForYear(nextBirthdayYear)
+  }
 
   return { insuranceAge, maturityDate }
 }
@@ -46,10 +51,10 @@ export function parseBirthDateFromRrn(rrn) {
   const genderCode = clean[6]
 
   let yearPrefix = null
-  if (genderCode === '1' || genderCode === '2') {
+  if (['1', '2', '5', '6'].includes(genderCode)) {
     yearPrefix = '19'
   }
-  if (genderCode === '3' || genderCode === '4') {
+  if (['3', '4', '7', '8'].includes(genderCode)) {
     yearPrefix = '20'
   }
   if (!yearPrefix) {
@@ -97,7 +102,14 @@ export function getSangnyeongDday(maturityYmd, today = new Date()) {
 }
 
 export function resolveCustomerInsuranceMetrics(row, today = new Date()) {
-  const computed = calculateInsuranceAgeFromRrn(row?.ssn ?? '', today)
+  let computed = calculateInsuranceAgeFromRrn(row?.ssn ?? '', today)
+  if (!computed && row?.birth_date) {
+    const raw = row.birth_date
+    const birthDate = raw instanceof Date ? raw : new Date(String(raw).slice(0, 10) + 'T00:00:00')
+    if (!Number.isNaN(birthDate.getTime())) {
+      computed = { ...calculateInsuranceAgeFromBirthDate(birthDate, today), birthDate }
+    }
+  }
   if (computed) {
     return {
       insuranceAge: computed.insuranceAge,
@@ -114,7 +126,11 @@ export function resolveCustomerInsuranceMetrics(row, today = new Date()) {
   if (nextRaw) {
     const d = nextRaw instanceof Date ? nextRaw : new Date(nextRaw)
     if (!Number.isNaN(d.getTime())) {
-      maturityYmd = formatLocalYmd(d)
+      const todayNorm = startOfDay(today)
+      let year = todayNorm.getFullYear()
+      let next = new Date(year, d.getMonth(), d.getDate())
+      while (next <= todayNorm) next = new Date(++year, d.getMonth(), d.getDate())
+      maturityYmd = formatLocalYmd(next)
     }
   }
 
