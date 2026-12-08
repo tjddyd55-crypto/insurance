@@ -13,6 +13,8 @@ import type { ClaimCaseRecord, ClaimCaseRequestSummary } from '../../api/claimCa
 export type ClaimCaseInfoStepProps = {
   commonData: ClaimCaseCommonData
   templateFields: unknown[]
+  /** 선택 보험사 양식 전체 fieldKey — 별도 지정 입력란 표시 판단용 */
+  templateFieldKeys?: string[]
   templateLoading: boolean
   disabled: boolean
   saveState: 'idle' | 'saving' | 'saved' | 'error'
@@ -179,6 +181,7 @@ export default function ClaimCaseInfoStep({
   saveError,
   overflowFieldKey,
   templateFields,
+  templateFieldKeys,
   insuredCustomerId,
   onPickCustomerForRole,
   onChange,
@@ -263,10 +266,12 @@ export default function ClaimCaseInfoStep({
     return 'insured'
   }, [notifyTarget])
 
-  const showNotifyOtherFields =
-    notifyTargetUiValue === 'other' &&
-    (hasTemplateFieldKey(templateFields, 'claim_notify_name') ||
-      hasTemplateFieldKey(templateFields, 'claim_notify_extra_phone'))
+  const hasFormKey = (key: string) =>
+    (templateFieldKeys ?? []).includes(key) || hasTemplateFieldKey(templateFields, key)
+  const notifyNeedsName = hasFormKey('claim_notify_name')
+  // 별도 안내 대상 이름 칸이 있는 양식은 연락처도 함께 받는다(라이나 등 claim_notify_phone 사용).
+  const notifyNeedsPhone = hasFormKey('claim_notify_extra_phone') || notifyNeedsName
+  const showNotifyOtherFields = notifyTargetUiValue === 'other' && (notifyNeedsName || notifyNeedsPhone)
 
   return (
     <section className="claim-case-step claim-case-step--info">
@@ -528,7 +533,7 @@ export default function ClaimCaseInfoStep({
         />
         {showNotifyOtherFields ? (
           <div className="insurance-claim-form__grid claim-case-info__notify-other">
-            {hasTemplateFieldKey(templateFields, 'claim_notify_name') ? (
+            {notifyNeedsName ? (
               <label className="insurance-claim-form__field">
                 <span className="insurance-claim-form__label">이름</span>
                 <FormInput
@@ -543,7 +548,7 @@ export default function ClaimCaseInfoStep({
                 />
               </label>
             ) : null}
-            {hasTemplateFieldKey(templateFields, 'claim_notify_extra_phone') ? (
+            {notifyNeedsPhone ? (
               <label className="insurance-claim-form__field">
                 <span className="insurance-claim-form__label">연락처</span>
                 <FormInput
