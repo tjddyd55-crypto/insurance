@@ -18,5 +18,5 @@ export function buildCustomerNextAgeDateSql(alias = 'c', today = "(CURRENT_TIMES
       (make_date(y, EXTRACT(MONTH FROM ${stored})::int, 1)
         + (EXTRACT(DAY FROM ${stored})::int - 1))::date AS anniversary
     ) AS dates
-  ) AS maturity_dates WHERE candidate > ${today})`
+  ) AS maturity_dates WHERE candidate >= ${today})`
 }
