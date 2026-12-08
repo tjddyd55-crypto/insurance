@@ -71,6 +71,8 @@ export default function ClaimCaseAppFilesImportModal({
     return ids
   }, [sortedGroups, alreadyAttached])
 
+  const [reloadKey, setReloadKey] = useState(0)
+
   useEffect(() => {
     if (!open || !token) return
     let cancelled = false
@@ -81,8 +83,8 @@ export default function ClaimCaseAppFilesImportModal({
       .then((res) => {
         if (!cancelled) setGroups(res.requests)
       })
-      .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : '불러오기 실패')
+      .catch(() => {
+        if (!cancelled) setError('고객 첨부자료를 불러오지 못했습니다. 다시 시도해 주세요.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -90,7 +92,7 @@ export default function ClaimCaseAppFilesImportModal({
     return () => {
       cancelled = true
     }
-  }, [open, token, customerId])
+  }, [open, token, customerId, reloadKey])
 
   useEffect(() => {
     if (!open || highlightRequestId == null) return
@@ -172,8 +174,19 @@ export default function ClaimCaseAppFilesImportModal({
 
           <div className="claim-modal-shell__body claim-app-files-import__body">
             {loading ? <p>불러오는 중…</p> : null}
-            {error ? <p className="claim-case-step__error">{error}</p> : null}
-            {!loading && sortedGroups.length === 0 ? (
+            {error ? (
+              <div className="claim-app-files-import__error">
+                <p className="claim-case-step__error">{error}</p>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                >
+                  다시 불러오기
+                </button>
+              </div>
+            ) : null}
+            {!loading && !error && sortedGroups.length === 0 ? (
               <p className="claim-app-files-import__empty">불러올 고객 첨부자료가 없습니다.</p>
             ) : null}
             {allSelectableIds.length > 0 ? (
