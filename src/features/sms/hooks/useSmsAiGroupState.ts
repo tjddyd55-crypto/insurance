@@ -49,6 +49,16 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     idempotencyKeyRef.current = randomIdempotencyKey()
   }, [])
 
+  const prepareLegacyRecreate = useCallback(
+    (prefillName: string) => {
+      resetPreview()
+      setQueryText('')
+      setError(null)
+      setGroupName(String(prefillName ?? '').trim())
+    },
+    [resetPreview],
+  )
+
   const runPreview = useCallback(async () => {
     if (!token?.trim()) return
     const text = queryText.trim()
@@ -172,6 +182,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     selectAllSendable,
     selectNoneSendable,
     resetPreview,
+    prepareLegacyRecreate,
   }
 }
 

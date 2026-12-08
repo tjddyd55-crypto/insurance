@@ -5,6 +5,8 @@ import { useConfirmDialog } from '../../../../components/dialog'
 import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState'
 import { formatGroupLastSentAt } from '../../utils/smsRecipientEligibility'
 import { isAiGroupMemberEditingLocked } from '../../utils/smsAiRecurringTargetGroups'
+import { isLegacyAiRecipientGroup } from '../../utils/smsLegacyAiGroupNotice'
+import SmsLegacyAiGroupNotice from './SmsLegacyAiGroupNotice'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 import SmsBulkGroupMemberSearch from './SmsBulkGroupMemberSearch'
 type SmsBulkGroupsPanelProps = {
@@ -13,6 +15,7 @@ type SmsBulkGroupsPanelProps = {
   layout: 'pc' | 'mobile'
   onManagementChange?: (managing: boolean) => void
   onLoaded?: () => void
+  onRecreateAiGroup?: (name: string) => void
   bottomSlot?: ReactNode
 }
 
@@ -22,6 +25,7 @@ export default function SmsBulkGroupsPanel({
   layout,
   onLoaded,
   onManagementChange,
+  onRecreateAiGroup,
   bottomSlot,
 }: SmsBulkGroupsPanelProps) {
   const [managing, setManaging] = useState(false)
@@ -203,13 +207,22 @@ export default function SmsBulkGroupsPanel({
                   ))}
                 </ul>
               ) : null}
-              {selectedGroup.groupType === 'AI' ? (
+              {selectedGroup.groupType === 'AI' && !isLegacyAiRecipientGroup(selectedGroup) ? (
                 <p className="sms-module__muted">
                   최신 조건 기준 {selectedGroup.recipientCount}명
                   {selectedGroup.membersRefreshedAt
                     ? ` (갱신 ${new Date(selectedGroup.membersRefreshedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })})`
                     : ''}
                 </p>
+              ) : null}
+              {isLegacyAiRecipientGroup(selectedGroup) ? (
+                <SmsLegacyAiGroupNotice
+                  groupName={selectedGroup.name}
+                  disabled={busy}
+                  onRecreateConditions={
+                    onRecreateAiGroup ? () => onRecreateAiGroup(selectedGroup.name) : undefined
+                  }
+                />
               ) : null}
             </div>
 
