@@ -1,7 +1,14 @@
+import { getKstDateString } from './dateTimeKst.js'
+
 /**
  * 보험나이·상령일 계산 — src/features/customers/utils/insuranceAge.ts 와 동일 알고리즘.
  * 서버 SMS 대상 검색·스냅샷에서 재사용한다.
  */
+
+function currentInsuranceDate() {
+  const [year, month, day] = getKstDateString().split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
 
 function startOfDay(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -14,7 +21,7 @@ export function formatLocalYmd(d) {
   return `${y}-${m}-${day}`
 }
 
-export function calculateInsuranceAgeFromBirthDate(birthDate, today = new Date()) {
+export function calculateInsuranceAgeFromBirthDate(birthDate, today = currentInsuranceDate()) {
   const birth = startOfDay(birthDate)
   const todayNorm = startOfDay(today)
 
@@ -33,7 +40,7 @@ export function calculateInsuranceAgeFromBirthDate(birthDate, today = new Date()
   const insuranceAge = todayNorm >= threshold ? age + 1 : age
   let nextBirthdayYear = birthdayYear
   let maturityDate = threshold
-  while (maturityDate <= todayNorm) {
+  while (maturityDate < todayNorm) {
     nextBirthdayYear += 1
     maturityDate = thresholdForYear(nextBirthdayYear)
   }
@@ -77,7 +84,7 @@ export function parseBirthDateFromRrn(rrn) {
   return birthDate
 }
 
-export function calculateInsuranceAgeFromRrn(rrn, today = new Date()) {
+export function calculateInsuranceAgeFromRrn(rrn, today = currentInsuranceDate()) {
   const birthDate = parseBirthDateFromRrn(rrn)
   if (!birthDate) {
     return null
@@ -86,7 +93,7 @@ export function calculateInsuranceAgeFromRrn(rrn, today = new Date()) {
   return { insuranceAge, maturityDate, birthDate }
 }
 
-export function getSangnyeongDday(maturityYmd, today = new Date()) {
+export function getSangnyeongDday(maturityYmd, today = currentInsuranceDate()) {
   if (!maturityYmd || typeof maturityYmd !== 'string') {
     return null
   }
@@ -101,7 +108,7 @@ export function getSangnyeongDday(maturityYmd, today = new Date()) {
   return Math.ceil((target.getTime() - todayNorm.getTime()) / (1000 * 60 * 60 * 24))
 }
 
-export function resolveCustomerInsuranceMetrics(row, today = new Date()) {
+export function resolveCustomerInsuranceMetrics(row, today = currentInsuranceDate()) {
   let computed = calculateInsuranceAgeFromRrn(row?.ssn ?? '', today)
   if (!computed && row?.birth_date) {
     const raw = row.birth_date
@@ -129,7 +136,7 @@ export function resolveCustomerInsuranceMetrics(row, today = new Date()) {
       const todayNorm = startOfDay(today)
       let year = todayNorm.getFullYear()
       let next = new Date(year, d.getMonth(), d.getDate())
-      while (next <= todayNorm) next = new Date(++year, d.getMonth(), d.getDate())
+      while (next < todayNorm) next = new Date(++year, d.getMonth(), d.getDate())
       maturityYmd = formatLocalYmd(next)
     }
   }
