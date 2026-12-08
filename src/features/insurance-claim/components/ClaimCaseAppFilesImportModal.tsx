@@ -22,6 +22,13 @@ type Props = {
   onConfirm: (fileIds: number[]) => void
 }
 
+function groupSelectableIds(
+  group: CustomerClaimAppRequestGroup,
+  alreadyAttached: Set<number>,
+): number[] {
+  return group.files.filter((f) => !alreadyAttached.has(f.id)).map((f) => f.id)
+}
+
 export default function ClaimCaseAppFilesImportModal({
   open,
   token,
@@ -56,9 +63,7 @@ export default function ClaimCaseAppFilesImportModal({
   const allSelectableIds = useMemo(() => {
     const ids: number[] = []
     for (const g of sortedGroups) {
-      for (const f of g.files) {
-        if (!alreadyAttached.has(f.id)) ids.push(f.id)
-      }
+      ids.push(...groupSelectableIds(g, alreadyAttached))
     }
     return ids
   }, [sortedGroups, alreadyAttached])
@@ -96,8 +101,23 @@ export default function ClaimCaseAppFilesImportModal({
 
   const toggleAll = () => {
     setSelected((prev) => {
-      if (prev.size >= allSelectableIds.length) return new Set()
+      if (prev.size >= allSelectableIds.length && allSelectableIds.length > 0) return new Set()
       return new Set(allSelectableIds)
+    })
+  }
+
+  const toggleGroup = (group: CustomerClaimAppRequestGroup) => {
+    const ids = groupSelectableIds(group, alreadyAttached)
+    if (ids.length === 0) return
+    setSelected((prev) => {
+      const allInGroup = ids.every((id) => prev.has(id))
+      const next = new Set(prev)
+      if (allInGroup) {
+        for (const id of ids) next.delete(id)
+      } else {
+        for (const id of ids) next.add(id)
+      }
+      return next
     })
   }
 
@@ -111,92 +131,144 @@ export default function ClaimCaseAppFilesImportModal({
       ]
     : []
 
-  const openViewer = useCallback(
-    (fileId: number, fileName: string) => {
-      setViewer({ fileId, fileName })
-    },
-    [],
-  )
+  const openViewer = useCallback((fileId: number, fileName: string) => {
+    setViewer({ fileId, fileName })
+  }, [])
 
   return (
     <>
-      <BaseDialog open={open} onClose={onClose} ariaLabel="고객 앱 첨부자료 불러오기" closeOnBackdrop={false} panelPreset="largeForm">
-        <div className="claim-app-files-import">
-          <h2 className="claim-app-files-import__title">고객 앱 첨부자료 불러오기</h2>
-          {loading ? <p>불러오는 중…</p> : null}
-          {error ? <p className="claim-case-step__error">{error}</p> : null}
-          {!loading && sortedGroups.length === 0 ? (
-            <p className="claim-app-files-import__empty">불러올 고객 첨부자료가 없습니다.</p>
-          ) : null}
-          {allSelectableIds.length > 0 ? (
-            <label className="claim-app-files-import__checkbox-row">
-              <input
-                type="checkbox"
-                checked={selected.size === allSelectableIds.length && allSelectableIds.length > 0}
-                onChange={toggleAll}
-              />
-              전체 선택
-            </label>
-          ) : null}
-          {sortedGroups.map((group) => (
-            <section key={group.id} className="claim-app-files-import__group">
-              <h3 className="claim-app-files-import__group-title">
-                접수 {formatKstDateDisplay(group.submittedAt) || '날짜 미상'} · {group.title || '청구 접수'}
-              </h3>
-              <ul className="claim-app-files-import__files">
-                {group.files.map((file) => {
-                  const isAttached = isCustomerAppFileAttached(attached, file.id)
-                  return (
-                    <li key={file.id} className="claim-app-files-import__file">
-                      <button
-                        type="button"
-                        className="claim-app-files-import__thumb-btn"
-                        onClick={() => openViewer(file.id, file.fileName)}
-                        aria-label={`${file.fileName} 미리보기`}
-                      >
-                        <ClaimAuthBlobImage
-                          token={token}
-                          className="claim-app-files-import__thumb"
-                          fetchBlob={() => fetchCustomerClaimAppFileBlob(token, customerId, file.id)}
-                        />
-                      </button>
-                      <div className="claim-app-files-import__meta">
-                        <span className="claim-app-files-import__name">{file.fileName}</span>
-                        <span className="claim-app-files-import__detail">
-                          {formatKstDateDisplay(file.uploadedAt) || '날짜 미상'} · {file.contentType || '파일'}
-                        </span>
-                        {isAttached ? (
-                          <span className="claim-app-files-import__badge">첨부됨</span>
-                        ) : (
-                          <label className="claim-app-files-import__checkbox-row">
-                            <input
-                              type="checkbox"
-                              checked={selected.has(file.id)}
-                              disabled={isAttached}
-                              onChange={() => toggle(file.id, isAttached)}
-                            />
-                            선택
-                          </label>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
-          <footer className="claim-app-files-import__footer">
-            <FormButton htmlType="button" variant="secondary" onClick={onClose} disabled={busy}>
-              취소
-            </FormButton>
-            <FormButton
-              htmlType="button"
-              variant="primary"
-              disabled={busy || selected.size === 0}
-              onClick={() => onConfirm([...selected])}
+      <BaseDialog
+        open={open}
+        onClose={onClose}
+        ariaLabel="고객 첨부자료 불러오기"
+        closeOnBackdrop={false}
+        panelPreset="largeForm"
+        panelClassName="claim-app-files-import-panel"
+      >
+        <div className="claim-modal-shell claim-app-files-import">
+          <header className="claim-modal-shell__header">
+            <h2 className="claim-app-files-import__title">고객 첨부자료 불러오기</h2>
+            <button
+              type="button"
+              className="claim-modal-shell__close"
+              aria-label="닫기"
+              disabled={busy}
+              onClick={onClose}
             >
-              선택 첨부
-            </FormButton>
+              ×
+            </button>
+          </header>
+
+          <div className="claim-modal-shell__body claim-app-files-import__body">
+            {loading ? <p>불러오는 중…</p> : null}
+            {error ? <p className="claim-case-step__error">{error}</p> : null}
+            {!loading && sortedGroups.length === 0 ? (
+              <p className="claim-app-files-import__empty">불러올 고객 첨부자료가 없습니다.</p>
+            ) : null}
+            {allSelectableIds.length > 0 ? (
+              <label className="claim-app-files-import__checkbox-row claim-app-files-import__select-all">
+                <input
+                  type="checkbox"
+                  checked={selected.size === allSelectableIds.length && allSelectableIds.length > 0}
+                  onChange={toggleAll}
+                />
+                전체 선택
+              </label>
+            ) : null}
+            {sortedGroups.map((group) => {
+              const groupIds = groupSelectableIds(group, alreadyAttached)
+              const groupAllSelected =
+                groupIds.length > 0 && groupIds.every((id) => selected.has(id))
+              const memoLine = [group.title, group.memo].filter(Boolean).join(' · ')
+              return (
+                <section key={group.id} className="claim-app-files-import__group">
+                  <h3 className="claim-app-files-import__group-title">
+                    접수 {formatKstDateDisplay(group.submittedAt) || '날짜 미상'}
+                    {memoLine ? ` · ${memoLine}` : ''}
+                  </h3>
+                  {groupIds.length > 0 ? (
+                    <label className="claim-app-files-import__checkbox-row claim-app-files-import__group-select">
+                      <input
+                        type="checkbox"
+                        checked={groupAllSelected}
+                        onChange={() => toggleGroup(group)}
+                      />
+                      이 접수 전체 선택
+                    </label>
+                  ) : null}
+                  {group.files.length === 0 ? (
+                    <p className="claim-app-files-import__group-empty">첨부 가능한 자료가 없습니다.</p>
+                  ) : (
+                    <ul className="claim-app-files-import__files">
+                      {group.files.map((file) => {
+                        const isAttached = isCustomerAppFileAttached(attached, file.id)
+                        return (
+                          <li key={file.id} className="claim-app-files-import__file">
+                            <button
+                              type="button"
+                              className="claim-app-files-import__thumb-btn"
+                              onClick={() => openViewer(file.id, file.fileName)}
+                              aria-label={`${file.fileName} 확대보기`}
+                            >
+                              <ClaimAuthBlobImage
+                                token={token}
+                                className="claim-app-files-import__thumb"
+                                fetchBlob={() =>
+                                  fetchCustomerClaimAppFileBlob(token, customerId, file.id)
+                                }
+                              />
+                            </button>
+                            <div className="claim-app-files-import__meta">
+                              <span className="claim-app-files-import__name">{file.fileName}</span>
+                              <span className="claim-app-files-import__detail">
+                                {file.contentType || '파일'}
+                              </span>
+                              <button
+                                type="button"
+                                className="claim-app-files-import__zoom-link"
+                                onClick={() => openViewer(file.id, file.fileName)}
+                              >
+                                확대보기
+                              </button>
+                              {isAttached ? (
+                                <span className="claim-app-files-import__badge">첨부됨</span>
+                              ) : (
+                                <label className="claim-app-files-import__checkbox-row">
+                                  <input
+                                    type="checkbox"
+                                    checked={selected.has(file.id)}
+                                    disabled={isAttached}
+                                    onChange={() => toggle(file.id, isAttached)}
+                                  />
+                                  선택
+                                </label>
+                              )}
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+
+          <footer className="claim-modal-shell__footer claim-app-files-import__footer">
+            <span className="claim-app-files-import__selected-count">선택 {selected.size}개</span>
+            <div className="claim-app-files-import__footer-actions">
+              <FormButton htmlType="button" variant="secondary" onClick={onClose} disabled={busy}>
+                취소
+              </FormButton>
+              <FormButton
+                htmlType="button"
+                variant="primary"
+                disabled={busy || selected.size === 0}
+                onClick={() => onConfirm([...selected])}
+              >
+                선택 첨부
+              </FormButton>
+            </div>
           </footer>
         </div>
       </BaseDialog>

@@ -100,7 +100,7 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
     document.body.innerHTML = ''
   })
 
-  it('opens modal with consent link, 확인 checkbox, 재작성, and footer actions', async () => {
+  it('shows consent preview on step and simplified sign modal without ack checkbox', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -121,6 +121,10 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
       await Promise.resolve()
     })
 
+    expect(
+      [...container.querySelectorAll('button')].some((b) => b.textContent?.trim() === '청구서·동의서 확인'),
+    ).toBe(true)
+
     const signBtn = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === '서명하기')
     expect(signBtn).toBeTruthy()
 
@@ -128,15 +132,10 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
       signBtn!.click()
     })
 
-    await act(async () => {
-      await Promise.resolve()
-    })
-
     const modal = document.body.querySelector('.claim-signature-modal')
     expect(modal).toBeTruthy()
-    expect(modal?.textContent).toContain('개인정보 수집·이용 및 제3자 제공 동의')
-    expect(modal?.querySelector('.claim-signature-modal__ack input[type="checkbox"]')).toBeTruthy()
-    expect(modal?.textContent).toContain('확인')
+    expect(modal?.querySelector('.claim-signature-modal__ack')).toBeNull()
+    expect(modal?.textContent?.includes('개인정보 수집·이용 및 제3자 제공 동의')).toBe(false)
     expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '재작성')).toBe(true)
     expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '취소')).toBe(true)
     expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '서명 완료')).toBe(true)

@@ -52,7 +52,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
   const [active, setActive] = useState<ActiveSigner | null>(null)
   const [consentOpen, setConsentOpen] = useState(false)
   const [consentLabels, setConsentLabels] = useState<string[]>([])
-  const [consentAck, setConsentAck] = useState(false)
+  const [consentPreviewTitle, setConsentPreviewTitle] = useState('')
   const [applyOther, setApplyOther] = useState<Record<number, boolean>>({})
   const [linkByRole, setLinkByRole] = useState<Record<string, string>>({})
   const [linkBusyRole, setLinkBusyRole] = useState<string | null>(null)
@@ -117,16 +117,11 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
 
   const canNext = allSignersComplete(statusRows)
 
-  const openSignModal = async (item: ActiveSigner) => {
-    setActive(item)
-    setConsentAck(false)
-    setApplyOther({})
-    setConsentLabels([])
-    const req = caseRecord.requests?.find((r) => r.id === item.requestId)
+  const loadConsentLabels = async (requestId: number): Promise<string[]> => {
+    const req = caseRecord.requests?.find((r) => r.id === requestId)
     const companyId = req?.insuranceCompanyId
     if (companyId == null) {
-      setConsentLabels(['동의 항목을 불러올 수 없습니다.'])
-      return
+      return ['동의 항목을 불러올 수 없습니다.']
     }
     try {
       const { fields } = await getClaimCompanyDocumentFields(token, companyId, 'consent_form')
@@ -134,10 +129,24 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
         .filter((f) => String(f.fieldType ?? '').toLowerCase() === 'checkbox')
         .map((f) => f.label?.trim() || f.fieldKey)
         .filter(Boolean)
-      setConsentLabels(labels)
+      return labels.length > 0 ? labels : ['동의서에 표시되는 항목이 없습니다.']
     } catch {
-      setConsentLabels(['개인정보 수집·이용 동의', '민감정보 처리 동의'])
+      return ['개인정보 수집·이용 동의', '민감정보 처리 동의']
     }
+  }
+
+  const openSignModal = (item: ActiveSigner) => {
+    setActive(item)
+    setApplyOther({})
+  }
+
+  const openConsentPreview = async (requestId: number) => {
+    const companyName = companyNameForRequest(caseRecord, requestId)
+    setConsentPreviewTitle(companyName)
+    setConsentOpen(true)
+    setConsentLabels(['불러오는 중…'])
+    const labels = await loadConsentLabels(requestId)
+    setConsentLabels(labels)
   }
 
   const otherRequestsForApply = useMemo(() => {
@@ -156,10 +165,6 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
 
   const finishInPersonSign = async () => {
     if (!active || !token) return
-    if (!consentAck) {
-      setError('동의 내용 확인 후 체크해 주세요.')
-      return
-    }
     const pad = padRef.current
     if (!pad || pad.isEmpty()) {
       setError('서명을 입력해 주세요.')
@@ -247,7 +252,19 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
       <div className="claim-signature-status-list">
         {statusRows.map((row) => (
           <article key={row.requestId} className="claim-signature-insurer">
-            <h3 className="claim-signature-insurer__title">{companyNameForRequest(caseRecord, row.requestId)}</h3>
+            <div className="claim-signature-insurer__head">
+              <h3 className="claim-signature-insurer__title">
+                {companyNameForRequest(caseRecord, row.requestId)}
+              </h3>
+              <FormButton
+                htmlType="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void openConsentPreview(row.requestId)}
+              >
+                청구서·동의서 확인
+              </FormButton>
+            </div>
             <ul className="claim-signature-signers">
               {row.requiredSigners.map((signer) => (
                 <li key={`${row.requestId}-${signer.role}`} className="claim-signature-signer">
@@ -272,7 +289,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
                       htmlType="button"
                       variant="secondary"
                       onClick={() =>
-                        void openSignModal({
+                        openSignModal({
                           requestId: row.requestId,
                           companyName: companyNameForRequest(caseRecord, row.requestId),
                           signer,
@@ -345,21 +362,6 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
             <h3 className="claim-signature-modal__title">
               {active.companyName} · {active.signer.label}
             </h3>
-            <div className="claim-signature-modal__divider" role="separator" />
-            <div className="claim-signature-modal__consent-row">
-              <button
-                type="button"
-                className="claim-signature-modal__consent-link"
-                onClick={() => setConsentOpen(true)}
-              >
-                개인정보 수집·이용 및 제3자 제공 동의
-              </button>
-              <label className="claim-signature-modal__ack">
-                <input type="checkbox" checked={consentAck} onChange={(e) => setConsentAck(e.target.checked)} />
-                <span>확인</span>
-              </label>
-            </div>
-            <div className="claim-signature-modal__divider" role="separator" />
             <SignaturePad ref={padRef} className="claim-signature-modal__pad" />
             <div className="claim-signature-modal__pad-actions">
               <FormButton htmlType="button" variant="secondary" onClick={() => padRef.current?.clear()}>
@@ -397,7 +399,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
 
       <BaseDialog open={consentOpen} onClose={() => setConsentOpen(false)} ariaLabel="동의 항목" closeOnBackdrop>
         <div className="claim-consent-preview">
-          <h3>동의 항목</h3>
+          <h3>{consentPreviewTitle ? `${consentPreviewTitle} · 동의 항목` : '동의 항목'}</h3>
           <ul>
             {consentLabels.map((label) => (
               <li key={label}>{label}</li>

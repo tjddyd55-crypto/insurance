@@ -37,6 +37,22 @@ const DOWNLOAD_KINDS: Array<{ kind: ClaimDocumentKind; label: string }> = [
   { kind: 'full', label: '전체(첨부 포함)' },
 ]
 
+function isRequestGenerated(req: ClaimCaseRequestSummary): boolean {
+  return req.generated || Boolean(req.generatedDocumentMetadata?.documents?.length)
+}
+
+function resolvePdfStatusLabel(
+  req: ClaimCaseRequestSummary,
+  busy: boolean,
+  generateError: ClaimGenerateErrorView | null,
+): { label: string; mod: string } {
+  const generated = isRequestGenerated(req)
+  if (busy) return { label: '생성 중…', mod: 'busy' }
+  if (generated) return { label: '생성 완료', mod: 'done' }
+  if (generateError) return { label: '생성 실패', mod: 'error' }
+  return { label: '생성 전', mod: 'pending' }
+}
+
 function mergeRequests(
   caseRecord: ClaimCaseRecord,
   generated: ClaimCaseRequestSummary[] | null,
@@ -175,12 +191,14 @@ export default function ClaimCaseReviewStep({
 
   return (
     <section className="claim-case-step claim-case-review" aria-label="최종 검토">
-      <header className="claim-case-step__header">
+      <header className="claim-case-step__header claim-case-review__header">
         <h2>최종 확인·PDF</h2>
-        <p className="claim-case-step__hint">PDF 다운로드는 보험회사 접수 완료를 의미하지 않습니다.</p>
+        <p className="claim-case-step__hint claim-case-review__hint">
+          PDF 다운로드는 보험회사 접수 완료를 의미하지 않습니다.
+        </p>
       </header>
 
-      <div className="claim-case-step__footer">
+      <div className="claim-case-review__toolbar">
         <FormButton htmlType="button" variant="secondary" onClick={onGoAttachments}>
           첨부로 돌아가기
         </FormButton>
@@ -199,15 +217,28 @@ export default function ClaimCaseReviewStep({
       <div className="claim-case-review__cards">
         {displayRequests.map((req) => {
           const meta = req.generatedDocumentMetadata
-          const generated = req.generated || Boolean(meta?.documents?.length)
+          const generated = isRequestGenerated(req)
+          const status = resolvePdfStatusLabel(req, busy, generateError)
           const claimPages = pageCountForGeneratedKind(meta, 'claim')
           const consentPages = pageCountForGeneratedKind(meta, 'consent')
           const attachPages = attachmentPagesFromGenerated(meta)
           const fullPages = pageCountForGeneratedKind(meta, 'full')
+          const statusDetail =
+            !busy && !generated && generateError?.type === 'generic'
+              ? generateError.message
+              : null
 
           return (
             <article key={req.id} className="claim-case-review__card">
-              <h3>{req.companyName ?? `회사 #${req.insuranceCompanyId}`}</h3>
+              <div className="claim-case-review__card-head">
+                <h3 className="claim-case-review__company-name">
+                  {req.companyName ?? `회사 #${req.insuranceCompanyId}`}
+                </h3>
+                <span className={`claim-case-review__status claim-case-review__status--${status.mod}`}>
+                  {status.label}
+                </span>
+              </div>
+              {statusDetail ? <p className="claim-case-step__error">{statusDetail}</p> : null}
               {!generated ? (
                 <p className="claim-case-review__pending">PDF 생성 후 다운로드·미리보기를 사용할 수 있습니다.</p>
               ) : (
@@ -219,7 +250,7 @@ export default function ClaimCaseReviewStep({
                     <li>첨부 {attachPages}페이지</li>
                     <li>전체 {fullPages ?? '—'}페이지</li>
                   </ul>
-                  <div className="claim-case-review__actions">
+                  <div className="claim-case-review__doc-actions">
                     <FormButton
                       htmlType="button"
                       variant="secondary"
@@ -239,8 +270,6 @@ export default function ClaimCaseReviewStep({
                         {kind === 'claim' ? '청구서 미리보기' : '동의서 미리보기'}
                       </FormButton>
                     ))}
-                  </div>
-                  <div className="claim-case-review__downloads">
                     {DOWNLOAD_KINDS.map(({ kind, label }) => (
                       <FormButton
                         key={kind}
