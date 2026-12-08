@@ -1,4 +1,3 @@
-import { buildCustomerNextAgeDateSql } from './customerNextAgeDateSql.js'
 import { escapeIlikePattern } from './customerConsultationListQuery.js'
 
 /**
@@ -224,7 +223,7 @@ function compileOneFilter(filter, ctx) {
         : field === 'renewalDate'
           ? 'c.renewal_date'
           : field === 'nextAgeDate'
-            ? buildCustomerNextAgeDateSql('c')
+            ? 'c.next_age_date'
             : 'c.created_at::date'
     if (op === 'BETWEEN' || op === 'PERIOD') {
       const p1 = ph()
