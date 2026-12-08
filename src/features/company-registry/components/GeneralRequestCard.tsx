@@ -3,8 +3,17 @@ import { cleanPhone, formatPhone } from '../../contacts/utils/phone'
 import { decodeGeneralRequest, hasGeneralRequest } from '../domain/generalRequestFields'
 import type { CompanyDirectoryEntry } from '../domain/types'
 import { copyToClipboard } from '../utils/clipboard'
+import { CompanyCardInsurerTitle } from './CompanyCardInsurerTitle'
 
-export function GeneralRequestCard({ entry, onCopyFeedback }: { entry: CompanyDirectoryEntry; onCopyFeedback?: (message: string) => void }) {
+export function GeneralRequestCard({
+  entry,
+  onCopyFeedback,
+  logoPath,
+}: {
+  entry: CompanyDirectoryEntry
+  onCopyFeedback?: (message: string) => void
+  logoPath?: string
+}) {
   const g = decodeGeneralRequest(entry.general)
   const copy = (value: string) => void copyToClipboard(value).then(ok => onCopyFeedback?.(ok ? '복사되었습니다.' : '복사하지 못했습니다.'))
   const rows = [
@@ -21,7 +30,9 @@ export function GeneralRequestCard({ entry, onCopyFeedback }: { entry: CompanyDi
     { label: '방문일', value: entry.visitInfo, kind: 'text' },
   ].filter(row => row.value.trim())
   return <article className="company-card">
-    <div className="company-card__header"><h3 className="company-card__title">{entry.name}</h3></div>
+    <div className="company-card__header">
+      <CompanyCardInsurerTitle companyName={entry.name} logoPath={logoPath} />
+    </div>
     <div className="company-info-block">
       {rows.map(row => {
         const phone = row.kind === 'tel' || row.kind === 'fax'

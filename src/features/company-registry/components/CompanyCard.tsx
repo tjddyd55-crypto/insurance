@@ -15,6 +15,7 @@ import {
   formatCompanyUpdatedBadgeDate,
   type CompanyDirectoryChangeSummary,
 } from '../utils/companyDirectoryChanges'
+import { CompanyCardInsurerTitle } from './CompanyCardInsurerTitle'
 
 function telHref(raw: string): string {
   const d = cleanPhone(raw)
@@ -56,6 +57,8 @@ export type CompanyCardProps =
       onCopyFeedback?: (message: string) => void
       /** 마지막 저장 기준 변경 요약(기준일 배지 + 변경 필드 빨간 강조). 없으면 강조/배지 미표시. */
       changeSummary?: CompanyDirectoryChangeSummary
+      /** 연락처 조회 화면 보험사 로고. 미전달 시 제목은 텍스트만. */
+      logoPath?: string
     }
   | {
       variant: 'history'
@@ -81,7 +84,7 @@ export function CompanyCard(props: CompanyCardProps) {
     return (
       <article className="company-card">
         <div className="company-card__header">
-          <h3 className="company-card__title">{c.name}</h3>
+          <CompanyCardInsurerTitle companyName={c.name} logoPath={props.logoPath} />
           {updatedBadgeDate ? (
             <span className="company-card__updated-badge" title="마지막 수정일">
               수정일 {updatedBadgeDate}
