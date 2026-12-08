@@ -3,7 +3,7 @@ import { FormButton, FormInput } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
 import { fetchActiveInsurerSites, type InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
 import { InsurerSiteLogoMark } from '../../insurer-sites/components/InsurerSiteLogoMark'
-import { findNewsletterInsurerLogo } from '../../insurer-news/utils/newsletterInsurerLogo'
+import { resolveInsurerLogoWithSupplements } from '../../insurer-news/utils/newsletterInsurerLogo'
 import { BaseDialog } from '../../../components/dialog/BaseDialog'
 import {
   ALL_USER_INSURER_ACCOUNT_CATEGORIES,
@@ -169,7 +169,18 @@ function AccountSection({
                   <AccountRowEditor
                     key={`${row.id}-${row.updatedAt}`}
                     row={row}
-                    logoPath={category === 'GENERAL' ? undefined : findNewsletterInsurerLogo({insurerName: row.companyName}, insurerSites.filter(site=>site.category===(category==='LIFE'?'life':'non_life')))}
+                    logoPath={
+                      category === 'GENERAL'
+                        ? undefined
+                        : resolveInsurerLogoWithSupplements(
+                            row.companyName,
+                            insurerSites.filter(
+                              (site) =>
+                                site.category === (category === 'LIFE' ? 'life' : 'non_life'),
+                            ),
+                            category === 'LIFE' ? 'life' : 'non_life',
+                          )
+                    }
                     pending={pendingId === row.id}
                     onSave={(patch) => onSave(row, patch)}
                     onDelete={() => onDelete(row)}
