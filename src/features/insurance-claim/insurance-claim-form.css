@@ -1088,17 +1088,19 @@
 }
 
 .claim-company-group__list.claim-company-group__list--multi {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  /* 그룹(생명·손해) 내부 2열 균등 버튼 — PC 한 행 최대 4개 */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
 }
 
-@media (min-width: 900px) {
-  .claim-company-group__list--multi .claim-company-option--multi {
-    width: auto;
-    flex: 0 0 auto;
-  }
+.claim-company-group__list.claim-company-group__list--multi .claim-company-option--multi {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  min-height: 38px;
+  justify-content: center;
 }
 
 .claim-company-group__list--multi .claim-company-option__name {

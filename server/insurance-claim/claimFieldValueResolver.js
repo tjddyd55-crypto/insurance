@@ -73,7 +73,7 @@ function shouldBlankAccidentFieldForDisease(fieldKey, claimData) {
   return ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key)
 }
 
-function resolveClaimTypeCheckboxValue(fieldKey, claimType) {
+function resolveClaimTypeCheckboxValue(fieldKey, claimType, field) {
   const match = String(fieldKey ?? '').match(/^claim_type_(disease|injury|traffic)$/)
   if (!match) {
     return null
@@ -81,7 +81,8 @@ function resolveClaimTypeCheckboxValue(fieldKey, claimType) {
   if (!claimType) {
     return ''
   }
-  return match[1] === claimType ? 'yes' : ''
+  // 배치의 checkedValue(예: 'agree')를 그대로 써야 보험사 양식마다 체크가 찍힌다.
+  return match[1] === claimType ? defaultCheckedValueForField(field) : ''
 }
 
 function resolvedNotifyTarget(claimData) {
@@ -467,7 +468,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
-    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType)
+    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType, field)
     if (claimTypeCheckbox !== null) {
       out[key] = claimTypeCheckbox
       continue

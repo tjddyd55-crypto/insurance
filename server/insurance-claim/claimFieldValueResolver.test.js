@@ -426,3 +426,16 @@ test('청구서 claim_form — 기존 필드 매핑 유지', () => {
     payment_bank_name: '국민은행',
   })
 })
+
+test('청구 유형 체크박스 — 배치 checkedValue(agree)를 그대로 사용', () => {
+  const fields = [
+    { fieldKey: 'claim_type_injury', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+    { fieldKey: 'claim_type_disease', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+  ]
+  const filled = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, claimType: 'injury' },
+  })
+  assert.equal(filled.claim_type_injury, 'agree')
+  assert.equal(filled.claim_type_disease, '')
+})
