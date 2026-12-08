@@ -6,7 +6,13 @@ import FormSelect from '../../../../components/form/FormSelect'
 import FormTextarea from '../../../../components/form/FormTextarea'
 import Modal from '../../../../components/ui/Modal'
 import type { useSmsAiRecurringState } from '../../hooks/useSmsAiRecurringState'
-import type { AiRecurringConfig, AiRecurringOccurrenceHistory, AiRecurringPreview } from '../../types/smsAiRecurringTypes'
+import type {
+  AiRecurringConfig,
+  AiRecurringOccurrenceHistory,
+  AiRecurringPinnedNextOccurrence,
+  AiRecurringPreview,
+  AiRecurringRule,
+} from '../../types/smsAiRecurringTypes'
 import {
   formatAiRecurringAiStatusLabel,
   formatAiRecurringApprovalLabel,
@@ -14,6 +20,11 @@ import {
   formatAiRecurringTargetTypeLabel,
 } from '../../utils/smsAiRecurringOccurrenceLabels'
 import { ensureKeywordInputRows, validateAiRecurringKeywords } from '../../utils/smsAiRecurringKeywords'
+import {
+  formatAiRecurringRuleLastRunStatusLabel,
+  formatAiRecurringScheduleKst,
+  summarizeAiRecurringKeywords,
+} from '../../utils/smsAiRecurringRuleListFormat'
 import {
   AI_RECURRING_WEEKDAY_OPTIONS,
   scheduleNeedsAnchorStartDate,
@@ -128,6 +139,7 @@ function WeekdayToggles({
 
 function AiRecurringPreviewPanel({
   preview,
+  pinnedNextOccurrence,
   editBody,
   onEditBody,
   loading,
@@ -138,6 +150,7 @@ function AiRecurringPreviewPanel({
   onPin,
 }: {
   preview: AiRecurringPreview | null
+  pinnedNextOccurrence: AiRecurringPinnedNextOccurrence | null | undefined
   editBody: string
   onEditBody: (v: string) => void
   loading: boolean
@@ -159,6 +172,15 @@ function AiRecurringPreviewPanel({
           AI 문자 미리보기
         </FormButton>
       </div>
+      {pinnedNextOccurrence ? (
+        <p className="sms-automation-rules__hint sms-ai-recurring-preview__pin-notice">
+          다음 회차 고정 본문: {pinnedNextOccurrence.bodyPreview}
+          {pinnedNextOccurrence.bodyPreview.length === 60 ? '…' : ''}
+          {pinnedNextOccurrence.pinnedAt
+            ? ` (고정 시각 ${formatAiRecurringScheduleKst(pinnedNextOccurrence.pinnedAt)})`
+            : ''}
+        </p>
+      ) : null}
       {preview ? (
         <>
           <p className="sms-automation-rules__preview-hint">
@@ -226,6 +248,38 @@ function AiRecurringPreviewPanel({
         </>
       ) : null}
     </section>
+  )
+}
+
+function AiRecurringRuleListCard({
+  rule,
+  selected,
+  onSelect,
+}: {
+  rule: AiRecurringRule
+  selected: boolean
+  onSelect: () => void
+}) {
+  const statusLabel = formatAiRecurringRuleLastRunStatusLabel(rule.lastRunStatus)
+  const nextLabel = rule.nextScheduledAt ? formatAiRecurringScheduleKst(rule.nextScheduledAt) : '—'
+  return (
+    <li>
+      <button
+        type="button"
+        className={`sms-automation-rules__list-item${selected ? ' sms-automation-rules__list-item--active' : ''}`}
+        onClick={onSelect}
+      >
+        <span className="sms-automation-rules__list-item-name sms-automation-rules__list-item-name--ellipsis">
+          {rule.ruleName}
+        </span>
+        <span className="sms-automation-rules__list-item-meta sms-automation-rules__list-item-meta--keywords">
+          {summarizeAiRecurringKeywords(rule.aiRecurring?.keywords)}
+        </span>
+        <span className="sms-automation-rules__list-item-meta">
+          다음 {nextLabel} · {statusLabel} · {rule.isActive ? '사용' : '중지'}
+        </span>
+      </button>
+    </li>
   )
 }
 
@@ -309,20 +363,12 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
           {state.loading ? <p className="sms-automation-rules__muted">불러오는 중…</p> : null}
           <ul className="sms-automation-rules__list">
             {state.rules.map((rule) => (
-              <li key={rule.id}>
-                <button
-                  type="button"
-                  className={`sms-automation-rules__list-item${state.selectedId === rule.id ? ' sms-automation-rules__list-item--active' : ''}`}
-                  onClick={() => state.selectRule(rule.id)}
-                >
-                  <strong>{rule.ruleName}</strong>
-                  <span className="sms-automation-rules__muted">
-                    {rule.aiRecurring?.keywords?.slice(0, 3).join(', ') || '키워드 없음'} · {rule.sendTime} · 다음{' '}
-                    {rule.nextScheduledAt ? formatKoDateTime(rule.nextScheduledAt) : '—'} · {rule.lastRunStatus ?? '미실행'} ·{' '}
-                    {rule.isActive ? '사용' : '중지'}
-                  </span>
-                </button>
-              </li>
+              <AiRecurringRuleListCard
+                key={rule.id}
+                rule={rule}
+                selected={state.selectedId === rule.id}
+                onSelect={() => state.selectRule(rule.id)}
+              />
             ))}
           </ul>
         </section>
@@ -462,7 +508,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                   <label className="sms-automation-rules__field">
                     <span className="sms-automation-rules__label">대상 그룹</span>
                     <FormSelect
-                      className="sms-automation-rules__control sms-ai-recurring-editor__select-narrow"
+                      className="sms-automation-rules__control"
                       value={state.config.groupId ? String(state.config.groupId) : ''}
                       onChange={(e) =>
                         state.setConfig({ ...state.config, groupId: Number(e.target.value) || null })
@@ -512,7 +558,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                 <label className="sms-automation-rules__field">
                   <span className="sms-automation-rules__label">발신번호</span>
                   <FormSelect
-                    className="sms-automation-rules__control sms-ai-recurring-editor__select-narrow"
+                    className="sms-automation-rules__control"
                     value={state.config.senderNumberId ? String(state.config.senderNumberId) : ''}
                     onChange={(e) =>
                       state.setConfig({ ...state.config, senderNumberId: Number(e.target.value) || 0 })
@@ -529,7 +575,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                 <label className="sms-automation-rules__field">
                   <span className="sms-automation-rules__label">참고자료 활용 기간</span>
                   <FormSelect
-                    className="sms-automation-rules__control sms-ai-recurring-editor__select-narrow"
+                    className="sms-automation-rules__control"
                     value={state.config.referencePeriodDays == null ? 'all' : String(state.config.referencePeriodDays)}
                     onChange={(e) =>
                       state.setConfig({
@@ -588,7 +634,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
 
               {selectedRule?.nextScheduledAt ? (
                 <p className="sms-automation-rules__muted">
-                  다음 발송 예정: {formatKoDateTime(selectedRule.nextScheduledAt)}
+                  다음 발송 예정: {formatAiRecurringScheduleKst(selectedRule.nextScheduledAt)}
                 </p>
               ) : null}
 
@@ -620,6 +666,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
               {state.selectedId ? (
                 <AiRecurringPreviewPanel
                   preview={state.preview}
+                  pinnedNextOccurrence={selectedRule?.pinnedNextOccurrence}
                   editBody={state.previewEditBody}
                   onEditBody={state.setPreviewEditBody}
                   loading={state.previewLoading}
