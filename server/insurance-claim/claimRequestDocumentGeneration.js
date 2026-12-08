@@ -293,6 +293,7 @@ export async function generateClaimRequestDocuments(deps) {
       storageKey: consentStorageKey,
       pageCount: consentPages,
       fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'consent', generatedAt),
+      previewBuffer: persist ? undefined : consentMerged,
     },
     {
       kind: 'bundle',

@@ -350,6 +350,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
         onClose={() => !busy && setActive(null)}
         ariaLabel="대면 서명"
         closeOnBackdrop={false}
+        closeOnEsc={!viewerOpen}
         panelPreset="default"
         panelClassName="claim-signature-modal-panel"
       >
