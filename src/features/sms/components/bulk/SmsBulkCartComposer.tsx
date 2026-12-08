@@ -201,7 +201,7 @@ export default function SmsBulkCartComposer({ variant, module, bulkState, adDisp
           </div>
         }
         below={
-          <div className="sms-module__preview">
+          <div className="sms-module__preview sms-bulk-compose-estimate">
             <p>
               예상 발송 {currentPreview ? preview.sendableCount : summary.sendable}건
               {currentPreview ? ` / 제외 ${preview.skippedCount}건` : ' · 미리보기로 확인해주세요.'}
