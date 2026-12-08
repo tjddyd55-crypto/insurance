@@ -61,7 +61,10 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
       continue
     }
 
-    const validated = validateGeneratedSmsBody(raw, input.length, { referenceCorpus })
+    const validated = validateGeneratedSmsBody(raw, input.length, {
+      referenceCorpus,
+      ruleKeywords: input.keywords,
+    })
     if (!validated.ok) {
       lastError = validated
       continue

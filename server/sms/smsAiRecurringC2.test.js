@@ -86,7 +86,7 @@ test('snippet prefers summary and customerUsableInfo over raw normalized text', 
 test('validate rejects premium amount without reference corpus', () => {
   const r = validateGeneratedSmsBody('안녕 {고객명} 월 3만원입니다', 'normal', { referenceCorpus: '' })
   assert.equal(r.ok, false)
-  assert.equal(r.code, 'uncited_amount')
+  assert.equal(r.code, 'amount_without_reference')
 })
 
 test('compliance flags promotional body for review under auto', () => {

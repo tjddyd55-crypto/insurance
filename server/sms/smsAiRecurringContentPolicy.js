@@ -6,6 +6,29 @@ import { buildSmsTemplateVariableMap } from './smsMessageUtils.js'
 
 const ALLOWED_TEMPLATE_TOKENS = new Set(Object.keys(buildSmsTemplateVariableMap({})))
 
+const GENERIC_INSURANCE_CATEGORY_TERMS = [
+  '암보험',
+  '실손보험',
+  '실비보험',
+  '자동차보험',
+  '운전자보험',
+  '간병보험',
+  '치매보험',
+  '어린이보험',
+  '태아보험',
+  '종신보험',
+  '정기보험',
+  '연금보험',
+  '저축보험',
+  '건강보험',
+  '화재보험',
+  '여행자보험',
+  '상해보험',
+  '질병보험',
+  '보험 만기',
+  '상령일',
+]
+
 const FORBIDDEN_PATTERNS = [
   /보장합니다/,
   /지급\s*보장/,
@@ -17,6 +40,96 @@ const FORBIDDEN_PATTERNS = [
   /공포/,
   /당장\s*가입/,
 ]
+
+const INSURER_NAME_PATTERNS = [
+  /[가-힣A-Za-z0-9]{2,20}(?:생명|화재|손해보험|손보|라이프|해상|손해)/g,
+  /(?:삼성|현대|KB|DB|메리츠|흥국|한화|롯데|AIG|MG|NH|동양|푸본|하나|교보|미래에셋|농협|신한)/g,
+]
+
+const BRANDED_PRODUCT_PATTERNS = [
+  /\(무\)[가-힣A-Za-z0-9]+보험/g,
+  /무배당\s+[가-힣A-Za-z0-9\s]{2,24}보험/g,
+  /["'「][^"'」]{2,30}보험["'」]/g,
+]
+
+function normalizeTerm(value) {
+  return String(value ?? '')
+    .trim()
+    .replace(/\s+/g, '')
+    .toLowerCase()
+}
+
+/**
+ * @param {string[]} ruleKeywords
+ */
+function buildAllowedInsuranceTerms(ruleKeywords) {
+  const allowed = new Set(GENERIC_INSURANCE_CATEGORY_TERMS.map(normalizeTerm))
+  for (const keyword of ruleKeywords ?? []) {
+    const trimmed = String(keyword ?? '').trim()
+    if (!trimmed) {
+      continue
+    }
+    allowed.add(normalizeTerm(trimmed))
+    if (trimmed.includes('보험')) {
+      allowed.add(normalizeTerm(trimmed))
+    }
+  }
+  return allowed
+}
+
+function corpusContainsPhrase(corpusLower, phrase) {
+  const normalized = normalizeTerm(phrase)
+  if (!normalized) {
+    return true
+  }
+  return corpusLower.includes(normalized)
+}
+
+/**
+ * @param {string} text
+ * @param {string} referenceCorpus
+ * @param {Set<string>} allowedTerms
+ */
+function findBlockedInsuranceMentions(text, referenceCorpus, allowedTerms) {
+  const body = String(text ?? '')
+  const corpusLower = normalizeTerm(referenceCorpus)
+  const violations = []
+
+  for (const re of BRANDED_PRODUCT_PATTERNS) {
+    for (const match of body.matchAll(re)) {
+      const phrase = String(match[0] ?? '').trim()
+      if (!phrase || corpusContainsPhrase(corpusLower, phrase)) {
+        continue
+      }
+      violations.push(phrase)
+    }
+  }
+
+  for (const re of INSURER_NAME_PATTERNS) {
+    for (const match of body.matchAll(re)) {
+      const phrase = String(match[0] ?? '').trim()
+      if (!phrase || corpusContainsPhrase(corpusLower, phrase)) {
+        continue
+      }
+      violations.push(phrase)
+    }
+  }
+
+  const categoryLike = [...body.matchAll(/([가-힣A-Za-z0-9\s]{2,16}보험|보험\s*만기|상령일)/g)].map((m) =>
+    String(m[0] ?? '').trim(),
+  )
+  for (const phrase of categoryLike) {
+    const normalized = normalizeTerm(phrase)
+    if (!normalized || allowedTerms.has(normalized) || corpusContainsPhrase(corpusLower, phrase)) {
+      continue
+    }
+    if (INSURER_NAME_PATTERNS.some((re) => re.test(phrase))) {
+      violations.push(phrase)
+    }
+  }
+
+  return [...new Set(violations)]
+}
 
 export function stripMarkdownAndPreamble(raw) {
   let text = String(raw ?? '').trim()
@@ -86,20 +199,8 @@ function findUncitedFinancialAmounts(text, referenceCorpus) {
 
 /**
  * @param {string} text
- * @param {string} referenceCorpus
- */
-function findUncitedProductTokens(text, referenceCorpus) {
-  const body = String(text ?? '')
-  const corpusLower = String(referenceCorpus ?? '').toLowerCase()
-  const productLike = [...body.matchAll(/([가-힣A-Za-z]{2,12})\s*보험/g)].map((m) => m[0])
-  const uncited = productLike.filter((phrase) => !corpusLower.includes(String(phrase).toLowerCase()))
-  return [...new Set(uncited)]
-}
-
-/**
- * @param {string} text
  * @param {'short' | 'normal' | 'long'} lengthPref
- * @param {{ referenceCorpus?: string }} [options]
+ * @param {{ referenceCorpus?: string; ruleKeywords?: string[] }} [options]
  */
 export function validateGeneratedSmsBody(text, lengthPref = 'normal', options = {}) {
   const cleaned = stripMarkdownAndPreamble(text)
@@ -132,47 +233,30 @@ export function validateGeneratedSmsBody(text, lengthPref = 'normal', options = 
   }
 
   const referenceCorpus = String(options.referenceCorpus ?? '')
+  const allowedTerms = buildAllowedInsuranceTerms(options.ruleKeywords ?? [])
   const uncitedAmounts = findUncitedFinancialAmounts(cleaned, referenceCorpus)
   if (uncitedAmounts.length) {
     return {
       ok: false,
-      code: 'uncited_amount',
-      message: '참고자료에 없는 금액·비율 표현은 사용할 수 없습니다.',
+      code: referenceCorpus ? 'uncited_amount' : 'amount_without_reference',
+      message: referenceCorpus
+        ? '참고자료에 없는 금액·비율 표현은 사용할 수 없습니다.'
+        : '참고자료 없이 금액·비율을 넣을 수 없습니다.',
       body: cleaned,
       uncitedAmounts,
     }
   }
-  if (referenceCorpus) {
-    const uncitedProducts = findUncitedProductTokens(cleaned, referenceCorpus)
-    if (uncitedProducts.length) {
-      return {
-        ok: false,
-        code: 'uncited_product',
-        message: '참고자료에 없는 상품명은 사용할 수 없습니다.',
-        body: cleaned,
-        uncitedProducts,
-      }
-    }
-  } else {
-    const productMentions = findUncitedProductTokens(cleaned, '')
-    if (productMentions.length) {
-      return {
-        ok: false,
-        code: 'product_without_reference',
-        message: '참고자료 없이 특정 상품명을 넣을 수 없습니다.',
-        body: cleaned,
-        uncitedProducts: productMentions,
-      }
-    }
-    const amountsWithoutRef = findUncitedFinancialAmounts(cleaned, '')
-    if (amountsWithoutRef.length) {
-      return {
-        ok: false,
-        code: 'amount_without_reference',
-        message: '참고자료 없이 금액·비율을 넣을 수 없습니다.',
-        body: cleaned,
-        uncitedAmounts: amountsWithoutRef,
-      }
+
+  const blockedMentions = findBlockedInsuranceMentions(cleaned, referenceCorpus, allowedTerms)
+  if (blockedMentions.length) {
+    return {
+      ok: false,
+      code: referenceCorpus ? 'uncited_product' : 'product_without_reference',
+      message: referenceCorpus
+        ? '참고자료에 없는 상품명·보험사명은 사용할 수 없습니다.'
+        : '참고자료 없이 특정 상품명·보험사명을 넣을 수 없습니다.',
+      body: cleaned,
+      uncitedProducts: blockedMentions,
     }
   }
 

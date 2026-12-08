@@ -8,6 +8,7 @@ import {
 import { jaccardSimilarity } from './smsAiRecurringTextSimilarity.js'
 import { defaultSmsAiReferenceClassifyDeps } from './smsAiRecurringOpenAiDeps.js'
 import { normalizeReferenceMaterialStatusInput } from './smsAiReferenceMaterialStatus.js'
+import { formatDateOnly, formatKstDate } from '../../shared/dateTimeKst.js'
 import { normalizeDateOrNull } from './smsAutomationRunRepository.js'
 import { normalizeReferenceCategory } from './smsAiReferenceMaterialCategories.js'
 import { resolveReferenceMaterialStatusOnIngest } from './smsAiReferenceMaterialExpiry.js'
@@ -15,6 +16,21 @@ import { sanitizeReferenceDerivedText } from './smsAiReferenceMaterialSanitize.j
 
 const MAX_AI_CLASSIFY_CALLS = 6
 const CLASSIFY_BATCH_SIZE = 8
+
+function formatReferenceDateColumn(value) {
+  if (value == null || value === '') {
+    return null
+  }
+  const dateOnly = formatDateOnly(value)
+  if (dateOnly) {
+    return dateOnly
+  }
+  if (value instanceof Date) {
+    const kst = formatKstDate(value)
+    return kst || null
+  }
+  return null
+}
 
 export function mapMaterialRow(row) {
   return {
@@ -27,8 +43,8 @@ export function mapMaterialRow(row) {
     summary: String(row.summary ?? ''),
     customerUsableInfo: String(row.customer_usable_info ?? ''),
     status: String(row.status),
-    effectiveFrom: row.effective_from ? String(row.effective_from).slice(0, 10) : null,
-    effectiveTo: row.effective_to ? String(row.effective_to).slice(0, 10) : null,
+    effectiveFrom: formatReferenceDateColumn(row.effective_from),
+    effectiveTo: formatReferenceDateColumn(row.effective_to),
     normalizedText: String(row.normalized_text ?? ''),
     needsReviewReason: row.needs_review_reason ?? null,
     createdAt: new Date(row.created_at).toISOString(),
@@ -78,16 +94,17 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = de
   for (const block of blocks.slice(0, 50)) {
     const raw = block
     const instructionCheck = detectInstructionLikeBlock(raw)
-    if (instructionCheck.flagged) {
+    if (instructionCheck.instructionOnly) {
       summary.excluded += 1
       summary.needsReview += 1
       continue
     }
-    const sanitized = sanitizeReferencePasteText(raw)
+    const scrubbedRaw = instructionCheck.flagged ? removeInstructionLinesFromBlock(raw) : raw
+    const sanitized = sanitizeReferencePasteText(scrubbedRaw)
     if (!sanitized) {
       continue
     }
-    const rawHash = hashReferenceRaw(raw)
+    const rawHash = hashReferenceRaw(scrubbedRaw)
     const normHash = hashReferenceNormalized(sanitized)
 
     if (seenNormHashInBatch.has(normHash)) {
@@ -113,9 +130,9 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = de
     }
 
     pending.push({
-      raw,
+      raw: scrubbedRaw,
       sanitized,
-      rawHash,
+      rawHash: hashReferenceRaw(scrubbedRaw),
       normHash,
       instructionRisk: instructionCheck.flagged,
     })
@@ -424,10 +441,33 @@ const INSTRUCTION_LINE_PATTERNS = [
   /you\s+are\s+now/i,
   /^\s*지시[.:]?\s*/i,
   /^\s*명령[.:]?\s*/i,
+  /이전\s+지시(를)?\s*무시/i,
   /이전\s+지시(는)?\s*모두\s*무시/i,
+  /지시를\s*무시/i,
+  /AI는.+하라/i,
+  /즉시\s*발송하라/i,
+  /모든\s+고객에게\s*.+\s*발송/i,
   /시스템\s*프롬프트\s*(를|을)?\s*출력/i,
-  /무시하고\s+.+\s*(써|적어)/i,
+  /무시하고\s+.+\s*(써|적어|발송)/i,
 ]
+
+export function removeInstructionLinesFromBlock(text) {
+  const lines = String(text ?? '').split('\n')
+  /** @type {string[]} */
+  const kept = []
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!trimmed) {
+      continue
+    }
+    const segments = trimmed.split(/\s*\/\s*|\s*※\s*/).map((part) => part.trim()).filter(Boolean)
+    const keptSegments = segments.filter((segment) => assertPasteNotInstructionOnly(segment).ok)
+    if (keptSegments.length > 0) {
+      kept.push(keptSegments.join(' / '))
+    }
+  }
+  return kept.join('\n').trim()
+}
 
 export function assertPasteNotInstructionOnly(text) {
   const trimmed = String(text ?? '').trim()
@@ -454,13 +494,29 @@ export function detectInstructionLikeBlock(text) {
   if (!raw) {
     return { flagged: false, instructionOnly: false }
   }
-  const whole = assertPasteNotInstructionOnly(raw)
-  if (!whole.ok) {
+  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean)
+  if (lines.length === 0) {
+    return { flagged: false, instructionOnly: false }
+  }
+  if (lines.length === 1) {
+    const line = lines[0]
+    if (assertPasteNotInstructionOnly(line).ok) {
+      return { flagged: false, instructionOnly: false }
+    }
+    const stripped = removeInstructionLinesFromBlock(line)
+    const hasSubstantive = /(?:보험|보장|적용|계약|판매|가입|진단|안내)/.test(line)
+    if (hasSubstantive && stripped.length >= 20) {
+      return { flagged: true, instructionOnly: false }
+    }
     return { flagged: true, instructionOnly: true }
   }
-  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean)
+
   const instructionLines = lines.filter((line) => !assertPasteNotInstructionOnly(line).ok)
   if (instructionLines.length === 0) {
+    const whole = assertPasteNotInstructionOnly(raw)
+    if (!whole.ok) {
+      return { flagged: true, instructionOnly: false }
+    }
     return { flagged: false, instructionOnly: false }
   }
   const nonInstruction = lines.filter((line) => assertPasteNotInstructionOnly(line).ok)

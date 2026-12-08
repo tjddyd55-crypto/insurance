@@ -58,6 +58,21 @@ export async function collectDescendingIdPages(fetchPage, pageSize) {
  * 기존 `canSend` 판정 결과를 발송 가능/제한으로 나눈다. 같은 customerId 는 한 번만 센다.
  * @param {Array<{ customerId: number; canSend?: boolean }> | null | undefined} customers
  */
+function isCustomerSmsOptOut(customer) {
+  return customer?.smsOptOut === true || customer?.sms_opt_out === true
+}
+
+/**
+ * @param {{ customerId: number; canSend?: boolean; blockedReason?: string | null; smsOptOut?: boolean; sms_opt_out?: boolean }} customer
+ */
+function asRestrictedForAiPath(customer, blockedReason) {
+  return {
+    ...customer,
+    canSend: false,
+    blockedReason,
+  }
+}
+
 export function partitionSmsCustomersBySendability(customers) {
   const seen = new Set()
   /** @type {Array<{ customerId: number; canSend?: boolean }>} */
@@ -71,6 +86,10 @@ export function partitionSmsCustomersBySendability(customers) {
       continue
     }
     seen.add(id)
+    if (isCustomerSmsOptOut(customer)) {
+      restricted.push(asRestrictedForAiPath(customer, 'customer_sms_opt_out'))
+      continue
+    }
     if (customer.canSend === true) {
       sendable.push(customer)
     } else {

@@ -51,6 +51,7 @@ describe('formatSmsAiGroupRestrictionBadge', () => {
     expect(formatSmsAiGroupRestrictionBadge(null)).toBe(null)
     expect(formatSmsAiGroupRestrictionBadge('no_phone')).toBe('연락처 없음')
     expect(formatSmsAiGroupRestrictionBadge('opt_out')).toBe('수신거부')
+    expect(formatSmsAiGroupRestrictionBadge('customer_sms_opt_out')).toBe('고객 수신거부')
     expect(formatSmsAiGroupRestrictionBadge('invalid_phone')).toBe('발송 제한')
   })
 })

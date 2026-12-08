@@ -481,12 +481,17 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
   )
   const freshPartition = partitionSmsCustomersBySendability(freshLoaded)
   const sendableById = new Map(freshPartition.sendable.map((c) => [c.customerId, c]))
+  const freshById = new Map(freshLoaded.map((c) => [c.customerId, c]))
 
   for (const customer of targets.sendable) {
     const latest = sendableById.get(customer.customerId)
     if (!latest) {
+      const stale = freshById.get(customer.customerId)
+      const excludeReason = stale?.blockedReason === 'customer_sms_opt_out'
+        ? 'customer_sms_opt_out'
+        : stale?.blockedReason ?? 'opt_out_or_blocked'
       counts.excluded += 1
-      excludedReasons.set('opt_out_or_blocked', (excludedReasons.get('opt_out_or_blocked') ?? 0) + 1)
+      excludedReasons.set(excludeReason, (excludedReasons.get(excludeReason) ?? 0) + 1)
       await insertAutomationRunItem(executor, {
         runId: run.id,
         tenantId: scope.tenantId,
@@ -503,7 +508,7 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
           triggerInstanceKey: ctx.triggerInstanceKey,
           messageBody: ctx.templateBody,
           sendable: false,
-          excludedReason: 'opt_out_or_blocked',
+          excludedReason: excludeReason,
         },
         sendStatus: 'EXCLUDED',
       })
