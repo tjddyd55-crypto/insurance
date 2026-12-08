@@ -86,3 +86,16 @@
 - 외부 차단: 현재 인스턴스에 Railway secret/네트워크 적용이 관측되지 않아 DEV/Production API 권한 검증 불가. 사용자 연결 완료 답변과 구분하여 실제 상태 확인 필요. 토큰 값 재요청/로그 출력 금지.
 - 원본 보험사 PDF 자산/DEV DB/스케줄러 상태 확인 전에는 PDF 실출력, 실제 시간 DEV 자동 실행, AI 그룹50 원기록, 기존 DEV 데이터 정리, Production 배포를 PASS로 간주하지 않음.
 - 다음 시작: 이 파일과 PR465 최신 커밋·CI만 확인(전체 분석 반복 금지) → 환경 상태의 secret ready/network 적용 확인 → Railway read-only 프로젝트 접근 → DEV 설정 백업 및 실발송 차단 검증 → 인계 STEP03부터 외부 검수 재개. 로컬 수정을 처음부터 재개발하지 말 것.
+
+## CI 진단 및 추가 로컬 검증 (재개 시 우선 읽기)
+
+- GitHub CI run `48029191650`: server-tests FAIL, web-tests FAIL. 로그 다운로드 도메인은 차단되어 API check-run annotations로 실패 항목 확인. `/tmp/onefc-ci-web-annotations.jsonl`, `/tmp/onefc-ci-server-annotations.jsonl`.
+- 결제·권한 allowlist·AI read orchestration 등 기존 develop 실패가 포함됨. 해당 소스는 본 브랜치와 develop 간 변경 없음. 기존 실패를 PASS 처리하지 않으며 unrelated suite 전체 수리로 확장하지 않음.
+- 관련 nativeDialogAudit 실패: 새 청구 프리셋 교체/AI 참고자료 삭제 native confirm을 공통 useConfirmDialog로 바꾸고 사용자 확인·취소를 유지. UI 공통 계약에 맞춤.
+- 관련 연락처 owner invariant 검사: 스키마가 이미 NULL owner_scope를 GA로 정규화한 뒤 직접 equality를 사용하므로 기존 COALESCE 전용 정규식을 동등한 직접 equality도 검사하도록 수정. GA/user 범위·user_id·constraint assertions 유지. 소유권 정책/DB 스키마 변경 없음.
+- 최종 관련 웹(청구/SMS/native dialog): 55 files, 228 tests PASS. 별도 상령일 13 PASS. owner invariant 4 PASS. 최종 빌드 PASS 25.74초 (`/tmp/onefc-build-dialog-final.log`).
+- 실제 로컬 API 통합: 가상 PDF 첨부 201, 같은 파일 재업로드 409, 인증된 파일 다운로드 및 1-page PDF 검증, 재청구 첨부 개수/별도 storageKey 복사 PASS (`/tmp/onefc-attachment-smoke.log`, 새 local case2).
+- 동일 GA의 별도 USER 로그인 → 타 사용자 청구/화재 소재지 조회 모두 404 확인. 권한 확대 없음.
+- 화재 모바일 UI 실제 확인: 소재지 카드 주소/메모 라벨 약26px, 값 영역 약246px, 행 overflow 없음(282px). 주소·상세주소·메모·수정/삭제·추가 버튼 확인. `/tmp/onefc-ui/mobile-fire.png`, `/tmp/onefc-fire-ui-expanded.log`.
+- 마지막 환경 draft 재확인: revision3, RAILWAY_API_TOKEN `has_saved_binding=false`, 실행 환경 secrets=[], network allowed_hosts=[]. 사용자의 연결 완료 응답과 달리 현재 머신 반영 미확인. 같은 환경에 안전하게 저장·적용·게시한 뒤 읽기 전용 접근부터 재개해야 함.
+- 새 최종 커밋 push 후 CI는 다시 실행되므로 기존 run 결과와 구분. 전체 CI green/DEV 실제 시각 실행/Production 배포가 확인되기 전 최종 완료 식별자 사용 금지.

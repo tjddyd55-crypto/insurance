@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '../../../../components/dialog'
 import { useCallback, useEffect, useState } from 'react'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
@@ -23,6 +24,7 @@ type Props = {
 }
 
 export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
+  const { confirm, confirmDialog } = useConfirmDialog()
   const { token } = useAuth()
   const [paste, setPaste] = useState('')
   const [rows, setRows] = useState<AiReferenceMaterial[]>([])
@@ -141,7 +143,7 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
 
   const handleDelete = async () => {
     if (!token?.trim() || selectedId == null) return
-    if (!window.confirm('이 참고자료를 삭제할까요?')) return
+    if (!(await confirm({ title: '참고자료 삭제', message: '이 참고자료를 삭제할까요?', confirmLabel: '삭제', tone: 'danger' }))) return
     setError(null)
     try {
       await deleteAiReferenceMaterial(token, selectedId)
@@ -156,6 +158,7 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
 
   return (
     <div className={`sms-ai-reference-panel ${rootMod}`}>
+      {confirmDialog}
       {error ? <div className="sms-automation-rules__alert sms-automation-rules__alert--error">{error}</div> : null}
       {notice ? <div className="sms-automation-rules__alert sms-automation-rules__alert--success">{notice}</div> : null}
       <label className="sms-automation-rules__label" htmlFor="sms-ai-ref-paste">
