@@ -49,7 +49,7 @@ async function mountState(renderPanel: false | 'pc' | 'mobile' | 'workspace' = f
     useEffect(() => {
       state = current
     })
-    return renderPanel === 'workspace' ? <SmsBulkRecipientWorkspace variant="pc" groupsOnly bulkState={current} /> : renderPanel ? <SmsBulkGroupsPanel bulkState={current} layout={renderPanel} /> : null
+    return renderPanel === 'workspace' ? <SmsBulkRecipientWorkspace variant="pc" bulkState={current} /> : renderPanel ? <SmsBulkGroupsPanel bulkState={current} layout={renderPanel} /> : null
   }
   host = document.createElement('div')
   document.body.append(host)

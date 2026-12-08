@@ -133,16 +133,16 @@ export default function InsuranceClaimPresetPanel({ token, documentId, onFieldsP
         </p>
       ) : null}
       <div className="insurance-claim-admin-page__preset-actions">
-        <FormButton type="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onApplyMissing()}>
+        <FormButton htmlType="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onApplyMissing()}>
           누락만 추가
         </FormButton>
-        <FormButton type="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onReplaceAll()}>
+        <FormButton htmlType="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onReplaceAll()}>
           전체 재적용
         </FormButton>
-        <FormButton type="button" variant="secondary" disabled={testing} onClick={() => void onTestPdf()}>
+        <FormButton htmlType="button" variant="secondary" disabled={testing} onClick={() => void onTestPdf()}>
           가상 테스트 PDF
         </FormButton>
-        <FormButton type="button" variant="action" disabled={loading} onClick={() => void load()}>
+        <FormButton htmlType="button" variant="action" disabled={loading} onClick={() => void load()}>
           새로고침
         </FormButton>
       </div>

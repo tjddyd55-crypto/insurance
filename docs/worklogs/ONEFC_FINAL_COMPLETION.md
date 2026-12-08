@@ -50,3 +50,12 @@
 7. Production app/scheduler/sender 및 API/로그/기존 발송 정책 검증. DB 변경 전 백업. 지금까지 push/배포 미실시.
 
 원본 인계 파일: `/workspace/attachments/57b8a697-9f2c-439a-bc24-e76dc37f18ed/붙여넣은 텍스트.txt` (인증값/개인정보를 기록으로 복사하지 말 것).
+
+## 후속 검증 및 수정
+
+- 상령일 수정 커밋: `0c3bc561`. 운영 DB 변경 없음.
+- SMS 웹 실패 원인: 그룹 불러오기 모달 테스트 harness가 groupsOnly 관리 전용 화면을 렌더링. 일반 발송 workspace로 복구하고 기존 assertion 전부 유지 → 18/18 PASS.
+- 청구/관리자 타입 오류: upload 응답 optional 좁힘, auth header 타입, 실제 필드 메타데이터 타입, form state 타입, 버튼 htmlType, config import 경로, React Router 지원되지 않는 isActive prop 수정. 청구 두 디렉터리 TypeScript 오류 0건 확인. 프로젝트 전체 무관한 오류는 남음.
+- 관련 웹 최종: 55 files / 236 tests PASS (`/tmp/onefc-target-web-final.log`).
+- 로컬 QA 계정 bootstrap 시 기존 코드의 invited_by_user_id NOT NULL 누락으로 실패 확인. 기존 운영 데이터에 영향 없음. 로컬 fixture는 self-inviter를 지정해 준비, bootstrap 플래그는 종료됨. 별도 bootstrap 결함은 기록만 유지.
+- 현재 프로세스: 기존 npm dev의 Vite 유지, backend는 /tmp/onefc-qa-server.log로 새로 기동(최신 코드). SMS_MODULE_REAL_SEND_ENABLED/SMS_AUTOMATION_SCHEDULER_ENABLED/SMS_AI_RECURRING_ENABLED 모두 false.

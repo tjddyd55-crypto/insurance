@@ -32,7 +32,6 @@ import {
   applyTemplateFieldValue,
   contractorSnapshotReady as isContractorSnapshotReady,
   filterTemplateFieldsForEntry,
-  mergeTemplateFormState,
   prepareClaimTemplateFormFields,
   readTemplateFieldValue,
   validateTemplateFormFields,
@@ -134,8 +133,8 @@ export default function ClaimRequestFormPage() {
   const [insured, setInsured] = useState<Person>(emptyPerson)
   const [same, setSame] = useState(true)
   const [contractor, setContractor] = useState<Person>(emptyPerson)
-  const [claimData, setClaimData] = useState({ claimType: 'disease', treatmentDate: '', claimDescription: '' })
-  const [paymentData, setPaymentData] = useState({
+  const [claimData, setClaimData] = useState<ClaimTemplateFormState['claimData']>({ claimType: 'disease', treatmentDate: '', claimDescription: '' })
+  const [paymentData, setPaymentData] = useState<ClaimTemplateFormState['paymentData']>({
     accountType: 'normal',
     bankName: '',
     accountNumber: '',

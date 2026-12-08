@@ -34,7 +34,7 @@ export type InsuranceClaimDocumentSummary = {
   updatedAt?: string
 }
 
-function authHeader(token: string) {
+function authHeader(token: string): Record<string, string> {
   return token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {}
 }
 

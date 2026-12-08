@@ -1,4 +1,4 @@
-import type { InsuranceClaimCompanyType, InsuranceClaimDocumentType } from '../api/insuranceClaimAdminApi'
+import type { InsuranceClaimCompanyType, InsuranceClaimDocumentType } from './api/insuranceClaimAdminApi'
 
 export const INSURANCE_CLAIM_COMPANY_TYPE_LABELS: Record<InsuranceClaimCompanyType, string> = {
   life: '생명보험사',
