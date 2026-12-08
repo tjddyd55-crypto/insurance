@@ -12,7 +12,7 @@ export default function InsuranceClaimSubnav() {
         className={({ isActive }) => subnavLinkClass(isActive)}
         end
       >
-        새청구
+        신규 청구
       </NavLink>
       <NavLink
         to="/insurance-claim/requests"

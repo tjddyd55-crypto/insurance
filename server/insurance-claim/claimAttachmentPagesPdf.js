@@ -73,10 +73,13 @@ export async function buildAttachmentsPdfBuffer(attachments, readBytes) {
     const fileName = String(item.fileName ?? 'file')
     const mime = normalizeClaimFileMime(item.contentType, fileName)
     let bytes = null
-    try {
-      bytes = await readBytes(item)
-    } catch {
-      bytes = null
+    /* 저장소 일시 오류 대비 1회 재시도 — 그래도 실패하면 기존처럼 생성 실패로 처리(임의 누락 없음). */
+    for (let attempt = 0; attempt < 2 && !bytes?.length; attempt += 1) {
+      try {
+        bytes = await readBytes(item)
+      } catch {
+        bytes = null
+      }
     }
     if (!bytes?.length) {
       failed.push(fileName)
