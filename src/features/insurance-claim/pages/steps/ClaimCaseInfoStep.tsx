@@ -571,8 +571,8 @@ export default function ClaimCaseInfoStep({
 
       <section className="insurance-claim-form__section">
         <h3>사고정보</h3>
-        <div className="insurance-claim-form__grid">
-          <div className="insurance-claim-form__field insurance-claim-form__field--full claim-case-info__claim-type">
+        <div className="claim-case-info__accident-stack">
+          <div className="insurance-claim-form__field claim-case-info__choice">
             <span className="insurance-claim-form__label" id="claim-case-info-claim-type-label">
               사고 유형
             </span>
@@ -605,7 +605,7 @@ export default function ClaimCaseInfoStep({
           </div>
 
           {showAccidentWhen ? (
-            <div className="insurance-claim-form__field insurance-claim-form__field--full claim-case-info__accident-pair">
+            <>
               <AccidentDatetimeField
                 disabled={disabled}
                 value={readAccidentDatetime(commonData.claimData)}
@@ -623,7 +623,7 @@ export default function ClaimCaseInfoStep({
                   })
                 }
               />
-            </div>
+            </>
           ) : null}
 
           <DescriptionFieldBlock
@@ -765,25 +765,15 @@ type AccidentDatetimeFieldProps = {
 
 function AccidentDatetimeField({ disabled, value, onChange }: AccidentDatetimeFieldProps) {
   return (
-    <div className="claim-case-info__accident-col">
+    <label className="insurance-claim-form__field claim-case-info__accident-datetime">
       <span className="insurance-claim-form__label">사고일시</span>
-      <div className="claim-case-info__accident-mode-placeholder" aria-hidden="true">
-        <ClaimCaseHorizontalChoice
-          labelId="claim-case-datetime-input-mode-placeholder"
-          label="입력 방식"
-          value="direct"
-          options={INPUT_MODE_OPTIONS}
-          disabled
-          onChange={() => {}}
-        />
-      </div>
       <FormInput
         type="datetime-local"
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
       />
-    </div>
+    </label>
   )
 }
 
@@ -803,7 +793,7 @@ function AccidentPlaceField({
   onModeChange,
 }: AccidentPlaceFieldProps) {
   return (
-    <div className="claim-case-info__accident-col">
+    <div className="claim-case-info__accident-block">
       <span className="insurance-claim-form__label">사고장소</span>
       <ClaimCaseHorizontalChoice
         labelId="claim-case-place-input-mode"
@@ -815,6 +805,7 @@ function AccidentPlaceField({
       />
       {placeInputMode === 'direct' ? (
         <FormInput
+          className="claim-case-info__place-input"
           value={place}
           disabled={disabled}
           onChange={(e) => onPlaceChange(e.target.value)}
@@ -851,7 +842,7 @@ function DescriptionFieldBlock({
     : '예: 허리 통증으로 병원 방문 및 치료 등'
 
   return (
-    <div className="insurance-claim-form__field insurance-claim-form__field--full">
+    <div className="claim-case-info__accident-block insurance-claim-form__field insurance-claim-form__field--full">
       <span className="insurance-claim-form__label">{label}</span>
       <ClaimCaseHorizontalChoice
         labelId="claim-case-description-input-mode"
