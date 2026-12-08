@@ -32,12 +32,11 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
 
         <div className="sms-module__content">
         <header className="sms-automation-rules-page__header">
-          <h1 className="sms-automation-rules-page__title">자동문자</h1>
+          <h1 className="sr-only">자동문자</h1>
+          <p className="sms-automation-rules-page__subtitle">
+            생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 관리합니다.
+          </p>
         </header>
-
-        <p className="sms-automation-rules-page__subtitle">
-          생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 관리합니다.
-        </p>
 
         <SmsAutomationKindTabs section={aiState.section} onChange={aiState.setSection} variant="mobile" />
 

@@ -15,6 +15,8 @@ type Props = {
   transitionNotice?: string | null
   onDismissTransition?: () => void
   disabled?: boolean
+  embedded?: boolean
+  showWrapHint?: boolean
   footer?: ReactNode
 }
 
@@ -29,6 +31,8 @@ export default function SmsMessageEditor({
   transitionNotice,
   onDismissTransition,
   disabled = false,
+  embedded = false,
+  showWrapHint = true,
   footer,
 }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -53,11 +57,10 @@ export default function SmsMessageEditor({
     [message, onMessageChange],
   )
 
-  return (
-    <section className="sms-composer__card">
-      <h3 className="sms-composer__card-title">문자 작성</h3>
-
+  const body = (
+    <>
       <SmsMessageComposer
+        label="메시지"
         value={message}
         onChange={onMessageChange}
         meta={meta}
@@ -65,6 +68,7 @@ export default function SmsMessageEditor({
         transitionNotice={transitionNotice}
         onDismissTransition={onDismissTransition}
         disabled={disabled}
+        showWrapHint={showWrapHint}
         textareaRef={textareaRef}
         variableButtons={<SmsVariableChips onInsert={insertToken} disabled={disabled} />}
       />
@@ -106,6 +110,12 @@ export default function SmsMessageEditor({
       </div>
 
       {footer ? <div className="sms-composer__editor-actions">{footer}</div> : null}
-    </section>
+    </>
   )
+
+  if (embedded) {
+    return <div className="sms-composer__editor-embedded">{body}</div>
+  }
+
+  return <section className="sms-composer__card">{body}</section>
 }
