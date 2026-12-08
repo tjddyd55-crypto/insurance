@@ -684,6 +684,7 @@ export default function SmsBulkRecipientWorkspace({
       layout={variant}
       onManagementChange={setGroupManaging}
       onLoaded={() => setGroupsOpen(false)}
+      onRecreateAiGroup={groupsOnly ? aiGroupState.prepareLegacyRecreate : undefined}
       bottomSlot={groupsOnly ? aiGroupPanel : undefined}
     />
   )

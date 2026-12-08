@@ -527,10 +527,10 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                     ) : null}
                     {state.selectedTargetGroup?.groupType === 'AI' ? (
                       <div className="sms-ai-recurring-editor__group-ai-meta">
-                        {state.selectedTargetGroup.legacyStaticMembers ? (
+                        {state.selectedTargetGroup.conditionsSaved === false ? (
                           <div className="sms-legacy-ai-group-notice">
                             <p className="sms-automation-rules__muted">
-                              저장된 AI 조건이 없는 이전 AI 그룹입니다. 현재 저장된 구성원으로만 발송되며, 최신 고객 자동 반영을 원하면 AI 그룹 만들기로 조건을 다시 설정하세요.
+                              저장된 AI 조건이 없는 이전 AI 그룹입니다. 최신 고객을 자동으로 조회하려면 AI 그룹 만들기로 조건을 다시 설정하세요.
                             </p>
                             <Link
                               to="/sms/groups"

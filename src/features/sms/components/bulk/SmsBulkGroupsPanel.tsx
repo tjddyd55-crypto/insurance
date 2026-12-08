@@ -6,7 +6,6 @@ import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState
 import { formatGroupLastSentAt } from '../../utils/smsRecipientEligibility'
 import { isAiGroupMemberEditingLocked } from '../../utils/smsAiRecurringTargetGroups'
 import { isLegacyAiRecipientGroup } from '../../utils/smsLegacyAiGroupNotice'
-import { stashAiGroupRecreatePrefillName } from '../../utils/smsAiGroupRecreatePrefill'
 import SmsLegacyAiGroupNotice from './SmsLegacyAiGroupNotice'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 import SmsBulkGroupMemberSearch from './SmsBulkGroupMemberSearch'
@@ -16,6 +15,7 @@ type SmsBulkGroupsPanelProps = {
   layout: 'pc' | 'mobile'
   onManagementChange?: (managing: boolean) => void
   onLoaded?: () => void
+  onRecreateAiGroup?: (name: string) => void
   bottomSlot?: ReactNode
 }
 
@@ -25,6 +25,7 @@ export default function SmsBulkGroupsPanel({
   layout,
   onLoaded,
   onManagementChange,
+  onRecreateAiGroup,
   bottomSlot,
 }: SmsBulkGroupsPanelProps) {
   const [managing, setManaging] = useState(false)
@@ -218,12 +219,9 @@ export default function SmsBulkGroupsPanel({
                 <SmsLegacyAiGroupNotice
                   groupName={selectedGroup.name}
                   disabled={busy}
-                  onRecreateConditions={() => {
-                    stashAiGroupRecreatePrefillName(selectedGroup.name)
-                    bulkState.setActionNotice(
-                      '하단 AI 그룹 만들기에서 조건을 입력해 새 동적 그룹을 저장하세요.',
-                    )
-                  }}
+                  onRecreateConditions={
+                    onRecreateAiGroup ? () => onRecreateAiGroup(selectedGroup.name) : undefined
+                  }
                 />
               ) : null}
             </div>
