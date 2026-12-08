@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BaseDialog } from '../../../../components/dialog'
 import { FormButton } from '../../../../components/form'
 import { SignaturePad, type SignaturePadHandle } from '../../../consent/components/SignaturePad'
-import { getClaimCompanyDocumentFields } from '../../api/claimRequestsApi'
 import {
+  buildClaimCaseUnsignedPreviewFetcher,
   createClaimCaseSignLink,
   getClaimCaseSignatureStatus,
   postClaimCaseInPersonSignature,
@@ -11,6 +11,9 @@ import {
   type ClaimSignatureSignerStatus,
   type ClaimSignatureStatusItem,
 } from '../../api/claimCasesApi'
+import ClaimDocumentViewer, {
+  type ClaimDocumentViewerSource,
+} from '../../components/ClaimDocumentViewer'
 type Props = {
   token: string
   caseId: number
@@ -50,9 +53,8 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [active, setActive] = useState<ActiveSigner | null>(null)
-  const [consentOpen, setConsentOpen] = useState(false)
-  const [consentLabels, setConsentLabels] = useState<string[]>([])
-  const [consentPreviewTitle, setConsentPreviewTitle] = useState('')
+  const [viewerOpen, setViewerOpen] = useState(false)
+  const [viewerSources, setViewerSources] = useState<ClaimDocumentViewerSource[]>([])
   const [applyOther, setApplyOther] = useState<Record<number, boolean>>({})
   const [linkByRole, setLinkByRole] = useState<Record<string, string>>({})
   const [linkBusyRole, setLinkBusyRole] = useState<string | null>(null)
@@ -117,37 +119,31 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
 
   const canNext = allSignersComplete(statusRows)
 
-  const loadConsentLabels = async (requestId: number): Promise<string[]> => {
-    const req = caseRecord.requests?.find((r) => r.id === requestId)
-    const companyId = req?.insuranceCompanyId
-    if (companyId == null) {
-      return ['동의 항목을 불러올 수 없습니다.']
-    }
-    try {
-      const { fields } = await getClaimCompanyDocumentFields(token, companyId, 'consent_form')
-      const labels = fields
-        .filter((f) => String(f.fieldType ?? '').toLowerCase() === 'checkbox')
-        .map((f) => f.label?.trim() || f.fieldKey)
-        .filter(Boolean)
-      return labels.length > 0 ? labels : ['동의서에 표시되는 항목이 없습니다.']
-    } catch {
-      return ['개인정보 수집·이용 동의', '민감정보 처리 동의']
-    }
-  }
-
   const openSignModal = (item: ActiveSigner) => {
     setActive(item)
     setApplyOther({})
   }
 
-  const openConsentPreview = async (requestId: number) => {
-    const companyName = companyNameForRequest(caseRecord, requestId)
-    setConsentPreviewTitle(companyName)
-    setConsentOpen(true)
-    setConsentLabels(['불러오는 중…'])
-    const labels = await loadConsentLabels(requestId)
-    setConsentLabels(labels)
-  }
+  const openUnsignedDocumentPreview = useCallback(
+    (requestId: number) => {
+      const companyName = companyNameForRequest(caseRecord, requestId)
+      const sources: ClaimDocumentViewerSource[] = [
+        {
+          kind: 'pdf',
+          title: `${companyName} 청구서`,
+          fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, requestId, 'claim'),
+        },
+        {
+          kind: 'pdf',
+          title: `${companyName} 개인정보 동의서`,
+          fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, requestId, 'consent'),
+        },
+      ]
+      setViewerSources(sources)
+      setViewerOpen(true)
+    },
+    [token, caseId, caseRecord],
+  )
 
   const otherRequestsForApply = useMemo(() => {
     if (!active) return []
@@ -260,7 +256,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
                 htmlType="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => void openConsentPreview(row.requestId)}
+                onClick={() => openUnsignedDocumentPreview(row.requestId)}
               >
                 청구서·동의서 확인
               </FormButton>
@@ -359,9 +355,19 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
       >
         {active ? (
           <div className="claim-signature-modal">
-            <h3 className="claim-signature-modal__title">
-              {active.companyName} · {active.signer.label}
-            </h3>
+            <div className="claim-signature-modal__head">
+              <h3 className="claim-signature-modal__title">
+                {active.companyName} · {active.signer.label}
+              </h3>
+              <FormButton
+                htmlType="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => openUnsignedDocumentPreview(active.requestId)}
+              >
+                청구서·동의서 확인
+              </FormButton>
+            </div>
             <SignaturePad ref={padRef} className="claim-signature-modal__pad" />
             <div className="claim-signature-modal__pad-actions">
               <FormButton htmlType="button" variant="secondary" onClick={() => padRef.current?.clear()}>
@@ -397,19 +403,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
         ) : null}
       </BaseDialog>
 
-      <BaseDialog open={consentOpen} onClose={() => setConsentOpen(false)} ariaLabel="동의 항목" closeOnBackdrop>
-        <div className="claim-consent-preview">
-          <h3>{consentPreviewTitle ? `${consentPreviewTitle} · 동의 항목` : '동의 항목'}</h3>
-          <ul>
-            {consentLabels.map((label) => (
-              <li key={label}>{label}</li>
-            ))}
-          </ul>
-          <FormButton htmlType="button" variant="primary" onClick={() => setConsentOpen(false)}>
-            닫기
-          </FormButton>
-        </div>
-      </BaseDialog>
+      <ClaimDocumentViewer open={viewerOpen} onClose={() => setViewerOpen(false)} sources={viewerSources} />
     </section>
   )
 }

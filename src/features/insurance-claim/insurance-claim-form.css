@@ -1704,11 +1704,25 @@
   min-height: 0;
 }
 
+.claim-signature-modal__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .claim-signature-modal__title {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.35;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.claim-signature-modal__head .form-button {
+  flex-shrink: 0;
 }
 
 .claim-signature-modal__divider {
