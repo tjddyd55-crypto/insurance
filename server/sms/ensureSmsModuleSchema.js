@@ -589,6 +589,10 @@ export async function ensureSmsModuleSchema(executor) {
     ALTER TABLE sms_automation_rules
     ADD COLUMN IF NOT EXISTS last_run_status TEXT
   `)
+  await executor.query(`
+    ALTER TABLE sms_automation_rules
+    ADD COLUMN IF NOT EXISTS config_updated_at TIMESTAMPTZ
+  `)
 
   await executor.query(`
     CREATE TABLE IF NOT EXISTS sms_ai_recurring_occurrences (

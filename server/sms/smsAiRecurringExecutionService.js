@@ -112,13 +112,22 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
         return { skipped: true, reason: 'already_completed', occurrenceId, reusedBody: true }
       }
     }
-    if (config.sendMode === 'confirm' && String(existingOcc.approval_status) === 'PENDING_APPROVAL') {
+    const approvalStatus = String(existingOcc.approval_status ?? '')
+    if (approvalStatus === 'PENDING_APPROVAL') {
       return {
         skipped: false,
         pendingApproval: true,
         occurrenceId,
         messageBody: existingBody,
         keywords: existingOcc.keywords_used ?? [],
+        reusedBody: true,
+      }
+    }
+    if (approvalStatus === 'SENDING' || approvalStatus === 'REJECTED') {
+      return {
+        skipped: true,
+        reason: approvalStatus === 'SENDING' ? 'approval_sending' : 'approval_rejected',
+        occurrenceId,
         reusedBody: true,
       }
     }

@@ -4,6 +4,7 @@ import FormInput from '../../../../components/form/FormInput'
 import { useConfirmDialog } from '../../../../components/dialog'
 import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState'
 import { formatGroupLastSentAt } from '../../utils/smsRecipientEligibility'
+import { isAiGroupMemberEditingLocked } from '../../utils/smsAiRecurringTargetGroups'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 import SmsBulkGroupMemberSearch from './SmsBulkGroupMemberSearch'
 type SmsBulkGroupsPanelProps = {
@@ -80,6 +81,7 @@ export default function SmsBulkGroupsPanel({
 
   const busy = disabled || groupActionBusy || loadingCart
   const checkedCartCount = selectedCartIds.size
+  const aiMemberLocked = isAiGroupMemberEditingLocked(selectedGroup)
 
   const handleDeleteGroup = async () => {
     if (selectedGroupId == null) {
@@ -164,7 +166,12 @@ export default function SmsBulkGroupsPanel({
                   bulkState.setActionNotice(error instanceof Error ? error.message : '구성원 불러오기에 실패했습니다.')
                 })}
               >
-                <span className="sms-bulk-group-row__name">{group.name}</span>
+                <span className="sms-bulk-group-row__name">
+                  {group.name}{' '}
+                  <span className="sms-bulk-group-row__type">
+                    {group.groupType === 'AI' ? 'AI' : '수동'}
+                  </span>
+                </span>
                 <span className="sms-bulk-group-row__count">{group.recipientCount}명</span>
                 <span className="sms-bulk-group-row__last">
                   {formatGroupLastSentAt(group.lastSentAt)}
@@ -184,14 +191,37 @@ export default function SmsBulkGroupsPanel({
                 <p className="sms-module__muted">{selectedGroup.description}</p>
               ) : null}
               <p>
+                <span className="sms-bulk-group-row__type">
+                  {selectedGroup.groupType === 'AI' ? 'AI' : '수동'}
+                </span>{' '}
                 {selectedGroup.recipientCount}명 · {formatGroupLastSentAt(selectedGroup.lastSentAt)}
               </p>
+              {selectedGroup.groupType === 'AI' && selectedGroup.appliedConditions?.length ? (
+                <ul className="sms-module__muted">
+                  {selectedGroup.appliedConditions.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {selectedGroup.groupType === 'AI' ? (
+                <p className="sms-module__muted">
+                  최신 조건 기준 {selectedGroup.recipientCount}명
+                  {selectedGroup.membersRefreshedAt
+                    ? ` (갱신 ${new Date(selectedGroup.membersRefreshedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })})`
+                    : ''}
+                </p>
+              ) : null}
             </div>
 
             {!managing ? <div className="sms-bulk-group-row__load-actions">
               <FormButton htmlType="button" disabled={busy} onClick={() => void loadGroup(selectedGroup.id, false)}>추가로 불러오기</FormButton>
               <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void loadGroup(selectedGroup.id, true)}>교체해서 불러오기</FormButton>
-            </div> : <>
+            </div> : aiMemberLocked ? (
+              <p className="sms-module__muted">
+                저장된 AI 조건 그룹은 구성원을 직접 추가·제외할 수 없습니다. 조건에 따라 자동 갱신됩니다.
+              </p>
+            ) : (
+            <>
             <div
               className={`sms-bulk-groups__detail-actions sms-bulk-groups__detail-actions--${layout}`}
             >
@@ -284,7 +314,8 @@ export default function SmsBulkGroupsPanel({
                 )}
               </div>
             </div>
-            </>}
+            </>
+            )}
           </div>
         ) : (
           <p className="sms-module__muted sms-bulk-groups__empty-detail">

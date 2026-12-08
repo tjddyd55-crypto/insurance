@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import {
   approveAiRecurringOccurrence,
@@ -9,23 +9,29 @@ import {
   previewAiRecurringRule,
   updateAiRecurringRule,
 } from '../api/smsAiRecurringApi'
-import { fetchSmsRecipientGroups } from '../api/smsRecipientGroupsApi'
+import { fetchSmsRecipientGroups, type SmsRecipientGroupApiRow } from '../api/smsRecipientGroupsApi'
 import { fetchSmsSenders } from '../api/smsApi'
 import type {
   AiRecurringConfig,
   AiRecurringOccurrenceHistory,
   AiRecurringPreview,
   AiRecurringRule,
+  AiRecurringTargetType,
 } from '../types/smsAiRecurringTypes'
 import type { SmsSender } from '../types/sms.types'
-import type { SmsRecipientGroupSummary } from '../types/smsBulkRecipient.types'
+import { validateAiRecurringKeywords } from '../utils/smsAiRecurringKeywords'
+import {
+  filterRecipientGroupsByTargetType,
+  patchConfigForTargetTypeChange,
+  recipientGroupTypeQuery,
+} from '../utils/smsAiRecurringTargetGroups'
 
 export type SmsAutomationSection = 'classic' | 'ai_recurring' | 'reference'
 
 export function createDefaultAiRecurringConfig(): AiRecurringConfig {
   const today = new Date().toISOString().slice(0, 10)
   return {
-    keywords: ['', '', '', ''],
+    keywords: [''],
     keywordMode: 'rotate',
     style: 'friendly',
     length: 'normal',
@@ -48,6 +54,13 @@ export function createDefaultAiRecurringConfig(): AiRecurringConfig {
   }
 }
 
+function readPublicError(e: unknown): string {
+  if (e instanceof Error) {
+    return e.message
+  }
+  return '요청에 실패했습니다.'
+}
+
 export function useSmsAiRecurringState() {
   const { token } = useAuth()
   const [section, setSection] = useState<SmsAutomationSection>('classic')
@@ -60,14 +73,27 @@ export function useSmsAiRecurringState() {
   const [isCreating, setIsCreating] = useState(false)
   const [ruleName, setRuleName] = useState('')
   const [isActive, setIsActive] = useState(true)
-  const [config, setConfig] = useState<AiRecurringConfig>(() => createDefaultAiRecurringConfig())
+  const [config, setRawConfig] = useState<AiRecurringConfig>(() => createDefaultAiRecurringConfig())
   const [preview, setPreview] = useState<AiRecurringPreview | null>(null)
+  const [previewEditBody, setPreviewEditBody] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [groups, setGroups] = useState<SmsRecipientGroupSummary[]>([])
+  const [previewActionLoading, setPreviewActionLoading] = useState(false)
+  const [groups, setGroups] = useState<SmsRecipientGroupApiRow[]>([])
+  const [groupsLoading, setGroupsLoading] = useState(false)
   const [senders, setSenders] = useState<SmsSender[]>([])
   const [historyOpen, setHistoryOpen] = useState(false)
   const [occurrences, setOccurrences] = useState<AiRecurringOccurrenceHistory[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+
+  const targetGroups = useMemo(
+    () => filterRecipientGroupsByTargetType(groups, config.targetType),
+    [groups, config.targetType],
+  )
+
+  const selectedTargetGroup = useMemo(
+    () => targetGroups.find((g) => g.id === config.groupId) ?? null,
+    [targetGroups, config.groupId],
+  )
 
   const reload = useCallback(async () => {
     if (!token?.trim()) {
@@ -80,11 +106,34 @@ export function useSmsAiRecurringState() {
       const rows = await fetchAiRecurringRules(token)
       setRules(rows)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '목록을 불러오지 못했습니다.')
+      setError(readPublicError(e))
     } finally {
       setLoading(false)
     }
   }, [token])
+
+  const reloadGroupsForTarget = useCallback(
+    async (targetType: AiRecurringTargetType) => {
+      if (!token?.trim()) {
+        setGroups([])
+        return
+      }
+      const queryType = recipientGroupTypeQuery(targetType)
+      if (!queryType) {
+        setGroups([])
+        return
+      }
+      setGroupsLoading(true)
+      try {
+        setGroups(await fetchSmsRecipientGroups(token, { type: queryType }))
+      } catch {
+        setGroups([])
+      } finally {
+        setGroupsLoading(false)
+      }
+    },
+    [token],
+  )
 
   useEffect(() => {
     if (section !== 'ai_recurring' || !token?.trim()) {
@@ -93,30 +142,47 @@ export function useSmsAiRecurringState() {
     void reload()
     void (async () => {
       try {
-        const [groupRows, senderRows] = await Promise.all([
-          fetchSmsRecipientGroups(token),
-          fetchSmsSenders(token),
-        ])
-        setGroups(groupRows)
+        const senderRows = await fetchSmsSenders(token)
         setSenders(senderRows.filter((s) => s.status === 'verified'))
       } catch {
-        setGroups([])
         setSenders([])
       }
     })()
   }, [section, reload, token])
+
+  useEffect(() => {
+    if (section !== 'ai_recurring') {
+      return
+    }
+    void reloadGroupsForTarget(config.targetType)
+  }, [section, config.targetType, reloadGroupsForTarget])
+
+  const setConfig = useCallback((patch: AiRecurringConfig | ((prev: AiRecurringConfig) => AiRecurringConfig)) => {
+    setRawConfig((prev) => {
+      const next = typeof patch === 'function' ? patch(prev) : patch
+      return next
+    })
+  }, [])
+
+  const setTargetType = useCallback((nextType: AiRecurringTargetType) => {
+    setRawConfig((prev) => ({
+      ...prev,
+      ...patchConfigForTargetTypeChange(prev.targetType, nextType, prev.groupId),
+    }))
+  }, [])
 
   const selectRule = useCallback(
     (id: number | null) => {
       setSelectedId(id)
       setIsCreating(false)
       setPreview(null)
+      setPreviewEditBody('')
       if (id == null) return
       const rule = rules.find((r) => r.id === id)
       if (!rule) return
       setRuleName(rule.ruleName)
       setIsActive(rule.isActive)
-      setConfig({
+      setRawConfig({
         ...rule.aiRecurring,
         keywords: rule.aiRecurring.keywords.length ? rule.aiRecurring.keywords : [''],
       })
@@ -129,15 +195,35 @@ export function useSmsAiRecurringState() {
     setIsCreating(true)
     setRuleName('')
     setIsActive(true)
-    setConfig(createDefaultAiRecurringConfig())
+    setRawConfig(createDefaultAiRecurringConfig())
     setPreview(null)
+    setPreviewEditBody('')
+    setError(null)
   }, [])
+
+  const cancelEdit = useCallback(() => {
+    if (isCreating) {
+      setIsCreating(false)
+      setSelectedId(null)
+      setPreview(null)
+      setPreviewEditBody('')
+      setError(null)
+      return
+    }
+    if (selectedId != null) {
+      selectRule(selectedId)
+    }
+  }, [isCreating, selectRule, selectedId])
 
   const saveRule = useCallback(async () => {
     if (!token?.trim()) return
-    const keywords = config.keywords.map((k) => k.trim()).filter(Boolean)
-    if (!ruleName.trim() || keywords.length === 0) {
-      setError('이름과 키워드(최소 1개)를 입력해 주세요.')
+    const keywordCheck = validateAiRecurringKeywords(config.keywords)
+    if (!keywordCheck.ok) {
+      setError(keywordCheck.message)
+      return
+    }
+    if (!ruleName.trim()) {
+      setError('규칙 이름을 입력해 주세요.')
       return
     }
     setSaving(true)
@@ -146,7 +232,7 @@ export function useSmsAiRecurringState() {
       const body = {
         ruleName: ruleName.trim(),
         isActive,
-        aiRecurring: { ...config, keywords },
+        aiRecurring: { ...config, keywords: keywordCheck.keywords },
       }
       if (isCreating) {
         const created = await createAiRecurringRule(token, body)
@@ -158,7 +244,7 @@ export function useSmsAiRecurringState() {
       setNotice('저장했습니다.')
       await reload()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '저장에 실패했습니다.')
+      setError(readPublicError(e))
     } finally {
       setSaving(false)
     }
@@ -167,13 +253,15 @@ export function useSmsAiRecurringState() {
   const removeRule = useCallback(async () => {
     if (!token?.trim() || !selectedId) return
     setSaving(true)
+    setError(null)
     try {
       await deleteAiRecurringRule(token, selectedId)
       setSelectedId(null)
+      setIsCreating(false)
       setNotice('삭제했습니다. 발송 이력은 유지됩니다.')
       await reload()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '삭제에 실패했습니다.')
+      setError(readPublicError(e))
     } finally {
       setSaving(false)
     }
@@ -182,11 +270,12 @@ export function useSmsAiRecurringState() {
   const loadHistory = useCallback(async () => {
     if (!token?.trim() || !selectedId) return
     setHistoryLoading(true)
+    setError(null)
     try {
       setOccurrences(await fetchAiRecurringOccurrences(token, selectedId))
       setHistoryOpen(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '이력 조회에 실패했습니다.')
+      setError(readPublicError(e))
     } finally {
       setHistoryLoading(false)
     }
@@ -205,18 +294,62 @@ export function useSmsAiRecurringState() {
     [token, loadHistory],
   )
 
-  const loadPreview = useCallback(async () => {
-    if (!token?.trim() || !selectedId) return
-    setPreviewLoading(true)
+  const applyPreviewResult = useCallback((data: AiRecurringPreview) => {
+    setPreview(data)
+    setPreviewEditBody(data.messageBody)
+  }, [])
+
+  const loadPreview = useCallback(
+    async (regenerate = false) => {
+      if (!token?.trim() || !selectedId || previewLoading || previewActionLoading) return
+      setPreviewLoading(true)
+      setError(null)
+      try {
+        const data = await previewAiRecurringRule(token, selectedId, { regenerate })
+        applyPreviewResult(data)
+      } catch (e) {
+        setError(readPublicError(e))
+      } finally {
+        setPreviewLoading(false)
+      }
+    },
+    [token, selectedId, previewLoading, previewActionLoading, applyPreviewResult],
+  )
+
+  const validatePreviewBody = useCallback(async () => {
+    if (!token?.trim() || !selectedId || previewActionLoading) return
+    setPreviewActionLoading(true)
+    setError(null)
     try {
-      const data = await previewAiRecurringRule(token, selectedId)
-      setPreview(data)
+      const data = await previewAiRecurringRule(token, selectedId, {
+        messageBody: previewEditBody,
+      })
+      applyPreviewResult(data)
+      setNotice('내용을 확인했습니다.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '미리보기 생성에 실패했습니다.')
+      setError(readPublicError(e))
     } finally {
-      setPreviewLoading(false)
+      setPreviewActionLoading(false)
     }
-  }, [token, selectedId])
+  }, [token, selectedId, previewEditBody, previewActionLoading, applyPreviewResult])
+
+  const pinPreviewForNextOccurrence = useCallback(async () => {
+    if (!token?.trim() || !selectedId || previewActionLoading) return
+    setPreviewActionLoading(true)
+    setError(null)
+    try {
+      const data = await previewAiRecurringRule(token, selectedId, {
+        messageBody: previewEditBody,
+        pinNextOccurrenceBody: true,
+      })
+      applyPreviewResult(data)
+      setNotice('다음 회차에 이 문구를 사용하도록 저장했습니다.')
+    } catch (e) {
+      setError(readPublicError(e))
+    } finally {
+      setPreviewActionLoading(false)
+    }
+  }, [token, selectedId, previewEditBody, previewActionLoading, applyPreviewResult])
 
   return {
     section,
@@ -234,14 +367,24 @@ export function useSmsAiRecurringState() {
     setIsActive,
     config,
     setConfig,
+    setTargetType,
     preview,
+    previewEditBody,
+    setPreviewEditBody,
     previewLoading,
+    previewActionLoading,
     selectRule,
     startCreate,
+    cancelEdit,
     saveRule,
     removeRule,
     loadPreview,
+    validatePreviewBody,
+    pinPreviewForNextOccurrence,
     groups,
+    targetGroups,
+    selectedTargetGroup,
+    groupsLoading,
     senders,
     historyOpen,
     setHistoryOpen,
@@ -250,6 +393,7 @@ export function useSmsAiRecurringState() {
     loadHistory,
     approveOccurrence,
     clearNotice: () => setNotice(null),
+    clearError: () => setError(null),
     reload,
   }
 }

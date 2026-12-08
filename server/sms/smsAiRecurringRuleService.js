@@ -76,9 +76,9 @@ export async function createAiRecurringRule(executor, scope, input) {
     INSERT INTO sms_automation_rules (
       tenant_id, user_id, ga_id,
       rule_name, trigger_type, send_time, message_body, is_active,
-      day_offset, ai_recurring_config, next_scheduled_at
+      day_offset, ai_recurring_config, next_scheduled_at, config_updated_at
     )
-    VALUES ($1,$2,$3,$4,'AI_RECURRING',$5,$6,$7,0,$8::jsonb,$9)
+    VALUES ($1,$2,$3,$4,'AI_RECURRING',$5,$6,$7,0,$8::jsonb,$9,NOW())
     RETURNING *
     `,
     [
@@ -121,6 +121,7 @@ export async function updateAiRecurringRule(executor, scope, ruleId, input) {
         is_active = $3,
         ai_recurring_config = $4::jsonb,
         next_scheduled_at = $5,
+        config_updated_at = NOW(),
         updated_at = NOW()
     WHERE id = $6 AND tenant_id = $7 AND user_id = $8 AND deleted_at IS NULL
     RETURNING *

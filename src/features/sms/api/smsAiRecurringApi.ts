@@ -105,7 +105,17 @@ export async function patchAiReferenceMaterialStatus(
 export async function patchAiReferenceMaterial(
   token: string,
   id: number,
-  body: { insurer?: string; product?: string; topic?: string; effectiveTo?: string | null },
+  body: {
+    insurer?: string
+    product?: string
+    topic?: string
+    category?: string | null
+    keywords?: string[]
+    summary?: string
+    customerUsableInfo?: string
+    effectiveFrom?: string | null
+    effectiveTo?: string | null
+  },
 ): Promise<AiReferenceMaterial> {
   return apiRequest<AiReferenceMaterial>(`/api/sms/ai-reference-materials/${id}`, {
     method: 'PATCH',

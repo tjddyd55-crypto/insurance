@@ -9,7 +9,8 @@ export async function findActiveAiRecurringRules(executor, sendTime) {
   const r = await systemQuery(
     executor,
     `
-    SELECT id, tenant_id, user_id, ga_id, send_time, ai_recurring_config
+    SELECT id, tenant_id, user_id, ga_id, send_time, ai_recurring_config,
+           created_at, config_updated_at
     FROM sms_automation_rules
     WHERE deleted_at IS NULL
       AND is_active = true
@@ -26,6 +27,12 @@ export async function findActiveAiRecurringRules(executor, sendTime) {
     gaId: row.ga_id != null ? Number(row.ga_id) : null,
     sendTime: String(row.send_time).slice(0, 5),
     config: row.ai_recurring_config ?? {},
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : null,
+    configUpdatedAt: row.config_updated_at
+      ? new Date(row.config_updated_at).toISOString()
+      : row.created_at
+        ? new Date(row.created_at).toISOString()
+        : null,
   }))
 }
 
@@ -59,7 +66,8 @@ export async function findActiveAiRecurringRulesForSendTimes(executor, sendTimes
   const r = await systemQuery(
     executor,
     `
-    SELECT id, tenant_id, user_id, ga_id, send_time, ai_recurring_config
+    SELECT id, tenant_id, user_id, ga_id, send_time, ai_recurring_config,
+           created_at, config_updated_at
     FROM sms_automation_rules
     WHERE deleted_at IS NULL
       AND is_active = true
@@ -76,7 +84,24 @@ export async function findActiveAiRecurringRulesForSendTimes(executor, sendTimes
     gaId: row.ga_id != null ? Number(row.ga_id) : null,
     sendTime: String(row.send_time).slice(0, 5),
     config: row.ai_recurring_config ?? {},
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : null,
+    configUpdatedAt: row.config_updated_at
+      ? new Date(row.config_updated_at).toISOString()
+      : row.created_at
+        ? new Date(row.created_at).toISOString()
+        : null,
   }))
+}
+
+/**
+ * @param {string | Date | null | undefined} configEditAtIso
+ * @param {string} scheduledAtIso
+ */
+export function isCatchUpAllowedForConfigEdit(configEditAtIso, scheduledAtIso) {
+  if (!configEditAtIso || !scheduledAtIso) {
+    return true
+  }
+  return new Date(configEditAtIso).getTime() < new Date(scheduledAtIso).getTime()
 }
 
 async function occurrenceExistsForScheduledAt(executor, ruleId, scheduledAt) {
@@ -128,6 +153,19 @@ export async function runDueAiRecurringRulesOnce(executor) {
     const exists = await occurrenceExistsForScheduledAt(executor, rule.ruleId, due.scheduledAt)
     if (exists) {
       results.push({ ruleId: rule.ruleId, skipped: true, reason: 'occurrence_exists', catchUp: rule.sendTime !== sendTime })
+      continue
+    }
+    const isCatchUp = rule.sendTime !== sendTime
+    if (
+      isCatchUp &&
+      !isCatchUpAllowedForConfigEdit(rule.configUpdatedAt ?? rule.createdAt, due.scheduledAt)
+    ) {
+      results.push({
+        ruleId: rule.ruleId,
+        skipped: true,
+        reason: 'catch_up_after_config_edit',
+        catchUp: true,
+      })
       continue
     }
     try {

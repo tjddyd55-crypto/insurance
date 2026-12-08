@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
 import FormSelect from '../../../../components/form/FormSelect'
+import FormTextarea from '../../../../components/form/FormTextarea'
+import Modal from '../../../../components/ui/Modal'
 import { useAuth } from '../../../auth/AuthProvider'
 import {
   deleteAiReferenceMaterial,
@@ -17,16 +19,32 @@ type Props = {
   variant: 'pc' | 'mobile'
 }
 
+function formatKoDate(iso: string | null | undefined) {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })
+  } catch {
+    return iso
+  }
+}
+
 export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
   const { token } = useAuth()
   const [paste, setPaste] = useState('')
   const [rows, setRows] = useState<AiReferenceMaterial[]>([])
+  const [detailOpen, setDetailOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editInsurer, setEditInsurer] = useState('')
   const [editProduct, setEditProduct] = useState('')
   const [editTopic, setEditTopic] = useState('')
+  const [editCategory, setEditCategory] = useState('')
+  const [editKeywords, setEditKeywords] = useState('')
+  const [editSummary, setEditSummary] = useState('')
+  const [editCustomerInfo, setEditCustomerInfo] = useState('')
+  const [editEffectiveFrom, setEditEffectiveFrom] = useState('')
   const [editEffectiveTo, setEditEffectiveTo] = useState('')
   const [loading, setLoading] = useState(false)
+  const [ingesting, setIngesting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState('')
@@ -38,6 +56,7 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
   const reload = useCallback(async () => {
     if (!token?.trim()) return
     setLoading(true)
+    setError(null)
     try {
       setRows(
         await fetchAiReferenceMaterials(token, {
@@ -55,23 +74,24 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
     void reload()
   }, [reload])
 
-  useEffect(() => {
-    if (!selected) {
-      setEditInsurer('')
-      setEditProduct('')
-      setEditTopic('')
-      setEditEffectiveTo('')
-      return
-    }
-    setEditInsurer(selected.insurer)
-    setEditProduct(selected.product)
-    setEditTopic(selected.topic)
-    setEditEffectiveTo(selected.effectiveTo ?? '')
-  }, [selected])
+  const openDetail = (row: AiReferenceMaterial) => {
+    setSelectedId(row.id)
+    setEditInsurer(row.insurer)
+    setEditProduct(row.product)
+    setEditTopic(row.topic)
+    setEditCategory(row.category ?? '')
+    setEditKeywords(row.keywords.join(', '))
+    setEditSummary(row.summary)
+    setEditCustomerInfo(row.customerUsableInfo)
+    setEditEffectiveFrom(row.effectiveFrom ?? '')
+    setEditEffectiveTo(row.effectiveTo ?? '')
+    setDetailOpen(true)
+  }
 
   const handleIngest = async () => {
     if (!token?.trim() || !paste.trim()) return
     setError(null)
+    setIngesting(true)
     try {
       const result = await ingestAiReferencePaste(token, paste)
       const s = result.summary
@@ -81,7 +101,9 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
       setPaste('')
       await reload()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '붙여넣기 처리 실패')
+      setError(e instanceof Error ? e.message : '분석·저장에 실패했습니다.')
+    } finally {
+      setIngesting(false)
     }
   }
 
@@ -101,16 +123,25 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
     if (!token?.trim() || selectedId == null) return
     setError(null)
     try {
+      const keywords = editKeywords
+        .split(/[,，]/)
+        .map((k) => k.trim())
+        .filter(Boolean)
       await patchAiReferenceMaterial(token, selectedId, {
         insurer: editInsurer,
         product: editProduct,
         topic: editTopic,
-        effectiveTo: editEffectiveTo.trim() ? editEffectiveTo.trim() : null,
+        category: editCategory.trim() || null,
+        keywords,
+        summary: editSummary,
+        customerUsableInfo: editCustomerInfo,
+        effectiveFrom: editEffectiveFrom.trim() || null,
+        effectiveTo: editEffectiveTo.trim() || null,
       })
       setNotice('참고자료 정보를 저장했습니다.')
       await reload()
     } catch (e) {
-      setError(e instanceof Error ? e.message : '저장 실패')
+      setError(e instanceof Error ? e.message : '저장에 실패했습니다.')
     }
   }
 
@@ -120,6 +151,7 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
     setError(null)
     try {
       await deleteAiReferenceMaterial(token, selectedId)
+      setDetailOpen(false)
       setSelectedId(null)
       setNotice('참고자료를 삭제했습니다.')
       await reload()
@@ -130,23 +162,26 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
 
   return (
     <div className={`sms-ai-reference-panel ${rootMod}`}>
-      <p className="sms-automation-rules__hint">
-        보험사 안내 문자를 여러 건 붙여넣으면 정제·분류 후 참고자료로 저장됩니다. 개인정보·내부 영업정보는 자동 제거됩니다.
-      </p>
       {error ? <div className="sms-automation-rules__alert sms-automation-rules__alert--error">{error}</div> : null}
       {notice ? <div className="sms-automation-rules__alert sms-automation-rules__alert--success">{notice}</div> : null}
+      <label className="sms-automation-rules__label" htmlFor="sms-ai-ref-paste">
+        보험회사 안내문자 붙여넣기 (여러 건 한 번에)
+      </label>
       <textarea
+        id="sms-ai-ref-paste"
         className="sms-ai-reference-panel__paste"
         rows={10}
         value={paste}
         placeholder="여러 보험사 문자를 한꺼번에 붙여넣기"
         onChange={(e) => setPaste(e.target.value)}
       />
-      <FormButton type="button" onClick={() => void handleIngest()}>
-        분석·저장
-      </FormButton>
+      <div className="sms-ai-reference-panel__ingest-actions">
+        <FormButton htmlType="button" onClick={() => void handleIngest()} disabled={ingesting || !paste.trim()}>
+          {ingesting ? '분석 중…' : '분석·저장'}
+        </FormButton>
+      </div>
       <FormSelect
-        className="sms-automation-rules__control"
+        className="sms-automation-rules__control sms-automation-rules__control--narrow sms-ai-reference-panel__status-filter"
         value={statusFilter}
         onChange={(e) => setStatusFilter(e.target.value)}
         options={[
@@ -167,7 +202,8 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
               <th>상품</th>
               <th>주제</th>
               <th>상태</th>
-              <th>갱신</th>
+              <th>갱신일</th>
+              <th>적용·종료</th>
             </tr>
           </thead>
           <tbody>
@@ -175,62 +211,88 @@ export default function SmsAiReferenceMaterialsPanel({ variant }: Props) {
               <tr
                 key={row.id}
                 className={row.id === selectedId ? 'sms-ai-reference-panel__row--selected' : undefined}
-                onClick={() => setSelectedId(row.id)}
+                onClick={() => openDetail(row)}
               >
                 <td>{row.insurer}</td>
                 <td>{row.product}</td>
                 <td>{row.topic}</td>
                 <td>{referenceMaterialStatusLabel(row.status)}</td>
-                <td>{new Date(row.updatedAt).toLocaleDateString('ko-KR')}</td>
+                <td>{formatKoDate(row.updatedAt)}</td>
+                <td>
+                  {formatKoDate(row.effectiveFrom)} ~ {formatKoDate(row.effectiveTo)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {selected ? (
-        <section className="sms-ai-reference-panel__detail">
-          <h3 className="sms-ai-reference-panel__detail-title">선택한 참고자료</h3>
-          <div className="sms-ai-reference-panel__detail-grid">
-            <label>
-              보험사
-              <FormInput value={editInsurer} onChange={(e) => setEditInsurer(e.target.value)} />
-            </label>
-            <label>
-              상품
-              <FormInput value={editProduct} onChange={(e) => setEditProduct(e.target.value)} />
-            </label>
-            <label>
-              주제
-              <FormInput value={editTopic} onChange={(e) => setEditTopic(e.target.value)} />
-            </label>
-            <label>
-              만료일
-              <FormInput type="date" value={editEffectiveTo} onChange={(e) => setEditEffectiveTo(e.target.value)} />
-            </label>
+      <Modal open={detailOpen && Boolean(selected)} onClose={() => setDetailOpen(false)} ariaLabel="AI 참고자료 상세">
+        {selected ? (
+          <div className="sms-ai-reference-panel__detail">
+            <h3 className="sms-ai-reference-panel__detail-title">참고자료 #{selected.id}</h3>
+            <p className="sms-automation-rules__muted">
+              상태 {referenceMaterialStatusLabel(selected.status)}
+              {selected.needsReviewReason ? ` · 확인 사유: ${selected.needsReviewReason}` : ''}
+            </p>
+            <div className="sms-ai-reference-panel__detail-grid">
+              <label>
+                보험사
+                <FormInput value={editInsurer} onChange={(e) => setEditInsurer(e.target.value)} />
+              </label>
+              <label>
+                상품
+                <FormInput value={editProduct} onChange={(e) => setEditProduct(e.target.value)} />
+              </label>
+              <label>
+                주제
+                <FormInput value={editTopic} onChange={(e) => setEditTopic(e.target.value)} />
+              </label>
+              <label>
+                분류
+                <FormInput value={editCategory} onChange={(e) => setEditCategory(e.target.value)} />
+              </label>
+              <label className="sms-ai-reference-panel__detail-span">
+                키워드 (쉼표 구분)
+                <FormInput value={editKeywords} onChange={(e) => setEditKeywords(e.target.value)} />
+              </label>
+              <label>
+                정보 적용일
+                <FormInput type="date" value={editEffectiveFrom} onChange={(e) => setEditEffectiveFrom(e.target.value)} />
+              </label>
+              <label>
+                종료일
+                <FormInput type="date" value={editEffectiveTo} onChange={(e) => setEditEffectiveTo(e.target.value)} />
+              </label>
+              <label className="sms-ai-reference-panel__detail-span">
+                핵심 내용
+                <FormTextarea rows={4} value={editSummary} onChange={(e) => setEditSummary(e.target.value)} />
+              </label>
+              <label className="sms-ai-reference-panel__detail-span">
+                고객 안내 활용 정보
+                <FormTextarea rows={4} value={editCustomerInfo} onChange={(e) => setEditCustomerInfo(e.target.value)} />
+              </label>
+            </div>
+            <div className="sms-ai-reference-panel__detail-actions">
+              <FormButton htmlType="button" onClick={() => void handleSaveFields()}>
+                수정 저장
+              </FormButton>
+              <FormButton htmlType="button" variant="secondary" onClick={() => void runStatus('stopped')}>
+                사용 중지
+              </FormButton>
+              <FormButton htmlType="button" variant="secondary" onClick={() => void runStatus('available')}>
+                다시 사용
+              </FormButton>
+              <FormButton htmlType="button" variant="secondary" onClick={() => void handleDelete()}>
+                삭제
+              </FormButton>
+              <FormButton htmlType="button" variant="secondary" onClick={() => setDetailOpen(false)}>
+                닫기
+              </FormButton>
+            </div>
           </div>
-          <div className="sms-ai-reference-panel__detail-actions">
-            <FormButton type="button" onClick={() => void handleSaveFields()}>
-              수정 저장
-            </FormButton>
-            <FormButton type="button" variant="secondary" onClick={() => void runStatus('stopped')}>
-              사용 중지
-            </FormButton>
-            <FormButton type="button" variant="secondary" onClick={() => void runStatus('available')}>
-              재사용
-            </FormButton>
-            <FormButton type="button" variant="secondary" onClick={() => void runStatus('needs_review')}>
-              확인 필요
-            </FormButton>
-            <FormButton type="button" variant="secondary" onClick={() => void runStatus('expired')}>
-              만료
-            </FormButton>
-            <FormButton type="button" variant="secondary" onClick={() => void handleDelete()}>
-              삭제
-            </FormButton>
-          </div>
-        </section>
-      ) : null}
+        ) : null}
+      </Modal>
     </div>
   )
 }
