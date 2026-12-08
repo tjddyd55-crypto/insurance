@@ -71,9 +71,7 @@ export function SmsPhonePreview({
         </div>
       </div>
 
-      {!hideCaption && showDescription ? (
-        <p className="sms-composer__preview-disclaimer">{description}</p>
-      ) : null}
+      {showDescription ? <p className="sms-composer__preview-disclaimer">{description}</p> : null}
 
       {footer}
     </aside>

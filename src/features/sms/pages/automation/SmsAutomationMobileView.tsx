@@ -25,18 +25,18 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
 
   return (
     <main className="page sms-module-page sms-module-page--mobile sms-automation-rules-page sms-automation-rules-page--mobile page--with-back">
-      <div className="sms-module__topbar sms-module__topbar--mobile">
-        <SmsModuleNav variant="mobile" activeTab="automations" />
-      </div>
+      <div className="sms-module__workspace sms-module__workspace--mobile">
+        <div className="sms-module__topbar sms-module__topbar--mobile">
+          <SmsModuleNav variant="mobile" activeTab="automations" />
+        </div>
 
-      <div className="sms-module__content">
+        <div className="sms-module__content">
         <header className="sms-automation-rules-page__header">
-          <h1 className="sms-automation-rules-page__title">자동문자</h1>
+          <h1 className="sr-only">자동문자</h1>
+          <p className="sms-automation-rules-page__subtitle">
+            생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 관리합니다.
+          </p>
         </header>
-
-        <p className="sms-automation-rules-page__subtitle">
-          생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 관리합니다.
-        </p>
 
         <SmsAutomationKindTabs section={aiState.section} onChange={aiState.setSection} variant="mobile" />
 
@@ -96,6 +96,7 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
         ) : null}
 
         {aiState.section === 'reference' ? <SmsAiReferenceMaterialsPanel variant="mobile" /> : null}
+        </div>
       </div>
     </main>
   )

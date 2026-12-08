@@ -132,7 +132,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
     <div className={`sms-templates-workspace sms-templates-workspace--${variant}`}>
       <header className="sms-templates-workspace__head">
         <div className="sms-templates-workspace__head-main">
-          <h2 className="sms-templates-workspace__title">템플릿관리</h2>
+          <h2 className="sr-only">템플릿관리</h2>
           <p className="sms-module__muted">
             자주 사용하는 문자 내용을 저장하고, 즉시·예약 발송 화면에서 불러올 수 있습니다.
           </p>
@@ -140,7 +140,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
       </header>
 
       <div className="sms-templates-workspace__grid">
-        <div className="sms-templates-workspace__list">
+        <div className="sms-templates-workspace__list sms-workspace-card">
           <SmsTemplateListPanel
             templates={templates}
             busy={busy}
@@ -150,7 +150,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
           />
         </div>
 
-        <section className="sms-composer__card sms-templates-workspace__form">
+        <section className="sms-workspace-card sms-templates-workspace__form">
           <div className="sms-templates-workspace__form-head">
             <h3 className="sms-composer__card-title">템플릿 작성</h3>
             <FormButton type="button" variant="secondary" disabled={busy} onClick={handleNewDraft}>
@@ -175,7 +175,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
           </label>
 
           <SmsMessageComposer
-            label="본문"
+            label="메시지"
             value={templateForm.message}
             onChange={(message) => setTemplateForm((prev) => ({ ...prev, message }))}
             meta={meta}
@@ -219,10 +219,14 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
           </div>
         </section>
 
-        <aside className="sms-templates-workspace__preview" aria-label="휴대폰 미리보기">
+        <aside className="sms-workspace-card sms-templates-workspace__preview" aria-label="휴대폰 미리보기">
+          <h3 className="sms-workspace-card__title">미리보기</h3>
           <SmsPhonePreview
             meta={meta}
             senderNumber={settings?.defaultSender}
+            hideCaption
+            showDescription
+            description="실제 발송 시 고객별 값으로 바뀝니다."
             transitionNotice={transitionNotice}
             onDismissTransition={dismissTransitionNotice}
           />
