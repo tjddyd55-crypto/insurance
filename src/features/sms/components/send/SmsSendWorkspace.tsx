@@ -548,6 +548,7 @@ export default function SmsSendWorkspace({
           meta={meta}
           senderNumber={bulkForm.senderNumber || settings?.defaultSender}
           hideCaption
+          showSubstitutionNotice={false}
           showDescription
           description="실제 발송 시 고객별 값으로 바뀝니다."
         />
