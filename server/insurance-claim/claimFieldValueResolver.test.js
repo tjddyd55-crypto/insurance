@@ -301,8 +301,9 @@ test('보상안내 별도 지정 — other일 때만 이름·연락처 채움', 
     ...sampleInput,
     claimData: { ...sampleInput.claimData, notifyTarget: 'insured', notifyName: '숨김', notifyPhone: '010' },
   })
-  assert.equal(blank.claim_notify_name, '')
-  assert.equal(blank.claim_notify_extra_phone, '')
+  // 별도 지정이 아니면 입력해 둔 별도 이름·연락처는 쓰지 않고 기존 필드 매핑을 따른다.
+  assert.notEqual(blank.claim_notify_name, '숨김')
+  assert.notEqual(blank.claim_notify_extra_phone, '010')
 })
 
 test('보상안내 대상 — notifyTarget other 체크박스', () => {

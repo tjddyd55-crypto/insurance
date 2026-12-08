@@ -116,7 +116,7 @@ function formatStatus(status: string): string {
 }
 
 export default function ClaimRequestFormPage() {
-  const { token, user } = useAuth()
+  const { token } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const hydratedRequestIdRef = useRef<number | null>(null)
@@ -255,8 +255,6 @@ export default function ClaimRequestFormPage() {
         setClaimData(reset.claimData)
         setPaymentData(reset.paymentData)
         setCustomerId(null)
-        setCustomerQuery('')
-        setMatches([])
       }
       setSelectedCompanyId(companyId)
       const company = companies.find((row) => String(row.id) === companyId)
@@ -295,8 +293,6 @@ export default function ClaimRequestFormPage() {
       applyFormPatch(
         applyCustomerToTemplateFields(personFromCustomer(customer), visibleTemplateFields, formState),
       )
-      setMatches([])
-      setCustomerQuery('')
       return true
     },
     [applyFormPatch, formState, token, visibleTemplateFields],

@@ -120,14 +120,16 @@ function notifyPdfTarget(notifyTarget) {
  * @param {object} claimData
  * @returns {string | null}
  */
-function resolveNotifyOtherContactFieldValue(fieldKey, claimData) {
+function resolveNotifyOtherContactFieldValue(fieldKey, claimData, field) {
   const key = String(fieldKey ?? '')
   if (!NOTIFY_OTHER_CONTACT_FIELD_KEYS.has(key)) {
     return null
   }
   const notifyTarget = resolvedNotifyTarget(claimData)
   if (notifyPdfTarget(notifyTarget) !== 'other') {
-    return ''
+    // 피보험자·계약자·설계사: 프리셋에 매핑(고객 정보 등)이 있으면 기존 매핑을 그대로 쓰고,
+    // 매핑이 없으면 별도 지정용으로 입력해 둔 값이 새지 않도록 공란으로 둔다.
+    return field?.dataMapping?.dataSourceType ? null : ''
   }
   const data = claimData && typeof claimData === 'object' ? claimData : {}
   if (key === 'claim_notify_name') {
@@ -477,7 +479,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
-    const notifyContact = resolveNotifyOtherContactFieldValue(key, input.claimData ?? {})
+    const notifyContact = resolveNotifyOtherContactFieldValue(key, input.claimData ?? {}, field)
     if (notifyContact !== null) {
       out[key] = notifyContact
       continue
