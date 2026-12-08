@@ -12,7 +12,7 @@ import {
   type ClaimCaseRecord,
   type ClaimCompanyAvailability,
 } from '../api/claimCasesApi'
-import InsuranceClaimSubnav from '../components/InsuranceClaimSubnav'
+import ClaimPageShell from '../components/ClaimPageShell'
 import { isClaimRequestLocked, serializeCommonDataForSave, unionTemplateFieldsAcrossCompanies } from '../utils/claimCaseHelpers'
 import type { ClaimTemplateFieldSpec } from '../utils/claimTemplateFormFields'
 import { ClaimCaseCompaniesStep } from './steps/ClaimCaseCompaniesStep'
@@ -22,15 +22,15 @@ import ClaimCaseReviewStep from './steps/ClaimCaseReviewStep'
 import ClaimCaseSignatureStep from './steps/ClaimCaseSignatureStep'
 import '../insurance-claim-form.css'
 
-const STEPS = ['companies', 'info', 'signature', 'attachments', 'review'] as const
-type WizardStep = (typeof STEPS)[number]
+const ANCHOR_STEPS = ['companies', 'info', 'signature', 'attachments', 'review'] as const
+type AnchorStep = (typeof ANCHOR_STEPS)[number]
 
-const STEP_LABELS: Record<WizardStep, string> = {
-  companies: '보험회사 선택',
-  info: '청구 정보',
-  signature: '서명',
-  attachments: '첨부',
-  review: '최종 확인',
+const ANCHOR_SECTION_ID: Record<AnchorStep, string> = {
+  companies: 'claim-section-companies',
+  info: 'claim-section-info',
+  signature: 'claim-section-signature',
+  attachments: 'claim-section-attachments',
+  review: 'claim-section-review',
 }
 
 function parseCaseId(raw: string | undefined): number | null {
@@ -38,43 +38,47 @@ function parseCaseId(raw: string | undefined): number | null {
   return Number.isInteger(n) && n > 0 ? n : null
 }
 
-function parseStep(raw: string | null): WizardStep {
-  const key = String(raw ?? 'companies').trim()
-  return (STEPS as readonly string[]).includes(key) ? (key as WizardStep) : 'companies'
+function parseAnchorStep(raw: string | null): AnchorStep | null {
+  const key = String(raw ?? '').trim()
+  return (ANCHOR_STEPS as readonly string[]).includes(key) ? (key as AnchorStep) : null
+}
+
+function scrollToSection(sectionId: string) {
+  const el = document.getElementById(sectionId)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 export default function ClaimCaseWizardPage() {
   const { token } = useAuth()
   const { caseId: caseIdParam } = useParams()
   const location = useLocation()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const caseId = parseCaseId(caseIdParam)
-  const step = parseStep(searchParams.get('step'))
+  const anchorStep = parseAnchorStep(searchParams.get('step'))
 
   const [caseRecord, setCaseRecord] = useState<ClaimCaseRecord | null>(null)
   const [commonData, setCommonData] = useState<ClaimCaseCommonData | null>(null)
   const [companies, setCompanies] = useState<ClaimCompanyAvailability[]>([])
   const [selectedCompanyIds, setSelectedCompanyIds] = useState<number[]>([])
   const [templateFields, setTemplateFields] = useState<ClaimTemplateFieldSpec[]>([])
-  /** 선택 보험사 양식의 전체 fieldKey (union 은 고객 매핑 키로 합쳐져 일부 키가 빠지므로 별도 보관) */
   const [templateFieldKeys, setTemplateFieldKeys] = useState<string[]>([])
   const [templateLoading, setTemplateLoading] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [companiesBusy, setCompaniesBusy] = useState(false)
   const [error, setError] = useState('')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [saveError, setSaveError] = useState('')
   const [dirty, setDirty] = useState(false)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const companiesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const skipCompaniesPersistRef = useRef(true)
   const lastSavedJsonRef = useRef('')
+  const lastPersistedCompaniesRef = useRef('')
 
-  const goStep = useCallback(
-    (next: WizardStep) => {
-      if (caseId == null) return
-      setSearchParams({ step: next }, { replace: true })
-    },
-    [caseId, setSearchParams],
-  )
+  const scrollToAnchor = useCallback((step: AnchorStep) => {
+    scrollToSection(ANCHOR_SECTION_ID[step])
+  }, [])
 
   const loadCase = useCallback(async () => {
     if (!token || caseId == null) return
@@ -98,7 +102,10 @@ export default function ClaimCaseWizardPage() {
         reclaimPreset && reclaimPreset.length > 0
           ? [...new Set([...reclaimPreset, ...locked])]
           : selectedFromRow
-      setSelectedCompanyIds([...new Set([...selected, ...locked])])
+      const nextSelected = [...new Set([...selected, ...locked])]
+      setSelectedCompanyIds(nextSelected)
+      lastPersistedCompaniesRef.current = JSON.stringify([...nextSelected].sort((a, b) => a - b))
+      skipCompaniesPersistRef.current = true
       setDirty(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : '청구 건을 불러오지 못했습니다.')
@@ -116,6 +123,20 @@ export default function ClaimCaseWizardPage() {
     if (caseId == null) return
     void loadCase()
   }, [caseId, loadCase])
+
+  useEffect(() => {
+    if (!anchorStep || loading) return
+    const id = window.requestAnimationFrame(() => scrollToAnchor(anchorStep))
+    return () => window.cancelAnimationFrame(id)
+  }, [anchorStep, loading, scrollToAnchor])
+
+  useEffect(() => {
+    if (loading || !location.hash) return
+    const sectionId = location.hash.replace(/^#/, '')
+    if (!sectionId.startsWith('claim-section-')) return
+    const frame = window.requestAnimationFrame(() => scrollToSection(sectionId))
+    return () => window.cancelAnimationFrame(frame)
+  }, [location.hash, loading])
 
   useEffect(() => {
     if (!token || selectedCompanyIds.length === 0) {
@@ -184,8 +205,46 @@ export default function ClaimCaseWizardPage() {
     scheduleAutosave(next)
   }
 
-  // 앱 공통 정책상 beforeunload 대화상자는 추가하지 않는다(nativeDialogAudit).
-  // 대신 화면 이탈·백그라운드 전환·언마운트 시 대기 중인 임시저장을 즉시 실행한다.
+  const persistCompanies = useCallback(
+    async (companyIds: number[]) => {
+      if (!token || caseId == null) return
+      setCompaniesBusy(true)
+      setError('')
+      try {
+        const { case: updated } = await putClaimCaseCompanies(token, caseId, companyIds)
+        setCaseRecord(updated)
+        setCommonData(updated.commonData)
+        lastPersistedCompaniesRef.current = JSON.stringify([...companyIds].sort((a, b) => a - b))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : '보험회사 저장 실패')
+      } finally {
+        setCompaniesBusy(false)
+      }
+    },
+    [token, caseId],
+  )
+
+  const scheduleCompaniesPersist = useCallback(
+    (companyIds: number[]) => {
+      const serialized = JSON.stringify([...companyIds].sort((a, b) => a - b))
+      if (serialized === lastPersistedCompaniesRef.current) return
+      if (companiesTimerRef.current) clearTimeout(companiesTimerRef.current)
+      companiesTimerRef.current = setTimeout(() => {
+        void persistCompanies(companyIds)
+      }, 600)
+    },
+    [persistCompanies],
+  )
+
+  useEffect(() => {
+    if (skipCompaniesPersistRef.current) {
+      skipCompaniesPersistRef.current = false
+      return
+    }
+    if (caseId == null || loading) return
+    scheduleCompaniesPersist(selectedCompanyIds)
+  }, [selectedCompanyIds, caseId, loading, scheduleCompaniesPersist])
+
   const pendingDataRef = useRef<ClaimCaseCommonData | null>(null)
   useEffect(() => {
     pendingDataRef.current = dirty ? commonData : null
@@ -228,21 +287,6 @@ export default function ClaimCaseWizardPage() {
     setSelectedCompanyIds([...locked])
   }
 
-  const saveCompaniesAndNext = async () => {
-    if (!token || caseId == null) return
-    setBusy(true)
-    setError('')
-    try {
-      const { case: updated } = await putClaimCaseCompanies(token, caseId, selectedCompanyIds)
-      setCaseRecord(updated)
-      goStep('info')
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '보험회사 저장 실패')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const pickCustomerForRole = async (
     role: 'insured' | 'contractor' | 'beneficiary',
     customerId: number,
@@ -280,122 +324,167 @@ export default function ClaimCaseWizardPage() {
     handleCommonChange(next)
   }
 
+  const refetchCase = useCallback(async () => {
+    if (!token || caseId == null) return
+    const { case: row } = await getClaimCase(token, caseId)
+    setCaseRecord(row)
+    setCommonData(row.commonData)
+  }, [token, caseId])
+
   const customerLabel = useMemo(() => {
     if (!caseRecord?.customerId) return ''
     return `고객 #${caseRecord.customerId}`
   }, [caseRecord?.customerId])
 
+  const hasSelectedInsurers = selectedCompanyIds.length > 0
+  const insurerHint = (
+    <p className="claim-single-page-section__hint">보험회사를 먼저 선택해 주세요.</p>
+  )
+
   if (caseId == null) {
     return (
-      <main className="page insurance-claim-page">
+      <ClaimPageShell title="청구 작성">
         <p>잘못된 청구 건 ID입니다.</p>
-      </main>
+      </ClaimPageShell>
     )
   }
 
   return (
-    <main className="page insurance-claim-page insurance-claim-wizard-page">
-      <InsuranceClaimSubnav />
-      <header className="page-header">
-        <h1>청구 작성</h1>
-        <p>
+    <ClaimPageShell
+      title="청구 작성"
+      subtitle={
+        <>
           {customerLabel}
           {caseRecord ? ` · 건 #${caseRecord.id}` : null}
-        </p>
-        {caseRecord?.customerId ? (
+        </>
+      }
+      headerExtra={
+        caseRecord?.customerId ? (
           <Link to={`/insurance-claim/customers/${caseRecord.customerId}`}>고객 통합 이력</Link>
-        ) : null}
-      </header>
-
-      <nav className="claim-wizard-steps" aria-label="작성 단계">
-        {STEPS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`claim-wizard-steps__item${step === key ? ' is-active' : ''}`}
-            onClick={() => goStep(key)}
-          >
-            {STEP_LABELS[key]}
-          </button>
-        ))}
-      </nav>
-
+        ) : null
+      }
+      className="insurance-claim-single-page"
+    >
       {loading ? <p>불러오는 중…</p> : null}
       {error ? <p className="claim-case-step__error">{error}</p> : null}
 
-      {caseRecord && commonData && step === 'companies' ? (
-        <ClaimCaseCompaniesStep
-          companies={companies}
-          caseRecord={caseRecord}
-          selectedIds={selectedCompanyIds}
-          busy={busy}
-          error={error}
-          onToggle={toggleCompany}
-          onClearAll={clearCompanies}
-          onNext={() => void saveCompaniesAndNext()}
-        />
-      ) : null}
+      {caseRecord && commonData ? (
+        <div className="claim-single-page">
+          <div className="claim-single-page__layout">
+            <aside
+              id="claim-section-companies"
+              className="claim-single-page__insurers"
+              aria-label="보험회사 선택"
+            >
+              <ClaimCaseCompaniesStep
+                variant="panel"
+                companies={companies}
+                caseRecord={caseRecord}
+                selectedIds={selectedCompanyIds}
+                busy={companiesBusy}
+                error={error}
+                onToggle={toggleCompany}
+                onClearAll={clearCompanies}
+              />
+            </aside>
 
-      {caseRecord && commonData && step === 'info' ? (
-        <ClaimCaseInfoStep
-          commonData={commonData}
-          templateFields={templateFields}
-          templateFieldKeys={templateFieldKeys}
-          templateLoading={templateLoading}
-          disabled={caseRecord.status === 'generated'}
-          saveState={saveState}
-          saveError={saveError}
-          overflowFieldKey={null}
-          insuredCustomerId={caseRecord.customerId ?? undefined}
-          onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
-          onChange={handleCommonChange}
-          onSaveNow={() => void persistCommonData(commonData)}
-          token={token ?? undefined}
-          caseId={caseId ?? undefined}
-          caseRequests={caseRecord.requests}
-          onCaseUpdated={setCaseRecord}
-          onNext={() => {
-            void persistCommonData(commonData).then(() => goStep('signature'))
-          }}
-        />
-      ) : null}
+            <div className="claim-single-page__sections">
+              <div className="claim-single-page-section claim-single-page-section--mobile-insurers">
+                <h2 className="claim-single-page-section__title">보험회사</h2>
+                <ClaimCaseCompaniesStep
+                  variant="panel"
+                  companies={companies}
+                  caseRecord={caseRecord}
+                  selectedIds={selectedCompanyIds}
+                  busy={companiesBusy}
+                  error={error}
+                  onToggle={toggleCompany}
+                  onClearAll={clearCompanies}
+                />
+              </div>
 
-      {caseRecord && token && caseId != null && step === 'signature' ? (
-        <ClaimCaseSignatureStep
-          token={token}
-          caseId={caseId}
-          caseRecord={caseRecord}
-          onBack={() => goStep('info')}
-          onNext={() => goStep('attachments')}
-        />
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">청구 정보</h2>
+                <ClaimCaseInfoStep
+                  variant="embedded"
+                  commonData={commonData}
+                  templateFields={templateFields}
+                  templateFieldKeys={templateFieldKeys}
+                  templateLoading={templateLoading}
+                  disabled={caseRecord.status === 'generated'}
+                  saveState={saveState}
+                  saveError={saveError}
+                  overflowFieldKey={null}
+                  insuredCustomerId={caseRecord.customerId ?? undefined}
+                  onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
+                  onChange={handleCommonChange}
+                  onSaveNow={() => void persistCommonData(commonData)}
+                  onNext={() => {}}
+                  token={token ?? undefined}
+                  caseId={caseId ?? undefined}
+                  caseRequests={caseRecord.requests}
+                  onCaseUpdated={(row) => {
+                    setCaseRecord(row)
+                    void refetchCase()
+                  }}
+                />
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">서명</h2>
+                {!hasSelectedInsurers ? insurerHint : null}
+                {hasSelectedInsurers && token ? (
+                  <ClaimCaseSignatureStep
+                    variant="embedded"
+                    token={token}
+                    caseId={caseId}
+                    caseRecord={caseRecord}
+                  />
+                ) : null}
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">첨부자료</h2>
+                {token ? (
+                  <ClaimCaseAttachmentsStep
+                    variant="embedded"
+                    token={token}
+                    caseId={caseId}
+                    caseRecord={caseRecord}
+                    onCaseUpdated={(row) => {
+                      setCaseRecord(row)
+                      setCommonData(row.commonData)
+                      void refetchCase()
+                    }}
+                  />
+                ) : null}
+              </div>
+
+              <div className="claim-single-page-section">
+                <h2 className="claim-single-page-section__title">최종 확인·PDF</h2>
+                {!hasSelectedInsurers ? insurerHint : null}
+                {hasSelectedInsurers && token ? (
+                  <ClaimCaseReviewStep
+                    variant="embedded"
+                    token={token}
+                    caseId={caseId}
+                    caseRecord={caseRecord}
+                    saveState={saveState}
+                    onSaveDraft={() => void persistCommonData(commonData)}
+                    onCaseUpdated={(row) => {
+                      setCaseRecord(row)
+                      setCommonData(row.commonData)
+                    }}
+                    onGoInfo={() => scrollToAnchor('info')}
+                    onGoSignature={() => scrollToAnchor('signature')}
+                    onGoAttachments={() => scrollToAnchor('attachments')}
+                  />
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
       ) : null}
-      {caseRecord && token && caseId != null && step === 'attachments' ? (
-        <ClaimCaseAttachmentsStep
-          token={token}
-          caseId={caseId}
-          caseRecord={caseRecord}
-          onCaseUpdated={(row) => {
-            setCaseRecord(row)
-            setCommonData(row.commonData)
-          }}
-          onBack={() => goStep('signature')}
-          onNext={() => goStep('review')}
-        />
-      ) : null}
-      {caseRecord && token && step === 'review' ? (
-        <ClaimCaseReviewStep
-          token={token}
-          caseId={caseId}
-          caseRecord={caseRecord}
-          onCaseUpdated={(row) => {
-            setCaseRecord(row)
-            setCommonData(row.commonData)
-          }}
-          onGoInfo={() => goStep('info')}
-          onGoSignature={() => goStep('signature')}
-          onGoAttachments={() => goStep('attachments')}
-        />
-      ) : null}
-    </main>
+    </ClaimPageShell>
   )
 }

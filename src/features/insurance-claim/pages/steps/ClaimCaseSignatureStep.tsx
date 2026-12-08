@@ -18,8 +18,9 @@ type Props = {
   token: string
   caseId: number
   caseRecord: ClaimCaseRecord
-  onBack: () => void
-  onNext: () => void
+  onBack?: () => void
+  onNext?: () => void
+  variant?: 'wizard' | 'embedded'
 }
 
 type SignMethod = 'in_person' | 'remote'
@@ -46,7 +47,15 @@ function allSignersComplete(status: ClaimSignatureStatusItem[]): boolean {
   return status.length > 0
 }
 
-export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBack, onNext }: Props) {
+export default function ClaimCaseSignatureStep({
+  token,
+  caseId,
+  caseRecord,
+  onBack,
+  onNext,
+  variant = 'wizard',
+}: Props) {
+  const isEmbedded = variant === 'embedded'
   const [method, setMethod] = useState<SignMethod>('in_person')
   const [statusRows, setStatusRows] = useState<ClaimSignatureStatusItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -219,11 +228,16 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
   }
 
   return (
-    <section className="claim-case-step claim-case-step--signature">
-      <header className="claim-case-step__header">
-        <h2>서명·동의</h2>
-        <p>보험회사별 필요한 서명자 확인</p>
-      </header>
+    <section
+      className={`claim-case-step claim-case-step--signature${isEmbedded ? ' claim-case-step--embedded' : ''}`}
+      id="claim-section-signature"
+    >
+      {!isEmbedded ? (
+        <header className="claim-case-step__header">
+          <h2>서명·동의</h2>
+          <p>보험회사별 필요한 서명자 확인</p>
+        </header>
+      ) : null}
 
       <div className="claim-signature-method" role="group" aria-label="서명 방식">
         <FormButton
@@ -336,14 +350,16 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
         </section>
       ) : null}
 
-      <footer className="claim-case-step__footer">
-        <FormButton htmlType="button" variant="secondary" onClick={onBack}>
-          이전
-        </FormButton>
-        <FormButton htmlType="button" variant="primary" onClick={onNext} disabled={!canNext}>
-          다음
-        </FormButton>
-      </footer>
+      {!isEmbedded && onBack && onNext ? (
+        <footer className="claim-case-step__footer">
+          <FormButton htmlType="button" variant="secondary" onClick={onBack}>
+            이전
+          </FormButton>
+          <FormButton htmlType="button" variant="primary" onClick={onNext} disabled={!canNext}>
+            다음
+          </FormButton>
+        </footer>
+      ) : null}
 
       <BaseDialog
         open={active != null}

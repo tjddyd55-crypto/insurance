@@ -4,7 +4,7 @@ import { FormButton, FormInput } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
 import { searchCustomers } from '../../customers/api/customersApi'
 import type { CustomerRecord } from '../../customers/domain/types'
-import InsuranceClaimSubnav from '../components/InsuranceClaimSubnav'
+import ClaimPageShell from '../components/ClaimPageShell'
 import { maskPhoneForList, maskResidentNumber } from '../utils/claimCaseHelpers'
 import '../insurance-claim-form.css'
 
@@ -60,12 +60,11 @@ export default function ClaimCustomerSelectPage() {
   }
 
   return (
-    <main className="page insurance-claim-page insurance-claim-customer-select-page">
-      <InsuranceClaimSubnav />
-      <header className="page-header">
-        <h1>새 청구 · 고객 선택</h1>
-        <p>청구할 고객을 검색한 뒤 선택해 주세요.</p>
-      </header>
+    <ClaimPageShell
+      title="새 청구 · 고객 선택"
+      subtitle="청구할 고객을 검색한 뒤 선택해 주세요."
+      className="insurance-claim-customer-select-page"
+    >
 
       <div className="insurance-claim-customer-select__search">
         <FormInput
@@ -108,6 +107,6 @@ export default function ClaimCustomerSelectPage() {
       <p className="insurance-claim-customer-select__footer">
         <Link to="/customers?mode=create">신규 고객 등록</Link>
       </p>
-    </main>
+    </ClaimPageShell>
   )
 }

@@ -239,6 +239,34 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
     act(() => root.unmount())
   })
 
+  it('does not expose internal mapping field keys in UI (t967)', () => {
+    const { container, root } = renderStep(
+      {
+        claim_intake_new: 'Y',
+        claim_type_other: '1',
+        description: '테스트',
+      },
+      {},
+      {
+        templateFields: [
+          {
+            fieldKey: 'claim_intake_new',
+            label: 'claim_intake_new',
+            fieldType: 'checkbox',
+          },
+          {
+            fieldKey: 'claim_type_other',
+            label: 'claim_type_other',
+            fieldType: 'checkbox',
+          },
+        ],
+      },
+    )
+    expect(container.textContent?.includes('claim_intake_new')).toBe(false)
+    expect(container.textContent?.includes('claim_type_other')).toBe(false)
+    act(() => root.unmount())
+  })
+
   it('accident info uses single column stack without placeholder row', () => {
     const { container, root } = renderStep({ claimType: 'injury' })
     expect(container.querySelector('.claim-case-info__accident-stack')).toBeTruthy()

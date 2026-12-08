@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BaseDialog } from '../../../components/dialog'
 import { FormButton } from '../../../components/form'
 import {
@@ -18,6 +18,7 @@ type Props = {
   customerId: number
   attached: ClaimCaseAttachment[]
   busy: boolean
+  highlightRequestId?: number
   onClose: () => void
   onConfirm: (fileIds: number[]) => void
 }
@@ -35,9 +36,11 @@ export default function ClaimCaseAppFilesImportModal({
   customerId,
   attached,
   busy,
+  highlightRequestId,
   onClose,
   onConfirm,
 }: Props) {
+  const highlightRef = useRef<HTMLElement | null>(null)
   const [groups, setGroups] = useState<CustomerClaimAppRequestGroup[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -88,6 +91,14 @@ export default function ClaimCaseAppFilesImportModal({
       cancelled = true
     }
   }, [open, token, customerId])
+
+  useEffect(() => {
+    if (!open || highlightRequestId == null) return
+    const id = window.requestAnimationFrame(() => {
+      highlightRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [open, highlightRequestId, groups])
 
   const toggle = (fileId: number, disabled: boolean) => {
     if (disabled) return
@@ -180,8 +191,13 @@ export default function ClaimCaseAppFilesImportModal({
               const groupAllSelected =
                 groupIds.length > 0 && groupIds.every((id) => selected.has(id))
               const memoLine = [group.title, group.memo].filter(Boolean).join(' · ')
+              const isHighlight = highlightRequestId != null && group.id === highlightRequestId
               return (
-                <section key={group.id} className="claim-app-files-import__group">
+                <section
+                  key={group.id}
+                  ref={isHighlight ? highlightRef : undefined}
+                  className={`claim-app-files-import__group${isHighlight ? ' claim-app-files-import__group--highlight' : ''}`}
+                >
                   <h3 className="claim-app-files-import__group-title">
                     접수 {formatKstDateDisplay(group.submittedAt) || '날짜 미상'}
                     {memoLine ? ` · ${memoLine}` : ''}

@@ -55,6 +55,8 @@ export type ClaimGeneratedDocumentEntry = {
 export type ClaimGeneratedDocumentMetadata = {
   generation?: number
   generatedAt?: string
+  attachmentIds?: string[]
+  signedContentHash?: string | null
   documents?: ClaimGeneratedDocumentEntry[]
   templateVersions?: Array<{
     documentId?: number
@@ -83,6 +85,7 @@ export type ClaimCaseRequestSummary = {
   faxConfirmedAt?: string | null
   downloadCount: number
   generated: boolean
+  pdfStale?: boolean
   companyOverrides: Record<string, unknown>
   insuredSnapshot?: Record<string, string>
   claimData?: Record<string, string>
