@@ -259,10 +259,16 @@ export function validateClaimInfoStepMinimal(common: ClaimCaseCommonData): strin
   if (claimType === 'disease') {
     return null
   }
+  const accidentDatetime = String(
+    claimData.accidentDatetime ??
+      claimData.accident_datetime ??
+      claimData.claim_accident_datetime ??
+      '',
+  ).trim()
   const accidentDate = String(claimData.accidentDate ?? claimData.accident_date ?? '').trim()
   const treatmentDate = String(claimData.treatmentDate ?? claimData.treatment_date ?? '').trim()
-  if (!accidentDate && !treatmentDate) {
-    return '사고일자 또는 진료일자를 입력해 주세요.'
+  if (!accidentDatetime && !accidentDate && !treatmentDate) {
+    return '사고일시를 입력해 주세요.'
   }
   return null
 }

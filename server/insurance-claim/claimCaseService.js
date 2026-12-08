@@ -86,7 +86,7 @@ export function buildInitialCommonData({ entryType, customer, customerAppRequest
     guardian: null,
     guardian2: null,
     claimant: null,
-    claimData: {},
+    claimData: { notifyTarget: 'insured' },
     paymentData: { accountType: 'auto_debit', bankName: '', accountNumber: '', accountHolder: '', holderMode: 'insured', holderSsn: '', holderRelation: '' },
     companySpecificFields: {},
   }
@@ -98,7 +98,7 @@ export function buildInitialCommonData({ entryType, customer, customerAppRequest
     if (title) parts.push(title)
     if (memo) parts.push(memo)
     if (parts.length > 0) {
-      base.claimData = { claimDescription: parts.join('\n') }
+      base.claimData = { ...base.claimData, claimDescription: parts.join('\n') }
     }
   }
 

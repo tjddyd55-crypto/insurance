@@ -939,11 +939,39 @@
   color: var(--text-secondary, var(--claim-subtext));
 }
 
+.insurance-claim-wizard-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
 .insurance-claim-wizard-page .claim-wizard-steps {
   box-sizing: border-box;
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.claim-case-step--info .insurance-claim-form__grid {
+  display: grid;
+  gap: 12px 14px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .claim-case-step--info .insurance-claim-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .claim-case-step--info .insurance-claim-form__field--full {
+    grid-column: 1 / -1;
+  }
+}
+
+.claim-case-step--info .claim-case-info__choice {
+  grid-column: 1 / -1;
 }
 
 .claim-wizard-steps {
