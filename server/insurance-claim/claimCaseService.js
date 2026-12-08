@@ -144,6 +144,13 @@ function resolveContractorPerson(common, overrides) {
 function resolvePaymentHolder(common, overrides, beneficiarySnap, contractorSnap, insuredSnap) {
   const payment = { ...common.paymentData, ...overrides?.paymentData }
   const holderMode = payment.holderMode ?? 'insured'
+  if (holderMode === 'custom') {
+    return {
+      ...payment,
+      accountHolder: text(payment.accountHolder ?? payment.holderName),
+      holderSsn: text(payment.holderSsn),
+    }
+  }
   let name = text(payment.accountHolder)
   let ssn = text(payment.holderSsn)
   if (!name) {
@@ -156,9 +163,6 @@ function resolvePaymentHolder(common, overrides, beneficiarySnap, contractorSnap
     } else if (holderMode === 'insured') {
       name = insuredSnap.name
       ssn = ssn || insuredSnap.ssn
-    } else if (holderMode === 'custom') {
-      name = text(payment.holderName ?? payment.accountHolder)
-      ssn = ssn || text(payment.holderSsn)
     }
   }
   return {

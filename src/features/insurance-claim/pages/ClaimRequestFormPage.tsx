@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { FormButton, FormInput } from '../../../components/form'
 import { ApiError } from '../../../lib/apiClient'
 import { useAuth } from '../../auth/AuthProvider'
-import { getCustomerById, searchCustomers } from '../../customers/api/customersApi'
+import { getCustomerById } from '../../customers/api/customersApi'
 import {
   createClaimDraft,
   downloadClaimBundle,
@@ -116,7 +116,7 @@ function formatStatus(status: string): string {
 }
 
 export default function ClaimRequestFormPage() {
-  const { token, user } = useAuth()
+  const { token } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const hydratedRequestIdRef = useRef<number | null>(null)
@@ -131,8 +131,6 @@ export default function ClaimRequestFormPage() {
   const [templateFields, setTemplateFields] = useState<ClaimTemplateFieldSpec[]>([])
   const [templateFieldsLoading, setTemplateFieldsLoading] = useState(false)
   const [customerId, setCustomerId] = useState<number | null>(null)
-  const [customerQuery, setCustomerQuery] = useState('')
-  const [matches, setMatches] = useState<{ id: number; name: string; phone?: string }[]>([])
   const [insured, setInsured] = useState<Person>(emptyPerson)
   const [same, setSame] = useState(true)
   const [contractor, setContractor] = useState<Person>(emptyPerson)
@@ -257,8 +255,6 @@ export default function ClaimRequestFormPage() {
         setClaimData(reset.claimData)
         setPaymentData(reset.paymentData)
         setCustomerId(null)
-        setCustomerQuery('')
-        setMatches([])
       }
       setSelectedCompanyId(companyId)
       const company = companies.find((row) => String(row.id) === companyId)
@@ -297,8 +293,6 @@ export default function ClaimRequestFormPage() {
       applyFormPatch(
         applyCustomerToTemplateFields(personFromCustomer(customer), visibleTemplateFields, formState),
       )
-      setMatches([])
-      setCustomerQuery('')
       return true
     },
     [applyFormPatch, formState, token, visibleTemplateFields],
@@ -478,20 +472,6 @@ export default function ClaimRequestFormPage() {
       .catch(() => setTemplateFields([]))
       .finally(() => setTemplateFieldsLoading(false))
   }, [selectedCompanyId, token])
-
-  const findCustomers = async () => {
-    if (!token || !customerQuery.trim()) return
-    try {
-      const scopeGaId =
-        user?.gaId != null && Number.isFinite(Number(user.gaId)) && Number(user.gaId) > 0
-          ? Number(user.gaId)
-          : null
-      const hits = await searchCustomers(token, customerQuery, { limit: 10, scopeGaId })
-      setMatches(hits)
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : '고객 검색에 실패했습니다.')
-    }
-  }
 
   const save = async (): Promise<ClaimRequestDraft | null> => {
     if (!token) {
@@ -701,10 +681,8 @@ export default function ClaimRequestFormPage() {
               onContractorSameAsInsuredChange={handleContractorSameChange}
               getFieldValue={readTemplateField}
               onFieldChange={handleTemplateFieldChange}
-              customerQuery={customerQuery}
-              customerMatches={matches}
-              onCustomerQueryChange={setCustomerQuery}
-              onCustomerSearch={() => void findCustomers()}
+              token={token ?? undefined}
+              insuredCustomerId={customerId ?? undefined}
               onCustomerSelect={(id) => void fillCustomer(id)}
             />
           )}

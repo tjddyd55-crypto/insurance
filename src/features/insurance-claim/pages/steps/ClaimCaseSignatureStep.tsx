@@ -337,20 +337,29 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
         onClose={() => !busy && setActive(null)}
         ariaLabel="대면 서명"
         closeOnBackdrop={false}
-        panelPreset="largeForm"
+        panelPreset="default"
+        panelClassName="claim-signature-modal-panel"
       >
         {active ? (
           <div className="claim-signature-modal">
-            <h3>
+            <h3 className="claim-signature-modal__title">
               {active.companyName} · {active.signer.label}
             </h3>
-            <button type="button" className="claim-signature-modal__consent-link" onClick={() => setConsentOpen(true)}>
-              청구서 및 동의 내용 확인
-            </button>
-            <label className="claim-signature-modal__ack">
-              <input type="checkbox" checked={consentAck} onChange={(e) => setConsentAck(e.target.checked)} />
-              내용을 확인했습니다
-            </label>
+            <div className="claim-signature-modal__divider" role="separator" />
+            <div className="claim-signature-modal__consent-row">
+              <button
+                type="button"
+                className="claim-signature-modal__consent-link"
+                onClick={() => setConsentOpen(true)}
+              >
+                개인정보 수집·이용 및 제3자 제공 동의
+              </button>
+              <label className="claim-signature-modal__ack">
+                <input type="checkbox" checked={consentAck} onChange={(e) => setConsentAck(e.target.checked)} />
+                <span>확인</span>
+              </label>
+            </div>
+            <div className="claim-signature-modal__divider" role="separator" />
             <SignaturePad ref={padRef} className="claim-signature-modal__pad" />
             <div className="claim-signature-modal__pad-actions">
               <FormButton htmlType="button" variant="secondary" onClick={() => padRef.current?.clear()}>
@@ -361,7 +370,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
               <fieldset className="claim-signature-modal__apply">
                 <legend>같은 서명을 다른 보험회사 문서에도 사용</legend>
                 {otherRequestsForApply.map((r) => (
-                  <label key={r.requestId}>
+                  <label key={r.requestId} className="claim-signature-modal__apply-option">
                     <input
                       type="checkbox"
                       checked={Boolean(applyOther[r.requestId])}
@@ -369,7 +378,7 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, onBa
                         setApplyOther((prev) => ({ ...prev, [r.requestId]: e.target.checked }))
                       }
                     />
-                    {r.companyName}
+                    <span>{r.companyName}</span>
                   </label>
                 ))}
               </fieldset>

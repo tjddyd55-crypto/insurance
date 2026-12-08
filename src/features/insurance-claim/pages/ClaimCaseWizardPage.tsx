@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
-import { getCustomerById, searchCustomers } from '../../customers/api/customersApi'
-import { listCustomerRelations } from '../../customers/api/customerExtraApi'
+import { getCustomerById } from '../../customers/api/customersApi'
 import { listClaimCompanyFormFields } from '../api/claimRequestsApi'
 import {
   getClaimCase,
@@ -64,8 +63,6 @@ export default function ClaimCaseWizardPage() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [saveError, setSaveError] = useState('')
   const [dirty, setDirty] = useState(false)
-  const [customerQuery, setCustomerQuery] = useState('')
-  const [customerMatches, setCustomerMatches] = useState<Array<{ id: number; name: string; phone?: string }>>([])
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastSavedJsonRef = useRef('')
 
@@ -113,7 +110,6 @@ export default function ClaimCaseWizardPage() {
     setCommonData(null)
     setSelectedCompanyIds([])
     setTemplateFields([])
-    setCustomerMatches([])
     setDirty(false)
     if (caseId == null) return
     void loadCase()
@@ -241,24 +237,8 @@ export default function ClaimCaseWizardPage() {
     }
   }
 
-  const findCustomers = async () => {
-    if (!token || !caseRecord?.customerId) return
-    const q = customerQuery.trim()
-    const [found, relations] = await Promise.all([
-      searchCustomers(token, q, { limit: 10 }),
-      listCustomerRelations(token, caseRecord.customerId).catch(() => []),
-    ])
-    const relationIds = new Set(relations.map((r) => r.relatedCustomerId))
-    const sorted = [...found].sort((a, b) => {
-      const aRel = relationIds.has(a.id) ? 0 : 1
-      const bRel = relationIds.has(b.id) ? 0 : 1
-      return aRel - bRel
-    })
-    setCustomerMatches(sorted.map((c) => ({ id: c.id, name: c.name, phone: c.phone })))
-  }
-
   const pickCustomerForRole = async (
-    role: 'contractor' | 'beneficiary' | 'holder',
+    role: 'insured' | 'contractor' | 'beneficiary',
     customerId: number,
   ) => {
     if (!token || !commonData) return
@@ -273,21 +253,24 @@ export default function ClaimCaseWizardPage() {
       job: customer.job ?? '',
       relationToInsured: '',
     }
-  const next = { ...commonData }
-  if (role === 'contractor') {
-    next.contractor = person
-    next.contractorMode = 'different'
-  } else if (role === 'beneficiary') {
-    next.beneficiary = person
-    next.beneficiaryMode = 'custom'
-  } else if (role === 'holder') {
-    next.paymentData = {
-      ...next.paymentData,
-      holderMode: 'custom',
-      accountHolder: person.name,
-      holderSsn: person.ssn,
+    const next = { ...commonData }
+    if (role === 'insured') {
+      next.insured = {
+        ...next.insured,
+        customerId: person.customerId,
+        name: person.name,
+        ssn: person.ssn,
+        phone: person.phone,
+        address: person.address,
+        job: person.job,
+      }
+    } else if (role === 'contractor') {
+      next.contractor = person
+      next.contractorMode = 'different'
+    } else if (role === 'beneficiary') {
+      next.beneficiary = person
+      next.beneficiaryMode = 'custom'
     }
-  }
     handleCommonChange(next)
   }
 
@@ -356,10 +339,7 @@ export default function ClaimCaseWizardPage() {
           saveState={saveState}
           saveError={saveError}
           overflowFieldKey={null}
-          customerMatches={customerMatches}
-          customerQuery={customerQuery}
-          onCustomerQueryChange={setCustomerQuery}
-          onCustomerSearch={() => void findCustomers()}
+          insuredCustomerId={caseRecord.customerId ?? undefined}
           onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
           onChange={handleCommonChange}
           onSaveNow={() => void persistCommonData(commonData)}

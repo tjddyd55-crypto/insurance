@@ -125,7 +125,9 @@ export default function ClaimCaseAppFilesImportModal({
           <h2 className="claim-app-files-import__title">고객 앱 첨부자료 불러오기</h2>
           {loading ? <p>불러오는 중…</p> : null}
           {error ? <p className="claim-case-step__error">{error}</p> : null}
-          {!loading && sortedGroups.length === 0 ? <p>고객앱 첨부 내역이 없습니다.</p> : null}
+          {!loading && sortedGroups.length === 0 ? (
+            <p className="claim-app-files-import__empty">불러올 고객 첨부자료가 없습니다.</p>
+          ) : null}
           {allSelectableIds.length > 0 ? (
             <label className="claim-app-files-import__checkbox-row">
               <input
@@ -160,6 +162,9 @@ export default function ClaimCaseAppFilesImportModal({
                       </button>
                       <div className="claim-app-files-import__meta">
                         <span className="claim-app-files-import__name">{file.fileName}</span>
+                        <span className="claim-app-files-import__detail">
+                          {formatKstDateDisplay(file.uploadedAt) || '날짜 미상'} · {file.contentType || '파일'}
+                        </span>
                         {isAttached ? (
                           <span className="claim-app-files-import__badge">첨부됨</span>
                         ) : (
@@ -190,7 +195,7 @@ export default function ClaimCaseAppFilesImportModal({
               disabled={busy || selected.size === 0}
               onClick={() => onConfirm([...selected])}
             >
-              선택한 파일 첨부
+              선택 첨부
             </FormButton>
           </footer>
         </div>

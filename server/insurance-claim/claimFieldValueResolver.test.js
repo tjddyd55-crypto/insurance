@@ -279,6 +279,58 @@ test('청구 유형 체크박스 — 선택한 유형만 yes', () => {
   assert.equal(isCheckboxPlacementChecked(diseaseValues.claim_type_injury, fields[1].placements[0]), false)
 })
 
+test('보상안내 별도 지정 — other일 때만 이름·연락처 채움', () => {
+  const fields = [
+    { fieldKey: 'claim_notify_name', fieldType: 'text' },
+    { fieldKey: 'claim_notify_extra_phone', fieldType: 'text' },
+    { fieldKey: 'claim_notify_target_other', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+  ]
+  const filled = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: {
+      ...sampleInput.claimData,
+      notifyTarget: 'other',
+      notifyName: '안내담당',
+      notifyPhone: '010-0000-0000',
+    },
+  })
+  assert.equal(filled.claim_notify_name, '안내담당')
+  assert.equal(filled.claim_notify_extra_phone, '010-0000-0000')
+
+  const blank = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, notifyTarget: 'insured', notifyName: '숨김', notifyPhone: '010' },
+  })
+  // 별도 지정이 아니면 입력해 둔 별도 이름·연락처는 쓰지 않고 기존 필드 매핑을 따른다.
+  assert.notEqual(blank.claim_notify_name, '숨김')
+  assert.notEqual(blank.claim_notify_extra_phone, '010')
+})
+
+test('보상안내 대상 — notifyTarget other 체크박스', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_notify_target_other',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target',
+      fieldType: 'checkbox',
+      placements: [
+        { checkedValue: 'insured' },
+        { checkedValue: 'contractor' },
+        { checkedValue: 'other' },
+      ],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, notifyTarget: 'other' },
+  })
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_other, fields[0].placements[0]), true)
+  assert.equal(values.claim_notify_target, 'other')
+})
+
 test('보상안내 대상 — notifyTarget이 있으면 선택한 체크박스만 체크', () => {
   const fields = [
     {

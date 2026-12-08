@@ -96,6 +96,29 @@ test('resolveEffectiveRequestData beneficiary and holder modes', () => {
   assert.equal(effective.paymentData.accountHolder, '수')
 })
 
+test('resolveEffectiveRequestData custom holder does not auto-fill holder SSN', () => {
+  const common = {
+    insured: { name: '피', ssn: '800101-1234567', phone: '', address: '', job: '' },
+    contractorMode: 'same',
+    contractor: {},
+    beneficiaryMode: 'insured',
+    beneficiary: {},
+    claimData: {},
+    paymentData: {
+      accountType: 'normal',
+      holderMode: 'custom',
+      accountHolder: '직접예금주',
+      holderSsn: '',
+      bankName: '국민',
+      accountNumber: '123',
+    },
+    companySpecificFields: {},
+  }
+  const effective = resolveEffectiveRequestData(common, {})
+  assert.equal(effective.paymentData.accountHolder, '직접예금주')
+  assert.equal(effective.paymentData.holderSsn, '')
+})
+
 test('computeSignedContentHash is stable and changes with data', () => {
   const a = resolveEffectiveRequestData({
     insured: { name: 'A', ssn: '', phone: '', address: '', job: '' },

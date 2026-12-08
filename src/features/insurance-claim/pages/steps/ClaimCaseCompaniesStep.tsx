@@ -84,7 +84,7 @@ export function ClaimCaseCompaniesStep({
 
       {error ? <p className="claim-case-step__error">{error}</p> : null}
 
-      <div className="claim-company-groups">
+      <div className="claim-company-groups claim-company-groups--two-column">
         {renderGroup(
           '생명보험',
           'life',

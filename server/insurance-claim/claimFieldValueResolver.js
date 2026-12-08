@@ -48,6 +48,8 @@ const NOTIFY_TARGET_CHECKBOX_KEYS = new Set([
   'claim_notify_target_other',
 ])
 
+const NOTIFY_OTHER_CONTACT_FIELD_KEYS = new Set(['claim_notify_name', 'claim_notify_extra_phone'])
+
 function resolvedClaimType(claimData) {
   const data = claimData && typeof claimData === 'object' ? claimData : {}
   const raw =
@@ -105,6 +107,49 @@ function defaultCheckedValueForField(field) {
  * @param {object} claimData
  * @returns {string | null} null = 이 필드는 처리하지 않음(레거시 동작 유지)
  */
+function notifyPdfTarget(notifyTarget) {
+  const raw = String(notifyTarget ?? '').trim()
+  if (raw === 'planner') {
+    return 'other'
+  }
+  return raw
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {object} claimData
+ * @returns {string | null}
+ */
+function resolveNotifyOtherContactFieldValue(fieldKey, claimData, field) {
+  const key = String(fieldKey ?? '')
+  if (!NOTIFY_OTHER_CONTACT_FIELD_KEYS.has(key)) {
+    return null
+  }
+  const notifyTarget = resolvedNotifyTarget(claimData)
+  if (notifyPdfTarget(notifyTarget) !== 'other') {
+    // 피보험자·계약자·설계사: 프리셋에 매핑(고객 정보 등)이 있으면 기존 매핑을 그대로 쓰고,
+    // 매핑이 없으면 별도 지정용으로 입력해 둔 값이 새지 않도록 공란으로 둔다.
+    return field?.dataMapping?.dataSourceType ? null : ''
+  }
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  if (key === 'claim_notify_name') {
+    return text(
+      valueByKey(data, 'notifyName') ||
+        valueByKey(data, 'notify_name') ||
+        valueByKey(data, 'claim_notify_name'),
+    )
+  }
+  if (key === 'claim_notify_extra_phone') {
+    return text(
+      valueByKey(data, 'notifyPhone') ||
+        valueByKey(data, 'notify_phone') ||
+        valueByKey(data, 'notify_extra_phone') ||
+        valueByKey(data, 'claim_notify_extra_phone'),
+    )
+  }
+  return ''
+}
+
 function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
   const key = String(fieldKey ?? '')
   if (!NOTIFY_TARGET_CHECKBOX_KEYS.has(key)) {
@@ -115,7 +160,7 @@ function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
     return null
   }
 
-  const pdfTarget = notifyTarget === 'planner' ? 'other' : notifyTarget
+  const pdfTarget = notifyPdfTarget(notifyTarget)
 
   if (key === 'claim_notify_target') {
     const placements = Array.isArray(field.placements) ? field.placements : []
@@ -431,6 +476,12 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     const notifyCheckbox = resolveNotifyTargetCheckboxValue(key, field, input.claimData ?? {})
     if (notifyCheckbox !== null) {
       out[key] = notifyCheckbox
+      continue
+    }
+
+    const notifyContact = resolveNotifyOtherContactFieldValue(key, input.claimData ?? {}, field)
+    if (notifyContact !== null) {
+      out[key] = notifyContact
       continue
     }
 

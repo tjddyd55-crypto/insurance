@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { FormButton, FormInput, FormTextarea } from '../../../../components/form'
 import type { ClaimCaseCommonData } from '../../api/claimCasesApi'
 import ClaimRequestPersonCustomerSearch from '../../components/ClaimRequestPersonCustomerSearch'
@@ -18,11 +18,8 @@ export type ClaimCaseInfoStepProps = {
   saveState: 'idle' | 'saving' | 'saved' | 'error'
   saveError: string
   overflowFieldKey: string | null
-  customerMatches: Array<{ id: number; name: string; phone?: string }>
-  customerQuery: string
-  onCustomerQueryChange: (value: string) => void
-  onCustomerSearch: () => void
-  onPickCustomerForRole: (role: 'contractor' | 'beneficiary' | 'holder', customerId: number) => void
+  insuredCustomerId?: number
+  onPickCustomerForRole: (role: 'insured' | 'contractor' | 'beneficiary', customerId: number) => void
   onChange: (next: ClaimCaseCommonData) => void
   onSaveNow: () => void
   onNext: () => void
@@ -52,19 +49,13 @@ const BENEFICIARY_MODE_OPTIONS = [
 const NOTIFY_TARGET_OPTIONS = [
   { value: 'insured', label: '피보험자' },
   { value: 'contractor', label: '계약자' },
-  { value: 'planner', label: '보험설계사' },
+  { value: 'planner', label: '설계사' },
+  { value: 'other', label: '별도 지정' },
 ] as const
 
 const ACCOUNT_TYPE_OPTIONS = [
   { value: 'auto_debit', label: '보험료 자동이체 계좌' },
   { value: 'normal', label: '계좌 직접 입력' },
-] as const
-
-const HOLDER_MODE_OPTIONS = [
-  { value: 'insured', label: '피보험자와 동일' },
-  { value: 'contractor', label: '계약자와 동일' },
-  { value: 'beneficiary', label: '수익자와 동일' },
-  { value: 'custom', label: '직접 입력' },
 ] as const
 
 const INPUT_MODE_OPTIONS = [
@@ -93,6 +84,23 @@ function readAccidentDatetime(claimData: ClaimCaseCommonData['claimData']): stri
       claimData?.accident_datetime ??
       claimData?.claim_accident_datetime ??
       '',
+  )
+}
+
+function hasTemplateFieldKey(templateFields: unknown[], fieldKey: string): boolean {
+  if (!Array.isArray(templateFields)) return false
+  return templateFields.some(
+    (f) => f != null && typeof f === 'object' && String((f as { fieldKey?: string }).fieldKey ?? '') === fieldKey,
+  )
+}
+
+function readNotifyName(claimData: ClaimCaseCommonData['claimData']): string {
+  return String(claimData?.notifyName ?? claimData?.notify_name ?? '')
+}
+
+function readNotifyPhone(claimData: ClaimCaseCommonData['claimData']): string {
+  return String(
+    claimData?.notifyPhone ?? claimData?.notify_phone ?? claimData?.notify_extra_phone ?? '',
   )
 }
 
@@ -170,10 +178,8 @@ export default function ClaimCaseInfoStep({
   saveState,
   saveError,
   overflowFieldKey,
-  customerMatches,
-  customerQuery,
-  onCustomerQueryChange,
-  onCustomerSearch,
+  templateFields,
+  insuredCustomerId,
   onPickCustomerForRole,
   onChange,
   onSaveNow,
@@ -184,9 +190,7 @@ export default function ClaimCaseInfoStep({
   onCaseUpdated,
 }: ClaimCaseInfoStepProps) {
   const [companyOverridesOpen, setCompanyOverridesOpen] = useState(false)
-  const [customerSearchRole, setCustomerSearchRole] = useState<'contractor' | 'beneficiary' | 'holder'>(
-    'contractor',
-  )
+  const [insuredSearchOpen, setInsuredSearchOpen] = useState(false)
 
   const claimType = resolveClaimTypeValue(commonData.claimData)
   const notifyTarget = resolveNotifyTarget(commonData.claimData)
@@ -250,9 +254,19 @@ export default function ClaimCaseInfoStep({
   const validationError = validateClaimInfoStepMinimal(commonData)
 
   const accountType = commonData.paymentData.accountType ?? 'auto_debit'
-  const showManualAccount =
-    accountType === 'normal' || accountType === 'manual'
-  const holderMode = commonData.paymentData.holderMode ?? 'insured'
+  const showManualAccount = accountType === 'normal' || accountType === 'manual'
+
+  const notifyTargetUiValue = useMemo(() => {
+    const raw = notifyTarget
+    if (raw === 'other' || raw === 'planner') return raw
+    if (raw === 'contractor' || raw === 'insured') return raw
+    return 'insured'
+  }, [notifyTarget])
+
+  const showNotifyOtherFields =
+    notifyTargetUiValue === 'other' &&
+    (hasTemplateFieldKey(templateFields, 'claim_notify_name') ||
+      hasTemplateFieldKey(templateFields, 'claim_notify_extra_phone'))
 
   return (
     <section className="claim-case-step claim-case-step--info">
@@ -307,6 +321,27 @@ export default function ClaimCaseInfoStep({
             />
           </label>
         </div>
+        <button
+          type="button"
+          className="claim-case-info__insured-change-toggle"
+          disabled={disabled}
+          onClick={() => setInsuredSearchOpen((v) => !v)}
+        >
+          {insuredSearchOpen ? '변경 취소' : '다른 고객으로 변경'}
+        </button>
+        {insuredSearchOpen ? (
+          <ClaimRequestPersonCustomerSearch
+            token={token}
+            insuredCustomerId={insuredCustomerId}
+            excludeCustomerIds={[]}
+            compact
+            placeholder="다른 피보험자 검색"
+            onSelect={(id) => {
+              onPickCustomerForRole('insured', id)
+              setInsuredSearchOpen(false)
+            }}
+          />
+        ) : null}
       </section>
 
       <section className="insurance-claim-form__section">
@@ -322,13 +357,9 @@ export default function ClaimCaseInfoStep({
         {commonData.contractorMode === 'different' ? (
           <>
             <ClaimRequestPersonCustomerSearch
-              query={customerQuery}
-              matches={customerSearchRole === 'contractor' ? customerMatches : []}
-              onQueryChange={onCustomerQueryChange}
-              onSearch={() => {
-                setCustomerSearchRole('contractor')
-                onCustomerSearch()
-              }}
+              token={token}
+              insuredCustomerId={insuredCustomerId}
+              showLinkedLoadButton
               onSelect={(id) => onPickCustomerForRole('contractor', id)}
             />
             <div className="insurance-claim-form__grid">
@@ -394,13 +425,9 @@ export default function ClaimCaseInfoStep({
         {commonData.beneficiaryMode === 'custom' ? (
           <>
             <ClaimRequestPersonCustomerSearch
-              query={customerQuery}
-              matches={customerSearchRole === 'beneficiary' ? customerMatches : []}
-              onQueryChange={onCustomerQueryChange}
-              onSearch={() => {
-                setCustomerSearchRole('beneficiary')
-                onCustomerSearch()
-              }}
+              token={token}
+              insuredCustomerId={insuredCustomerId}
+              showLinkedLoadButton
               onSelect={(id) => onPickCustomerForRole('beneficiary', id)}
             />
             <div className="insurance-claim-form__grid">
@@ -492,13 +519,49 @@ export default function ClaimCaseInfoStep({
         <ClaimCaseHorizontalChoice
           labelId="claim-case-notify-target"
           label="안내 대상"
-          value={notifyTarget as (typeof NOTIFY_TARGET_OPTIONS)[number]['value']}
+          value={notifyTargetUiValue as (typeof NOTIFY_TARGET_OPTIONS)[number]['value']}
           options={NOTIFY_TARGET_OPTIONS}
           disabled={disabled}
           onChange={(target) =>
             patchClaimData({ notifyTarget: target, notify_target: target })
           }
         />
+        {showNotifyOtherFields ? (
+          <div className="insurance-claim-form__grid claim-case-info__notify-other">
+            {hasTemplateFieldKey(templateFields, 'claim_notify_name') ? (
+              <label className="insurance-claim-form__field">
+                <span className="insurance-claim-form__label">이름</span>
+                <FormInput
+                  value={readNotifyName(commonData.claimData)}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    patchClaimData({
+                      notifyName: e.target.value,
+                      notify_name: e.target.value,
+                    })
+                  }
+                />
+              </label>
+            ) : null}
+            {hasTemplateFieldKey(templateFields, 'claim_notify_extra_phone') ? (
+              <label className="insurance-claim-form__field">
+                <span className="insurance-claim-form__label">연락처</span>
+                <FormInput
+                  format="phone"
+                  value={readNotifyPhone(commonData.claimData)}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    patchClaimData({
+                      notifyPhone: e.target.value,
+                      notify_phone: e.target.value,
+                      notify_extra_phone: e.target.value,
+                    })
+                  }
+                />
+              </label>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <section className="insurance-claim-form__section">
@@ -537,16 +600,12 @@ export default function ClaimCaseInfoStep({
           </div>
 
           {showAccidentWhen ? (
-            <>
-              <label className="insurance-claim-form__field">
-                <span className="insurance-claim-form__label">사고일시</span>
-                <FormInput
-                  type="datetime-local"
-                  value={readAccidentDatetime(commonData.claimData)}
-                  disabled={disabled}
-                  onChange={(e) => setAccidentDatetime(e.target.value)}
-                />
-              </label>
+            <div className="insurance-claim-form__field insurance-claim-form__field--full claim-case-info__accident-pair">
+              <AccidentDatetimeField
+                disabled={disabled}
+                value={readAccidentDatetime(commonData.claimData)}
+                onChange={setAccidentDatetime}
+              />
               <AccidentPlaceField
                 placeInputMode={placeInputMode}
                 disabled={disabled}
@@ -559,7 +618,7 @@ export default function ClaimCaseInfoStep({
                   })
                 }
               />
-            </>
+            </div>
           ) : null}
 
           <DescriptionFieldBlock
@@ -591,102 +650,57 @@ export default function ClaimCaseInfoStep({
           disabled={disabled}
           onChange={(mode) =>
             patchCommon({
-              paymentData: { ...commonData.paymentData, accountType: mode },
+              paymentData: {
+                ...commonData.paymentData,
+                accountType: mode,
+                ...(mode === 'normal' ? { holderMode: 'custom' } : {}),
+              },
             })
           }
         />
         {showManualAccount ? (
-          <>
-            <div className="insurance-claim-form__grid">
-              <label className="insurance-claim-form__field">
-                <span className="insurance-claim-form__label">은행명</span>
-                <FormInput
-                  value={commonData.paymentData.bankName ?? ''}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patchCommon({
-                      paymentData: { ...commonData.paymentData, bankName: e.target.value },
-                    })
-                  }
-                />
-              </label>
-              <label className="insurance-claim-form__field">
-                <span className="insurance-claim-form__label">계좌번호</span>
-                <FormInput
-                  value={commonData.paymentData.accountNumber ?? ''}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patchCommon({
-                      paymentData: { ...commonData.paymentData, accountNumber: e.target.value },
-                    })
-                  }
-                />
-              </label>
-            </div>
-            <ClaimCaseHorizontalChoice
-              labelId="claim-case-holder-mode"
-              label="예금주 구분"
-              value={holderMode as (typeof HOLDER_MODE_OPTIONS)[number]['value']}
-              options={HOLDER_MODE_OPTIONS}
-              disabled={disabled}
-              onChange={(mode) =>
-                patchCommon({
-                  paymentData: { ...commonData.paymentData, holderMode: mode },
-                })
-              }
-            />
-            {holderMode === 'custom' ? (
-              <ClaimRequestPersonCustomerSearch
-                query={customerQuery}
-                matches={customerSearchRole === 'holder' ? customerMatches : []}
-                onQueryChange={onCustomerQueryChange}
-                onSearch={() => {
-                  setCustomerSearchRole('holder')
-                  onCustomerSearch()
-                }}
-                onSelect={(id) => onPickCustomerForRole('holder', id)}
+          <div className="insurance-claim-form__grid claim-case-info__account-manual">
+            <label className="insurance-claim-form__field">
+              <span className="insurance-claim-form__label">은행명</span>
+              <FormInput
+                value={commonData.paymentData.bankName ?? ''}
+                disabled={disabled}
+                onChange={(e) =>
+                  patchCommon({
+                    paymentData: { ...commonData.paymentData, bankName: e.target.value },
+                  })
+                }
               />
-            ) : null}
-            <div className="insurance-claim-form__grid">
-              <label className="insurance-claim-form__field">
-                <span className="insurance-claim-form__label">예금주 이름</span>
-                <FormInput
-                  value={commonData.paymentData.accountHolder ?? ''}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patchCommon({
-                      paymentData: { ...commonData.paymentData, accountHolder: e.target.value },
-                    })
-                  }
-                />
-              </label>
-              <label className="insurance-claim-form__field">
-                <span className="insurance-claim-form__label">예금주 주민등록번호</span>
-                <FormInput
-                  format="residentNumber"
-                  value={commonData.paymentData.holderSsn ?? ''}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patchCommon({
-                      paymentData: { ...commonData.paymentData, holderSsn: e.target.value },
-                    })
-                  }
-                />
-              </label>
-              <label className="insurance-claim-form__field">
-                <span className="insurance-claim-form__label">피보험자와의 관계</span>
-                <FormInput
-                  value={commonData.paymentData.holderRelation ?? ''}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    patchCommon({
-                      paymentData: { ...commonData.paymentData, holderRelation: e.target.value },
-                    })
-                  }
-                />
-              </label>
-            </div>
-          </>
+            </label>
+            <label className="insurance-claim-form__field">
+              <span className="insurance-claim-form__label">계좌번호</span>
+              <FormInput
+                value={commonData.paymentData.accountNumber ?? ''}
+                disabled={disabled}
+                onChange={(e) =>
+                  patchCommon({
+                    paymentData: { ...commonData.paymentData, accountNumber: e.target.value },
+                  })
+                }
+              />
+            </label>
+            <label className="insurance-claim-form__field">
+              <span className="insurance-claim-form__label">예금주</span>
+              <FormInput
+                value={commonData.paymentData.accountHolder ?? ''}
+                disabled={disabled}
+                onChange={(e) =>
+                  patchCommon({
+                    paymentData: {
+                      ...commonData.paymentData,
+                      accountHolder: e.target.value,
+                      holderMode: 'custom',
+                    },
+                  })
+                }
+              />
+            </label>
+          </div>
         ) : null}
       </section>
 
@@ -738,6 +752,27 @@ export default function ClaimCaseInfoStep({
   )
 }
 
+type AccidentDatetimeFieldProps = {
+  disabled: boolean
+  value: string
+  onChange: (value: string) => void
+}
+
+function AccidentDatetimeField({ disabled, value, onChange }: AccidentDatetimeFieldProps) {
+  return (
+    <div className="claim-case-info__accident-col">
+      <span className="insurance-claim-form__label">사고일시</span>
+      <div className="claim-case-info__input-mode-spacer" aria-hidden="true" />
+      <FormInput
+        type="datetime-local"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  )
+}
+
 type AccidentPlaceFieldProps = {
   placeInputMode: string
   disabled: boolean
@@ -754,7 +789,7 @@ function AccidentPlaceField({
   onModeChange,
 }: AccidentPlaceFieldProps) {
   return (
-    <div className="insurance-claim-form__field">
+    <div className="claim-case-info__accident-col">
       <span className="insurance-claim-form__label">사고장소</span>
       <ClaimCaseHorizontalChoice
         labelId="claim-case-place-input-mode"
@@ -771,7 +806,9 @@ function AccidentPlaceField({
           onChange={(e) => onPlaceChange(e.target.value)}
         />
       ) : (
-        <p className="claim-case-step__hint">첨부 단계에서 자료를 첨부해 주세요.</p>
+        <p className="claim-case-step__hint claim-case-info__attachment-hint">
+          첨부 단계에서 자료를 첨부해 주세요.
+        </p>
       )}
     </div>
   )
@@ -812,6 +849,7 @@ function DescriptionFieldBlock({
       />
       {descriptionInputMode === 'direct' ? (
         <FormTextarea
+          className="claim-case-info__description-textarea"
           value={description}
           disabled={disabled}
           placeholder={placeholder}
