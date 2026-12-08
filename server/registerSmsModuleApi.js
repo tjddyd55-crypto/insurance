@@ -726,7 +726,11 @@ export function registerSmsModuleApi(apiRouter, ctx) {
   apiRouter.get('/sms/recipient-groups', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
     try {
       const scope = await resolveSmsAuthContext(pool, req)
-      const rows = await listSmsRecipientGroups(pool, scope)
+      const typeFilter = String(req.query?.type ?? '').trim()
+      const rows = await listSmsRecipientGroups(pool, scope, {
+        type: typeFilter || undefined,
+        env: process.env,
+      })
       res.json({ success: true, data: rows })
     } catch (e) {
       if (e?.status) {

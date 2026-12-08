@@ -181,6 +181,56 @@ export async function ensureSmsModuleSchema(executor) {
   `)
 
   await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS group_type TEXT NOT NULL DEFAULT 'MANUAL'
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_source_text TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_query JSONB
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_applied_conditions JSONB
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_query_saved_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS members_refreshed_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD COLUMN IF NOT EXISTS ai_type_backfilled_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups DROP CONSTRAINT IF EXISTS sms_recipient_groups_group_type_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_recipient_groups
+    ADD CONSTRAINT sms_recipient_groups_group_type_check
+    CHECK (group_type IN ('MANUAL', 'AI'))
+  `)
+  await executor.query(`
+    UPDATE sms_recipient_groups
+    SET group_type = 'AI'
+    WHERE ai_type_backfilled_at IS NULL
+      AND group_type = 'MANUAL'
+      AND ai_query IS NULL
+      AND description = 'AI 그룹 만들기로 생성'
+  `)
+  await executor.query(`
+    UPDATE sms_recipient_groups
+    SET ai_type_backfilled_at = NOW()
+    WHERE ai_type_backfilled_at IS NULL
+  `)
+
+  await executor.query(`
     CREATE TABLE IF NOT EXISTS sms_templates (
       id BIGSERIAL PRIMARY KEY,
       tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

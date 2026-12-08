@@ -2,6 +2,7 @@ import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { computeNextAiRecurringScheduledAt } from './smsAiRecurringSchedule.js'
 import { mapAiRecurringRuleRowToApi, normalizeAiRecurringConfig } from './smsAiRecurringConfig.js'
+import { assertSmsRecipientGroupForRecurringTarget } from './smsRecipientGroupService.js'
 
 async function loadRule(executor, scope, ruleId) {
   const r = await systemQuery(
@@ -49,8 +50,16 @@ export async function listAiRecurringRules(executor, scope) {
   return r.rows.map(mapAiRecurringRuleRowToApi)
 }
 
+async function validateRecurringConfigGroups(executor, scope, config) {
+  const targetType = String(config.targetType ?? '').toLowerCase()
+  if (targetType === 'manual_group' || targetType === 'ai_group') {
+    await assertSmsRecipientGroupForRecurringTarget(executor, scope, targetType, config.groupId)
+  }
+}
+
 export async function createAiRecurringRule(executor, scope, input) {
   const config = normalizeAiRecurringConfig(input.aiRecurring ?? input)
+  await validateRecurringConfigGroups(executor, scope, config)
   const ruleName = String(input.ruleName ?? input.rule_name ?? '').trim()
   if (!ruleName) {
     const err = new Error('sms_ai_recurring_name_required')
@@ -99,6 +108,7 @@ export async function updateAiRecurringRule(executor, scope, ruleId, input) {
     ...(existing.ai_recurring_config ?? {}),
     ...(input.aiRecurring ?? input),
   })
+  await validateRecurringConfigGroups(executor, scope, mergedConfig)
   const ruleName = String(input.ruleName ?? input.rule_name ?? existing.rule_name).trim()
   const nextScheduledAt = computeAndPersistNextSchedule(mergedConfig)
 

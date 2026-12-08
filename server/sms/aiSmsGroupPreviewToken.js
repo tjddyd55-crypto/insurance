@@ -8,7 +8,7 @@ const DEFAULT_TTL_MS = 30 * 60 * 1000
  * or replace with a shared store (Redis/DB). Without that, preview tokens may 404
  * on a different instance than the one that ran /ai/preview.
  */
-/** @type {Map<string, { userId: string; tenantId: number; allowedCustomerIds: number[]; createdAt: number }>} */
+/** @type {Map<string, { userId: string; tenantId: number; allowedCustomerIds: number[]; querySavePayload?: object | null; createdAt: number }>} */
 const previewStore = new Map()
 
 /** @type {Map<string, { groupId: number; createdAt: number }>} */
@@ -27,7 +27,7 @@ function signPayload(payloadB64, env) {
 }
 
 /**
- * @param {{ userId: string; tenantId: number; customerIds: number[] }} input
+ * @param {{ userId: string; tenantId: number; customerIds: number[]; querySavePayload?: object | null }} input
  */
 export function createAiSmsGroupPreviewToken(input, env = process.env) {
   const allowedCustomerIds = [...new Set(input.customerIds.map((id) => Number(id)).filter((id) => id > 0))].sort(
@@ -39,6 +39,9 @@ export function createAiSmsGroupPreviewToken(input, env = process.env) {
     u: String(input.userId),
     t: Number(input.tenantId),
     exp: Date.now() + DEFAULT_TTL_MS,
+    qsh: input.querySavePayload
+      ? crypto.createHash('sha256').update(JSON.stringify(input.querySavePayload)).digest('base64url')
+      : null,
   }
   const payloadB64 = Buffer.from(JSON.stringify(payload)).toString('base64url')
   const sig = signPayload(payloadB64, env)
@@ -46,6 +49,7 @@ export function createAiSmsGroupPreviewToken(input, env = process.env) {
     userId: String(input.userId),
     tenantId: Number(input.tenantId),
     allowedCustomerIds,
+    querySavePayload: input.querySavePayload ?? null,
     createdAt: Date.now(),
   })
   prunePreviewStore()
@@ -98,6 +102,19 @@ export function verifyAiSmsGroupPreviewToken(token, input, env = process.env) {
   if (store.userId !== String(input.userId) || Number(store.tenantId) !== Number(input.tenantId)) {
     return { ok: false, code: 'PREVIEW_SCOPE', message: '미리보기 범위가 일치하지 않습니다.' }
   }
+  if (store.querySavePayload) {
+    const expectedHash = crypto
+      .createHash('sha256')
+      .update(JSON.stringify(store.querySavePayload))
+      .digest('base64url')
+    if (payload.qsh && payload.qsh !== expectedHash) {
+      return {
+        ok: false,
+        code: 'PREVIEW_QUERY_TAMPERED',
+        message: '미리보기 조건 정보가 올바르지 않습니다. 조건을 다시 분석해 주세요.',
+      }
+    }
+  }
   const allowed = new Set(store.allowedCustomerIds)
   const requested = [...new Set(input.customerIds.map((id) => Number(id)).filter((id) => id > 0))]
   for (const customerId of requested) {
@@ -109,7 +126,7 @@ export function verifyAiSmsGroupPreviewToken(token, input, env = process.env) {
       }
     }
   }
-  return { ok: true }
+  return { ok: true, querySavePayload: store.querySavePayload ?? null }
 }
 
 /**
