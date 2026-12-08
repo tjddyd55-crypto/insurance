@@ -10,7 +10,7 @@ export type ClaimPublicSignSummary = {
 
 export type ClaimPublicSignVerifyResult = {
   session: string
-  documents: Array<{ requestId: number; kinds: string[] }>
+  documents: Array<{ requestId: number; kinds: string[]; companyName?: string }>
 }
 
 export async function getPublicClaimSignSummary(token: string): Promise<ClaimPublicSignSummary> {

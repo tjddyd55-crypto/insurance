@@ -394,6 +394,30 @@ export default function ClaimDocumentViewer({
           </FormButton>
         </div>
       </header>
+      {sources.length > 1 ? (
+        <div className="claim-doc-viewer__tabs" role="tablist" aria-label="문서 선택">
+          {sources.map((item, i) => (
+            <button
+              key={`${i}-${item.title}`}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              className={`claim-doc-viewer__tab${i === index ? ' is-active' : ''}`}
+              onClick={() => {
+                if (i === index) return
+                setIndex(i)
+                setPageNo(1)
+                setRotation(0)
+                setFitMode('fit')
+                setPan({ x: 0, y: 0 })
+                setError('')
+              }}
+            >
+              {item.title}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         ref={stageRef}
         className="claim-doc-viewer__stage"

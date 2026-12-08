@@ -24,7 +24,7 @@ export default function ClaimPublicSignPage() {
   const [blockedMessage, setBlockedMessage] = useState('')
   const [birth6, setBirth6] = useState('')
   const [session, setSession] = useState('')
-  const [docList, setDocList] = useState<Array<{ requestId: number; kinds: string[] }>>([])
+  const [docList, setDocList] = useState<Array<{ requestId: number; kinds: string[]; companyName?: string }>>([])
   const [agreeAll, setAgreeAll] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -162,7 +162,7 @@ export default function ClaimPublicSignPage() {
             />
           </label>
           {error ? <p className="claim-case-step__error">{error}</p> : null}
-          <FormButton htmlType="button" variant="primary" loading={busy} onClick={() => void runVerify()}>
+          <FormButton htmlType="button" variant="primary" fullWidth loading={busy} onClick={() => void runVerify()}>
             본인 확인
           </FormButton>
         </section>
@@ -178,8 +178,16 @@ export default function ClaimPublicSignPage() {
                   <FormButton
                     htmlType="button"
                     variant="secondary"
-                    onClick={() => openDoc(item.requestId, kind, `${kind} 문서`)}
+                    fullWidth
+                    onClick={() =>
+                      openDoc(
+                        item.requestId,
+                        kind,
+                        `${item.companyName ? `${item.companyName} ` : ''}${kind === 'claim' ? '청구서' : '개인정보 동의서'}`,
+                      )
+                    }
                   >
+                    {item.companyName && docList.length > 1 ? `${item.companyName} ` : ''}
                     {kind === 'claim' ? '청구서' : '개인정보 동의서'} 보기
                   </FormButton>
                 </li>
@@ -190,7 +198,7 @@ export default function ClaimPublicSignPage() {
             <input type="checkbox" checked={agreeAll} onChange={(e) => setAgreeAll(e.target.checked)} />
             청구서 및 개인정보 동의 내용을 확인했습니다
           </label>
-          <FormButton htmlType="button" variant="primary" onClick={() => setStep('sign')}>
+          <FormButton htmlType="button" variant="primary" fullWidth disabled={!agreeAll} onClick={() => setStep('sign')}>
             서명하기
           </FormButton>
         </section>
@@ -201,7 +209,7 @@ export default function ClaimPublicSignPage() {
           <h2>서명</h2>
           <SignaturePad ref={signatureRef} className="claim-public-sign-page__pad" />
           {error ? <p className="claim-case-step__error">{error}</p> : null}
-          <FormButton htmlType="button" variant="primary" loading={busy} onClick={() => void submitSign()}>
+          <FormButton htmlType="button" variant="primary" fullWidth loading={busy} onClick={() => void submitSign()}>
             서명 제출
           </FormButton>
         </section>
