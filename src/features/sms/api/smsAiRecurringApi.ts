@@ -33,12 +33,17 @@ export async function deleteAiRecurringRule(token: string, id: number): Promise<
 export async function previewAiRecurringRule(
   token: string,
   id: number,
-  baseDate?: string,
+  input?: {
+    baseDate?: string
+    regenerate?: boolean
+    messageBody?: string
+    pinNextOccurrenceBody?: boolean
+  },
 ): Promise<AiRecurringPreview> {
   return apiRequest<AiRecurringPreview>(`/api/sms/ai-recurring-rules/${id}/preview`, {
     method: 'POST',
     token,
-    body: JSON.stringify(baseDate ? { baseDate } : {}),
+    body: JSON.stringify(input ?? {}),
   })
 }
 
@@ -100,7 +105,17 @@ export async function patchAiReferenceMaterialStatus(
 export async function patchAiReferenceMaterial(
   token: string,
   id: number,
-  body: { insurer?: string; product?: string; topic?: string; effectiveTo?: string | null },
+  body: {
+    insurer?: string
+    product?: string
+    topic?: string
+    category?: string | null
+    keywords?: string[]
+    summary?: string
+    customerUsableInfo?: string
+    effectiveFrom?: string | null
+    effectiveTo?: string | null
+  },
 ): Promise<AiReferenceMaterial> {
   return apiRequest<AiReferenceMaterial>(`/api/sms/ai-reference-materials/${id}`, {
     method: 'PATCH',

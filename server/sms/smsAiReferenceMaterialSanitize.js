@@ -12,22 +12,40 @@ const PII_PATTERNS = [
 
 /** 내부 영업·시책 문장 — 해당 줄 전체 제거 */
 const INTERNAL_LINE_PATTERN =
-  /(?:수수료|시책|수당|내부\s*코드|인센티브|오버라이드|사내\s*공유|내부\s*영업|내부용)/i
+  /(?:수수료|시책|수당|시상|판매\s*수수료|내부\s*코드|인센티브|오버라이드|사내\s*공유|내부\s*영업|내부용|대외비)/i
 
-export function sanitizeReferencePasteText(raw) {
-  let text = String(raw ?? '').replace(/\r\n/g, '\n')
+/** 설계사 개인 연락처·직함이 섞인 줄 */
+const PLANNER_CONTACT_LINE_PATTERN =
+  /(?:설계사|FP|지점장|총무).{0,12}(?:연락|휴대|핸드폰|010)/i
+
+function applyPiiAndLineSanitize(text) {
+  let out = String(text ?? '').replace(/\r\n/g, '\n')
   for (const [re, repl] of PII_PATTERNS) {
-    text = text.replace(re, repl)
+    out = out.replace(re, repl)
   }
-  const lines = text.split('\n').filter((line) => {
+  const lines = out.split('\n').filter((line) => {
     const trimmed = line.trim()
     if (!trimmed) {
       return true
     }
-    return !INTERNAL_LINE_PATTERN.test(trimmed)
+    if (INTERNAL_LINE_PATTERN.test(trimmed)) {
+      return false
+    }
+    if (PLANNER_CONTACT_LINE_PATTERN.test(trimmed)) {
+      return false
+    }
+    return true
   })
-  text = lines.join('\n')
-  return text.trim()
+  return lines.join('\n').trim()
+}
+
+export function sanitizeReferencePasteText(raw) {
+  return applyPiiAndLineSanitize(raw)
+}
+
+/** summary·customer_usable_info 등 AI 파생 필드 저장 전 재정제 */
+export function sanitizeReferenceDerivedText(raw) {
+  return applyPiiAndLineSanitize(raw)
 }
 
 export function hashReferenceRaw(text) {

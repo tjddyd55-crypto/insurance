@@ -9,16 +9,23 @@ import { jaccardSimilarity } from './smsAiRecurringTextSimilarity.js'
 import { defaultSmsAiReferenceClassifyDeps } from './smsAiRecurringOpenAiDeps.js'
 import { normalizeReferenceMaterialStatusInput } from './smsAiReferenceMaterialStatus.js'
 import { normalizeDateOrNull } from './smsAutomationRunRepository.js'
+import { normalizeReferenceCategory } from './smsAiReferenceMaterialCategories.js'
+import { resolveReferenceMaterialStatusOnIngest } from './smsAiReferenceMaterialExpiry.js'
+import { sanitizeReferenceDerivedText } from './smsAiReferenceMaterialSanitize.js'
 
 const MAX_AI_CLASSIFY_CALLS = 6
 const CLASSIFY_BATCH_SIZE = 8
 
-function mapMaterialRow(row) {
+export function mapMaterialRow(row) {
   return {
     id: Number(row.id),
     insurer: String(row.insurer ?? ''),
     product: String(row.product ?? ''),
     topic: String(row.topic ?? ''),
+    category: row.category ? String(row.category) : null,
+    keywords: Array.isArray(row.keywords) ? row.keywords.map(String) : [],
+    summary: String(row.summary ?? ''),
+    customerUsableInfo: String(row.customer_usable_info ?? ''),
     status: String(row.status),
     effectiveFrom: row.effective_from ? String(row.effective_from).slice(0, 10) : null,
     effectiveTo: row.effective_to ? String(row.effective_to).slice(0, 10) : null,
@@ -32,7 +39,8 @@ function mapMaterialRow(row) {
 export async function listReferenceMaterialsForScope(executor, scope, filters = {}) {
   const params = [scope.tenantId, scope.userId]
   let sql = `
-    SELECT id, insurer, product, topic, status, effective_from, effective_to,
+    SELECT id, insurer, product, topic, category, keywords, summary, customer_usable_info,
+           status, effective_from, effective_to,
            normalized_text, needs_review_reason, created_at, updated_at
     FROM sms_ai_reference_materials
     WHERE tenant_id = $1 AND user_id = $2 AND deleted_at IS NULL
@@ -54,6 +62,7 @@ export async function listReferenceMaterialsForScope(executor, scope, filters = 
  * @param {typeof classifyReferenceBlock} [deps.classifyBlock]
  */
 export async function ingestReferencePaste(executor, scope, pasteText, deps = defaultSmsAiReferenceClassifyDeps) {
+  const ingestToday = new Date().toISOString().slice(0, 10)
   const classifyDeps = {
     classifyBlocksBatch:
       deps.classifyBlocksBatch ?? defaultSmsAiReferenceClassifyDeps.classifyBlocksBatch,
@@ -179,9 +188,26 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = de
       continue
     }
 
-    const status = instructionRisk || meta.conflict ? 'needs_review' : 'available'
+    const effectiveFrom = normalizeDateOrNull(meta.effectiveFrom)
+    const effectiveTo = normalizeDateOrNull(meta.effectiveToEstimate)
+    const derivedSummary = sanitizeReferenceDerivedText(String(meta.summary ?? ''))
+    const derivedUsable = sanitizeReferenceDerivedText(String(meta.customerUsableInfo ?? ''))
+    const statusResolved = resolveReferenceMaterialStatusOnIngest(
+      {
+        category: meta.category,
+        effectiveTo,
+        effectiveToEstimate: meta.effectiveToEstimate,
+        conflict: meta.conflict,
+        instructionRisk,
+      },
+      ingestToday,
+    )
+    const status = statusResolved.status
     if (status === 'needs_review') {
       summary.needsReview += 1
+    }
+    if (status === 'expired') {
+      summary.excluded += 1
     }
 
     await systemQuery(
@@ -189,11 +215,12 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = de
       `
       INSERT INTO sms_ai_reference_materials (
         tenant_id, user_id, ga_id,
-        insurer, product, topic, status,
+        insurer, product, topic, category, keywords, summary, customer_usable_info,
+        status, effective_from, effective_to,
         raw_text, normalized_text, raw_hash, normalized_hash,
         needs_review_reason
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
       `,
       [
         scope.tenantId,
@@ -202,16 +229,18 @@ export async function ingestReferencePaste(executor, scope, pasteText, deps = de
         String(meta.insurer ?? 'unknown'),
         String(meta.product ?? 'unknown'),
         String(meta.topic ?? 'unknown'),
+        normalizeReferenceCategory(meta.category),
+        Array.isArray(meta.keywords) ? meta.keywords.map(String) : [],
+        derivedSummary,
+        derivedUsable,
         status,
+        effectiveFrom,
+        effectiveTo,
         raw,
         sanitized,
         rawHash,
         normHash,
-        instructionRisk
-          ? 'instruction_like_paste'
-          : meta.conflict
-            ? 'conflicting_info'
-            : null,
+        statusResolved.needsReviewReason,
       ],
     )
     insertedNormHashInBatch.add(normHash)
@@ -284,7 +313,17 @@ export async function updateReferenceMaterialStatus(executor, scope, materialId,
  * @param {import('pg').Pool | import('pg').PoolClient} executor
  * @param {{ tenantId: number; userId: string; gaId?: number | null }} scope
  * @param {number} materialId
- * @param {{ insurer?: string; product?: string; topic?: string; effectiveTo?: string | null }} patch
+ * @param {{
+ *   insurer?: string;
+ *   product?: string;
+ *   topic?: string;
+ *   category?: string;
+ *   keywords?: string[];
+ *   summary?: string;
+ *   customerUsableInfo?: string;
+ *   effectiveFrom?: string | null;
+ *   effectiveTo?: string | null;
+ * }} patch
  */
 export async function updateReferenceMaterialFields(executor, scope, materialId, patch) {
   const id = Number(materialId)
@@ -311,6 +350,31 @@ export async function updateReferenceMaterialFields(executor, scope, materialId,
     params.push(normalizeDateOrNull(patch.effectiveTo))
     fields.push(`effective_to = $${params.length}::date`)
   }
+  if (patch.effectiveFrom !== undefined) {
+    params.push(normalizeDateOrNull(patch.effectiveFrom))
+    fields.push(`effective_from = $${params.length}::date`)
+  }
+  if (patch.category != null) {
+    params.push(normalizeReferenceCategory(patch.category))
+    fields.push(`category = $${params.length}`)
+  }
+  if (patch.keywords != null) {
+    params.push(
+      (Array.isArray(patch.keywords) ? patch.keywords : [])
+        .map((k) => String(k).trim())
+        .filter(Boolean)
+        .slice(0, 20),
+    )
+    fields.push(`keywords = $${params.length}`)
+  }
+  if (patch.summary != null) {
+    params.push(sanitizeReferenceDerivedText(String(patch.summary)))
+    fields.push(`summary = $${params.length}`)
+  }
+  if (patch.customerUsableInfo != null) {
+    params.push(sanitizeReferenceDerivedText(String(patch.customerUsableInfo)))
+    fields.push(`customer_usable_info = $${params.length}`)
+  }
   if (fields.length === 0) {
     const err = new Error('sms_ai_reference_material_empty_patch')
     err.status = 400
@@ -324,7 +388,8 @@ export async function updateReferenceMaterialFields(executor, scope, materialId,
     UPDATE sms_ai_reference_materials
     SET ${fields.join(', ')}
     WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND deleted_at IS NULL
-    RETURNING id, insurer, product, topic, status, effective_from, effective_to,
+    RETURNING id, insurer, product, topic, category, keywords, summary, customer_usable_info,
+              status, effective_from, effective_to,
               normalized_text, needs_review_reason, created_at, updated_at
     `,
     params,

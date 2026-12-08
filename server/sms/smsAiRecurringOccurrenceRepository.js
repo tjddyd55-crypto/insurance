@@ -55,6 +55,10 @@ export async function updateAiRecurringOccurrence(executor, occurrenceId, patch)
         failure_reason = COALESCE($6, failure_reason),
         keywords_used = COALESCE($7, keywords_used),
         reference_source_ids = COALESCE($8, reference_source_ids),
+        review_reason = COALESCE($9, review_reason),
+        reference_sources = COALESCE($10, reference_sources),
+        executed_at = COALESCE($11, executed_at),
+        occurrence_meta = COALESCE($12, occurrence_meta),
         updated_at = NOW()
     WHERE id = $1
     `,
@@ -67,6 +71,10 @@ export async function updateAiRecurringOccurrence(executor, occurrenceId, patch)
       patch.failureReason ?? null,
       patch.keywordsUsed ?? null,
       patch.referenceSourceIds ?? null,
+      patch.reviewReason ?? null,
+      patch.referenceSources != null ? JSON.stringify(patch.referenceSources) : null,
+      patch.executedAt ?? null,
+      patch.occurrenceMeta != null ? JSON.stringify(patch.occurrenceMeta) : null,
     ],
   )
 }

@@ -1,6 +1,15 @@
 import { apiRequest } from '../../../lib/apiClient'
 import type { SmsBulkSearchCustomer, SmsRecipientGroupSummary } from '../types/smsBulkRecipient.types'
 
+/** C1 서버 확장 필드 (UI C3에서 사용). */
+export type SmsRecipientGroupApiRow = SmsRecipientGroupSummary & {
+  groupType?: 'MANUAL' | 'AI'
+  conditionsSaved?: boolean
+  sourceText?: string | null
+  appliedConditions?: string[] | null
+  membersRefreshedAt?: string | null
+}
+
 function requireSmsToken(token: string): string {
   if (!token?.trim()) {
     throw new Error('로그인이 필요합니다.')
@@ -8,8 +17,12 @@ function requireSmsToken(token: string): string {
   return token.trim()
 }
 
-export async function fetchSmsRecipientGroups(token: string): Promise<SmsRecipientGroupSummary[]> {
-  const raw = await apiRequest<SmsRecipientGroupSummary[]>('/api/sms/recipient-groups', {
+export async function fetchSmsRecipientGroups(
+  token: string,
+  options?: { type?: 'manual' | 'ai' },
+): Promise<SmsRecipientGroupApiRow[]> {
+  const qs = options?.type ? `?type=${encodeURIComponent(options.type)}` : ''
+  const raw = await apiRequest<SmsRecipientGroupApiRow[]>(`/api/sms/recipient-groups${qs}`, {
     token: requireSmsToken(token),
   })
   return Array.isArray(raw) ? raw : []
