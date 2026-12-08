@@ -173,10 +173,13 @@ export async function deleteAiRecurringRule(executor, scope, ruleId) {
   return { id: ruleId, deleted: true }
 }
 
-export async function getAiRecurringRuleById(executor, scope, ruleId) {
+/**
+ * @param {{ includeInternal?: boolean }} [options] — includeInternal: full stored aiRecurring (nextOccurrenceBody) for server execution
+ */
+export async function getAiRecurringRuleById(executor, scope, ruleId, options = {}) {
   const row = await loadRule(executor, scope, ruleId)
   if (!row || row.trigger_type !== 'AI_RECURRING') {
     return null
   }
-  return mapAiRecurringRuleRowToApi(row)
+  return mapAiRecurringRuleRowToApi(row, options)
 }

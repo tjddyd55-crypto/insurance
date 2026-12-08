@@ -234,9 +234,19 @@ export async function mutateAiRecurringRuleConfig(executor, scope, ruleId, mutat
   return next
 }
 
-export function mapAiRecurringRuleRowToApi(row) {
+/**
+ * @param {object} row
+ * @param {{ includeInternal?: boolean }} [options] — includeInternal: DB config including nextOccurrenceBody (server-only)
+ */
+export function mapAiRecurringRuleRowToApi(row, options = {}) {
   const config = row.ai_recurring_config && typeof row.ai_recurring_config === 'object' ? row.ai_recurring_config : {}
-  const { nextOccurrenceBody: _storedPin, ...aiRecurringPublic } = config
+  const aiRecurring =
+    options.includeInternal === true
+      ? { ...config }
+      : (() => {
+          const { nextOccurrenceBody: _storedPin, ...aiRecurringPublic } = config
+          return aiRecurringPublic
+        })()
   return {
     id: Number(row.id),
     ruleName: String(row.rule_name ?? ''),
@@ -246,7 +256,7 @@ export function mapAiRecurringRuleRowToApi(row) {
     messageBody: String(row.message_body ?? '{고객명}'),
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
-    aiRecurring: aiRecurringPublic,
+    aiRecurring,
     pinnedNextOccurrence: mapPinnedNextOccurrenceForApi(config),
     nextScheduledAt: row.next_scheduled_at ? new Date(row.next_scheduled_at).toISOString() : null,
     lastRunAt: row.last_run_at ? new Date(row.last_run_at).toISOString() : null,
