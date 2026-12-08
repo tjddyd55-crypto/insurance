@@ -5,6 +5,9 @@ import { useConfirmDialog } from '../../../../components/dialog'
 import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState'
 import { formatGroupLastSentAt } from '../../utils/smsRecipientEligibility'
 import { isAiGroupMemberEditingLocked } from '../../utils/smsAiRecurringTargetGroups'
+import { isLegacyAiRecipientGroup } from '../../utils/smsLegacyAiGroupNotice'
+import { stashAiGroupRecreatePrefillName } from '../../utils/smsAiGroupRecreatePrefill'
+import SmsLegacyAiGroupNotice from './SmsLegacyAiGroupNotice'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 import SmsBulkGroupMemberSearch from './SmsBulkGroupMemberSearch'
 type SmsBulkGroupsPanelProps = {
@@ -203,13 +206,25 @@ export default function SmsBulkGroupsPanel({
                   ))}
                 </ul>
               ) : null}
-              {selectedGroup.groupType === 'AI' ? (
+              {selectedGroup.groupType === 'AI' && !isLegacyAiRecipientGroup(selectedGroup) ? (
                 <p className="sms-module__muted">
                   최신 조건 기준 {selectedGroup.recipientCount}명
                   {selectedGroup.membersRefreshedAt
                     ? ` (갱신 ${new Date(selectedGroup.membersRefreshedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })})`
                     : ''}
                 </p>
+              ) : null}
+              {isLegacyAiRecipientGroup(selectedGroup) ? (
+                <SmsLegacyAiGroupNotice
+                  groupName={selectedGroup.name}
+                  disabled={busy}
+                  onRecreateConditions={() => {
+                    stashAiGroupRecreatePrefillName(selectedGroup.name)
+                    bulkState.setActionNotice(
+                      '하단 AI 그룹 만들기에서 조건을 입력해 새 동적 그룹을 저장하세요.',
+                    )
+                  }}
+                />
               ) : null}
             </div>
 

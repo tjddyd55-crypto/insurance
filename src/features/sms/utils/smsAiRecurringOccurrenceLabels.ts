@@ -86,9 +86,24 @@ export function formatAiRecurringReviewReason(code: string | null | undefined): 
   switch (code) {
     case 'specific_insurer_product':
       return '특정 보험사·상품 언급(확인 필요)'
+    case 'promotional_language':
+      return '광고성 문구(확인 필요)'
+    case 'premium_or_coverage_amount':
+    case 'specific_premium_or_amount':
+      return '보험료·보장금액(확인 필요)'
+    case 'eligibility_condition':
+      return '가입 조건·나이(확인 필요)'
+    case 'claim_payment_likelihood':
+      return '보험금 지급 가능성(확인 필요)'
     case 'promotional':
       return '광고성 문구(확인 필요)'
     default:
+      if (code.includes(',')) {
+        return code
+          .split(',')
+          .map((part) => formatAiRecurringReviewReason(part.trim()))
+          .join(', ')
+      }
       return code
   }
 }

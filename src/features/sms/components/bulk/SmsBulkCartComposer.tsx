@@ -7,6 +7,7 @@ import type { SmsModuleViewProps } from '../../hooks/useSmsModuleState'
 import type { SmsBulkRecipientState } from '../../hooks/useSmsBulkRecipientState'
 import { formatKrMobileDisplay } from '../../smsDisplayUtils'
 import SmsComposerLayout from '../composer/SmsComposerLayout'
+import { formatSmsSendExclusionReasonsSummary } from '../../utils/smsSendTargetExclusionLabels'
 
 type Props = {
   variant: 'pc' | 'mobile'
@@ -19,6 +20,7 @@ type Props = {
 export default function SmsBulkCartComposer({ variant, module, bulkState, adDisplayName }: Props) {
   const { bulkForm, setBulkForm, busy, settings, preview, previewAcknowledged } = module
   const { summary, sendableCustomerIds } = bulkState
+  const cartExclusionSummary = formatSmsSendExclusionReasonsSummary(summary.skipCounts)
   const customerIdsText = sendableCustomerIds.join(',')
   const [scheduled, setScheduled] = useState(false)
   const [approvedKey, setApprovedKey] = useState<string | null>(null)
@@ -206,6 +208,14 @@ export default function SmsBulkCartComposer({ variant, module, bulkState, adDisp
               예상 발송 {currentPreview ? preview.sendableCount : summary.sendable}건
               {currentPreview ? ` / 제외 ${preview.skippedCount}건` : ' · 미리보기로 확인해주세요.'}
             </p>
+            {currentPreview && formatSmsSendExclusionReasonsSummary(preview.skipReasonCounts) ? (
+              <p className="sms-module__muted">
+                제외 사유: {formatSmsSendExclusionReasonsSummary(preview.skipReasonCounts)}
+              </p>
+            ) : null}
+            {!currentPreview && cartExclusionSummary ? (
+              <p className="sms-module__muted">제외 사유: {cartExclusionSummary}</p>
+            ) : null}
             <p className="sms-module__muted">
               예상 비용은 알리고 계약 단가에 따라 달라집니다. 잔액과 발송 가능 건수를 확인해주세요.
             </p>

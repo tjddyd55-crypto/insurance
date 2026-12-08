@@ -9,6 +9,10 @@ import { loadSmsAgentProfile, formatKstDateLabel } from './smsAgentProfile.js'
 import { composeAdvertisementSmsMessage, renderSmsTemplate, renderSmsTemplateDetailed, resolveMessageType } from './smsMessageUtils.js'
 import { isValidKoreanMobilePhone, normalizeSenderNumber, normalizeSmsPhone } from './smsPhone.js'
 import { resolveSmsProvider } from './smsProviderFactory.js'
+import {
+  evaluateMarketingSmsRecipientSkip,
+  resolveMarketingSmsSkipAtSend,
+} from './smsMarketingSendability.js'
 import { assertOwnedSenderNumber, assertCustomerOwnedByScope, loadOptOutPhoneSet } from './smsScope.js'
 import { loadDecryptedAligoCredentials } from './smsSettingsService.js'
 
@@ -28,7 +32,8 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
     const r = await systemQuery(
       executor,
       `
-      SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date
+      SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date,
+             c.sms_opt_out
       FROM customers c
       INNER JOIN users u ON u.id = c.user_id
       INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
@@ -50,7 +55,8 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
   const r = await systemQuery(
     executor,
     `
-    SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date
+    SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date,
+           c.sms_opt_out
     FROM customers c
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
@@ -189,6 +195,7 @@ export async function previewSmsCampaign(executor, scope, input) {
     invalid_phone: 0,
     duplicate_phone: 0,
     opt_out: 0,
+    customer_sms_opt_out: 0,
     variable_missing: 0,
   }
   /** @type {Array<{ customerId: number; customerName: string; phone: string; sampleMessage: string }>} */
@@ -198,12 +205,17 @@ export async function previewSmsCampaign(executor, scope, input) {
   const optOutSet = await loadOptOutPhoneSet(executor, { tenantId: scope.tenantId, phones: allPhones })
 
   for (const row of customers) {
-    const phone = normalizeSmsPhone(row.phone)
-    if (!phone) {
+    const eligibility = evaluateMarketingSmsRecipientSkip({
+      phone: row.phone,
+      customer: row,
+      optOutPhoneSet: optOutSet,
+    })
+    const phone = eligibility.phone
+    if (eligibility.skipReason === 'no_phone') {
       skipCounts.no_phone += 1
       continue
     }
-    if (!isValidKoreanMobilePhone(phone)) {
+    if (eligibility.skipReason === 'invalid_phone') {
       skipCounts.invalid_phone += 1
       continue
     }
@@ -212,7 +224,11 @@ export async function previewSmsCampaign(executor, scope, input) {
       continue
     }
     seenPhones.add(phone)
-    if (optOutSet.has(phone)) {
+    if (eligibility.skipReason === 'customer_sms_opt_out') {
+      skipCounts.customer_sms_opt_out += 1
+      continue
+    }
+    if (eligibility.skipReason === 'opt_out') {
       skipCounts.opt_out += 1
       continue
     }
@@ -332,17 +348,16 @@ export async function createSmsCampaign(executor, scope, input) {
   })
 
   for (const row of customers) {
-    const phone = normalizeSmsPhone(row.phone)
+    const eligibility = evaluateMarketingSmsRecipientSkip({
+      phone: row.phone,
+      customer: row,
+      optOutPhoneSet: optOutSet,
+    })
+    const phone = eligibility.phone
     const snapshot = buildRecipientSnapshot(row)
-    let skipReason = null
-    if (!phone) {
-      skipReason = 'no_phone'
-    } else if (!isValidKoreanMobilePhone(phone)) {
-      skipReason = 'invalid_phone'
-    } else if (seenPhones.has(phone)) {
+    let skipReason = eligibility.skipReason
+    if (!skipReason && seenPhones.has(phone)) {
       skipReason = 'duplicate_phone'
-    } else if (optOutSet.has(phone)) {
-      skipReason = 'opt_out'
     }
     const rendered = renderSmsTemplateDetailed(messageTemplate, {
       customerName: snapshot.customerNameSnapshot,
@@ -559,12 +574,17 @@ export async function sendSmsCampaignNow(executor, scope, campaignId, input = {}
       )
       continue
     }
-    if (optOutSet.has(phone)) {
+    const sendSkip = await resolveMarketingSmsSkipAtSend(executor, scope, {
+      phone,
+      customerId: row.customer_id,
+      optOutPhoneSet: optOutSet,
+    })
+    if (!sendSkip.sendable) {
       skippedDuringSend += 1
       await systemQuery(
         executor,
-        `UPDATE sms_recipients SET status = 'skipped', skip_reason = 'opt_out' WHERE id = $1 AND status = 'pending'`,
-        [row.id],
+        `UPDATE sms_recipients SET status = 'skipped', skip_reason = $2 WHERE id = $1 AND status = 'pending'`,
+        [row.id, sendSkip.skipReason ?? 'opt_out'],
       )
       continue
     }

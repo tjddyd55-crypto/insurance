@@ -5,6 +5,7 @@ import type { SmsBulkSearchCustomer, SmsRecipientGroupSummary } from '../types/s
 export type SmsRecipientGroupApiRow = SmsRecipientGroupSummary & {
   groupType?: 'MANUAL' | 'AI'
   conditionsSaved?: boolean
+  legacyStaticMembers?: boolean
   sourceText?: string | null
   appliedConditions?: string[] | null
   membersRefreshedAt?: string | null
@@ -65,8 +66,16 @@ export async function deleteSmsRecipientGroup(token: string, groupId: number): P
 export async function fetchSmsRecipientGroupMembers(
   token: string,
   groupId: number,
-): Promise<{ customerIds: number[]; customers: SmsBulkSearchCustomer[] }> {
-  const raw = await apiRequest<{ customerIds: number[]; customers: SmsBulkSearchCustomer[] }>(
+): Promise<{
+  customerIds: number[]
+  customers: SmsBulkSearchCustomer[]
+  legacyStaticMembers?: boolean
+}> {
+  const raw = await apiRequest<{
+    customerIds: number[]
+    customers: SmsBulkSearchCustomer[]
+    legacyStaticMembers?: boolean
+  }>(
     `/api/sms/recipient-groups/${groupId}/members`,
     { token: requireSmsToken(token) },
   )

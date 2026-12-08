@@ -9,6 +9,7 @@ import { formatSmsBlockedReason } from '../../utils/smsRecipientEligibility'
 import SmsBulkGroupsPanel from './SmsBulkGroupsPanel'
 import SmsAiGroupPanel from './SmsAiGroupPanel'
 import { useSmsAiGroupState } from '../../hooks/useSmsAiGroupState'
+import { consumeAiGroupRecreatePrefillName } from '../../utils/smsAiGroupRecreatePrefill'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 
 type SmsBulkRecipientWorkspaceProps = {
@@ -644,6 +645,14 @@ export default function SmsBulkRecipientWorkspace({
       bulkState.setActionNotice('AI 그룹을 생성했습니다.')
     },
   })
+
+  useEffect(() => {
+    const prefill = consumeAiGroupRecreatePrefillName()
+    if (prefill) {
+      aiGroupState.prepareLegacyRecreate(prefill)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot prefill from navigation
+  }, [])
 
   const searchPanel = (
     <>
