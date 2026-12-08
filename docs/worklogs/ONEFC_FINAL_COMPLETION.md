@@ -76,3 +76,13 @@
 - 유효 로컬 fixture: customer 2 / case 1. 1920/1366/390 좁은 PC 화면 및 390 touch/coarse 모바일에서 고객선택/고객이력/통합작성/전체이력 4경로 렌더링, 가로 overflow 없음. 1920 PC와 390 touch 모바일 스크린샷 직접 확인. 증빙 `/tmp/onefc-ui`, 로그 `/tmp/onefc-claim-ui-final.log`, `/tmp/onefc-mobile-ui.log`.
 - 한 페이지 작성의 섹션 구조/PC 좌우·모바일 세로 배치 확인. DB에 원본 보험회사 문서 등록이 없어 보험사 선택·실제 원본 PDF 출력/서명 반영/재청구·고객앱 원본 첨부의 최종 E2E는 UNVERIFIED. 자동화 단위 테스트 PASS와 구분.
 - UI 가상 데이터는 로컬 전용, 재개용 보존. DEV/Production 기존 테스트 데이터 식별/정리는 인증 확보 후 수행.
+
+## 현재 최종 로컬 검증 체크포인트
+
+- 상령일 SQL이 생년월일 누락/주민번호와 불일치/과거 저장값도 UI와 같은 우선순위로 처리하도록 보완. 유효 주민번호 → birth_date → 저장 월일 순서. 잘못된 주민번호 날짜는 거부하고 안전한 fallback 사용. 운영 고객 데이터 UPDATE 없음.
+- PostgreSQL/UI 교차 검증 13건 PASS(윤년·누락 birth_date·불일치 포함), 상령일 웹 테스트 13 PASS, SMS+query 서버 회귀 313 PASS. `/tmp/onefc-sms-age-final.log`, `/tmp/onefc-query-final.log`.
+- 최종 웹 빌드 PASS 28초 (`/tmp/onefc-build-verified.log`). 마지막 SQL 전용 변경은 query 테스트/실제 PostgreSQL로 확인.
+- PR465는 draft 유지. 최신 CI 완료 여부는 GitHub에서 재확인 필요(마지막 확인 IN_PROGRESS). PR463 병합하지 않음. main/develop 푸시 없음.
+- 외부 차단: 현재 인스턴스에 Railway secret/네트워크 적용이 관측되지 않아 DEV/Production API 권한 검증 불가. 사용자 연결 완료 답변과 구분하여 실제 상태 확인 필요. 토큰 값 재요청/로그 출력 금지.
+- 원본 보험사 PDF 자산/DEV DB/스케줄러 상태 확인 전에는 PDF 실출력, 실제 시간 DEV 자동 실행, AI 그룹50 원기록, 기존 DEV 데이터 정리, Production 배포를 PASS로 간주하지 않음.
+- 다음 시작: 이 파일과 PR465 최신 커밋·CI만 확인(전체 분석 반복 금지) → 환경 상태의 secret ready/network 적용 확인 → Railway read-only 프로젝트 접근 → DEV 설정 백업 및 실발송 차단 검증 → 인계 STEP03부터 외부 검수 재개. 로컬 수정을 처음부터 재개발하지 말 것.
