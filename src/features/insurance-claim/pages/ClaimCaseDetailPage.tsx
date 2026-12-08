@@ -200,7 +200,7 @@ export default function ClaimCaseDetailPage() {
                   <ul className="claim-case-detail__templates">
                     {meta.templateVersions.map((tv) => (
                       <li key={`${tv.documentType}-${tv.documentId}`}>
-                        양식 {tv.documentType} · 갱신 {formatKstDateDisplay(tv.updatedAt ?? null)}
+                        {tv.documentType === 'consent_form' ? '동의서' : tv.documentType === 'claim_form' ? '청구서' : '서류'} 양식 · 갱신 {formatKstDateDisplay(tv.updatedAt ?? null)}
                       </li>
                     ))}
                   </ul>
