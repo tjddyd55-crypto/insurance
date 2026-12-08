@@ -1102,15 +1102,15 @@
       }
     },
     {
-      "fieldKey": "claim_notify_phone",
+      "fieldKey": "beneficiary_phone",
       "label": "수익자 휴대폰",
       "fieldType": "text",
       "required": false,
       "orderIndex": 28,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_phone"
+        "dataSourceType": "customer",
+        "customerFieldKey": "phone"
       },
       "placements": [
         {
