@@ -343,13 +343,14 @@ export function useSmsAiRecurringState() {
         pinNextOccurrenceBody: true,
       })
       applyPreviewResult(data)
+      await reload()
       setNotice('다음 회차에 이 문구를 사용하도록 저장했습니다.')
     } catch (e) {
       setError(readPublicError(e))
     } finally {
       setPreviewActionLoading(false)
     }
-  }, [token, selectedId, previewEditBody, previewActionLoading, applyPreviewResult])
+  }, [token, selectedId, previewEditBody, previewActionLoading, applyPreviewResult, reload])
 
   return {
     section,

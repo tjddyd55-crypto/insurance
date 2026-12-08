@@ -48,7 +48,7 @@ import { mutateAiRecurringRuleConfig } from './smsAiRecurringConfig.js'
  * @param {{ scheduledAt?: string; runType?: 'MANUAL' | 'SCHEDULED'; realSend?: boolean; force?: boolean }} options
  */
 export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, options = {}) {
-  const rule = await getAiRecurringRuleById(executor, scope, ruleId)
+  const rule = await getAiRecurringRuleById(executor, scope, ruleId, { includeInternal: true })
   if (!rule || !rule.aiRecurring) {
     const err = new Error('sms_ai_recurring_rule_not_found')
     err.status = 404

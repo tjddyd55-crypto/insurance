@@ -1,7 +1,12 @@
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { computeNextAiRecurringScheduledAt } from './smsAiRecurringSchedule.js'
-import { mapAiRecurringRuleRowToApi, normalizeAiRecurringConfig } from './smsAiRecurringConfig.js'
+import {
+  mapAiRecurringRuleRowToApi,
+  mergeAiRecurringConfigPreservingPin,
+  normalizeAiRecurringConfig,
+  stripClientSuppliedNextOccurrenceBody,
+} from './smsAiRecurringConfig.js'
 import { assertSmsRecipientGroupForRecurringTarget } from './smsRecipientGroupService.js'
 
 async function loadRule(executor, scope, ruleId) {
@@ -58,7 +63,9 @@ async function validateRecurringConfigGroups(executor, scope, config) {
 }
 
 export async function createAiRecurringRule(executor, scope, input) {
-  const config = normalizeAiRecurringConfig(input.aiRecurring ?? input)
+  const config = normalizeAiRecurringConfig(
+    stripClientSuppliedNextOccurrenceBody(input.aiRecurring ?? input),
+  )
   await validateRecurringConfigGroups(executor, scope, config)
   const ruleName = String(input.ruleName ?? input.rule_name ?? '').trim()
   if (!ruleName) {
@@ -104,10 +111,16 @@ export async function updateAiRecurringRule(executor, scope, ruleId, input) {
     err.publicMessage = 'AI 정기 자동문자 규칙을 찾을 수 없습니다.'
     throw err
   }
-  const mergedConfig = normalizeAiRecurringConfig({
-    ...(existing.ai_recurring_config ?? {}),
-    ...(input.aiRecurring ?? input),
+  const prevStored =
+    existing.ai_recurring_config && typeof existing.ai_recurring_config === 'object'
+      ? existing.ai_recurring_config
+      : {}
+  const patch = stripClientSuppliedNextOccurrenceBody(input.aiRecurring ?? input)
+  const normalizedConfig = normalizeAiRecurringConfig({
+    ...prevStored,
+    ...patch,
   })
+  const mergedConfig = mergeAiRecurringConfigPreservingPin(prevStored, normalizedConfig)
   await validateRecurringConfigGroups(executor, scope, mergedConfig)
   const ruleName = String(input.ruleName ?? input.rule_name ?? existing.rule_name).trim()
   const nextScheduledAt = computeAndPersistNextSchedule(mergedConfig)
@@ -160,10 +173,13 @@ export async function deleteAiRecurringRule(executor, scope, ruleId) {
   return { id: ruleId, deleted: true }
 }
 
-export async function getAiRecurringRuleById(executor, scope, ruleId) {
+/**
+ * @param {{ includeInternal?: boolean }} [options] — includeInternal: full stored aiRecurring (nextOccurrenceBody) for server execution
+ */
+export async function getAiRecurringRuleById(executor, scope, ruleId, options = {}) {
   const row = await loadRule(executor, scope, ruleId)
   if (!row || row.trigger_type !== 'AI_RECURRING') {
     return null
   }
-  return mapAiRecurringRuleRowToApi(row)
+  return mapAiRecurringRuleRowToApi(row, options)
 }

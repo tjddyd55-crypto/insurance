@@ -34,6 +34,11 @@ export type AiRecurringConfig = {
   occurrenceIndex: number
 }
 
+export type AiRecurringPinnedNextOccurrence = {
+  pinnedAt: string | null
+  bodyPreview: string
+}
+
 export type AiRecurringRule = {
   id: number
   ruleName: string
@@ -44,6 +49,7 @@ export type AiRecurringRule = {
   createdAt: string
   updatedAt: string
   aiRecurring: AiRecurringConfig
+  pinnedNextOccurrence: AiRecurringPinnedNextOccurrence | null
   nextScheduledAt: string | null
   lastRunAt: string | null
   lastRunStatus: string | null
