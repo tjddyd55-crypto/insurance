@@ -46,6 +46,8 @@ for (const presetId of PRESET_IDS) {
     const fields = normalizePresetFields(preset.fields)
     const documentType = preset.documentType === 'consent_form' ? 'consent_form' : 'claim_form'
     const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
+    // 질병이면 사고일시·장소를 찍지 않으므로, 사고 필드까지 검증하려면 상해로 고정한다.
+    request.claimData = { ...request.claimData, claimType: 'injury' }
 
     const resolved = resolveInsuranceClaimFieldValues(fields, request, {
       documentType,
@@ -81,6 +83,9 @@ for (const presetId of PRESET_IDS) {
         const checked = placements.filter((p) => isCheckboxPlacementChecked(raw, p))
         if (field.dataMapping?.consentChoice === true) {
           assert.equal(checked.length, 1, `${key} consent must check exactly one placement`)
+          continue
+        }
+        if (/^claim_type_(disease|traffic)$/.test(String(key))) {
           continue
         }
         if (placements.length > 0) {

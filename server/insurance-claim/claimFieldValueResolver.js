@@ -21,6 +21,49 @@ const ACCOUNT_TYPE_LABELS = {
   auto_debit: '자동이체',
 }
 
+const ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS = new Set([
+  'claim_accident_datetime',
+  'claim_accident_date',
+  'claim_accident_place',
+  'accident_datetime',
+  'accident_date',
+  'accident_place',
+])
+
+function resolvedClaimType(claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  const raw =
+    valueByKey(data, 'claimType') ||
+    valueByKey(data, 'claim_type') ||
+    valueByKey(data, 'type')
+  return String(raw ?? '').trim()
+}
+
+/** 사고일시·장소는 상해·교통사고에서만 찍는다(질병·미선택은 공란 — spec t952 §7). */
+function accidentFieldsAllowedForClaim(claimData) {
+  const t = resolvedClaimType(claimData)
+  return t === 'injury' || t === 'traffic'
+}
+
+function shouldBlankAccidentFieldForDisease(fieldKey, claimData) {
+  if (accidentFieldsAllowedForClaim(claimData)) {
+    return false
+  }
+  const key = String(fieldKey ?? '').trim()
+  return ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key)
+}
+
+function resolveClaimTypeCheckboxValue(fieldKey, claimType) {
+  const match = String(fieldKey ?? '').match(/^claim_type_(disease|injury|traffic)$/)
+  if (!match) {
+    return null
+  }
+  if (!claimType) {
+    return ''
+  }
+  return match[1] === claimType ? 'yes' : ''
+}
+
 function text(value) {
   return value == null ? '' : String(value)
 }
@@ -246,6 +289,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     input.contractorSameAsInsured === false && input.contractorSnapshot
       ? input.contractorSnapshot
       : insured
+  const claimType = resolvedClaimType(input.claimData ?? {})
   /** @type {Record<string, string>} */
   const out = {}
 
@@ -258,6 +302,17 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     const mapping = field.dataMapping ?? {}
 
     if (fieldType === 'signature') {
+      continue
+    }
+
+    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType)
+    if (claimTypeCheckbox !== null) {
+      out[key] = claimTypeCheckbox
+      continue
+    }
+
+    if (shouldBlankAccidentFieldForDisease(key, input.claimData)) {
+      out[key] = ''
       continue
     }
 

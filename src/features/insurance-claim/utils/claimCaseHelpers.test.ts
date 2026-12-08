@@ -3,11 +3,14 @@ import type { ClaimDocumentFieldSpec } from '../api/claimRequestsApi'
 import type { ClaimCaseCommonData } from '../api/claimCasesApi'
 import {
   canSelectClaimCompany,
+  caseStatusLabel,
   clearClaimCompanySelection,
   computeAgeFromSsn,
   estimateMaxCharsForTemplateField,
   faxStatusLabel,
+  formatClaimCaseNumber,
   isMinorInsuredFromSsn,
+  isTemplateFieldHiddenForClaimType,
   longTextOverflowWarning,
   maskResidentNumber,
   resolvePaymentHolderFromCommonData,
@@ -71,6 +74,16 @@ describe('resolvePaymentHolderFromCommonData', () => {
   })
 })
 
+const minimalCommon = (): ClaimCaseCommonData => ({
+  insured: { name: '홍길동', ssn: '', phone: '' },
+  contractorMode: 'same',
+  contractor: { name: '', ssn: '', phone: '' },
+  beneficiaryMode: 'insured',
+  beneficiary: { name: '', ssn: '', phone: '' },
+  claimData: {},
+  paymentData: {},
+})
+
 describe('validateClaimInfoStepMinimal', () => {
   it('requires insured name and claim type', () => {
     expect(
@@ -84,6 +97,50 @@ describe('validateClaimInfoStepMinimal', () => {
         paymentData: {},
       }),
     ).toMatch(/피보험자/)
+  })
+
+  it('does not require accident date for disease', () => {
+    expect(
+      validateClaimInfoStepMinimal({
+        ...minimalCommon(),
+        claimData: { claimType: 'disease' },
+      }),
+    ).toBeNull()
+  })
+
+  it('requires accident or treatment date for injury', () => {
+    expect(
+      validateClaimInfoStepMinimal({
+        ...minimalCommon(),
+        claimData: { claimType: 'injury' },
+      }),
+    ).toMatch(/사고일자/)
+  })
+})
+
+describe('caseStatusLabel', () => {
+  it('maps request-level statuses in Korean', () => {
+    expect(caseStatusLabel('downloaded')).toBe('다운로드됨')
+    expect(caseStatusLabel('fax_ready')).toBe('팩스 준비')
+    expect(caseStatusLabel('fax_sent')).toBe('팩스 발송')
+    expect(caseStatusLabel('failed')).toBe('실패')
+    expect(caseStatusLabel('cancelled')).toBe('취소')
+  })
+})
+
+describe('formatClaimCaseNumber', () => {
+  it('uses Asia/Seoul calendar date for UTC timestamps', () => {
+    expect(formatClaimCaseNumber(42, '2026-12-07T16:30:00.000Z')).toBe('FC-20261208-42')
+  })
+})
+
+describe('isTemplateFieldHiddenForClaimType', () => {
+  it('hides accident datetime/place for disease only', () => {
+    expect(isTemplateFieldHiddenForClaimType('claim_accident_datetime', 'disease')).toBe(true)
+    expect(isTemplateFieldHiddenForClaimType('claim_accident_place', 'disease')).toBe(true)
+    expect(isTemplateFieldHiddenForClaimType('claim_accident_datetime', 'injury')).toBe(false)
+    expect(isTemplateFieldHiddenForClaimType('claim_accident_place', 'traffic')).toBe(false)
+    expect(isTemplateFieldHiddenForClaimType('claim_type_disease', 'injury')).toBe(true)
   })
 })
 

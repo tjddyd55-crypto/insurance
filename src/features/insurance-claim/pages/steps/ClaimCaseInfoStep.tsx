@@ -18,6 +18,7 @@ import {
   estimateMaxCharsForTemplateField,
   isMinorInsuredFromSsn,
   longTextOverflowWarning,
+  isTemplateFieldHiddenForClaimType,
   validateClaimInfoStepMinimal,
 } from '../../utils/claimCaseHelpers'
 import type { ClaimCaseRecord, ClaimCaseRequestSummary } from '../../api/claimCasesApi'
@@ -74,6 +75,16 @@ function fromTemplateForm(prev: ClaimCaseCommonData, form: ClaimTemplateFormStat
 
 const LONG_TEXT_KEYS = new Set(['accident_content', 'treatment_content', 'claim_description', 'accidentContent', 'treatmentContent'])
 
+const CLAIM_TYPE_OPTIONS = [
+  { value: 'disease', label: '질병' },
+  { value: 'injury', label: '상해' },
+  { value: 'traffic', label: '교통사고' },
+] as const
+
+function resolveClaimTypeValue(claimData: ClaimCaseCommonData['claimData']): string {
+  return String(claimData?.claimType ?? claimData?.claim_type ?? '').trim()
+}
+
 export default function ClaimCaseInfoStep({
   commonData,
   templateFields,
@@ -100,13 +111,14 @@ export default function ClaimCaseInfoStep({
   const [customerSearchRole, setCustomerSearchRole] = useState<'contractor' | 'beneficiary' | 'holder'>('contractor')
 
   const formState = useMemo(() => toTemplateForm(commonData), [commonData])
+  const claimType = resolveClaimTypeValue(commonData.claimData)
   const entryFields = useMemo(
     () =>
       filterTemplateFieldsForEntry(
         prepareClaimTemplateFormFields(templateFields),
         formState.contractorSameAsInsured,
-      ),
-    [templateFields, formState.contractorSameAsInsured],
+      ).filter((field) => !isTemplateFieldHiddenForClaimType(String(field.fieldKey ?? ''), claimType)),
+    [templateFields, formState.contractorSameAsInsured, claimType],
   )
 
   const showGuardian = isMinorInsuredFromSsn(commonData.insured.ssn)
@@ -390,23 +402,45 @@ export default function ClaimCaseInfoStep({
       <section className="insurance-claim-form__section">
         <h3>사고·청구 정보</h3>
         <div className="insurance-claim-form__grid">
-          <label className="insurance-claim-form__field">
-            <span className="insurance-claim-form__label">사고 유형</span>
-            <FormSelect
-              value={commonData.claimData.claimType ?? 'disease'}
-              disabled={disabled}
-              options={[
-                { value: 'disease', label: '질병' },
-                { value: 'injury', label: '상해' },
-                { value: 'traffic', label: '교통사고' },
-              ]}
-              onChange={(e) =>
-                patchCommon({
-                  claimData: { ...commonData.claimData, claimType: e.target.value },
-                })
-              }
-            />
-          </label>
+          <div className="insurance-claim-form__field claim-case-info__claim-type">
+            <span className="insurance-claim-form__label" id="claim-case-info-claim-type-label">
+              사고 유형
+            </span>
+            <div
+              className="claim-case-info__claim-type-group"
+              role="radiogroup"
+              aria-labelledby="claim-case-info-claim-type-label"
+            >
+              {CLAIM_TYPE_OPTIONS.map((option) => {
+                const selected = claimType === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={disabled}
+                    className={
+                      selected
+                        ? 'claim-case-info__claim-type-btn claim-case-info__claim-type-btn--selected'
+                        : 'claim-case-info__claim-type-btn'
+                    }
+                    onClick={() =>
+                      patchCommon({
+                        claimData: {
+                          ...commonData.claimData,
+                          claimType: option.value,
+                          claim_type: option.value,
+                        },
+                      })
+                    }
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
         {overflowFieldKey ? (
           <p className="claim-case-step__error">PDF 텍스트가 양식을 초과했습니다. 해당 항목을 줄여 주세요.</p>
