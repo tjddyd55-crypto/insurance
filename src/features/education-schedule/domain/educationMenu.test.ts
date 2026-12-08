@@ -51,7 +51,8 @@ describe('교육일정 공통 메뉴', () => {
     const userLinks = userMenu.filter((entry) => entry.type === 'link')
     const educationIdx = userLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
     expect(userLinks[educationIdx + 1]).toMatchObject({ type: 'link', label: '원수사 연락처', path: '/insurance/contacts' })
-    expect(sectionOf(userMenu, '/sms/settings')).toBe('업무편의')
+    expect(sectionOf(userMenu, '/sms/send')).toBe('업무편의')
+    expect(sectionOf(userMenu, '/service-integrations')).toBe('내정보')
     expect(sectionOf(userMenu, '/todos')).toBe('할일 및 알림')
 
     const staffMenu = buildAppMenuForSession('GA_STAFF', 'GA10', '서울지점')

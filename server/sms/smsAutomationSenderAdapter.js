@@ -20,7 +20,7 @@ export async function sendAutomationSms(executor, scope, input) {
     const err = new Error('sms_real_send_disabled')
     err.status = 403
     err.publicMessage =
-      '실제 문자 발송은 아직 활성화되지 않았습니다. SMS_MODULE_REAL_SEND_ENABLED 설정 후 알리고 E2E 검증이 필요합니다.'
+      '현재 실제 문자 발송이 비활성화되어 있습니다. 미리보기와 예약 저장만 가능합니다.'
     throw err
   }
 

@@ -182,8 +182,7 @@ function GroupSelectionSection({
   onGroupChange: (groupId: string) => void
 }) {
   return (
-    <section className="sms-send-section">
-      <h3 className="sms-send-section__title">그룹 설정</h3>
+    <div className="sms-send-field">
       <label>
         연락처 그룹
         <select
@@ -208,7 +207,7 @@ function GroupSelectionSection({
           </p>
         </div>
       ) : null}
-    </section>
+    </div>
   )
 }
 
@@ -226,14 +225,27 @@ function TemplateSelectionSection({
   onManageTemplates: () => void
 }) {
   return (
-    <section className="sms-send-section">
-      <h3 className="sms-send-section__title">템플릿 선택</h3>
-      <label>
-        템플릿 불러오기
+    <div className="sms-send-field">
+      <div className="sms-send-template-field">
+        <div className="sms-send-template-field__label-row">
+          <span className="sms-send-field__label" id="sms-send-template-select-label">
+            템플릿
+          </span>
+          <FormButton
+            type="button"
+            variant="secondary"
+            className="sms-send-template-field__manage-btn"
+            disabled={busy}
+            onClick={onManageTemplates}
+          >
+            템플릿 관리
+          </FormButton>
+        </div>
         <select
           className="sms-module__select"
           value={templateId}
           disabled={busy}
+          aria-labelledby="sms-send-template-select-label"
           onChange={(e) => onTemplateSelect(e.target.value)}
         >
           <option value="">템플릿 선택</option>
@@ -243,13 +255,8 @@ function TemplateSelectionSection({
             </option>
           ))}
         </select>
-      </label>
-      <div className="sms-send-template-actions">
-        <FormButton type="button" variant="secondary" disabled={busy} onClick={onManageTemplates}>
-          템플릿 관리
-        </FormButton>
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -448,7 +455,7 @@ export default function SmsSendWorkspace({
         sendMode === 'immediate' ? (
           <div className="sms-module__grid">
             <label>
-              발송 제목
+              제목
               <FormInput
                 value={bulkForm.title}
                 onChange={(e) => setBulkForm((prev) => ({ ...prev, title: e.target.value }))}
@@ -474,44 +481,50 @@ export default function SmsSendWorkspace({
       }
       actions={
         sendMode === 'immediate' ? (
-          <div className="sms-module__actions">
-            <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void handlePreviewBulk()}>
-              발송 미리보기
-            </FormButton>
-            <FormButton
-              type="button"
-              disabled={busy || !previewAcknowledged || !realSendEnabledFlag}
-              onClick={() => void handleCreateBulk(false)}
-            >
-              발송 준비
-            </FormButton>
+          <div className="sms-module__actions sms-module__actions--compose-footer">
             {!realSendEnabledFlag ? (
-              <p className="sms-composer__send-disabled-note">
+              <p className="sms-composer__send-disabled-note sms-module__actions-note">
                 실발송 비활성 상태입니다. 현재는 미리보기/저장만 가능합니다.
               </p>
             ) : null}
+            <div className="sms-module__actions-row">
+              <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void handlePreviewBulk()}>
+                발송 미리보기
+              </FormButton>
+              <FormButton
+                type="button"
+                disabled={busy || !previewAcknowledged || !realSendEnabledFlag}
+                onClick={() => void handleCreateBulk(false)}
+              >
+                발송 준비
+              </FormButton>
+            </div>
           </div>
         ) : (
-          <div className="sms-module__actions">
-            <FormButton
-              type="button"
-              disabled={busy || !scheduleSaveValidation.canSave}
-              onClick={handleSaveReserved}
-            >
-              예약 저장
-            </FormButton>
+          <div className="sms-module__actions sms-module__actions--compose-footer">
             {scheduleSaveValidation.disabledReason ? (
-              <p className="sms-send-workspace__validation-message">{scheduleSaveValidation.disabledReason}</p>
+              <p className="sms-send-workspace__validation-message sms-module__actions-note">
+                {scheduleSaveValidation.disabledReason}
+              </p>
             ) : null}
             {!realSendEnabledFlag ? (
-              <p className="sms-composer__send-disabled-note">
+              <p className="sms-composer__send-disabled-note sms-module__actions-note">
                 실발송 비활성 상태입니다. 예약은 서버에 저장되지만 예약 시간에 실제 발송되지 않습니다.
               </p>
             ) : (
-              <p className="sms-composer__send-disabled-note">
+              <p className="sms-composer__send-disabled-note sms-module__actions-note">
                 예약 저장 시 서버에 등록되며, 예약 시간에 자동 발송됩니다.
               </p>
             )}
+            <div className="sms-module__actions-row">
+              <FormButton
+                type="button"
+                disabled={busy || !scheduleSaveValidation.canSave}
+                onClick={handleSaveReserved}
+              >
+                예약 저장
+              </FormButton>
+            </div>
           </div>
         )
       }
@@ -529,11 +542,19 @@ export default function SmsSendWorkspace({
 
   const phonePreviewAside =
     variant === 'pc' ? (
-      <aside className="sms-send-workspace__right sms-send-preview-panel">
-        <SmsPhonePreview meta={meta} senderNumber={settings?.defaultSender} hideCaption />
+      <aside className="sms-send-workspace__right sms-workspace-card sms-send-preview-panel">
+        <h3 className="sms-workspace-card__title">미리보기</h3>
+        <SmsPhonePreview
+          meta={meta}
+          senderNumber={bulkForm.senderNumber || settings?.defaultSender}
+          hideCaption
+          showSubstitutionNotice={false}
+          showDescription
+          description="실제 발송 시 고객별 값으로 바뀝니다."
+        />
         {selectedGroup && groupSummary ? (
           <div className="sms-send-target-summary">
-            <h3 className="sms-send-section__title">대상 요약</h3>
+            <p className="sms-send-field__label">대상 요약</p>
             <p>{selectedGroup.name}</p>
             <p className="sms-module__muted">
               발송 가능 {groupSummary.sendable}명 · 제외 {groupSummary.excluded}명
@@ -560,6 +581,7 @@ export default function SmsSendWorkspace({
     <SmsComposerLayout
       variant={variant}
       showPreview={variant === 'mobile'}
+      nestInParentCard={variant === 'pc'}
       message={messageBody}
       onMessageChange={handleMessageChange}
       isAdvertisement={messageType === 'ad'}
@@ -573,50 +595,56 @@ export default function SmsSendWorkspace({
   )
 
   const reservedSaveActions = (
-    <div className="sms-module__actions sms-send-workspace__reserved-save">
-      <FormButton type="button" disabled={busy || !scheduleSaveValidation.canSave} onClick={handleSaveReserved}>
-        예약 저장
-      </FormButton>
+    <div className="sms-module__actions sms-module__actions--compose-footer sms-send-workspace__reserved-save">
       {scheduleSaveValidation.disabledReason ? (
-        <p className="sms-send-workspace__validation-message">{scheduleSaveValidation.disabledReason}</p>
+        <p className="sms-send-workspace__validation-message sms-module__actions-note">
+          {scheduleSaveValidation.disabledReason}
+        </p>
       ) : null}
       {!realSendEnabledFlag ? (
-        <p className="sms-composer__send-disabled-note">
+        <p className="sms-composer__send-disabled-note sms-module__actions-note">
           실발송 비활성 상태입니다. 예약은 서버에 저장되지만 예약 시간에 실제 발송되지 않습니다.
         </p>
       ) : (
-        <p className="sms-composer__send-disabled-note">
+        <p className="sms-composer__send-disabled-note sms-module__actions-note">
           예약 저장 시 서버에 등록되며, 예약 시간에 자동 발송됩니다.
         </p>
       )}
+      <div className="sms-module__actions-row">
+        <FormButton type="button" disabled={busy || !scheduleSaveValidation.canSave} onClick={handleSaveReserved}>
+          예약 저장
+        </FormButton>
+      </div>
     </div>
   )
 
   const composeFlowNode = (
-    <>
-      <GroupSelectionSection
-        selectedGroupId={selectedGroupId}
-        groups={scheduledState.groups}
-        selectedGroup={selectedGroup}
-        groupSummary={groupSummary}
-        busy={busy}
-        isLoadingGroupMembers={isLoadingGroupMembers}
-        onGroupChange={handleGroupChangeForSend}
-      />
-      <TemplateSelectionSection
-        templates={templates}
-        templateId={scheduledState.form.templateId}
-        busy={busy}
-        onTemplateSelect={handleTemplateSelect}
-        onManageTemplates={() => navigate('/sms/templates')}
-      />
+    <div className="sms-workspace-card sms-send-workspace__center-card">
+      <div className="sms-send-workspace__picker-block">
+        <GroupSelectionSection
+          selectedGroupId={selectedGroupId}
+          groups={scheduledState.groups}
+          selectedGroup={selectedGroup}
+          groupSummary={groupSummary}
+          busy={busy}
+          isLoadingGroupMembers={isLoadingGroupMembers}
+          onGroupChange={handleGroupChangeForSend}
+        />
+        <TemplateSelectionSection
+          templates={templates}
+          templateId={scheduledState.form.templateId}
+          busy={busy}
+          onTemplateSelect={handleTemplateSelect}
+          onManageTemplates={() => navigate('/sms/templates')}
+        />
+      </div>
       {reservedComposerNode}
-      <section className="sms-send-section sms-send-section--schedule">
-        <h3 className="sms-send-section__title">예약 설정</h3>
+      <div className="sms-send-workspace__schedule-block">
+        <p className="sms-send-field__label">예약 설정</p>
         <ReservedScheduleFields form={scheduledState.form} updateForm={scheduledState.updateForm} disabled={busy} />
-      </section>
+      </div>
       {reservedSaveActions}
-    </>
+    </div>
   )
 
   return (
@@ -638,9 +666,9 @@ export default function SmsSendWorkspace({
         }`}
       >
         {isReservedPc ? (
-          <aside className="sms-send-workspace__reserved-list">{reservedListNode}</aside>
+          <aside className="sms-send-workspace__reserved-list sms-workspace-card">{reservedListNode}</aside>
         ) : sendMode !== 'reserved' ? (
-          <aside className="sms-send-workspace__left">
+          <aside className="sms-send-workspace__left sms-workspace-card">
             <GroupSelectionSection
               selectedGroupId={selectedGroupId}
               groups={scheduledState.groups}

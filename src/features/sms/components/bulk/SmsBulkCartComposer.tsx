@@ -79,12 +79,13 @@ export default function SmsBulkCartComposer({ variant, module, bulkState, adDisp
 
   return (
     <>
-      <p>
+      <h3 className="sms-workspace-card__title">
         발송 대상 {summary.total}명 / 발송 가능 {summary.sendable}명 / 제외 {summary.excluded}명
-      </p>
+      </h3>
       <SmsComposerLayout
         variant={variant}
         showPreview={false}
+        nestInParentCard
         message={bulkForm.message}
         onMessageChange={(message) => setBulkForm((prev) => ({ ...prev, message }))}
         isAdvertisement={bulkForm.messageType === 'ad'}
@@ -166,37 +167,41 @@ export default function SmsBulkCartComposer({ variant, module, bulkState, adDisp
           </div>
         }
         actions={
-          <div className="sms-module__actions">
-            <FormButton
-              htmlType="button"
-              variant="secondary"
-              disabled={disabled || summary.sendable === 0}
-              onClick={() => void previewCart()}
-            >
-              발송 미리보기
-            </FormButton>
-            <FormButton
-              htmlType="button"
-              disabled={
-                disabled ||
-                summary.sendable === 0 ||
-                !bulkForm.message.trim() ||
-                (scheduled ? !bulkForm.scheduledAt : !currentPreview || !settings?.realSendEnabled)
-              }
-              onClick={() => void send()}
-            >
-              {scheduled ? '예약 저장' : '문자 발송'}
-            </FormButton>
-            {summary.total === 0 ? <p>발송 대상을 먼저 선택해주세요.</p> : null}
+          <div className="sms-module__actions sms-module__actions--compose-footer">
+            {summary.total === 0 ? (
+              <p className="sms-module__actions-note sms-module__muted">발송 대상을 먼저 선택해주세요.</p>
+            ) : null}
             {!settings?.realSendEnabled ? (
-              <p className="sms-composer__send-disabled-note">
+              <p className="sms-composer__send-disabled-note sms-module__actions-note">
                 실발송 비활성 상태입니다. 현재는 미리보기/예약 저장만 가능합니다.
               </p>
             ) : null}
+            <div className="sms-module__actions-row">
+              <FormButton
+                htmlType="button"
+                variant="secondary"
+                disabled={disabled || summary.sendable === 0}
+                onClick={() => void previewCart()}
+              >
+                발송 미리보기
+              </FormButton>
+              <FormButton
+                htmlType="button"
+                disabled={
+                  disabled ||
+                  summary.sendable === 0 ||
+                  !bulkForm.message.trim() ||
+                  (scheduled ? !bulkForm.scheduledAt : !currentPreview || !settings?.realSendEnabled)
+                }
+                onClick={() => void send()}
+              >
+                {scheduled ? '예약 저장' : '문자 발송'}
+              </FormButton>
+            </div>
           </div>
         }
         below={
-          <div className="sms-module__preview">
+          <div className="sms-module__preview sms-bulk-compose-estimate">
             <p>
               예상 발송 {currentPreview ? preview.sendableCount : summary.sendable}건
               {currentPreview ? ` / 제외 ${preview.skippedCount}건` : ' · 미리보기로 확인해주세요.'}

@@ -13,6 +13,7 @@ export function SmsPhonePreview({
   onDismissTransition,
   compact = false,
   hideCaption = false,
+  showSubstitutionNotice = true,
   showDescription = true,
   description = '실제 표시는 통신사와 기기에 따라 일부 다를 수 있습니다.',
   footer,
@@ -33,7 +34,7 @@ export function SmsPhonePreview({
         </div>
       ) : null}
 
-      {meta?.previewSubstitutionNotice ? (
+      {showSubstitutionNotice && meta?.previewSubstitutionNotice ? (
         <p className="sms-composer__preview-hint">{meta.previewSubstitutionNotice}</p>
       ) : null}
 
@@ -71,9 +72,7 @@ export function SmsPhonePreview({
         </div>
       </div>
 
-      {!hideCaption && showDescription ? (
-        <p className="sms-composer__preview-disclaimer">{description}</p>
-      ) : null}
+      {showDescription ? <p className="sms-composer__preview-disclaimer">{description}</p> : null}
 
       {footer}
     </aside>

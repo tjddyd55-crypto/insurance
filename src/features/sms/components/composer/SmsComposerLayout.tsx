@@ -19,9 +19,11 @@ type Props = {
   disabled?: boolean
   layout?: 'default' | 'templates'
   showPreview?: boolean
-  setupFields: ReactNode
+  setupFields?: ReactNode
   actions?: ReactNode
   below?: ReactNode
+  /** Parent already provides `.sms-workspace-card` (예약 발송 compose column). */
+  nestInParentCard?: boolean
 }
 
 export default function SmsComposerLayout({
@@ -38,9 +40,10 @@ export default function SmsComposerLayout({
   disabled = false,
   layout = 'default',
   showPreview = true,
-  setupFields,
+  setupFields = null,
   actions,
   below,
+  nestInParentCard = false,
 }: Props) {
   const { meta, transitionNotice, dismissTransitionNotice } = useSmsMessageComposeMeta({
     body: message,
@@ -58,21 +61,58 @@ export default function SmsComposerLayout({
     >
       <div className="sms-composer__workspace">
         <div className="sms-composer__main">
-          {setupFields ? <section className="sms-composer__card">{setupFields}</section> : null}
-          <SmsMessageEditor
-            message={message}
-            onMessageChange={onMessageChange}
-            meta={meta}
-            isAdvertisement={isAdvertisement}
-            onAdvertisementChange={onAdvertisementChange}
-            attachment={attachment}
-            realSendEnabled={realSendEnabled}
-            transitionNotice={transitionNotice}
-            onDismissTransition={dismissTransitionNotice}
-            disabled={disabled}
-            footer={actions}
-          />
-          {layout === 'templates' && below ? <div className="sms-composer__below">{below}</div> : null}
+          {!showPreview && variant === 'pc' ? (
+            (() => {
+              const unifiedEditor = (
+                <>
+                  {setupFields ? <div className="sms-composer__setup-fields">{setupFields}</div> : null}
+                  <SmsMessageEditor
+                    message={message}
+                    onMessageChange={onMessageChange}
+                    meta={meta}
+                    isAdvertisement={isAdvertisement}
+                    onAdvertisementChange={onAdvertisementChange}
+                    attachment={attachment}
+                    realSendEnabled={realSendEnabled}
+                    transitionNotice={transitionNotice}
+                    onDismissTransition={dismissTransitionNotice}
+                    disabled={disabled}
+                    embedded
+                    showWrapHint={false}
+                    footer={nestInParentCard ? undefined : actions}
+                  />
+                  {below ? <div className="sms-composer__below">{below}</div> : null}
+                  {nestInParentCard && actions ? (
+                    <div className="sms-composer__editor-actions">{actions}</div>
+                  ) : null}
+                </>
+              )
+              return nestInParentCard ? (
+                <div className="sms-composer__center-nested">{unifiedEditor}</div>
+              ) : (
+                <section className="sms-workspace-card sms-composer__center-card">{unifiedEditor}</section>
+              )
+            })()
+          ) : (
+            <>
+              {setupFields ? <section className="sms-composer__card">{setupFields}</section> : null}
+              <SmsMessageEditor
+                message={message}
+                onMessageChange={onMessageChange}
+                meta={meta}
+                isAdvertisement={isAdvertisement}
+                onAdvertisementChange={onAdvertisementChange}
+                attachment={attachment}
+                realSendEnabled={realSendEnabled}
+                transitionNotice={transitionNotice}
+                onDismissTransition={dismissTransitionNotice}
+                disabled={disabled}
+                showWrapHint={showPreview}
+                footer={actions}
+              />
+              {layout === 'templates' && below ? <div className="sms-composer__below">{below}</div> : null}
+            </>
+          )}
         </div>
 
         {showPreview ? (
@@ -82,11 +122,15 @@ export default function SmsComposerLayout({
             attachment={attachment}
             transitionNotice={transitionNotice}
             onDismissTransition={dismissTransitionNotice}
+            showSubstitutionNotice={false}
+            description="실제 발송 시 고객별 값으로 바뀝니다."
           />
         ) : null}
       </div>
 
-      {layout !== 'templates' && below ? <div className="sms-composer__below">{below}</div> : null}
+      {layout !== 'templates' && below && (showPreview || variant !== 'pc') ? (
+        <div className="sms-composer__below">{below}</div>
+      ) : null}
     </div>
   )
 }

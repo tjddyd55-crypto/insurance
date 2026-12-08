@@ -45,12 +45,14 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
   return (
     <>
       <section className={`sms-history-workspace sms-history-workspace--${variant}`}>
-        <h2 className="sms-history-workspace__title">발송내역</h2>
+        <h2 className="sr-only">발송내역</h2>
         {history.length === 0 ? (
-          <p className="sms-module__muted">발송 이력이 없습니다.</p>
+          <div className="sms-workspace-card">
+            <p className="sms-module__muted">발송 이력이 없습니다.</p>
+          </div>
         ) : (
-          <div className="sms-history-table-wrap">
-            <table className="sms-history-table">
+          <div className="sms-workspace-card sms-history-table-wrap">
+            <table id="sms-history-table" className="sms-history-table">
               <thead>
                 <tr>
                   <th>발송일시</th>

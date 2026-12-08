@@ -10,21 +10,283 @@
   margin: 0;
 }
 
-.sms-module__content {
+.sms-module-page--mobile {
+  overflow-x: hidden;
+}
+
+.sms-module__workspace {
   width: min(100%, 1240px);
   max-width: 1240px;
   margin: 0 auto;
-  padding: 12px 16px 32px;
   box-sizing: border-box;
+  min-width: 0;
+}
+
+.sms-module__workspace--mobile {
+  width: 100%;
+  max-width: none;
+}
+
+.sms-module__content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px 16px 32px;
+  box-sizing: border-box;
+  background: var(--customer-workspace-page-surface, #ffffff);
+  border: 1px solid var(--ws-border, var(--border-default, #d8dee6));
+  border-top: none;
+  border-radius: 0;
+  position: relative;
+  z-index: 4;
+  min-width: 0;
+}
+
+.sms-module__content::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--ws-border, var(--border-default, #d8dee6));
+  pointer-events: none;
+  z-index: 1;
 }
 
 @media (max-width: 768px) {
-  .sms-module-page--mobile .sms-module__content,
-  .sms-module__content {
-    width: 100%;
-    max-width: none;
-    padding: 10px 12px 24px;
+  .sms-module-page--mobile .sms-module__content {
+    padding: 12px 16px 24px;
   }
+}
+
+/* C2: unified 3-column workspace cards + control rhythm */
+.sms-workspace-card {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 16px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.sms-workspace-card__title {
+  margin: 0 0 12px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sms-module__content .sms-send-field,
+.sms-module__content .sms-send-field + .sms-send-field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.sms-module__content .sms-send-field + .sms-send-field {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle, var(--border-default));
+}
+
+.sms-send-field__label {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sms-send-template-field {
+  display: grid;
+  gap: 8px;
+}
+
+.sms-send-template-field__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sms-send-template-field__manage-btn {
+  min-height: 36px;
+  padding-inline: 10px;
+  font-size: 0.8125rem;
+}
+
+.sms-module__content label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sms-module__content .form-input,
+.sms-module__content .form-select,
+.sms-module__content .sms-module__select {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.sms-module__content input[type='checkbox'],
+.sms-module__content input[type='radio'],
+.sms-module__panel input[type='checkbox'],
+.sms-module__panel input[type='radio'] {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.sms-module__content label:has(> input[type='checkbox']),
+.sms-module__content label:has(> input[type='radio']),
+.sms-module__panel label:has(> input[type='checkbox']),
+.sms-module__panel label:has(> input[type='radio']) {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  max-width: none;
+  font-weight: 400;
+}
+
+.sms-module__content textarea.sms-module__textarea,
+.sms-module__content .sms-composer__textarea {
+  min-height: 200px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.sms-module__content .sms-module__grid {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sms-module__actions--compose-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+.sms-module__actions-note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.sms-module__actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sms-module__content .sms-module__actions-row .button,
+.sms-module__content .sms-module__actions-row button {
+  min-height: 40px;
+}
+
+.sms-send-workspace__picker-block {
+  display: grid;
+  gap: 0;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle, var(--border-default));
+}
+
+.sms-send-workspace__schedule-block {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle, var(--border-default));
+}
+
+.sms-send-workspace__center-card .sms-composer--no-preview .sms-composer__workspace,
+.sms-send-workspace__center-card .sms-composer--no-preview .sms-composer__main {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.sms-composer__meta-bar {
+  margin-top: 8px;
+  padding: 8px 0 0;
+  border: none;
+  border-top: 1px solid var(--border-subtle, var(--border-default));
+  border-radius: 0;
+  background: transparent;
+}
+
+.sms-composer__meta-hint {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.sms-composer__center-card .sms-composer__editor-actions {
+  margin-top: 0;
+}
+
+.sms-send-preview-panel.sms-workspace-card {
+  align-items: stretch;
+}
+
+.sms-send-preview-panel .sms-composer__preview-disclaimer,
+.sms-templates-workspace__preview .sms-composer__preview-disclaimer,
+.sms-workspace-card .sms-composer__preview-disclaimer {
+  text-align: left;
+  margin-top: 8px;
+}
+
+.sms-module__content .sms-variable-buttons__row .button,
+.sms-module__content .sms-variable-buttons__row button,
+.sms-module__content .sms-automation-rules__variable-button {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
+
+.sms-module__content .sms-variable-buttons__row,
+.sms-module__content .sms-automation-rules__variable-button-row {
+  gap: 6px;
+}
+
+.sms-template-card__body {
+  flex: none;
+}
+
+.sms-templates-workspace__list.sms-workspace-card,
+.sms-templates-workspace__list {
+  max-height: min(72vh, 720px);
+  overflow: auto;
+}
+
+.sms-templates-workspace__preview.sms-workspace-card {
+  padding: 16px;
+}
+
+.sms-history-workspace .sms-workspace-card {
+  padding: 16px;
+}
+
+.sms-history-table__actions .button,
+.sms-history-table__actions button {
+  min-height: 32px;
+  height: 32px;
+  padding-inline: 10px;
+  font-size: 0.8125rem;
 }
 
 .app-main-content--workspace-outlet-host .sms-module-page,
@@ -45,7 +307,24 @@
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
   flex-wrap: wrap;
-  margin: 0 0 0.75rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.sms-module-page--mobile .sms-module__topbar {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sms-module-page--mobile .sms-module__status-badge {
+  order: -1;
+  margin-bottom: 8px;
+  align-self: flex-start;
+}
+
+.sms-module-page--mobile .sms-module__index-tabs {
+  order: 0;
+  width: 100%;
 }
 
 .sms-module__status-badge {
@@ -58,6 +337,20 @@
   background: var(--accent-soft, #fef3c7);
   color: var(--warning-text, #92400e);
   border: 1px solid var(--hint-border, #fcd34d);
+}
+
+.sms-module__index-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sms-module__index-tabs .customer-workspace-page__tabs {
+  margin: 0 0 -1px;
+  padding: 0 calc(var(--ws-page-gutter, 16px) + 1px);
+}
+
+.sms-module__index-tabs--mobile .customer-workspace-page__tab-scroll {
+  padding-bottom: 0;
 }
 
 .sms-module__tabs {
@@ -109,6 +402,19 @@
   box-shadow: 0 1px 2px var(--shadow-card);
 }
 
+/* C3: 시트 안 탭별 외곽 패널은 레이아웃 래퍼만 유지 (이중 카드 제거) */
+.sms-module__content > .sms-module__panel,
+.sms-module__content > .sms-module__panel--send,
+.sms-module__content > .sms-module__panel--bulk-select,
+.sms-module__content > .sms-module__panel--history,
+.sms-module__content > .sms-module__panel--templates {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
 .sms-module__guide {
   background: var(--hint-bg);
   border: 1px solid var(--hint-border);
@@ -120,6 +426,13 @@
 
 .sms-module__guide p {
   margin: 0.25rem 0;
+}
+
+.sms-module__service-link {
+  color: var(--link-text, var(--text-primary));
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .sms-module-page--pc .sms-module__guide--empty,
@@ -1021,10 +1334,17 @@
 
 .sms-composer__checkbox {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   gap: 0.45rem;
+  width: auto;
+  max-width: none;
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 400;
+}
+
+.sms-composer__ad-panel .sms-composer__ad-note {
+  margin-top: 0.35rem;
 }
 
 .sms-composer__meta-bar {
@@ -1408,10 +1728,10 @@
 .sms-bulk-workspace__center,
 .sms-bulk-workspace__groups,
 .sms-bulk-mobile-panel {
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  padding: 1rem;
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 16px;
   min-height: 420px;
   display: flex;
   flex-direction: column;
@@ -2398,17 +2718,20 @@
 .sms-scheduled-segment {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 6px;
 }
 
 .sms-scheduled-segment__btn {
   border: 1px solid var(--border-default);
   background: var(--bg-base);
   color: var(--text-secondary);
-  border-radius: 999px;
-  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
   font-size: 0.8125rem;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .sms-scheduled-segment__btn--active {
@@ -2420,17 +2743,20 @@
 .sms-scheduled-weekdays {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 6px;
 }
 
 .sms-scheduled-weekday {
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 2.25rem;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg-base);
   color: var(--text-secondary);
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .sms-scheduled-weekday--active {
@@ -2561,19 +2887,21 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .sms-template-card {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.75rem;
+  gap: 8px;
+  padding: 12px;
   border: 1px solid var(--border-default);
   border-radius: 12px;
   background: var(--bg-base);
   width: 100%;
   box-sizing: border-box;
+  flex: none;
+  align-self: stretch;
 }
 
 .sms-template-list--workspace .sms-template-card:hover {
@@ -2581,8 +2909,8 @@
   background: var(--bg-soft);
 }
 
-.sms-template-card__body {
-  flex: 1 1 240px;
+.sms-template-list--workspace .sms-template-card__body {
+  flex: none;
   min-width: 0;
 }
 
@@ -2813,8 +3141,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  align-items: center;
-  padding: 12px 8px 24px;
+  align-items: stretch;
 }
 
 .sms-send-preview-panel .sms-composer__preview-panel {
@@ -2887,17 +3214,17 @@
 .sms-templates-workspace__preview {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-start;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  background: var(--bg-surface);
   align-self: start;
   overflow: visible;
   box-sizing: border-box;
+}
+
+.sms-templates-workspace__preview.sms-workspace-card {
+  padding: 16px;
 }
 
 .sms-templates-workspace__preview .sms-composer__preview-panel {
@@ -2921,12 +3248,6 @@
 .sms-templates-workspace__list {
   min-width: 0;
   align-self: start;
-  max-height: min(72vh, 720px);
-  overflow: auto;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  padding: 14px;
   box-sizing: border-box;
 }
 
@@ -2942,9 +3263,38 @@
 }
 
 .sms-templates-workspace__form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  margin-top: 16px;
+}
+
+.sms-module__preview.sms-bulk-compose-estimate {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.sms-module__preview.sms-bulk-compose-estimate > p:first-of-type {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sms-module__preview.sms-bulk-compose-estimate > p.sms-module__muted {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.sms-module__preview.sms-bulk-compose-estimate .button,
+.sms-module__preview.sms-bulk-compose-estimate button {
+  min-height: 36px;
+}
+
+.sms-module__preview.sms-bulk-compose-estimate > p:not(:first-of-type):not(.sms-module__muted) {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 .sms-templates-workspace__loaded-hint {
@@ -3233,9 +3583,20 @@
 .sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-composer__setup-grid {
   grid-template-columns: minmax(0, 1fr);
 }
-.sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-composer__card {
+.sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-composer__card,
+.sms-bulk-workspace__groups-tab-aside .sms-composer__card,
+.sms-bulk-mobile-panel .sms-composer__card {
   min-width: 0;
   overflow-wrap: anywhere;
+  border: none;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.sms-bulk-workspace__groups-tab-aside.sms-workspace-card,
+.sms-bulk-workspace__groups-tab-scroll.sms-workspace-card {
+  border-radius: 8px;
 }
 .sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-module__grid {
   grid-template-columns: minmax(0, 1fr);
@@ -3323,7 +3684,8 @@
   overflow-y: auto;
 }
 .sms-module-page--pc:has(.sms-bulk-workspace--pc),
-.sms-module-page--pc:has(.sms-bulk-workspace--pc) > .sms-module__content,
+.sms-module-page--pc:has(.sms-bulk-workspace--pc) > .sms-module__workspace,
+.sms-module-page--pc:has(.sms-bulk-workspace--pc) > .sms-module__workspace > .sms-module__content,
 .sms-module-page--pc .sms-module__panel--bulk-select,
 .sms-module-page--pc .sms-bulk-workspace--pc {
   display: flex;
@@ -3333,8 +3695,11 @@
   min-width: 0;
   box-sizing: border-box;
 }
-.sms-module-page--pc:has(.sms-bulk-workspace--pc) > .sms-module__topbar,
-.sms-module-page--pc:has(.sms-bulk-workspace--pc) > .sms-module__content > :not(.sms-module__panel--bulk-select) {
+.sms-module-page--pc:has(.sms-bulk-workspace--pc) > .sms-module__workspace > .sms-module__topbar,
+.sms-module-page--pc:has(.sms-bulk-workspace--pc)
+  > .sms-module__workspace
+  > .sms-module__content
+  > :not(.sms-module__panel--bulk-select) {
   flex: none;
 }
 .sms-module-page--pc .sms-bulk-workspace--pc .sms-bulk-workspace__grid {
@@ -3439,10 +3804,6 @@
 }
 
 .sms-bulk-workspace__groups-tab-scroll {
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  padding: 1rem;
   min-height: 420px;
   max-height: calc(100vh - 8rem);
   overflow: auto;
@@ -3452,11 +3813,8 @@
 }
 
 .sms-bulk-workspace__groups-tab-aside {
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  padding: 1rem;
   min-width: 0;
+  align-self: start;
 }
 
 .sms-bulk-groups__bottom-slot {

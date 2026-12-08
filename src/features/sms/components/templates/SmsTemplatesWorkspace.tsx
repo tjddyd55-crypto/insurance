@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
+import { SMS_AD_OPT_OUT_NUMBER } from '../../config/smsCompose.config'
 import { buildReservationPreviewSubstitution } from '../../utils/smsReservationPreviewSubstitution'
 import { useSmsMessageComposeMeta } from '../../hooks/useSmsMessageComposeMeta'
 import type { SmsModuleViewProps } from '../../hooks/useSmsModuleState'
@@ -132,7 +133,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
     <div className={`sms-templates-workspace sms-templates-workspace--${variant}`}>
       <header className="sms-templates-workspace__head">
         <div className="sms-templates-workspace__head-main">
-          <h2 className="sms-templates-workspace__title">템플릿관리</h2>
+          <h2 className="sr-only">템플릿관리</h2>
           <p className="sms-module__muted">
             자주 사용하는 문자 내용을 저장하고, 즉시·예약 발송 화면에서 불러올 수 있습니다.
           </p>
@@ -140,7 +141,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
       </header>
 
       <div className="sms-templates-workspace__grid">
-        <div className="sms-templates-workspace__list">
+        <div className="sms-templates-workspace__list sms-workspace-card">
           <SmsTemplateListPanel
             templates={templates}
             busy={busy}
@@ -150,9 +151,9 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
           />
         </div>
 
-        <section className="sms-composer__card sms-templates-workspace__form">
+        <section className="sms-workspace-card sms-templates-workspace__form">
           <div className="sms-templates-workspace__form-head">
-            <h3 className="sms-composer__card-title">템플릿 작성</h3>
+            <h3 className="sms-workspace-card__title">템플릿 작성</h3>
             <FormButton type="button" variant="secondary" disabled={busy} onClick={handleNewDraft}>
               새 템플릿 작성
             </FormButton>
@@ -175,7 +176,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
           </label>
 
           <SmsMessageComposer
-            label="본문"
+            label="메시지"
             value={templateForm.message}
             onChange={(message) => setTemplateForm((prev) => ({ ...prev, message }))}
             meta={meta}
@@ -186,43 +187,57 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
             variableButtons={<SmsVariableChips onInsert={insertToken} disabled={busy} />}
           />
 
-          <label className="sms-composer__checkbox">
-            <input
-              type="checkbox"
-              checked={templateForm.messageType === 'ad'}
-              disabled={busy}
-              onChange={(e) =>
-                setTemplateForm((prev) => ({ ...prev, messageType: e.target.checked ? 'ad' : 'info' }))
-              }
-            />
-            <span>광고성 문자입니다.</span>
-          </label>
+          <div className="sms-composer__ad-panel">
+            <label className="sms-composer__checkbox">
+              <input
+                type="checkbox"
+                checked={templateForm.messageType === 'ad'}
+                disabled={busy}
+                onChange={(e) =>
+                  setTemplateForm((prev) => ({ ...prev, messageType: e.target.checked ? 'ad' : 'info' }))
+                }
+              />
+              <span>광고성 문자입니다.</span>
+            </label>
+            <p className="sms-composer__ad-note">
+              {templateForm.messageType === 'ad'
+                ? `(광고) 표시와 무료거부 ${SMS_AD_OPT_OUT_NUMBER} 문구가 미리보기·byte 계산에 포함됩니다.`
+                : '광고성 문자가 아니면 본문만 표시됩니다.'}
+            </p>
+          </div>
 
-          <div className="sms-templates-workspace__form-actions">
-            {loadedId == null ? (
-              <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleNewSave()}>
-                새 템플릿 저장
-              </FormButton>
-            ) : (
-              <>
-                <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleUpdateLoaded()}>
-                  수정 저장
+          <div className="sms-module__actions sms-module__actions--compose-footer sms-templates-workspace__form-actions">
+            <div className="sms-module__actions-row">
+              {loadedId == null ? (
+                <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleNewSave()}>
+                  새 템플릿 저장
                 </FormButton>
-                <FormButton type="button" variant="secondary" disabled={busy || !canSave} onClick={() => void handleSaveAsNew()}>
-                  새 템플릿으로 저장
-                </FormButton>
-                <FormButton type="button" variant="secondary" disabled={busy} onClick={handleClearLoad}>
-                  불러오기 해제
-                </FormButton>
-              </>
-            )}
+              ) : (
+                <>
+                  <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleUpdateLoaded()}>
+                    수정 저장
+                  </FormButton>
+                  <FormButton type="button" variant="secondary" disabled={busy || !canSave} onClick={() => void handleSaveAsNew()}>
+                    새 템플릿으로 저장
+                  </FormButton>
+                  <FormButton type="button" variant="secondary" disabled={busy} onClick={handleClearLoad}>
+                    불러오기 해제
+                  </FormButton>
+                </>
+              )}
+            </div>
           </div>
         </section>
 
-        <aside className="sms-templates-workspace__preview" aria-label="휴대폰 미리보기">
+        <aside className="sms-workspace-card sms-templates-workspace__preview" aria-label="휴대폰 미리보기">
+          <h3 className="sms-workspace-card__title">미리보기</h3>
           <SmsPhonePreview
             meta={meta}
             senderNumber={settings?.defaultSender}
+            hideCaption
+            showSubstitutionNotice={false}
+            showDescription
+            description="실제 발송 시 고객별 값으로 바뀝니다."
             transitionNotice={transitionNotice}
             onDismissTransition={dismissTransitionNotice}
           />

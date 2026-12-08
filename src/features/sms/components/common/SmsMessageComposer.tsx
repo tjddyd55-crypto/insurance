@@ -5,7 +5,7 @@ export function SmsMessageComposer({
   value,
   onChange,
   meta,
-  label = '메시지 본문',
+  label = '메시지',
   placeholder = '보낼 문자 내용을 입력해 주세요.',
   maxLength,
   rows = 10,

@@ -43,6 +43,12 @@ export function isSmsAiRecurringEnabled() {
 const PRODUCTION_PROVIDER_REQUIRED_MESSAGE =
   'SMS_MODULE_ENABLED=true 인 production 환경에서는 SMS_MODULE_PROVIDER=gateway 또는 aligo_gateway 또는 aligo가 필요합니다. mock은 사용할 수 없습니다.'
 
+const SMS_USER_SYSTEM_UNAVAILABLE_MESSAGE =
+  '문자 서비스에 일시적인 문제가 있어 발송할 수 없습니다. 관리자에게 문의해 주세요.'
+
+const SMS_USER_REAL_SEND_DISABLED_MESSAGE =
+  '현재 실제 문자 발송이 비활성화되어 있습니다. 미리보기와 예약 저장만 가능합니다.'
+
 /**
  * @param {string | undefined | null} raw
  * @returns {'mock' | 'aligo' | 'gateway' | ''}
@@ -107,14 +113,13 @@ export function assertSmsModuleProductionProviderPolicy() {
   if (!isProductionAllowedProviderMode(normalized)) {
     const err = new Error('sms_production_provider_required')
     err.status = 503
-    err.publicMessage = PRODUCTION_PROVIDER_REQUIRED_MESSAGE
+    err.publicMessage = SMS_USER_SYSTEM_UNAVAILABLE_MESSAGE
     throw err
   }
   if (isGatewayProviderMode(normalized) && !isGatewayEnvConfigured()) {
     const err = new Error('sms_gateway_not_configured')
     err.status = 503
-    err.publicMessage =
-      'CRM SMS Gateway 설정(SMS_MODULE_GATEWAY_URL, SMS_MODULE_GATEWAY_TOKEN)이 필요합니다.'
+    err.publicMessage = SMS_USER_SYSTEM_UNAVAILABLE_MESSAGE
     throw err
   }
 }
@@ -167,8 +172,7 @@ export function assertSmsRealSendAllowed() {
   if (!isSmsRealSendEnabled()) {
     const err = new Error('sms_real_send_disabled')
     err.status = 403
-    err.publicMessage =
-      '실제 문자 발송은 아직 활성화되지 않았습니다. SMS_MODULE_REAL_SEND_ENABLED 설정 후 알리고 E2E 검증이 필요합니다.'
+    err.publicMessage = SMS_USER_REAL_SEND_DISABLED_MESSAGE
     throw err
   }
 }

@@ -49,7 +49,7 @@ export default function SmsTemplateListPanel({
   return (
     <>
       <section className="sms-template-list sms-template-list--workspace">
-        <h3 className="sms-template-list__title">저장된 템플릿 목록</h3>
+        <h3 className="sms-workspace-card__title">저장된 템플릿 목록</h3>
         {templates.length === 0 ? (
           <p className="sms-module__muted">저장된 템플릿이 없습니다.</p>
         ) : (
