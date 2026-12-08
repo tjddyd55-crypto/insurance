@@ -1,3 +1,5 @@
+import { systemQuery } from '../utils/dbSafeQuery.js'
+
 const SCHEDULE_TYPES = new Set(['daily', 'weekly', 'biweekly', 'monthly', 'every_n_days', 'every_n_weeks'])
 const SEND_MODES = new Set(['auto', 'confirm'])
 const GENERATION_MODES = new Set(['keyword', 'reference', 'mixed'])
@@ -124,6 +126,41 @@ export function normalizeAiRecurringConfig(raw) {
     senderNumberId,
     occurrenceIndex: Math.max(0, Number(input.occurrenceIndex ?? input.occurrence_index ?? 0) || 0),
   }
+}
+
+/**
+ * @param {import('pg').Pool | import('pg').PoolClient} executor
+ * @param {{ tenantId: number; userId: string }} scope
+ * @param {number} ruleId
+ * @param {(config: object) => object} mutate
+ */
+export async function mutateAiRecurringRuleConfig(executor, scope, ruleId, mutate) {
+  const r = await systemQuery(
+    executor,
+    `
+    SELECT ai_recurring_config
+    FROM sms_automation_rules
+    WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND deleted_at IS NULL AND trigger_type = 'AI_RECURRING'
+    LIMIT 1
+    `,
+    [ruleId, scope.tenantId, scope.userId],
+  )
+  const row = r.rows[0]
+  if (!row) {
+    return null
+  }
+  const prev = row.ai_recurring_config && typeof row.ai_recurring_config === 'object' ? row.ai_recurring_config : {}
+  const next = mutate({ ...prev })
+  await systemQuery(
+    executor,
+    `
+    UPDATE sms_automation_rules
+    SET ai_recurring_config = $1::jsonb, updated_at = NOW()
+    WHERE id = $2 AND tenant_id = $3 AND user_id = $4
+    `,
+    [JSON.stringify(next), ruleId, scope.tenantId, scope.userId],
+  )
+  return next
 }
 
 export function mapAiRecurringRuleRowToApi(row) {

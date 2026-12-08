@@ -7,7 +7,7 @@ async function loadOwnedGroupRow(executor, scope, groupId) {
   const r = await systemQuery(
     executor,
     `
-    SELECT id, name, group_type, ai_query, tenant_id, user_id
+    SELECT id, name, group_type, ai_query, tenant_id, user_id, medical_filter_meta
     FROM sms_recipient_groups
     WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND archived_at IS NULL
     LIMIT 1
@@ -37,6 +37,9 @@ export async function resolveAiRecurringTargetCustomers(executor, scope, config,
       restricted: partitioned.restricted,
       groupType: null,
       groupName: null,
+      groupId: null,
+      aiQuery: null,
+      targetType,
       matchedCount: result.customers.length,
       blockedReason: null,
     }
@@ -84,6 +87,9 @@ export async function resolveAiRecurringTargetCustomers(executor, scope, config,
     restricted: partitioned.restricted,
     groupType: mapGroupRow(groupRow).groupType,
     groupName,
+    groupId,
+    aiQuery: groupRow.ai_query ?? null,
+    targetType,
     matchedCount: memberResult.customerIds?.length ?? customers.length,
     blockedReason: memberResult.blockedReason ?? null,
   }

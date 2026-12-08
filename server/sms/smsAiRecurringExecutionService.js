@@ -1,5 +1,8 @@
 import { formatKstDate, getKstDateString } from '../../shared/dateTimeKst.js'
-import { renderSmsTemplateDetailed } from './smsMessageUtils.js'
+import { composeAdvertisementSmsMessage, renderSmsTemplateDetailed } from './smsMessageUtils.js'
+import { partitionSmsCustomersBySendability } from './aiSmsGroupSendableSelection.js'
+import { loadSmsRecipientCustomersByIds } from './smsRecipientSearchService.js'
+import { getSmsSettings } from './smsSettingsService.js'
 import {
   processSendableAutomationTarget,
   resolveAutomationRunMode,
@@ -29,6 +32,14 @@ import { selectReferenceMaterialsForGeneration } from './smsAiReferenceMaterialS
 import { listReferenceMaterialsForScope } from './smsAiReferenceMaterialService.js'
 import { buildSeoulScheduledIso, isAiRecurringDueNow } from './smsAiRecurringSchedule.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
+import { buildTargetAggregateForPrompt } from './smsAiRecurringTargetAggregate.js'
+import { buildReferenceSnippetForAi, mapReferenceSourceMeta } from './smsAiReferenceMaterialSnippet.js'
+import {
+  assessGeneratedMessageCompliance,
+} from './smsAiRecurringCompliance.js'
+import { validateGeneratedSmsBody } from './smsAiRecurringContentPolicy.js'
+import { buildReferenceCorpusForValidation } from './smsAiRecurringCompliance.js'
+import { mutateAiRecurringRuleConfig } from './smsAiRecurringConfig.js'
 
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} executor
@@ -122,6 +133,7 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
       generationDeps: options.generationDeps,
       preflightDeps: options.preflightDeps,
       reusedBody: true,
+      isPromotional: Boolean(existingOcc.review_reason),
     })
   }
 
@@ -141,6 +153,44 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
     return { skipped: true, reason: 'occurrence_conflict' }
   }
 
+  let targets
+  try {
+    targets = await resolveAiRecurringTargetCustomers(executor, scope, config, { todayYmd: lockDate })
+  } catch (e) {
+    const reason = String(e?.code ?? e?.message ?? 'target_resolve_failed')
+    await updateAiRecurringOccurrence(executor, occurrenceId, {
+      aiStatus: 'FAILED',
+      failureReason: reason,
+      executedAt: new Date().toISOString(),
+    })
+    await touchRuleRunMeta(executor, ruleId, 'FAILED')
+    return { skipped: false, failed: true, reason, occurrenceId }
+  }
+
+  if (targets.blockedReason) {
+    await updateAiRecurringOccurrence(executor, occurrenceId, {
+      aiStatus: 'FAILED',
+      failureReason: String(targets.blockedReason),
+      occurrenceMeta: buildOccurrenceTargetMeta(targets, rule),
+      executedAt: new Date().toISOString(),
+    })
+    await touchRuleRunMeta(executor, ruleId, 'FAILED')
+    return { skipped: false, failed: true, reason: targets.blockedReason, occurrenceId }
+  }
+
+  const baseMeta = buildOccurrenceTargetMeta(targets, rule)
+
+  if (targets.sendable.length === 0) {
+    await updateAiRecurringOccurrence(executor, occurrenceId, {
+      aiStatus: 'SKIPPED',
+      failureReason: 'no_sendable_targets',
+      occurrenceMeta: baseMeta,
+      executedAt: new Date().toISOString(),
+    })
+    await touchRuleRunMeta(executor, ruleId, 'SKIPPED')
+    return { skipped: true, reason: 'no_sendable_targets', occurrenceId }
+  }
+
   const refs =
     config.generationMode === 'reference' || config.generationMode === 'mixed'
       ? selectReferenceMaterialsForGeneration(
@@ -148,7 +198,7 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
           {
             keywords: config.keywords,
             periodDays: config.referencePeriodDays,
-            nowYmd: today,
+            nowYmd: lockDate,
           },
         )
       : []
@@ -157,63 +207,125 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
     await updateAiRecurringOccurrence(executor, occurrenceId, {
       aiStatus: 'SKIPPED',
       failureReason: 'no_reference_material',
+      occurrenceMeta: baseMeta,
+      executedAt: new Date().toISOString(),
     })
     await touchRuleRunMeta(executor, ruleId, 'SKIPPED')
     return { skipped: true, reason: 'no_reference_material', occurrenceId }
   }
 
-  const recentBodies = await listRecentAiRecurringBodies(executor, ruleId, 5)
-  const gen = await generateAiRecurringMessageBody(
-    {
-      keywords: config.keywords,
-      keywordMode: config.keywordMode,
-      style: config.style,
-      length: config.length,
-      extraInstructions: config.extraInstructions,
-      scheduledDateYmd: lockDate,
-      occurrenceIndex,
-      recentBodies,
-      recentSummaries: recentBodies.map((b) => b.slice(0, 80)),
-      referenceSnippets: refs.map((r) => ({
-        insurer: r.insurer,
-        product: r.product,
-        topic: r.topic,
-        text: r.normalizedText,
-      })),
-    },
-    options.generationDeps ?? defaultSmsAiRecurringGenerationDeps,
-  )
+  const referenceSources = refs.map((r) => mapReferenceSourceMeta(r))
+  const referenceCorpus = buildReferenceCorpusForValidation(refs)
+  const targetAggregateText = buildTargetAggregateForPrompt({
+    targetType: config.targetType,
+    groupId: targets.groupId,
+    groupName: targets.groupName,
+    groupType: targets.groupType,
+    aiQuery: targets.aiQuery,
+    sendable: targets.sendable,
+    matchedCount: targets.matchedCount,
+  })
+
+  const pinnedBody = String(config.nextOccurrenceBody?.body ?? '').trim()
+  let gen
+  let usedPinnedBody = false
+  if (pinnedBody) {
+    const validatedPin = validateGeneratedSmsBody(pinnedBody, config.length, { referenceCorpus })
+    if (!validatedPin.ok) {
+      await updateAiRecurringOccurrence(executor, occurrenceId, {
+        aiStatus: 'FAILED',
+        failureReason: validatedPin.message ?? validatedPin.code,
+        occurrenceMeta: baseMeta,
+        executedAt: new Date().toISOString(),
+      })
+      await touchRuleRunMeta(executor, ruleId, 'FAILED')
+      return { skipped: false, failed: true, reason: validatedPin.code, occurrenceId }
+    }
+    const compliancePin = assessGeneratedMessageCompliance(validatedPin.body, refs)
+    gen = {
+      ok: true,
+      body: compliancePin.body,
+      selectedKeywords: config.keywords?.slice(0, 3) ?? [],
+    }
+    usedPinnedBody = true
+  } else {
+    const recentBodies = await listRecentAiRecurringBodies(executor, ruleId, 5)
+    gen = await generateAiRecurringMessageBody(
+      {
+        keywords: config.keywords,
+        keywordMode: config.keywordMode,
+        style: config.style,
+        length: config.length,
+        extraInstructions: config.extraInstructions,
+        scheduledDateYmd: lockDate,
+        occurrenceIndex,
+        recentBodies,
+        recentSummaries: recentBodies.map((b) => b.slice(0, 80)),
+        targetAggregateText,
+        referenceSnippets: refs.map((r) => ({
+          insurer: r.insurer,
+          product: r.product,
+          topic: r.topic,
+          text: buildReferenceSnippetForAi(r),
+        })),
+      },
+      options.generationDeps ?? defaultSmsAiRecurringGenerationDeps,
+    )
+  }
 
   if (!gen.ok) {
     await updateAiRecurringOccurrence(executor, occurrenceId, {
       aiStatus: 'FAILED',
       failureReason: gen.message ?? gen.code,
+      occurrenceMeta: baseMeta,
+      executedAt: new Date().toISOString(),
     })
     await touchRuleRunMeta(executor, ruleId, 'FAILED')
     return { skipped: false, failed: true, reason: gen.code, occurrenceId }
   }
 
+  const compliance = assessGeneratedMessageCompliance(gen.body, refs)
+  const needsApproval = config.sendMode === 'confirm' || compliance.requiresReview
+
   await updateAiRecurringOccurrence(executor, occurrenceId, {
     aiStatus: 'GENERATED',
-    messageBody: gen.body,
+    messageBody: compliance.body,
     keywordsUsed: gen.selectedKeywords,
     referenceSourceIds: refs.map((r) => r.id),
+    referenceSources,
+    approvalStatus: needsApproval ? 'PENDING_APPROVAL' : 'NONE',
+    reviewReason: compliance.reviewReason,
+    occurrenceMeta: {
+      ...baseMeta,
+      usedPinnedBody,
+      referenceCount: refs.length,
+    },
+    executedAt: new Date().toISOString(),
   })
 
-  if (config.sendMode === 'confirm') {
+  if (usedPinnedBody) {
+    await mutateAiRecurringRuleConfig(executor, scope, ruleId, (cfg) => {
+      const next = { ...cfg }
+      delete next.nextOccurrenceBody
+      return next
+    })
+  }
+
+  if (needsApproval) {
     await touchRuleRunMeta(executor, ruleId, 'PENDING_APPROVAL')
     return {
       skipped: false,
       pendingApproval: true,
       occurrenceId,
-      messageBody: gen.body,
+      messageBody: compliance.body,
       keywords: gen.selectedKeywords,
+      reviewReason: compliance.reviewReason,
     }
   }
 
   return executeAiRecurringSendPhase(executor, scope, rule, config, {
     occurrenceId,
-    templateBody: gen.body,
+    templateBody: compliance.body,
     scheduledAt,
     triggerInstanceKey,
     lockDate,
@@ -221,7 +333,23 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
     realSend: options.realSend,
     generationDeps: options.generationDeps,
     preflightDeps: options.preflightDeps,
+    targets,
+    isPromotional: compliance.isPromotional,
+    referenceSources,
   })
+}
+
+function buildOccurrenceTargetMeta(targets, rule) {
+  return {
+    ruleName: String(rule.ruleName ?? ''),
+    targetType: targets.targetType ?? null,
+    targetGroup: targets.groupId
+      ? { id: targets.groupId, name: targets.groupName ?? '', type: targets.groupType ?? null }
+      : null,
+    matchedCount: Number(targets.matchedCount ?? targets.customers?.length ?? 0),
+    sendableCount: Number(targets.sendable?.length ?? 0),
+    excludedCount: Number(targets.restricted?.length ?? 0),
+  }
 }
 
 async function loadAutomationRunStatus(executor, runId) {
@@ -249,9 +377,24 @@ async function touchRuleRunMeta(executor, ruleId, status) {
  * 승인 후 또는 auto 모드 발송 단계
  */
 export async function executeAiRecurringSendPhase(executor, scope, rule, config, ctx) {
-  const targets = await resolveAiRecurringTargetCustomers(executor, scope, config)
+  const targets =
+    ctx.targets ?? (await resolveAiRecurringTargetCustomers(executor, scope, config, { todayYmd: ctx.lockDate }))
   const runMode = resolveAutomationRunMode({ realSend: ctx.realSend })
   const counts = { total: targets.customers.length, sendable: 0, excluded: 0, sent: 0, simulated: 0, failed: 0, skippedDuplicate: 0 }
+  const excludedReasons = new Map()
+  let adDisplayName = null
+  if (ctx.isPromotional) {
+    const settings = await getSmsSettings(executor, scope)
+    adDisplayName = String(settings.adDisplayName ?? '').trim()
+  }
+
+  await updateAiRecurringOccurrence(executor, ctx.occurrenceId, {
+    executedAt: new Date().toISOString(),
+    occurrenceMeta: {
+      ...buildOccurrenceTargetMeta(targets, rule),
+      ...(ctx.referenceSources ? { referenceSources: ctx.referenceSources } : {}),
+    },
+  })
 
   const preflight = await assertAiRecurringSendPreflight({
     executor,
@@ -298,6 +441,8 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
 
   for (const customer of targets.restricted) {
     counts.excluded += 1
+    const reason = customer.blockedReason ?? 'restricted'
+    excludedReasons.set(reason, (excludedReasons.get(reason) ?? 0) + 1)
     await insertAutomationRunItem(executor, {
       runId: run.id,
       tenantId: scope.tenantId,
@@ -320,17 +465,64 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
     })
   }
 
+  const freshLoaded = await loadSmsRecipientCustomersByIds(
+    executor,
+    scope,
+    targets.sendable.map((c) => c.customerId),
+  )
+  const freshPartition = partitionSmsCustomersBySendability(freshLoaded)
+  const sendableById = new Map(freshPartition.sendable.map((c) => [c.customerId, c]))
+
   for (const customer of targets.sendable) {
+    const latest = sendableById.get(customer.customerId)
+    if (!latest) {
+      counts.excluded += 1
+      excludedReasons.set('opt_out_or_blocked', (excludedReasons.get('opt_out_or_blocked') ?? 0) + 1)
+      await insertAutomationRunItem(executor, {
+        runId: run.id,
+        tenantId: scope.tenantId,
+        gaId: run.gaId,
+        userId: scope.userId,
+        ruleId: rule.id,
+        triggerType: 'AI_RECURRING',
+        item: {
+          customerId: customer.customerId,
+          phone: customer.phone ?? '',
+          customerName: customer.name ?? '',
+          referenceType: 'AI_RECURRING',
+          referenceDate: ctx.lockDate,
+          triggerInstanceKey: ctx.triggerInstanceKey,
+          messageBody: ctx.templateBody,
+          sendable: false,
+          excludedReason: 'opt_out_or_blocked',
+        },
+        sendStatus: 'EXCLUDED',
+      })
+      continue
+    }
+
     counts.sendable += 1
-    const rendered = renderSmsTemplateDetailed(ctx.templateBody, { customerName: customer.name })
-  const executionItem = {
-      customerId: customer.customerId,
-      phone: customer.phone ?? '',
-      customerName: customer.name ?? '',
+    const rendered = renderSmsTemplateDetailed(ctx.templateBody, { customerName: latest.name })
+    let outboundBody = rendered.messageBody
+    if (ctx.isPromotional) {
+      const composed = composeAdvertisementSmsMessage({
+        body: rendered.messageBody,
+        adDisplayName,
+      })
+      if (!composed.ok) {
+        counts.failed += 1
+        continue
+      }
+      outboundBody = composed.message
+    }
+    const executionItem = {
+      customerId: latest.customerId,
+      phone: latest.phone ?? '',
+      customerName: latest.name ?? '',
       referenceType: 'AI_RECURRING',
       referenceDate: ctx.lockDate,
       triggerInstanceKey: ctx.triggerInstanceKey,
-      messageBody: rendered.messageBody,
+      messageBody: outboundBody,
       sendable: true,
       excludedReason: null,
     }
@@ -348,7 +540,7 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
 
     const dedupeKey = {
       ruleId: rule.id,
-      customerId: customer.customerId,
+      customerId: latest.customerId,
       triggerInstanceKey: ctx.triggerInstanceKey,
       referenceDate: ctx.lockDate,
     }
@@ -369,9 +561,9 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
       sendSms: async () => {
         try {
           await sendAutomationSms(executor, scope, {
-            customerId: customer.customerId,
-            phone: String(customer.phone ?? ''),
-            messageBody: rendered.messageBody,
+            customerId: latest.customerId,
+            phone: String(latest.phone ?? ''),
+            messageBody: outboundBody,
             senderNumber,
           })
           return { success: true }
@@ -422,7 +614,15 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
     errorMessage: null,
   })
 
-  await updateAiRecurringOccurrence(executor, ctx.occurrenceId, { runId: run.id })
+  await updateAiRecurringOccurrence(executor, ctx.occurrenceId, {
+    runId: run.id,
+    occurrenceMeta: {
+      ...buildOccurrenceTargetMeta(targets, rule),
+      excludedReasons: Object.fromEntries(excludedReasons.entries()),
+      runMode,
+      outcomeLabel: runMode === 'REAL_SEND' ? '발송 완료' : '시뮬레이션',
+    },
+  })
   await systemQuery(
     executor,
     `

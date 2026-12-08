@@ -88,22 +88,36 @@ export async function listAiRecurringOccurrencesForRule(executor, scope, ruleId)
     const messageType = body ? resolveMessageType(body) : null
   const byteLength = body ? estimateSmsByteLength(body) : 0
 
+    const meta = row.occurrence_meta && typeof row.occurrence_meta === 'object' ? row.occurrence_meta : {}
+    const isSimulated = String(row.run_mode ?? '') !== 'REAL_SEND' && runId != null
     rows.push({
       id: Number(row.id),
+      ruleName: meta.ruleName ?? null,
       scheduledAt: new Date(row.scheduled_at).toISOString(),
+      executedAt: row.executed_at ? new Date(row.executed_at).toISOString() : null,
+      targetType: meta.targetType ?? null,
+      targetGroup: meta.targetGroup ?? null,
+      matchedCount: meta.matchedCount ?? null,
+      sendableCount: meta.sendableCount ?? runCounts?.sendable ?? null,
+      excludedCount: meta.excludedCount ?? runCounts?.excluded ?? null,
+      excludedReasons: meta.excludedReasons ?? null,
       keywordsUsed: row.keywords_used ?? [],
       messageBody: body,
       aiStatus: String(row.ai_status),
       failureReason: row.failure_reason ?? null,
+      reviewReason: row.review_reason ?? null,
       approvalStatus: String(row.approval_status),
       runId,
       runStatus: row.run_status ?? null,
       runMode: row.run_mode ?? null,
+      runOutcomeLabel: isSimulated ? '시뮬레이션' : meta.outcomeLabel ?? (runId ? '발송 완료' : null),
       runCounts,
       messageType,
       byteLength,
       estimatedCostUnits: runCounts?.success ?? null,
       referenceSourceIds: row.reference_source_ids ?? [],
+      referenceSources: row.reference_sources ?? [],
+      occurrenceMeta: meta,
     })
   }
 

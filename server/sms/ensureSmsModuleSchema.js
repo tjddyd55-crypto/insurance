@@ -682,4 +682,51 @@ export async function ensureSmsModuleSchema(executor) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `)
+
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS category TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS keywords TEXT[] NOT NULL DEFAULT '{}'
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS summary TEXT NOT NULL DEFAULT ''
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD COLUMN IF NOT EXISTS customer_usable_info TEXT NOT NULL DEFAULT ''
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    DROP CONSTRAINT IF EXISTS sms_ai_reference_materials_category_check
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_reference_materials
+    ADD CONSTRAINT sms_ai_reference_materials_category_check CHECK (
+      category IS NULL OR category IN (
+        'new_product', 'coverage_change', 'premium_change', 'eligibility_change',
+        'sales_end', 'health_info', 'regulation_change', 'other'
+      )
+    )
+  `)
+
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS review_reason TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS reference_sources JSONB NOT NULL DEFAULT '[]'::jsonb
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS executed_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE sms_ai_recurring_occurrences
+    ADD COLUMN IF NOT EXISTS occurrence_meta JSONB NOT NULL DEFAULT '{}'::jsonb
+  `)
 }

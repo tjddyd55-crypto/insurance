@@ -1113,6 +1113,9 @@ export function registerSmsModuleApi(apiRouter, ctx) {
       }
       const data = await previewAiRecurringMessage(pool, scope, id, {
         baseDate: req.body?.baseDate,
+        regenerate: req.body?.regenerate === true,
+        messageBody: req.body?.messageBody,
+        pinNextOccurrenceBody: req.body?.pinNextOccurrenceBody === true,
       })
       res.json({ success: true, data })
     } catch (e) {
@@ -1246,6 +1249,11 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         insurer: body.insurer,
         product: body.product,
         topic: body.topic,
+        category: body.category,
+        keywords: body.keywords,
+        summary: body.summary,
+        customerUsableInfo: body.customerUsableInfo ?? body.customer_usable_info,
+        effectiveFrom: body.effectiveFrom ?? body.effective_from,
         effectiveTo: body.effectiveTo ?? body.effective_to,
       })
       res.json({ success: true, data })

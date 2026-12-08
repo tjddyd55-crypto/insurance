@@ -33,12 +33,17 @@ export async function deleteAiRecurringRule(token: string, id: number): Promise<
 export async function previewAiRecurringRule(
   token: string,
   id: number,
-  baseDate?: string,
+  input?: {
+    baseDate?: string
+    regenerate?: boolean
+    messageBody?: string
+    pinNextOccurrenceBody?: boolean
+  },
 ): Promise<AiRecurringPreview> {
   return apiRequest<AiRecurringPreview>(`/api/sms/ai-recurring-rules/${id}/preview`, {
     method: 'POST',
     token,
-    body: JSON.stringify(baseDate ? { baseDate } : {}),
+    body: JSON.stringify(input ?? {}),
   })
 }
 
