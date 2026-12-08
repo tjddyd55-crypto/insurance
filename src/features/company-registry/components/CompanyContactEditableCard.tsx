@@ -12,6 +12,7 @@ import {
 } from '../domain/insuranceCompanyCatalogOptions'
 import type { CompanyDirectoryEntry } from '../domain/types'
 import { INSURANCE_TYPE_LABELS, INSURANCE_TYPE_ORDER, type InsuranceCategory } from '../domain/insuranceConstants'
+import { CompanyCardInsurerTitle } from './CompanyCardInsurerTitle'
 
 type CompanyContactEditableCardProps = {
   draft: ContactCompanyCardDraft
@@ -21,6 +22,7 @@ type CompanyContactEditableCardProps = {
   allowExistingCompanyEdit: boolean
   enableGeneralRequest?: boolean
   lockCategory?: boolean
+  logoPath?: string
   onChange: (next: ContactCompanyCardDraft) => void
   onRemoveCard: () => void
 }
@@ -33,6 +35,7 @@ export function CompanyContactEditableCard({
   allowExistingCompanyEdit,
   enableGeneralRequest = false,
   lockCategory = false,
+  logoPath,
   onChange,
   onRemoveCard,
 }: CompanyContactEditableCardProps) {
@@ -47,7 +50,10 @@ export function CompanyContactEditableCard({
     return (
       <article className="company-card company-card--editing company-card--marked-delete">
         <div className="company-card__header">
-          <h3 className="company-card__title">{draft.companyName || '보험회사'}</h3>
+          <CompanyCardInsurerTitle
+            companyName={draft.companyName || '보험회사'}
+            logoPath={logoPath}
+          />
           <span className="company-card__delete-badge">삭제 예정</span>
         </div>
         <p className="company-card__delete-hint">{isGeneralRequest ? '저장하면 일반보험 설계의뢰 정보만 제거됩니다.' : '저장하면 이 보험사 카드의 담당자 연락처가 제거됩니다.'}</p>
@@ -114,7 +120,7 @@ export function CompanyContactEditableCard({
             />
           </div>
         ) : (
-          <h3 className="company-card__title">{draft.companyName}</h3>
+          <CompanyCardInsurerTitle companyName={draft.companyName} logoPath={logoPath} />
         )}
         <FormButton
           variant="action"
