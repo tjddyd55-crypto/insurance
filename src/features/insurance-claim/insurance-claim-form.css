@@ -12,7 +12,11 @@
 .app-main-content .page.insurance-claim-page,
 .app-main-content .page.insurance-claim-form-page,
 .app-main-content .page.insurance-claim-history-page,
-.app-main-content .page.insurance-claim-shell {
+.app-main-content .page.insurance-claim-shell,
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-page,
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-form-page,
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-history-page,
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-shell {
   width: min(1000px, calc(100vw - 32px));
   max-width: min(1000px, calc(100vw - 32px));
   margin-left: auto;
@@ -801,7 +805,11 @@
 @media (max-width: 768px) {
   .app-main-content .page.insurance-claim-page,
   .app-main-content .page.insurance-claim-form-page,
-  .app-main-content .page.insurance-claim-history-page {
+  .app-main-content .page.insurance-claim-history-page,
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-page,
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-form-page,
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-history-page,
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-shell {
     width: auto;
     max-width: none;
     padding: 18px 0 40px;
@@ -2613,4 +2621,12 @@ main.claim-public-sign-page .claim-public-sign-page__blocked {
   border-radius: 12px;
   background: #fff;
   border: 1px solid var(--claim-border, #e5e7eb);
+}
+
+.claim-app-files-import__error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
 }

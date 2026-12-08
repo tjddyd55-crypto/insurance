@@ -68,6 +68,15 @@ export default function ClaimCaseSignatureStep({
   const [linkByRole, setLinkByRole] = useState<Record<string, string>>({})
   const [linkBusyRole, setLinkBusyRole] = useState<string | null>(null)
   const padRef = useRef<SignaturePadHandle | null>(null)
+  /** 보험사 선택이 바뀌면(요청 추가/삭제) 서명 대상 목록을 다시 불러온다. */
+  const requestKey = useMemo(
+    () =>
+      (caseRecord?.requests ?? [])
+        .map((r) => r.id)
+        .sort((a, b) => a - b)
+        .join(','),
+    [caseRecord?.requests],
+  )
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const refreshStatus = useCallback(async () => {
@@ -92,7 +101,7 @@ export default function ClaimCaseSignatureStep({
     return () => {
       cancelled = true
     }
-  }, [caseId, refreshStatus])
+  }, [caseId, refreshStatus, requestKey])
 
   useEffect(() => {
     const shouldPoll = method === 'remote' && Object.keys(linkByRole).length > 0
