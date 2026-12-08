@@ -159,8 +159,22 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
         { linkId: link.id, caseId: link.caseId, signerRole: link.signerRole },
         jwtSecret,
       )
-      const documents = (Array.isArray(link.requestIds) ? link.requestIds : []).map((requestId) => ({
-        requestId: Number(requestId),
+      const linkRequestIds = (Array.isArray(link.requestIds) ? link.requestIds : []).map(Number)
+      /** 보험회사가 여러 곳일 때 서류 버튼을 구분하기 위한 회사명(표시용). */
+      const nameById = new Map()
+      if (linkRequestIds.length > 0) {
+        const { rows: nameRows } = await pool.query(
+          `SELECT r.id, c.company_name
+           FROM insurance_claim_requests r
+           JOIN insurance_companies c ON c.id = r.insurance_company_id
+           WHERE r.case_id = $1 AND r.id = ANY($2::int[])`,
+          [link.caseId, linkRequestIds],
+        )
+        for (const row of nameRows) nameById.set(Number(row.id), String(row.company_name ?? ''))
+      }
+      const documents = linkRequestIds.map((requestId) => ({
+        requestId,
+        companyName: nameById.get(requestId) ?? '',
         kinds: ['claim', 'consent'],
       }))
       res.json({ session, documents })

@@ -2424,3 +2424,69 @@ button.claim-attach-item__thumb-wrap {
   color: #1f7a4d;
   font-weight: 600;
 }
+
+/* t964: 비대면 서명(공개 링크) — 앱 레이아웃 밖이라 기본 여백·카드가 없던 화면 정리 */
+main.claim-public-sign-page {
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+  box-sizing: border-box;
+  background: #f8fafc;
+  color: #111827;
+}
+main.claim-public-sign-page .claim-public-sign-page__header h1 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+main.claim-public-sign-page .claim-public-sign-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px;
+  border: 1px solid var(--claim-border, #e5e7eb);
+  border-radius: 12px;
+  background: #fff;
+}
+main.claim-public-sign-page .claim-public-sign-page__section h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+main.claim-public-sign-page .claim-public-sign-page__section p {
+  margin: 0;
+  line-height: 1.5;
+}
+main.claim-public-sign-page .claim-public-sign-page__field,
+main.claim-public-sign-page .claim-public-sign-page__confirm {
+  margin: 0;
+}
+main.claim-public-sign-page .claim-public-sign-page__confirm {
+  gap: 8px;
+}
+main.claim-public-sign-page .claim-public-sign-page__confirm input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 auto;
+}
+main.claim-public-sign-page .claim-public-sign-page__doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+main.claim-public-sign-page .claim-public-sign-page__pad {
+  margin: 0;
+  background: #fff;
+}
+main.claim-public-sign-page .claim-public-sign-page__blocked {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--claim-border, #e5e7eb);
+}
