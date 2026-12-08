@@ -60,4 +60,39 @@ describe('resolveContactCardInsurerLogoPath', () => {
     expect(resolveContactCardInsurerLogoPath('LIFE', '없는보험사', catalog)).toBeUndefined()
     expect(resolveContactCardInsurerLogoPath('LIFE', '삼성생명', [])).toBeUndefined()
   })
+
+  const extendedCatalog = [
+    ...catalog,
+    site('메트라이프', 'life', '/assets/metlife.png', 4),
+    site('MG손해보험', 'non_life', '/assets/insurers/mg_insurance.png', 5),
+    site('라이나생명', 'life', '/assets/insurers/lina_life.png', 6),
+    site('DGB생명', 'life', '/assets/insurers/dgb_life.png', 7),
+  ]
+
+  it('메트라이프생명 alias로 life 사이트 로고를 찾는다', () => {
+    expect(resolveContactCardInsurerLogoPath('LIFE', '메트라이프생명', extendedCatalog)).toBe(
+      '/assets/metlife.png',
+    )
+  })
+
+  it('iM라이프 보충 로고 (DGB생명 사이트와 구분)', () => {
+    expect(resolveContactCardInsurerLogoPath('LIFE', 'iM라이프', extendedCatalog)).toBe(
+      '/assets/insurers/im_life.png',
+    )
+  })
+
+  it('라이나손보 보충 및 MG·에별솔해 예별 로고', () => {
+    expect(resolveContactCardInsurerLogoPath('NON_LIFE', '라이나손해보험', extendedCatalog)).toBe(
+      '/assets/insurers/lina_insurance.png',
+    )
+    expect(resolveContactCardInsurerLogoPath('NON_LIFE', 'MG손해보험', extendedCatalog)).toBe(
+      '/assets/insurers/yebyeol_insurance.png',
+    )
+    expect(resolveContactCardInsurerLogoPath('NON_LIFE', '에별솔해(MG)', extendedCatalog)).toBe(
+      '/assets/insurers/yebyeol_insurance.png',
+    )
+    expect(resolveContactCardInsurerLogoPath('LIFE', '라이나생명', extendedCatalog)).toBe(
+      '/assets/insurers/lina_life.png',
+    )
+  })
 })

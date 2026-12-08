@@ -1,4 +1,4 @@
-import { findNewsletterInsurerLogo } from '../../insurer-news/utils/newsletterInsurerLogo'
+import { resolveInsurerLogoWithSupplements } from '../../insurer-news/utils/newsletterInsurerLogo'
 import type { InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
 import type { InsuranceCategory } from '../domain/insuranceConstants'
 
@@ -28,7 +28,7 @@ function insurerSitesForLogoCategory(
 
 /**
  * 원수사 연락처 카드 제목용 로고 경로. 계정관리(UserInsurerAccountsPanel)와 동일한
- * findNewsletterInsurerLogo·사이트 필터 규칙을 따른다. 일반(GENERAL) 탭은 이름 끝 ` 일반` 제거 후 손해 사이트에서 매칭한다.
+ * resolveInsurerLogoWithSupplements·사이트 필터 규칙을 따른다. 일반(GENERAL) 탭은 이름 끝 ` 일반` 제거 후 손해 사이트에서 매칭한다.
  */
 export function resolveContactCardInsurerLogoPath(
   category: InsuranceCategory,
@@ -47,5 +47,6 @@ export function resolveContactCardInsurerLogoPath(
   }
 
   const scopedSites = insurerSitesForLogoCategory(category, insurerSites)
-  return findNewsletterInsurerLogo({ insurerName: lookupName }, scopedSites)
+  const logoCategory = category === 'LIFE' ? 'life' : 'non_life'
+  return resolveInsurerLogoWithSupplements(lookupName, scopedSites, logoCategory)
 }
