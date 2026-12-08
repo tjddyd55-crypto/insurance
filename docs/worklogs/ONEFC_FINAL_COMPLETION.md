@@ -1,0 +1,52 @@
+# ONE FC 최종 완료 체크포인트
+
+## 2026-12-08 KST — Codex 인계
+
+- 목적: 사용자 인계 지시문의 STEP 01–21. 완료 식별자 사용 조건 미충족.
+- 브랜치: `feat/onefc-final-completion` (develop `1bae37ce` 기반).
+- GitHub 읽기 권한 확인. main `8d3db914`, develop `1bae37ce`, PR #463 OPEN / CI FAIL 확인.
+- 기존 PR #463 수정은 main에 동일하게 포함되어 있음. develop에만 빠져 있어 기존 커밋 `74945642`를 재사용 (`62aed1e3`). 테스트 5/5 PASS. 중복 main 반영 금지.
+- 운영/DEV 데이터, 스케줄러, 환경변수 변경 및 실제 문자 발송 없음.
+
+## 환경 설정
+
+- Node 24.22.3 / npm 11.19.1. npm ci 성공. 기본 npm cache 경로 쓰기 불가 → `/workspace/.npm-cache` 사용.
+- 웹 개발용 Electron 바이너리 다운로드 생략. 모바일/네이티브 패키징 미검증.
+- 로컬 Docker PostgreSQL 17: `insurance-dev-db`, loopback 5432, `insurance-dev-pgdata` 볼륨. 운영 DB 사용 안 함.
+- `DATABASE_URL=postgresql://insurance@127.0.0.1:5432/insurance INSURANCE_DB_ENVIRONMENT=local npm run dev` 실행 중 (/tmp/insurance-dev.log).
+- 로컬 스키마 초기화 PASS, Vite 3000→API 3001, `/backend/health` 및 username-availability 실제 DB 요청 PASS.
+- install_script/start_skill 환경 설정 초안 저장 완료. 게시 여부 미확인.
+- Railway API 토큰 요구사항 및 backboard.railway.app, results-receiver.actions.githubusercontent.com 네트워크 추가 초안 저장. 사용자가 연결 완료했다고 답했으나 재확인 시 실행 환경 변수 없음, draft has_saved_binding=false, API CONNECT 403. 저장/적용 후 재검사 필요. 채팅에 입력된 자격증명은 파일·코드에 복사하지 않음.
+
+## 검증 기준선 및 결과
+
+- main 웹 빌드: Vite 산출물 생성 완료(83초), chunk size 경고. npm 명령 종료는 cache 경로 문제로 1; 실제 번들러는 성공. 후속 실행에서 npm cache 지정 필수.
+- main 서버 전체: 6개 batch 실패. `/tmp/insurance-server-tests.log`, `/tmp/insurance-main-test-ci-failures.json`. 기존 AI orchestration/admin tool mock/billing/menu/notification 등 실패 포함.
+- 초기 웹 전체: 17 files FAIL, 324 PASS; 28 tests FAIL, 1445 PASS. `/tmp/insurance-web-tests.log`. 실행 후반에 develop 전환이 겹쳐 온전한 main 기준선으로 간주하지 않음. 관련 범위는 별도 재실행.
+- develop+PR463 서버 SMS: 303 PASS, 0 FAIL (`/tmp/onefc-sms-tests.log`).
+- develop+PR463 서버 청구: 209 PASS, 0 FAIL, 9 SKIP (`/tmp/onefc-claim-tests.log`). SKIP는 PDF 자산 등 외부 조건 확인 필요.
+- 관련 웹(청구/SMS/상령일): 230 PASS, 6 FAIL, 55 files 중 54 PASS. 6건은 useSmsBulkRecipientState.test.tsx UI/모달 동작 기대 불일치. `/tmp/onefc-target-web.log`.
+- tsc 전체: 기존 광범위 오류 (`/tmp/onefc-types.log`, 891줄). 청구 디렉터리는 main/develop 간 동일하므로 인계의 신규 8건 주장과 구분 필요. 청구 오류는 실제 수정 검토 예정.
+
+## STEP 06 진행 — 상령일
+
+- 원인: UI/shared는 올해 생일+6개월을 그대로 반환해 과거 날짜 노출. 일반 저장은 생일 전 나이 보정 누락, import는 만 나이/다음 생일을 저장. 세 경로 불일치.
+- shared 계산을 UI/일반 저장/import가 재사용하도록 통합. 최근 생일 기준 보험나이, 오늘 이후 다음 상령일. 기존 JS 월말/윤일 overflow 관례 유지.
+- UI 목록/SMS는 생년월일로 재계산하고 오래된 저장 날짜만 있는 경우 연간 다음 날짜 계산. 생년월일 없는 나이는 임의 추정하지 않음.
+- 일반 검색 및 AI 그룹 SQL도 조회 시 다음 상령일 계산. 고객 DB 일괄 수정 안 함.
+- 날짜 경계/상령일 당일/연말/월말/윤일/거주번호 11 tests PASS.
+- `DATABASE_URL=... TZ=Asia/Seoul node qa/customerInsuranceMetricsSql.mjs`: PostgreSQL/UI 날짜 일치 10건 PASS.
+- query engine/AI group compile/target resolver 회귀 15 PASS.
+- 다음: 최종 변경 후 관련 재검증 및 커밋. DB 생년월일/주민번호 불일치 기록은 별도 확인 필요, 운영 보정 미실시.
+
+## 남은 작업
+
+1. Railway 인증/네트워크 적용 재검사 → 프로젝트/DEV/Production 읽기 권한 확인.
+2. STEP03 DEV 실제 시간 도래 스케줄러 검증(실발송 OFF), 기존 설정 기록/복원. 로컬 mock PASS와 별개.
+3. STEP04–09 수신거부/상품 검토/AI 그룹 50 원기록 확인/통합 검수/본 작업 데이터 정리/선별 반영.
+4. 청구 관련 타입 오류 및 SMS 웹 실패 진단. PR463과 기존 main 패치 중복 반영하지 않기.
+5. 청구 UI 1920/1366/390 및 PDF/서명/첨부 실제 검수. 건너뛴 테스트를 PASS로 표기하지 않기.
+6. 로고 공식 출처 확인(iM), fire UI 검수, 관련 변경만 선별 develop/main 반영. develop 전체 merge 금지.
+7. Production app/scheduler/sender 및 API/로그/기존 발송 정책 검증. DB 변경 전 백업. 지금까지 push/배포 미실시.
+
+원본 인계 파일: `/workspace/attachments/57b8a697-9f2c-439a-bc24-e76dc37f18ed/붙여넣은 텍스트.txt` (인증값/개인정보를 기록으로 복사하지 말 것).
