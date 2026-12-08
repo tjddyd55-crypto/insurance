@@ -13,10 +13,19 @@ export function formatAiRecurringScheduleKst(iso: string | null | undefined): st
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(d)
   const pick = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? ''
   return `${pick('year')}-${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
+}
+
+/** KST 날짜만 (YYYY-MM-DD) — 참고자료 목록 등 */
+export function formatAiRecurringDateKst(iso: string | null | undefined): string {
+  const formatted = formatAiRecurringScheduleKst(iso)
+  if (formatted === '—') return formatted
+  const [datePart] = formatted.split(' ')
+  return datePart ?? formatted
 }
 
 export function formatAiRecurringRuleLastRunStatusLabel(status: string | null | undefined): string {
