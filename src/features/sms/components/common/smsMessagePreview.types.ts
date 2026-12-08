@@ -13,6 +13,8 @@ export type SmsPhonePreviewProps = {
   onDismissTransition?: () => void
   compact?: boolean
   hideCaption?: boolean
+  /** `meta.previewSubstitutionNotice` (샘플 안내 문구) 상단 표시 */
+  showSubstitutionNotice?: boolean
   showDescription?: boolean
   description?: string
   footer?: ReactNode

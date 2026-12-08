@@ -122,6 +122,8 @@ export default function SmsComposerLayout({
             attachment={attachment}
             transitionNotice={transitionNotice}
             onDismissTransition={dismissTransitionNotice}
+            showSubstitutionNotice={false}
+            description="실제 발송 시 고객별 값으로 바뀝니다."
           />
         ) : null}
       </div>

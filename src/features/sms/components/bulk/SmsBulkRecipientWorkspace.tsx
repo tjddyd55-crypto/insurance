@@ -684,13 +684,15 @@ export default function SmsBulkRecipientWorkspace({
       <SmsBulkToast revision={bulkState.actionNoticeRevision} message={actionNotice} onDismiss={() => bulkState.setActionNotice(null)} />
       {groupsOnly && variant === 'mobile' ? (
         <div className="sms-bulk-workspace__groups-tab sms-bulk-workspace__groups-tab--mobile">
-          <div className="sms-bulk-workspace__groups-tab-scroll">{groupsPanel}</div>
+          <div className="sms-bulk-workspace__groups-tab-scroll sms-workspace-card">{groupsPanel}</div>
         </div>
       ) : null}
       {groupsOnly && variant === 'pc' ? (
         <div className="sms-bulk-workspace__groups-tab sms-bulk-workspace__groups-tab--pc">
-          <div className="sms-bulk-workspace__groups-tab-scroll">{groupsPanel}</div>
-          {composer ? <div className="sms-bulk-workspace__groups-tab-aside">{composer}</div> : null}
+          <div className="sms-bulk-workspace__groups-tab-scroll sms-workspace-card">{groupsPanel}</div>
+          {composer ? (
+            <div className="sms-bulk-workspace__groups-tab-aside sms-workspace-card">{composer}</div>
+          ) : null}
         </div>
       ) : null}
       {!groupsOnly && variant === 'mobile' ? (

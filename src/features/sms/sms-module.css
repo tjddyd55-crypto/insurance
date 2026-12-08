@@ -135,6 +135,29 @@
   box-sizing: border-box;
 }
 
+.sms-module__content input[type='checkbox'],
+.sms-module__content input[type='radio'],
+.sms-module__panel input[type='checkbox'],
+.sms-module__panel input[type='radio'] {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.sms-module__content label:has(> input[type='checkbox']),
+.sms-module__content label:has(> input[type='radio']),
+.sms-module__panel label:has(> input[type='checkbox']),
+.sms-module__panel label:has(> input[type='radio']) {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  max-width: none;
+  font-weight: 400;
+}
+
 .sms-module__content textarea.sms-module__textarea,
 .sms-module__content .sms-composer__textarea {
   min-height: 200px;
@@ -219,8 +242,10 @@
   align-items: stretch;
 }
 
-.sms-send-preview-panel .sms-composer__preview-disclaimer {
-  text-align: center;
+.sms-send-preview-panel .sms-composer__preview-disclaimer,
+.sms-templates-workspace__preview .sms-composer__preview-disclaimer,
+.sms-workspace-card .sms-composer__preview-disclaimer {
+  text-align: left;
   margin-top: 8px;
 }
 
@@ -284,6 +309,22 @@
   flex-wrap: wrap;
   margin: 0;
   min-width: 0;
+}
+
+.sms-module-page--mobile .sms-module__topbar {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sms-module-page--mobile .sms-module__status-badge {
+  order: -1;
+  margin-bottom: 8px;
+  align-self: flex-start;
+}
+
+.sms-module-page--mobile .sms-module__index-tabs {
+  order: 0;
+  width: 100%;
 }
 
 .sms-module__status-badge {
@@ -359,6 +400,19 @@
   border-radius: var(--radius-lg);
   padding: 1rem;
   box-shadow: 0 1px 2px var(--shadow-card);
+}
+
+/* C3: 시트 안 탭별 외곽 패널은 레이아웃 래퍼만 유지 (이중 카드 제거) */
+.sms-module__content > .sms-module__panel,
+.sms-module__content > .sms-module__panel--send,
+.sms-module__content > .sms-module__panel--bulk-select,
+.sms-module__content > .sms-module__panel--history,
+.sms-module__content > .sms-module__panel--templates {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
 .sms-module__guide {
@@ -1280,10 +1334,17 @@
 
 .sms-composer__checkbox {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   gap: 0.45rem;
+  width: auto;
+  max-width: none;
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 400;
+}
+
+.sms-composer__ad-panel .sms-composer__ad-note {
+  margin-top: 0.35rem;
 }
 
 .sms-composer__meta-bar {
@@ -2657,17 +2718,20 @@
 .sms-scheduled-segment {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 6px;
 }
 
 .sms-scheduled-segment__btn {
   border: 1px solid var(--border-default);
   background: var(--bg-base);
   color: var(--text-secondary);
-  border-radius: 999px;
-  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
   font-size: 0.8125rem;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .sms-scheduled-segment__btn--active {
@@ -2679,17 +2743,20 @@
 .sms-scheduled-weekdays {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 6px;
 }
 
 .sms-scheduled-weekday {
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 2.25rem;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg-base);
   color: var(--text-secondary);
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .sms-scheduled-weekday--active {
@@ -2820,19 +2887,21 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 8px;
 }
 
 .sms-template-card {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.75rem;
+  gap: 8px;
+  padding: 12px;
   border: 1px solid var(--border-default);
   border-radius: 12px;
   background: var(--bg-base);
   width: 100%;
   box-sizing: border-box;
+  flex: none;
+  align-self: stretch;
 }
 
 .sms-template-list--workspace .sms-template-card:hover {
@@ -2840,8 +2909,8 @@
   background: var(--bg-soft);
 }
 
-.sms-template-card__body {
-  flex: 1 1 240px;
+.sms-template-list--workspace .sms-template-card__body {
+  flex: none;
   min-width: 0;
 }
 
@@ -3145,17 +3214,17 @@
 .sms-templates-workspace__preview {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-start;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  background: var(--bg-surface);
   align-self: start;
   overflow: visible;
   box-sizing: border-box;
+}
+
+.sms-templates-workspace__preview.sms-workspace-card {
+  padding: 16px;
 }
 
 .sms-templates-workspace__preview .sms-composer__preview-panel {
@@ -3485,9 +3554,20 @@
 .sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-composer__setup-grid {
   grid-template-columns: minmax(0, 1fr);
 }
-.sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-composer__card {
+.sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-composer__card,
+.sms-bulk-workspace__groups-tab-aside .sms-composer__card,
+.sms-bulk-mobile-panel .sms-composer__card {
   min-width: 0;
   overflow-wrap: anywhere;
+  border: none;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.sms-bulk-workspace__groups-tab-aside.sms-workspace-card,
+.sms-bulk-workspace__groups-tab-scroll.sms-workspace-card {
+  border-radius: 8px;
 }
 .sms-bulk-workspace--pc .sms-bulk-workspace__right .sms-module__grid {
   grid-template-columns: minmax(0, 1fr);
@@ -3695,10 +3775,6 @@
 }
 
 .sms-bulk-workspace__groups-tab-scroll {
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  padding: 1rem;
   min-height: 420px;
   max-height: calc(100vh - 8rem);
   overflow: auto;
@@ -3708,11 +3784,8 @@
 }
 
 .sms-bulk-workspace__groups-tab-aside {
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  padding: 1rem;
   min-width: 0;
+  align-self: start;
 }
 
 .sms-bulk-groups__bottom-slot {
