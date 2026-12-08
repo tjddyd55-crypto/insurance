@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PDFDocument } from 'pdf-lib'
-import { readFile } from 'node:fs/promises'
 import { stampPdf } from '../pdf-engine/renderer/stampPdf.js'
 import {
   buildInsuranceClaimStampPayload,
@@ -40,7 +39,10 @@ test('stampPdf — 가상 서명 주입 시 PDF 에 이미지가 들어간다', 
   const payload = await buildInsuranceClaimStampPayload(fields, request, 'claim_form', {
     qaInjectVirtualSignatures: true,
   })
-  const template = await readFile('/workspace/t907-qa/pdf/split/hyundai_claim_form_p1.pdf')
+  // 외부 로컬 파일 대신 A4 빈 템플릿을 생성해 어느 환경(CI 포함)에서도 동일하게 검증한다.
+  const blank = await PDFDocument.create()
+  blank.addPage([595.28, 841.89])
+  const template = Buffer.from(await blank.save())
   const plain = await stampPdf(template, fields, {}, {})
   const stamped = await stampPdf(template, fields, {}, payload.signaturePngByFieldKey)
   assert.ok(stamped.length > plain.length, 'stamped PDF should grow when signature image is embedded')
