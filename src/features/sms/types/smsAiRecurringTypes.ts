@@ -80,6 +80,7 @@ export type AiRecurringPreview = {
   estimatedPrice?: number | null
   costNote?: string
   targetCounts?: { matched: number; sendable: number; excluded: number }
+  targetError?: { code: string; message: string } | null
   cached?: boolean
   validationOnly?: boolean
   disclaimer?: string

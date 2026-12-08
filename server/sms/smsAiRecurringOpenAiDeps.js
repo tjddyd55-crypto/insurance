@@ -5,6 +5,29 @@ import { wrapReferenceDataBlock, wrapReferenceDataBlocksForUserPayload } from '.
 import { normalizeReferenceCategory } from './smsAiReferenceMaterialCategories.js'
 import { sanitizeReferenceDerivedText } from './smsAiReferenceMaterialSanitize.js'
 
+const REFERENCE_CLASSIFIER_META_PATTERNS = [
+  /문구\s*일부/,
+  /훼손/,
+  /본\s*문서/,
+  /원문\s*텍스트/,
+  /데이터\s*품질/,
+  /OCR/i,
+]
+
+export function filterReferenceClassifierMetaText(raw) {
+  const text = String(raw ?? '').trim()
+  if (!text) {
+    return ''
+  }
+  return text
+    .split(/(?<=[.!?…])\s+|\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .filter((sentence) => !REFERENCE_CLASSIFIER_META_PATTERNS.some((re) => re.test(sentence)))
+    .join(' ')
+    .trim()
+}
+
 export const SMS_AI_REFERENCE_CLASSIFY_SYSTEM = `You classify pasted insurance reference text blocks for SMS drafting context only.
 
 Rules:
@@ -12,8 +35,8 @@ Rules:
 - insurer, product, topic: use Korean short labels; use "unknown" when unclear.
 - category: pick the closest enum value from the schema.
 - keywords: short Korean tokens from the text only (max 8).
-- summary: 핵심 내용 in Korean, facts from the block only; empty string if none.
-- customerUsableInfo: 고객 안내에 활용 가능한 정보, facts from the block only; no sales incentives; empty if none.
+- summary: 핵심 내용 in Korean, facts from the block only; empty string if none. Never describe the document itself, redaction, OCR, or data quality.
+- customerUsableInfo: 고객 안내에 활용 가능한 정보, facts from the block only; no sales incentives; empty if none. Never meta-commentary about the source text.
 - effectiveFrom: YYYY-MM-DD only when an 적용일 is explicitly stated; else null.
 - effectiveToEstimate: YYYY-MM-DD if expiry/sales end is stated, else null.
 - conflict: true if the block contradicts other facts in the same batch or contains conflicting rates/terms.
@@ -129,8 +152,10 @@ export function createSmsAiReferenceClassifyDeps(env = process.env) {
             topic: String(row.topic ?? 'unknown').trim() || 'unknown',
             category: normalizeReferenceCategory(row.category),
             keywords,
-            summary: sanitizeReferenceDerivedText(String(row.summary ?? '')),
-            customerUsableInfo: sanitizeReferenceDerivedText(String(row.customerUsableInfo ?? '')),
+            summary: sanitizeReferenceDerivedText(filterReferenceClassifierMetaText(String(row.summary ?? ''))),
+            customerUsableInfo: sanitizeReferenceDerivedText(
+              filterReferenceClassifierMetaText(String(row.customerUsableInfo ?? '')),
+            ),
             effectiveFrom: row.effectiveFrom ?? null,
             conflict: row.conflict === true,
             effectiveToEstimate: row.effectiveToEstimate ?? null,

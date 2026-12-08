@@ -94,9 +94,7 @@ function KeywordSection({
       </div>
       {validationMessage ? (
         <p className="sms-automation-rules__hint sms-automation-rules__alert--error">{validationMessage}</p>
-      ) : (
-        <p className="sms-automation-rules__hint">매월 29~31일 설정 시 해당 일이 없는 달에는 말일에 발송됩니다.</p>
-      )}
+      ) : null}
     </section>
   )
 }
@@ -167,6 +165,11 @@ function AiRecurringPreviewPanel({
             {preview.disclaimer ??
               '미리보기는 예시이며 실제 회차마다 새로 생성됩니다. 미리보기로 발송되지 않습니다.'}
           </p>
+          {preview.targetError ? (
+            <p className="sms-automation-rules__hint sms-automation-rules__alert--error">
+              대상 조회 오류: {preview.targetError.message}
+            </p>
+          ) : null}
           {preview.targetCounts ? (
             <div className="sms-automation-rules__preview-summary-cards">
               <div className="sms-automation-rules__preview-summary-card">
@@ -182,6 +185,9 @@ function AiRecurringPreviewPanel({
                 <strong>{preview.targetCounts.excluded}</strong>
               </div>
             </div>
+          ) : null}
+          {preview.generationError ? (
+            <p className="sms-automation-rules__hint sms-automation-rules__alert--error">{preview.generationError}</p>
           ) : null}
           <FormTextarea
             className="sms-automation-rules__textarea"
@@ -411,7 +417,9 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                           state.setConfig({ ...state.config, monthDay: Number(e.target.value) || 1 })
                         }
                       />
-                      <p className="sms-automation-rules__hint">29~31일은 해당 일이 없는 달 말일에 발송됩니다.</p>
+                      <p className="sms-automation-rules__hint">
+                        매월 29~31일 설정 시 해당 일이 없는 달에는 말일에 발송됩니다.
+                      </p>
                     </>
                   ) : scheduleNeedsIntervalN(state.config.scheduleType) ? (
                     <FormInput

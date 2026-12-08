@@ -296,7 +296,7 @@ export function useSmsAiRecurringState() {
 
   const applyPreviewResult = useCallback((data: AiRecurringPreview) => {
     setPreview(data)
-    setPreviewEditBody(data.messageBody)
+    setPreviewEditBody(data.generationError ? '' : data.messageBody)
   }, [])
 
   const loadPreview = useCallback(
