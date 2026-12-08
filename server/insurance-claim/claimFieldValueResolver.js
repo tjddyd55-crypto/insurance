@@ -2,6 +2,8 @@
  * 보험청구 전용 좌표 필드 값 해석기.
  * 일반 PDF 엔진의 customer mapping 스키마는 변경하지 않고, 청구 생성 경로에서만 호출한다.
  */
+import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
+
 const GROUP_KEY_ALIASES = {
   insured: ['insured_', 'policyholder_', 'customer_', '피보험'],
   contractor: ['contractor_', 'secondary_', '계약자'],
@@ -19,6 +21,210 @@ const CLAIM_TYPE_LABELS = {
 const ACCOUNT_TYPE_LABELS = {
   normal: '일반',
   auto_debit: '자동이체',
+}
+
+const ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS = new Set([
+  'claim_accident_datetime',
+  'claim_accident_date',
+  'claim_accident_place',
+  'accident_datetime',
+  'accident_date',
+  'accident_place',
+])
+
+const DESCRIPTION_FIELD_KEYS = new Set([
+  'claim_description',
+  'description',
+  'claim_accident_content',
+  'accident_content',
+  'treatment_content',
+  'claim_treatment_content',
+])
+
+const NOTIFY_TARGET_CHECKBOX_KEYS = new Set([
+  'claim_notify_target',
+  'claim_notify_target_insured',
+  'claim_notify_target_contractor',
+  'claim_notify_target_other',
+])
+
+const NOTIFY_OTHER_CONTACT_FIELD_KEYS = new Set(['claim_notify_name', 'claim_notify_extra_phone'])
+
+function resolvedClaimType(claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  const raw =
+    valueByKey(data, 'claimType') ||
+    valueByKey(data, 'claim_type') ||
+    valueByKey(data, 'type')
+  return String(raw ?? '').trim()
+}
+
+/** 사고일시·장소는 상해·교통사고에서만 찍는다(질병·미선택은 공란 — spec t952 §7). */
+function accidentFieldsAllowedForClaim(claimData) {
+  const t = resolvedClaimType(claimData)
+  return t === 'injury' || t === 'traffic'
+}
+
+function shouldBlankAccidentFieldForDisease(fieldKey, claimData) {
+  if (accidentFieldsAllowedForClaim(claimData)) {
+    return false
+  }
+  const key = String(fieldKey ?? '').trim()
+  return ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key)
+}
+
+function resolveClaimTypeCheckboxValue(fieldKey, claimType, field) {
+  const match = String(fieldKey ?? '').match(/^claim_type_(disease|injury|traffic)$/)
+  if (!match) {
+    return null
+  }
+  if (!claimType) {
+    return ''
+  }
+  // 배치의 checkedValue(예: 'agree')를 그대로 써야 보험사 양식마다 체크가 찍힌다.
+  return match[1] === claimType ? defaultCheckedValueForField(field) : ''
+}
+
+function resolvedNotifyTarget(claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  return String(valueByKey(data, 'notifyTarget') || valueByKey(data, 'notify_target') || '').trim()
+}
+
+function defaultCheckedValueForField(field) {
+  const placements = Array.isArray(field?.placements) ? field.placements : []
+  const first = placements[0]
+  if (first) {
+    const fromPlacement = placementCheckedValue(first)
+    if (fromPlacement) {
+      return fromPlacement
+    }
+  }
+  return 'yes'
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} claimData
+ * @returns {string | null} null = 이 필드는 처리하지 않음(레거시 동작 유지)
+ */
+function notifyPdfTarget(notifyTarget) {
+  const raw = String(notifyTarget ?? '').trim()
+  if (raw === 'planner') {
+    return 'other'
+  }
+  return raw
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {object} claimData
+ * @returns {string | null}
+ */
+function resolveNotifyOtherContactFieldValue(fieldKey, claimData, field) {
+  const key = String(fieldKey ?? '')
+  if (!NOTIFY_OTHER_CONTACT_FIELD_KEYS.has(key)) {
+    return null
+  }
+  const notifyTarget = resolvedNotifyTarget(claimData)
+  if (notifyPdfTarget(notifyTarget) !== 'other') {
+    // 피보험자·계약자·설계사: 프리셋에 매핑(고객 정보 등)이 있으면 기존 매핑을 그대로 쓰고,
+    // 매핑이 없으면 별도 지정용으로 입력해 둔 값이 새지 않도록 공란으로 둔다.
+    return field?.dataMapping?.dataSourceType ? null : ''
+  }
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  if (key === 'claim_notify_name') {
+    return text(
+      valueByKey(data, 'notifyName') ||
+        valueByKey(data, 'notify_name') ||
+        valueByKey(data, 'claim_notify_name'),
+    )
+  }
+  if (key === 'claim_notify_extra_phone') {
+    return text(
+      valueByKey(data, 'notifyPhone') ||
+        valueByKey(data, 'notify_phone') ||
+        valueByKey(data, 'notify_extra_phone') ||
+        valueByKey(data, 'claim_notify_extra_phone'),
+    )
+  }
+  return ''
+}
+
+function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
+  const key = String(fieldKey ?? '')
+  if (!NOTIFY_TARGET_CHECKBOX_KEYS.has(key)) {
+    return null
+  }
+  const notifyTarget = resolvedNotifyTarget(claimData)
+  if (!notifyTarget) {
+    return null
+  }
+
+  const pdfTarget = notifyPdfTarget(notifyTarget)
+
+  if (key === 'claim_notify_target') {
+    const placements = Array.isArray(field.placements) ? field.placements : []
+    for (const placement of placements) {
+      const checked = placementCheckedValue(placement)
+      if (checked && checked === pdfTarget) {
+        return checked
+      }
+    }
+    return pdfTarget
+  }
+
+  const selectedKeyByTarget = {
+    insured: 'claim_notify_target_insured',
+    contractor: 'claim_notify_target_contractor',
+    other: 'claim_notify_target_other',
+  }
+  const selectedFieldKey = selectedKeyByTarget[pdfTarget]
+  if (!selectedFieldKey) {
+    return ''
+  }
+  if (key === selectedFieldKey) {
+    return defaultCheckedValueForField(field)
+  }
+  return ''
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} paymentData
+ * @returns {string | null}
+ */
+function resolveAutoDebitCheckboxValue(fieldKey, field, paymentData) {
+  if (String(fieldKey ?? '') !== 'claim_auto_debit') {
+    return null
+  }
+  const type = String(valueByKey(paymentData ?? {}, 'accountType') || 'auto_debit').trim()
+  if (type === 'auto_debit') {
+    return defaultCheckedValueForField(field)
+  }
+  return ''
+}
+
+function shouldBlankForAttachmentInputMode(fieldKey, claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  const key = String(fieldKey ?? '')
+
+  const placeMode = String(
+    valueByKey(data, 'accidentPlaceInputMode') || valueByKey(data, 'accident_place_input_mode') || '',
+  ).trim()
+  if (placeMode === 'attachment' && ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key) && key.includes('place')) {
+    return true
+  }
+
+  const descMode = String(
+    valueByKey(data, 'descriptionInputMode') || valueByKey(data, 'description_input_mode') || '',
+  ).trim()
+  if (descMode === 'attachment' && DESCRIPTION_FIELD_KEYS.has(key)) {
+    return true
+  }
+
+  return false
 }
 
 function text(value) {
@@ -63,6 +269,30 @@ function resolveFieldGroup(fieldKey) {
   return { group: 'insured', field: key }
 }
 
+function snapshotHasPerson(snap) {
+  if (!snap || typeof snap !== 'object') {
+    return false
+  }
+  return Boolean(text(snap.name) || text(snap.ssn) || text(snap.residentRegistrationNumber))
+}
+
+function paymentAccountHolderPerson(paymentData) {
+  const payment = paymentData ?? {}
+  const name = text(payment.accountHolder)
+  const ssn = text(payment.holderSsn)
+  if (!name && !ssn) {
+    return null
+  }
+  return {
+    name,
+    ssn,
+    phone: text(payment.holderPhone),
+    address: text(payment.holderAddress),
+    job: text(payment.holderJob),
+    relationToInsured: text(payment.holderRelation),
+  }
+}
+
 function pickPersonSnapshot(input, fieldKey, mapping) {
   const insured = input.insuredSnapshot ?? {}
   const contractor =
@@ -70,11 +300,22 @@ function pickPersonSnapshot(input, fieldKey, mapping) {
       ? input.contractorSnapshot
       : insured
 
+  const key = String(fieldKey ?? '')
+  const beneficiary = input.beneficiarySnapshot
+  if (/beneficiary/i.test(key) && snapshotHasPerson(beneficiary)) {
+    return beneficiary
+  }
+  if (/^(payment_account_holder|account_holder)/i.test(key)) {
+    const holder = paymentAccountHolderPerson(input.paymentData)
+    if (holder) {
+      return holder
+    }
+  }
+
   if (mapping?.useSecondaryCustomer === true) {
     return contractor
   }
 
-  const key = String(fieldKey ?? '')
   if (/contractor|secondary|계약자/i.test(key)) {
     return contractor
   }
@@ -89,16 +330,16 @@ function formatGroupValue(group, fieldName, raw, fieldType) {
     return ''
   }
   if (group === 'claim' && (fieldName === 'claim_type' || fieldName === 'claimType' || fieldName === 'type')) {
-    if (fieldType === 'checkbox' || fieldType === 'radio') {
+    if (fieldType === 'text' || fieldType === 'textarea') {
       return CLAIM_TYPE_LABELS[raw] ?? raw
     }
-    return CLAIM_TYPE_LABELS[raw] ?? raw
+    return raw
   }
   if (group === 'payment' && (fieldName === 'account_type' || fieldName === 'accountType')) {
-    if (fieldType === 'checkbox' || fieldType === 'radio') {
+    if (fieldType === 'text' || fieldType === 'textarea') {
       return ACCOUNT_TYPE_LABELS[raw] ?? raw
     }
-    return ACCOUNT_TYPE_LABELS[raw] ?? raw
+    return raw
   }
   return raw
 }
@@ -156,6 +397,37 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
       continue
     }
 
+    if (/_signatory_name$/.test(key) || key === 'consent_p4_self_name') {
+      out[key] = valueByKey(targetPerson, 'name')
+      continue
+    }
+
+    const guardianNameMatch = key.match(/guardian_(\d+)_name$/)
+    if (guardianNameMatch) {
+      const idx = Number(guardianNameMatch[1])
+      const snap =
+        idx === 2
+          ? input.guardian2Snapshot ?? input.claimData?.guardian2 ?? null
+          : input.guardianSnapshot ?? input.claimData?.guardian1 ?? input.claimData?.guardian ?? null
+      out[key] = valueByKey(snap ?? {}, 'name')
+      continue
+    }
+    if (key === 'consent_p4_guardian_name') {
+      out[key] = valueByKey(input.guardianSnapshot ?? input.claimData?.guardian ?? {}, 'name')
+      continue
+    }
+
+    if (/written_date/i.test(key)) {
+      const claimData = input.claimData ?? {}
+      const fromClaim =
+        valueByKey(claimData, key) ||
+        valueByKey(claimData, snakeToCamel(key)) ||
+        valueByKey(claimData, 'consentP4WrittenDate') ||
+        valueByKey(claimData, 'writtenDate')
+      out[key] = fromClaim
+      continue
+    }
+
     out[key] = ''
   }
 
@@ -180,6 +452,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     input.contractorSameAsInsured === false && input.contractorSnapshot
       ? input.contractorSnapshot
       : insured
+  const claimType = resolvedClaimType(input.claimData ?? {})
   /** @type {Record<string, string>} */
   const out = {}
 
@@ -195,9 +468,47 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
+    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType, field)
+    if (claimTypeCheckbox !== null) {
+      out[key] = claimTypeCheckbox
+      continue
+    }
+
+    const notifyCheckbox = resolveNotifyTargetCheckboxValue(key, field, input.claimData ?? {})
+    if (notifyCheckbox !== null) {
+      out[key] = notifyCheckbox
+      continue
+    }
+
+    const notifyContact = resolveNotifyOtherContactFieldValue(key, input.claimData ?? {}, field)
+    if (notifyContact !== null) {
+      out[key] = notifyContact
+      continue
+    }
+
+    const autoDebitCheckbox = resolveAutoDebitCheckboxValue(key, field, input.paymentData ?? {})
+    if (autoDebitCheckbox !== null) {
+      out[key] = autoDebitCheckbox
+      continue
+    }
+
+    if (shouldBlankAccidentFieldForDisease(key, input.claimData)) {
+      out[key] = ''
+      continue
+    }
+
+    if (shouldBlankForAttachmentInputMode(key, input.claimData)) {
+      out[key] = ''
+      continue
+    }
+
     if (mapping.dataSourceType === 'customer' && mapping.customerFieldKey) {
       const person = pickPersonSnapshot(input, key, mapping)
-      const resolved = valueByKey(person, mapping.customerFieldKey)
+      let resolved = valueByKey(person, mapping.customerFieldKey)
+      const ck = String(mapping.customerFieldKey ?? '')
+      if (!resolved && (ck === 'ssn' || ck === 'residentRegistrationNumber')) {
+        resolved = valueByKey(person, 'ssn') || valueByKey(person, 'residentRegistrationNumber')
+      }
       out[key] =
         documentType === 'consent_form'
           ? applyConsentFormTextBlanking(key, fieldType, mapping, resolved)

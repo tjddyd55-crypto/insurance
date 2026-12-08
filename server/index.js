@@ -1848,6 +1848,7 @@ registerInsuranceClaimCompanyApi(apiRouter, {
   requireAuth,
   handleDbError,
   resolveTenantGaIdForRequest,
+  JWT_SECRET,
 })
 
 registerInsurerSitesApi(apiRouter, { pool, requireAuth, requireSuperAdmin, handleDbError })

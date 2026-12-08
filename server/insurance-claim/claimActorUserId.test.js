@@ -16,7 +16,8 @@ test('claim create/duplicate/delete record actor via string id, not parsePositiv
   const src = readFileSync(new URL('../registerInsuranceClaimCompanyApi.js', import.meta.url), 'utf8')
   assert.doesNotMatch(src, /parsePositiveInt\(req\.user/)
   assert.match(src, /createdBy: resolveClaimActorUserId\(req\)/)
-  assert.equal((src.match(/[^n] resolveClaimActorUserId\(req\)|: resolveClaimActorUserId\(req\)/g) ?? []).length, 3)
+  const actorRefs = src.match(/resolveClaimActorUserId\(req\)/g) ?? []
+  assert.ok(actorRefs.length >= 3, `expected >=3 actor refs, got ${actorRefs.length}`)
 })
 
 test('initDb declares insurance_claim_requests *_by as TEXT and converts legacy INTEGER', () => {

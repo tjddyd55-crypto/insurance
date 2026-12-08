@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 /**
  * 보험청구 전용 보험회사 설정 API — 일반 pdf_templates 와 분리.
  */
@@ -10,6 +11,7 @@ import {
 } from './pdf-engine/schema/fieldSpec.js'
 import { inputRoleFromPdfFieldRow } from './pdf-engine/schema/inputRole.js'
 import { mergePdfFieldCustomerMappings } from './pdf-engine/schema/fieldDataMapping.js'
+import { parsePlacementsColumn } from './pdf-engine/schema/placementsColumn.js'
 import { mergePdfUploadBuffers } from './pdf-engine/pdf/mergePdfBuffers.js'
 import {
   buildClaimDocumentStorageKey,
@@ -59,6 +61,7 @@ import {
   updateDraft,
 } from './insurance-claim/repository/insuranceClaimRequestRepo.js'
 import { stampPdf } from './pdf-engine/renderer/stampPdf.js'
+import { assertAllTextLayoutsWithEmbeddedFont } from './pdf-engine/renderer/pdfTextLayout.js'
 import { buildInsuranceClaimStampPayload } from './insurance-claim/buildInsuranceClaimStampPayload.js'
 import {
   buildGeneratedDocumentMetadataEntry,
@@ -67,6 +70,20 @@ import {
 } from './insurance-claim/consentFormGeneration.js'
 import { readInsuranceClaimDownloadBuffer } from './insurance-claim/readInsuranceClaimDownloadBuffer.js'
 import { buildClaimBundleDownloadName, buildContentDisposition } from './lib/claimRequestFileBundle.js'
+import {
+  buildClaimFieldPresetApplyPlan,
+  compareClaimFieldsWithPreset,
+  loadClaimFieldPresetById,
+  loadClaimFieldPresetForCompany,
+  listClaimFieldPresets,
+  normalizePresetFields,
+  verifyClaimDocumentMatchesPreset,
+} from './insurance-claim/claimFieldPresetService.js'
+import { buildVirtualClaimRequestForPresetTest } from './insurance-claim/claimFieldPresetVirtualRequest.js'
+import { registerInsuranceClaimCaseRoutes } from './insurance-claim/registerInsuranceClaimCaseRoutes.js'
+import { registerInsuranceClaimCaseS2Routes } from './insurance-claim/registerInsuranceClaimCaseS2Routes.js'
+import { registerClaimPublicSignApi } from './insurance-claim/registerClaimPublicSignApi.js'
+import { generateClaimRequestDocuments } from './insurance-claim/claimRequestDocumentGeneration.js'
 
 const MAX_PDF_UPLOAD_FILES = 20
 const MAX_PDF_UPLOAD_BYTES_PER_FILE = 25 * 1024 * 1024
@@ -214,6 +231,7 @@ async function getClaimRequestScoped(pool, req, id) {
 }
 
 function claimFieldRowToDto(row) {
+  const { placements, textOutput } = parsePlacementsColumn(row.placements)
   const base = normalizeFieldSpec(
     {
       fieldKey: row.field_key,
@@ -224,7 +242,8 @@ function claimFieldRowToDto(row) {
       inputOrder: row.input_order != null ? Number(row.input_order) : null,
       inputRole: 'customer',
       options: Array.isArray(row.options) ? row.options : null,
-      placements: Array.isArray(row.placements) ? row.placements : [],
+      placements,
+      textOutput: textOutput ?? undefined,
     },
     row.order_index,
   )
@@ -236,7 +255,7 @@ function claimFieldRowToDto(row) {
   }
 }
 
-export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth, handleDbError, resolveTenantGaIdForRequest }) {
+export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth, handleDbError, resolveTenantGaIdForRequest, JWT_SECRET }) {
   const adminMw = [requireAuth, (req, res, next) => {
     if (!requireInsuranceClaimAdmin(req, res)) return
     next()
@@ -370,11 +389,8 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
       const id = parsePositiveInt(req.params.id)
       const request = await getClaimRequestScoped(pool, req, id)
       if (!request) return res.status(404).json({ message: '청구 내역을 찾을 수 없습니다.' })
-      if (request.status !== 'draft') return res.status(409).json({ message: 'draft 상태의 청구만 생성할 수 있습니다.' })
-
-      const signatureCheck = validateConsentFormSignatures(request)
-      if (!signatureCheck.ok) {
-        return res.status(400).json({ message: signatureCheck.message })
+      if (!['draft', 'signature_pending', 'ready'].includes(request.status)) {
+        return res.status(409).json({ message: '작성 중인 청구만 생성할 수 있습니다.' })
       }
 
       const userId = resolveClaimStorageUserId(req, request)
@@ -382,63 +398,42 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         return res.status(500).json({ message: '청구 파일 저장 사용자 정보를 확인할 수 없습니다.' })
       }
 
-      /** @type {Array<Record<string, unknown>>} */
-      const generated = []
-
-      const claimDocument = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'claim_form')
-      if (!claimDocument) return res.status(400).json({ message: '청구서 PDF 설정이 필요합니다.' })
-      const claimFields = (await listDocumentFields(pool, claimDocument.id)).map(claimFieldRowToDto)
-      const claimPayload = await buildInsuranceClaimStampPayload(claimFields, request, 'claim_form')
-      const claimRendered = await stampPdf(
-        await getClaimDocumentObject(claimDocument.storageKey),
-        claimFields,
-        claimPayload.values,
-        claimPayload.signaturePngByFieldKey,
-      )
-      const claimStorageKey = buildClaimRequestGeneratedDocumentStorageKey({
-        userId,
-        claimRequestId: id,
-        documentType: 'claim_form',
-      })
-      await putClaimDocumentObject(claimStorageKey, claimRendered)
-      generated.push(buildGeneratedDocumentMetadataEntry('claim_form', '청구서', claimStorageKey))
-
-      const consentDocument = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'consent_form')
-      if (!consentDocument) return res.status(400).json({ message: '동의서 PDF 설정이 필요합니다.' })
-      const consentFields = (await listDocumentFields(pool, consentDocument.id)).map(claimFieldRowToDto)
-      const consentTemplate = await getClaimDocumentObject(consentDocument.storageKey)
-
-      for (const target of resolveConsentFormTargets(request)) {
-        const consentPayload = await buildInsuranceClaimStampPayload(consentFields, request, 'consent_form', {
-          consentTarget: target.consentTarget,
-        })
-        const consentRendered = await stampPdf(
-          consentTemplate,
-          consentFields,
-          consentPayload.values,
-          consentPayload.signaturePngByFieldKey,
-        )
-        const consentStorageKey = buildClaimRequestGeneratedDocumentStorageKey({
-          userId,
-          claimRequestId: id,
-          documentType: 'consent_form',
-          consentTarget: target.consentTarget,
-        })
-        await putClaimDocumentObject(consentStorageKey, consentRendered)
-        generated.push(
-          buildGeneratedDocumentMetadataEntry(
-            'consent_form',
-            target.label,
-            consentStorageKey,
-            target.consentTarget,
-          ),
-        )
+      const legacyRequest = {
+        ...request,
+        _caseCommon: {
+          insured: request.insuredSnapshot,
+          contractorMode: request.contractorSameAsInsured === false ? 'different' : 'same',
+          contractor: request.contractorSnapshot ?? {},
+          beneficiaryMode: 'insured',
+          beneficiary: request.beneficiarySnapshot ?? {},
+        },
       }
 
-      const updated = await markGenerated(pool, req.insuranceClaimGaId, id, {
-        documents: generated,
-        generatedAt: new Date().toISOString(),
-      }, claimScopeForRequest(req))
+      const result = await generateClaimRequestDocuments({
+        pool,
+        request: legacyRequest,
+        storageUserId: userId,
+        caseAttachments: [],
+        generation: Number(request.generatedDocumentMetadata?.generation ?? 0) + 1 || 1,
+      })
+      if (!result.ok) {
+        return res.status(result.httpStatus ?? 400).json({
+          message: result.message,
+          code: result.code,
+          labels: result.labels,
+          roles: result.roles,
+          fieldKey: result.fieldKey,
+          fieldLabel: result.fieldLabel,
+        })
+      }
+
+      const updated = await markGenerated(
+        pool,
+        req.insuranceClaimGaId,
+        id,
+        result.metadata,
+        claimScopeForRequest(req),
+      )
       res.json({ request: updated })
     } catch (error) { handleDbError(error, req, res) }
   })
@@ -856,6 +851,185 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
     }
   })
 
+  apiRouter.get('/admin/insurance-claim/documents/:documentId/preset', ...adminMw, async (req, res) => {
+    try {
+      const documentId = parsePositiveInt(req.params.documentId)
+      if (documentId == null) {
+        res.status(400).json({ message: '잘못된 문서 ID입니다.' })
+        return
+      }
+      const document = await getDocumentById(pool, documentId)
+      if (!document) {
+        res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
+        return
+      }
+      const company = await getInsuranceCompanyById(pool, document.insuranceCompanyId)
+      const preset =
+        (req.query?.presetId
+          ? await loadClaimFieldPresetById(String(req.query.presetId))
+          : await loadClaimFieldPresetForCompany(company?.companyName ?? '', document.documentType)) ?? null
+      if (!preset) {
+        res.json({
+          available: listClaimFieldPresets(),
+          preset: null,
+          fingerprint: null,
+          compare: null,
+          fieldDiff: null,
+          canApply: false,
+          blockReasons: ['이 보험사·문서 유형에 대한 프리셋이 없습니다.'],
+        })
+        return
+      }
+      const pdfBuffer = await getClaimDocumentObject(document.storageKey)
+      const { fingerprint, compare } = await verifyClaimDocumentMatchesPreset(preset, pdfBuffer, {
+        companyName: company?.companyName ?? '',
+        documentType: document.documentType,
+      })
+      const existingRows = await listDocumentFields(pool, documentId)
+      const existing = existingRows.map(claimFieldRowToDto)
+      const presetFields = normalizePresetFields(preset.fields ?? [])
+      const fieldDiff = compareClaimFieldsWithPreset(existing, presetFields)
+      const blockReasons = compare.ok ? [] : compare.reasons
+      res.json({
+        available: listClaimFieldPresets(),
+        preset: {
+          presetId: preset.presetId,
+          documentType: preset.documentType,
+          version: preset.version,
+          unresolvedNotes: preset.unresolvedNotes ?? [],
+          fieldCount: presetFields.length,
+          placementCount: presetFields.reduce((n, f) => n + (f.placements?.length ?? 0), 0),
+        },
+        fingerprint,
+        compare,
+        fieldDiff,
+        canApply: compare.ok,
+        blockReasons,
+      })
+    } catch (e) {
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/admin/insurance-claim/documents/:documentId/preset/apply', ...adminMw, async (req, res) => {
+    try {
+      const documentId = parsePositiveInt(req.params.documentId)
+      if (documentId == null) {
+        res.status(400).json({ message: '잘못된 문서 ID입니다.' })
+        return
+      }
+      const document = await getDocumentById(pool, documentId)
+      if (!document) {
+        res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
+        return
+      }
+      const company = await getInsuranceCompanyById(pool, document.insuranceCompanyId)
+      const presetId = String(req.body?.presetId ?? '').trim()
+      const mode = req.body?.mode === 'replace_all' ? 'replace_all' : 'merge_missing'
+      const preset =
+        (presetId ? await loadClaimFieldPresetById(presetId) : null) ??
+        (await loadClaimFieldPresetForCompany(company?.companyName ?? '', document.documentType))
+      if (!preset) {
+        res.status(404).json({ message: '프리셋을 찾을 수 없습니다.' })
+        return
+      }
+      const pdfBuffer = await getClaimDocumentObject(document.storageKey)
+      const { compare } = await verifyClaimDocumentMatchesPreset(preset, pdfBuffer, {
+        companyName: company?.companyName ?? '',
+        documentType: document.documentType,
+      })
+      if (!compare.ok) {
+        res.status(409).json({
+          message: '업로드된 PDF가 프리셋과 일치하지 않아 적용할 수 없습니다.',
+          reasons: compare.reasons,
+        })
+        return
+      }
+      const existingRows = await listDocumentFields(pool, documentId)
+      const existing = existingRows.map(claimFieldRowToDto)
+      const presetFields = normalizePresetFields(preset.fields ?? [])
+      const plan = buildClaimFieldPresetApplyPlan(existing, presetFields, mode)
+      const snapshotFields = existing
+      const existingMappings = await listDocumentFieldMappings(pool, documentId)
+      const { mergedFields } = mergePdfFieldCustomerMappings({
+        existingRows: existingMappings.map((row) => ({
+          field_key: row.field_key,
+          customer_mapping: row.data_mapping,
+        })),
+        rawFields: plan.fields,
+        normalizedFields: plan.fields,
+      })
+      await replaceDocumentFields(pool, documentId, mergedFields)
+      const savedRows = await listDocumentFields(pool, documentId)
+      res.json({
+        applied: true,
+        mode: plan.mode,
+        addedKeys: plan.addedKeys,
+        preservedKeys: plan.preservedKeys,
+        snapshotFields,
+        fields: savedRows.map(claimFieldRowToDto),
+      })
+    } catch (e) {
+      if (e?.name === 'FieldSpecValidationError') {
+        res.status(400).json({ message: e.message })
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.post('/admin/insurance-claim/documents/:documentId/preset/test-pdf', ...adminMw, async (req, res) => {
+    try {
+      const documentId = parsePositiveInt(req.params.documentId)
+      if (documentId == null) {
+        res.status(400).json({ message: '잘못된 문서 ID입니다.' })
+        return
+      }
+      const document = await getDocumentById(pool, documentId)
+      if (!document?.storageKey) {
+        res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
+        return
+      }
+      const fieldRows = await listDocumentFields(pool, documentId)
+      if (fieldRows.length === 0) {
+        res.status(400).json({ message: '저장된 좌표 필드가 없습니다. 프리셋 적용 후 테스트하세요.' })
+        return
+      }
+      const fields = fieldRows.map(claimFieldRowToDto)
+      const template = await getClaimDocumentObject(document.storageKey)
+      const company = await getInsuranceCompanyById(pool, document.insuranceCompanyId)
+      const preset =
+        (await loadClaimFieldPresetForCompany(company?.companyName ?? '', document.documentType)) ?? null
+      if (preset) {
+        const { compare } = await verifyClaimDocumentMatchesPreset(preset, template, {
+          companyName: company?.companyName ?? '',
+          documentType: document.documentType,
+        })
+        if (!compare.ok) {
+          res.status(409).json({
+            message: '업로드된 PDF가 프리셋과 일치하지 않아 테스트 PDF를 생성할 수 없습니다.',
+            reasons: compare.reasons,
+          })
+          return
+        }
+      }
+      const request = buildVirtualClaimRequestForPresetTest({}, fields)
+      const documentType = document.documentType === 'consent_form' ? 'consent_form' : 'claim_form'
+      const payload = await buildInsuranceClaimStampPayload(fields, request, documentType, {
+        consentTarget: documentType === 'consent_form' ? 'insured' : null,
+      })
+      const stamped = await stampPdf(template, fields, payload.values, payload.signaturePngByFieldKey)
+      res.setHeader('Content-Type', 'application/pdf')
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename="claim-preset-test-${documentId}.pdf"`,
+      )
+      res.send(stamped)
+    } catch (e) {
+      handleDbError(e, req, res)
+    }
+  })
+
   /** 청구 작성 화면 연동 준비 — 인증 사용자 */
   apiRouter.get('/insurance-claim/companies', requireAuth, async (req, res) => {
     try {
@@ -865,6 +1039,29 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
       handleDbError(e, req, res)
     }
   })
+
+  registerInsuranceClaimCaseRoutes(apiRouter, {
+    pool,
+    claimRequestMw,
+    resolveClaimActorUserId,
+    resolveClaimStorageUserId,
+    handleDbError,
+  })
+
+  // 청구 서명 세션·문서 다운로드 토큰은 로그인 JWT 와 키를 분리한다(같은 비밀값에서 파생).
+  const baseSecret = String(JWT_SECRET ?? process.env.JWT_SECRET ?? '').trim()
+  const jwtSecret = baseSecret
+    ? createHmac('sha256', baseSecret).update('onefc-claim-access-v1').digest('hex')
+    : ''
+  registerInsuranceClaimCaseS2Routes(apiRouter, {
+    pool,
+    claimRequestMw,
+    resolveClaimActorUserId,
+    resolveClaimStorageUserId,
+    handleDbError,
+    jwtSecret,
+  })
+  registerClaimPublicSignApi(apiRouter, { pool, jwtSecret, handleDbError })
 
   apiRouter.get('/insurance-claim/companies/:id/documents', requireAuth, async (req, res) => {
     try {

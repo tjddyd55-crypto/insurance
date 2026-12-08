@@ -42,3 +42,35 @@ export function buildClaimRequestScopeWhere(req) {
   const orphanOwn = `(r.customer_id IS NULL AND r.created_by IS NOT NULL AND r.created_by::text = ${userPh})`
   return { clause: `(${customerLinked} OR ${orphanOwn})`, params }
 }
+
+/**
+ * insurance_claim_cases 조회·변경 범위 — 청구 요청(scope)과 동일 정책, 테이블 별칭 k.
+ *
+ * @param {import('express').Request} req
+ * @returns {ClaimRequestScope}
+ */
+export function buildClaimCaseScopeWhere(req) {
+  const userId = req.user?.id ? String(req.user.id) : ''
+  const gaId = parseGaId(req.user?.gaId)
+  const access = req.user?.customerAccess ?? 'own'
+
+  if (!userId || gaId == null || access === 'none' || access === 'assigned') {
+    return { clause: '(FALSE)', params: [] }
+  }
+
+  const gaPh = '$1'
+  const userPh = '$2'
+  /** @type {unknown[]} */
+  const params = [gaId, userId]
+
+  const customerLinked = `(k.customer_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM customers cust
+    WHERE cust.id = k.customer_id
+      AND cust.ga_id = ${gaPh}
+      AND cust.deleted_at IS NULL
+      AND COALESCE(cust.owner_user_id, cust.user_id) = ${userPh}
+  ))`
+
+  const orphanOwn = `(k.customer_id IS NULL AND k.created_by IS NOT NULL AND k.created_by::text = ${userPh})`
+  return { clause: `(${customerLinked} OR ${orphanOwn})`, params }
+}

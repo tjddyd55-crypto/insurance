@@ -6,21 +6,38 @@ import { PDFDocument, rgb } from 'pdf-lib'
 import { embedKoreanFont } from './fontProvider.js'
 import {
   DEFAULT_FONT_SIZE_PT,
-  MULTI_LINE_FACTOR,
+  computeMultilineStampPlan,
+  computeSingleLineStampPlan,
   effectiveFontSizePt,
-  wrapText,
+  resolvePlacementBox,
 } from './pdfTextLayout.js'
 import {
   CHECKBOX_MARK_GLYPH,
   checkboxMarkFontSizePt,
   isCheckboxPlacementChecked,
 } from './checkboxStampLogic.js'
+import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 
 /** @typedef {import('../schema/fieldSpec.js').FieldSpec} FieldSpec */
 /** @typedef {FieldSpec['placements'][number]} Placement */
 
 /** 사용자 입력 텍스트/마크는 항상 검정으로 고정한다. */
 const STAMP_COLOR_BLACK = rgb(0, 0, 0)
+const STAMP_MASK_WHITE = rgb(1, 1, 1)
+
+function drawPlacementBackgroundMask(page, placement) {
+  if (placement.maskBackground !== true) return
+  const box = resolvePlacementBox(placement)
+  if (box.width == null || box.height == null) return
+  page.drawRectangle({
+    x: box.left,
+    y: box.bottom,
+    width: box.width,
+    height: box.height,
+    color: STAMP_MASK_WHITE,
+    borderWidth: 0,
+  })
+}
 
 function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
   return effectiveFontSizePt(placement?.fontSize ?? null, overridesByFieldKey ?? {}, fieldKey)
@@ -28,25 +45,14 @@ function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
 
 function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
-  const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const textWidth = font.widthOfTextAtSize(value, fontSize)
-  let x = placement.x
-  let y = placement.y
-  if (placement.width && placement.width > 0) {
-    const remain = placement.width - textWidth
-    if (remain <= 0) {
-      x = placement.x
-    } else {
-      x = placement.x + remain / 2
-    }
-  }
-  if (placement.height && placement.height > 0) {
-    y = placement.y + (placement.height - fontSize) / 2 + fontSize * 0.15
-  }
-  page.drawText(value, {
-    x,
-    y,
-    size: fontSize,
+  drawPlacementBackgroundMask(page, placement)
+  const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
+  const plan = computeSingleLineStampPlan({ font, value, placement, fontSizePt })
+  if (!plan.text) return
+  page.drawText(plan.text, {
+    x: plan.x,
+    y: plan.y,
+    size: plan.fontSize,
     font,
     color: STAMP_COLOR_BLACK,
   })
@@ -54,20 +60,15 @@ function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fi
 
 function stampMultiLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
   if (!value) return
-  const fontSize = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const lineHeight = fontSize * MULTI_LINE_FACTOR
-  const maxWidth = placement.width && placement.width > 0 ? placement.width : null
-  const maxLines =
-    placement.height && placement.height > 0 ? Math.max(1, Math.floor(placement.height / lineHeight)) : null
-
-  const lines = wrapText(value, font, fontSize, maxWidth)
-  const drawLines = maxLines != null ? lines.slice(0, maxLines) : lines
-
-  drawLines.forEach((line, idx) => {
+  const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
+  drawPlacementBackgroundMask(page, placement)
+  const plan = computeMultilineStampPlan({ font, value, placement, fontSizePt })
+  plan.drawLines.forEach((line, idx) => {
+    if (!line) return
     page.drawText(line, {
-      x: placement.x,
-      y: placement.y - idx * lineHeight,
-      size: fontSize,
+      x: plan.xs[idx],
+      y: plan.baselines[idx],
+      size: plan.fontSize,
       font,
       color: STAMP_COLOR_BLACK,
     })
@@ -260,7 +261,18 @@ export async function stampPdf(
       if (!page) {
         continue
       }
-      stamp({ page, font, placement, value, overridesByFieldKey: overrides, fieldKey: field.fieldKey })
+      const placementValue = resolvePlacementStampText(value, field, placement)
+      if (shouldSkipEmpty(field.fieldType, placementValue)) {
+        continue
+      }
+      stamp({
+        page,
+        font,
+        placement,
+        value: placementValue,
+        overridesByFieldKey: overrides,
+        fieldKey: field.fieldKey,
+      })
     }
   }
 

@@ -33,12 +33,14 @@ export function buildClaimRequestGeneratedDocumentStorageKey({
   claimRequestId,
   documentType,
   consentTarget = null,
+  generation = null,
 }) {
   return buildInsuranceClaimRequestGeneratedKey({
     userId,
     claimRequestId,
     documentType,
     consentTarget,
+    generation,
   })
 }
 

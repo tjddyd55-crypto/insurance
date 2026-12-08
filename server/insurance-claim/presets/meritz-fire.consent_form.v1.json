@@ -1,0 +1,721 @@
+{
+  "presetId": "meritz-fire.consent_form.v1",
+  "companyKey": "meritz-fire",
+  "documentType": "consent_form",
+  "version": 1,
+  "status": "dev_review",
+  "unresolvedNotes": [
+    "메리츠 청구서: 점선·표 선 없는 영역 일부 좌표는 pdfplumber 추정 — 육안 보정 필요",
+    "overlap QA(2025-12-02): diff 기준 잔여 겹침 ~37건(동의서 성명·주민 digit 근접) — v2 PNG 육안 추가 보정",
+    "모든 동의 항목 기본 동의 체크(성용님 결정 2026-12-02)",
+    "선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지"
+  ],
+  "sourcePdf": {
+    "originalSha256": "9cd9c4bf1a5009914c82a42183a0c4a7429ef82e02e5a1126c4a5ba429127ee5",
+    "matchOriginalSha256": false,
+    "originalPageCount": 5,
+    "splitPageCount": 3,
+    "pages": [
+      {
+        "index": 0,
+        "widthPt": 595,
+        "heightPt": 842,
+        "rotation": 0,
+        "textContentHash": "585d55dfbb6295cbb8eb1dd590296bbcd34816cc581c0eb7eb8c126d475680c3"
+      },
+      {
+        "index": 1,
+        "widthPt": 595,
+        "heightPt": 842,
+        "rotation": 0,
+        "textContentHash": "d6a745a2be3192f1e0da5041143108b0c027e68ef4a35c893ea180d01dd6f744"
+      },
+      {
+        "index": 2,
+        "widthPt": 595,
+        "heightPt": 842,
+        "rotation": 0,
+        "textContentHash": "05b27305ee4e487a35e555b2cd410e45a938801e91b4e4a4a362572714be9d35"
+      }
+    ],
+    "splitFileSha256": "3fc5c5d5df00a8b5b41fa7e5e8629e4139c08711fbead21149fdc6d10ae7a57b",
+    "splitByteLength": 334211
+  },
+  "fields": [
+    {
+      "fieldKey": "consent_p1_agree_1",
+      "label": "1p 동의함 1",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 1,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 349.3,
+          "y": 552.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 0,
+          "x": 475.7,
+          "y": 551.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_agree_2",
+      "label": "1p 동의함 2",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 2,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 348.7,
+          "y": 481.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 0,
+          "x": 475.7,
+          "y": 480.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_agree_3",
+      "label": "1p 동의함 3",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 3,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 348,
+          "y": 390.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 0,
+          "x": 475.7,
+          "y": 389.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_signature_insured",
+      "label": "1p 작성자 서명",
+      "fieldType": "signature",
+      "required": true,
+      "orderIndex": 4,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p1_signature_joint_custody",
+      "label": "1p 공동친권 동의 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 5,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p1_signature_guardian_1",
+      "label": "1p 법정대리인1 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 6,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p1_signature_guardian_2",
+      "label": "1p 법정대리인2 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 7,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p2_agree_1",
+      "label": "2p 동의함 1",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 8,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 345,
+          "y": 760.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 1,
+          "x": 484.3,
+          "y": 759.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_agree_2",
+      "label": "2p 동의함 2",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 9,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 345,
+          "y": 694.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 1,
+          "x": 484.3,
+          "y": 693.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_agree_3",
+      "label": "2p 동의함 3",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 10,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 345,
+          "y": 613.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 1,
+          "x": 484.3,
+          "y": 612.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_agree_4",
+      "label": "2p 동의함 4",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 11,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 345,
+          "y": 219.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 1,
+          "x": 484.3,
+          "y": 218.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_agree_5",
+      "label": "2p 동의함 5",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 12,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 345,
+          "y": 121.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 1,
+          "x": 484.3,
+          "y": 120.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_signature_insured",
+      "label": "2p 작성자 서명",
+      "fieldType": "signature",
+      "required": true,
+      "orderIndex": 13,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p2_signature_joint_custody",
+      "label": "2p 공동친권 동의 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 14,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p2_signature_guardian_1",
+      "label": "2p 법정대리인1 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 15,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p2_signature_guardian_2",
+      "label": "2p 법정대리인2 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 16,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": []
+    },
+    {
+      "fieldKey": "consent_p3_agree_1",
+      "label": "3p 동의함 1",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 17,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 345,
+          "y": 606.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 2,
+          "x": 484.3,
+          "y": 604.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_agree_2",
+      "label": "3p 동의함 2",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 18,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 345,
+          "y": 553.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 2,
+          "x": 484.3,
+          "y": 552.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_agree_3",
+      "label": "3p 동의함 3",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 19,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "consentChoice": true
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 345,
+          "y": 471.3,
+          "width": 14,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의하지 않음"
+        },
+        {
+          "page": 2,
+          "x": 484.3,
+          "y": 470.2,
+          "width": 15,
+          "height": 15,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "optionLabel": "동의함"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signatory_name",
+      "label": "3p 작성자 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 20,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name",
+        "customerFieldLabel": "성명",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 392,
+          "y": 407,
+          "width": 80,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "maskBackground": true
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_guardian_1_name",
+      "label": "3p 법정대리인1 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 21,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 392,
+          "y": 356,
+          "width": 80,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "maskBackground": true
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_guardian_2_name",
+      "label": "3p 법정대리인2 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 22,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 392,
+          "y": 323.5,
+          "width": 80,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "maskBackground": true
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_insured",
+      "label": "3p 작성자 서명",
+      "fieldType": "signature",
+      "required": true,
+      "orderIndex": 23,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 484,
+          "y": 404,
+          "width": 80,
+          "height": 18,
+          "align": "left",
+          "fontSize": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_joint_custody",
+      "label": "3p 공동친권 동의 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 24,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 175,
+          "y": 315,
+          "width": 100,
+          "height": 36,
+          "fontSize": null,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_guardian_1",
+      "label": "3p 법정대리인1 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 25,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 484,
+          "y": 354,
+          "width": 80,
+          "height": 18,
+          "align": "left",
+          "fontSize": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_guardian_2",
+      "label": "3p 법정대리인2 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 26,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 484,
+          "y": 322.5,
+          "width": 80,
+          "height": 15,
+          "align": "left",
+          "fontSize": null
+        }
+      ]
+    }
+  ]
+}

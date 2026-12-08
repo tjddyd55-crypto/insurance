@@ -1,0 +1,2390 @@
+{
+  "presetId": "meritz-fire.claim_form.v1",
+  "companyKey": "meritz-fire",
+  "documentType": "claim_form",
+  "version": 1,
+  "status": "dev_review",
+  "unresolvedNotes": [
+    "메리츠 청구서: 점선·표 선 없는 영역 일부 좌표는 pdfplumber 추정 — 육안 보정 필요",
+    "overlap QA(2025-12-02): diff 기준 잔여 겹침 ~37건(동의서 성명·주민 digit 근접) — v2 PNG 육안 추가 보정",
+    "모든 동의 항목 기본 동의 체크(성용님 결정 2026-12-02)",
+    "선택형 동의 필드만 resolveConsentCheckboxValues 적용, 레거시 동의서는 전체 체크 유지"
+  ],
+  "sourcePdf": {
+    "originalSha256": "9cd9c4bf1a5009914c82a42183a0c4a7429ef82e02e5a1126c4a5ba429127ee5",
+    "matchOriginalSha256": false,
+    "originalPageCount": 5,
+    "splitPageCount": 1,
+    "pages": [
+      {
+        "index": 0,
+        "widthPt": 595,
+        "heightPt": 842,
+        "rotation": 0,
+        "textContentHash": "b09be4e7469341b7fa6ab8d486597a3a0bb45d95e40deb3a9fb7f43495f61765"
+      }
+    ],
+    "splitFileSha256": "fb0a01bd02dcf2306b0848a0370992be2de8c30faa416f98acb45f5bca2b5fa2",
+    "splitByteLength": 328275
+  },
+  "fields": [
+    {
+      "fieldKey": "contractor_name",
+      "label": "계약자 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 1,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name",
+        "customerFieldLabel": "성명",
+        "fallbackText": null,
+        "transformType": null,
+        "useSecondaryCustomer": true
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 97,
+          "y": 724.56,
+          "width": 47,
+          "height": 24,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "contractor_ssn",
+      "label": "계약자 주민번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 2,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "계약자 주민번호",
+        "fallbackText": null,
+        "transformType": null,
+        "useSecondaryCustomer": true
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 242.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0
+        },
+        {
+          "page": 0,
+          "x": 266.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1
+        },
+        {
+          "page": 0,
+          "x": 290.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2
+        },
+        {
+          "page": 0,
+          "x": 314.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 4
+        },
+        {
+          "page": 0,
+          "x": 362.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 5
+        },
+        {
+          "page": 0,
+          "x": 399.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 6
+        },
+        {
+          "page": 0,
+          "x": 423.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 7
+        },
+        {
+          "page": 0,
+          "x": 447.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 8
+        },
+        {
+          "page": 0,
+          "x": 471.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 9
+        },
+        {
+          "page": 0,
+          "x": 495.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 10
+        },
+        {
+          "page": 0,
+          "x": 519.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 11
+        },
+        {
+          "page": 0,
+          "x": 543.9,
+          "y": 736.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 12
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "digitCount": 13,
+        "valueKind": "digits_only",
+        "digitAlign": "left"
+      }
+    },
+    {
+      "fieldKey": "insured_name",
+      "label": "피보험자 성명",
+      "fieldType": "text",
+      "required": true,
+      "orderIndex": 3,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name",
+        "customerFieldLabel": "성명",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 97,
+          "y": 697.46,
+          "width": 47,
+          "height": 24.2,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "insured_ssn",
+      "label": "피보험자 주민번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 4,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "피보험자 주민번호",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 242.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0
+        },
+        {
+          "page": 0,
+          "x": 266.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1
+        },
+        {
+          "page": 0,
+          "x": 290.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2
+        },
+        {
+          "page": 0,
+          "x": 314.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 4
+        },
+        {
+          "page": 0,
+          "x": 362.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 5
+        },
+        {
+          "page": 0,
+          "x": 399.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 6
+        },
+        {
+          "page": 0,
+          "x": 423.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 7
+        },
+        {
+          "page": 0,
+          "x": 447.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 8
+        },
+        {
+          "page": 0,
+          "x": 471.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 9
+        },
+        {
+          "page": 0,
+          "x": 495.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 10
+        },
+        {
+          "page": 0,
+          "x": 519.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 11
+        },
+        {
+          "page": 0,
+          "x": 543.9,
+          "y": 709.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 12
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "digitCount": 13,
+        "valueKind": "digits_only",
+        "digitAlign": "left"
+      }
+    },
+    {
+      "fieldKey": "claim_policy_number",
+      "label": "증권번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 5,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 138.6,
+          "y": 682.56,
+          "width": 83.2,
+          "height": 24,
+          "fontSize": 7,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_phone",
+      "label": "보상 안내 연락처",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 6,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "phone",
+        "customerFieldLabel": "보상 안내 연락처",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 242.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 267.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 292.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 329.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 353.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 4,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 377.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 5,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 401.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 6,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 438.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 7,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 462.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 8,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 486.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 9,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 510.9,
+          "y": 628.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 10,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "segments": [
+          {
+            "sliceStart": 0,
+            "sliceEnd": 3
+          },
+          {
+            "sliceStart": 3,
+            "sliceEnd": 7
+          },
+          {
+            "sliceStart": 7,
+            "sliceEnd": 11
+          }
+        ]
+      }
+    },
+    {
+      "fieldKey": "payment_bank_name",
+      "label": "금융기관",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 7,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "claimDataKey": "bankName"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 106.9,
+          "y": 221.51,
+          "width": 78.4,
+          "height": 23.9,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "payment_account_number",
+      "label": "계좌번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 8,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "claimDataKey": "accountNumber"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 91.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0
+        },
+        {
+          "page": 0,
+          "x": 115.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1
+        },
+        {
+          "page": 0,
+          "x": 139.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2
+        },
+        {
+          "page": 0,
+          "x": 163.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3
+        },
+        {
+          "page": 0,
+          "x": 186.9,
+          "y": 194.1,
+          "width": 20,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 4
+        },
+        {
+          "page": 0,
+          "x": 209.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 5
+        },
+        {
+          "page": 0,
+          "x": 233.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 6
+        },
+        {
+          "page": 0,
+          "x": 257.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 7
+        },
+        {
+          "page": 0,
+          "x": 281.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 8
+        },
+        {
+          "page": 0,
+          "x": 306.9,
+          "y": 194.1,
+          "width": 24,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 9
+        },
+        {
+          "page": 0,
+          "x": 331.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 10
+        },
+        {
+          "page": 0,
+          "x": 355.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 11
+        },
+        {
+          "page": 0,
+          "x": 380.9,
+          "y": 194.1,
+          "width": 24,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 12
+        },
+        {
+          "page": 0,
+          "x": 407.4,
+          "y": 194.1,
+          "width": 25,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 13
+        },
+        {
+          "page": 0,
+          "x": 432.9,
+          "y": 194.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 14
+        },
+        {
+          "page": 0,
+          "x": 457.4,
+          "y": 194.1,
+          "width": 23,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 15
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "digitCount": 16,
+        "valueKind": "digits_only",
+        "digitAlign": "left"
+      }
+    },
+    {
+      "fieldKey": "claim_written_date",
+      "label": "작성일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 9,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 143,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 159,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 181,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "x": 197,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "x": 213,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "day"
+        },
+        {
+          "page": 0,
+          "x": 229,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "day"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "date",
+        "yearDigits": 2,
+        "segments": [
+          {
+            "datePart": "year"
+          },
+          {
+            "datePart": "year"
+          },
+          {
+            "datePart": "month"
+          },
+          {
+            "datePart": "month"
+          },
+          {
+            "datePart": "day"
+          },
+          {
+            "datePart": "day"
+          }
+        ]
+      }
+    },
+    {
+      "fieldKey": "claim_applicant_name",
+      "label": "작성자 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 10,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name",
+        "customerFieldLabel": "성명",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 368,
+          "y": 73,
+          "width": 75,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "maskBackground": true
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_insured",
+      "label": "피보험자 서명",
+      "fieldType": "signature",
+      "required": true,
+      "orderIndex": 11,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 525,
+          "y": 67,
+          "width": 30,
+          "height": 20,
+          "align": "left",
+          "fieldTypeHint": "signature"
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_guardian",
+      "label": "법정대리인 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 12,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 475,
+          "y": 65,
+          "width": 31,
+          "height": 18,
+          "align": "left",
+          "fieldTypeHint": "signature"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_workplace_name",
+      "label": "직장명",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "job",
+        "customerFieldLabel": "직업",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 496,
+          "y": 682.1,
+          "width": 140,
+          "height": 18,
+          "fontSize": 11,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 101,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_victim_name",
+      "label": "피해자 성명",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 138.6,
+          "y": 655.56,
+          "width": 83.2,
+          "height": 24.2,
+          "fontSize": 11,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 102,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_victim_phone",
+      "label": "피해자 연락처",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 242.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 267.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 292.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2,
+          "sliceStart": 0,
+          "sliceEnd": 3
+        },
+        {
+          "page": 0,
+          "x": 329.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 353.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 4,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 377.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 5,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 401.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 6,
+          "sliceStart": 3,
+          "sliceEnd": 7
+        },
+        {
+          "page": 0,
+          "x": 438.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 7,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 462.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 8,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 486.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 9,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        },
+        {
+          "page": 0,
+          "x": 510.9,
+          "y": 655.55,
+          "width": 22,
+          "height": 21.1,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 10,
+          "sliceStart": 7,
+          "sliceEnd": 11
+        }
+      ],
+      "orderIndex": 103,
+      "inputRole": "customer",
+      "required": false,
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "segments": [
+          {
+            "sliceStart": 0,
+            "sliceEnd": 3
+          },
+          {
+            "sliceStart": 3,
+            "sliceEnd": 7
+          },
+          {
+            "sliceStart": 7,
+            "sliceEnd": 11
+          }
+        ]
+      }
+    },
+    {
+      "fieldKey": "claim_notify_name",
+      "label": "보상안내대상자 성명",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name",
+        "customerFieldLabel": "성명",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 97,
+          "y": 616.56,
+          "width": 47,
+          "height": 24,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 104,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_medical_aid",
+      "label": "의료급여",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 105,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 218,
+          "y": 676.1,
+          "width": 12,
+          "height": 10,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 290,
+          "y": 676.1,
+          "width": 12,
+          "height": 10,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_ampm",
+      "label": "오전/오후",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 106,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 490.32,
+          "y": 423,
+          "width": 7.56,
+          "height": 9.72,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "am",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 542.16,
+          "y": 423.36,
+          "width": 7.56,
+          "height": 9.36,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "pm",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_extra",
+      "label": "추가안내방법",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 107,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 100.08,
+          "y": 600.84,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "email",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 286.92,
+          "y": 600.84,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "fax",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 424.08,
+          "y": 600.84,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "phone",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_extra_email",
+      "label": "추가안내 E-mail",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 224,
+          "y": 600.75,
+          "width": 52,
+          "height": 8,
+          "fontSize": 6,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 108,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_notify_extra_fax",
+      "label": "추가안내 FAX",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 340,
+          "y": 600.75,
+          "width": 86,
+          "height": 8,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 109,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_notify_extra_phone",
+      "label": "추가안내 유선",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 476,
+          "y": 600.75,
+          "width": 80,
+          "height": 8,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 110,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_other_insurance_status",
+      "label": "타보험 해당",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 111,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 334.08,
+          "y": 556.2,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 424.08,
+          "y": 556.2,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_other_insurance",
+      "label": "타보험사",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 112,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 64.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "samsung_fire",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 109.8,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "hyundai_marine",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 155.88,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "db_insurance",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 201.96,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "kb_insurance",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 240.84,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "hanwha",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 286.92,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "heungkuk",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 334.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "lotte",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 379.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "nh",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 424.08,
+          "y": 540.36,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "meritz",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_type",
+      "label": "사고유형",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 114,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 100.08,
+          "y": 470.52,
+          "width": 7.56,
+          "height": 9.36,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disease",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 236.16,
+          "y": 470.52,
+          "width": 7.56,
+          "height": 9.36,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "injury",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 323.28,
+          "y": 470.16,
+          "width": 7.56,
+          "height": 9.72,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "compensation",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 453.24,
+          "y": 470.16,
+          "width": 7.56,
+          "height": 9.72,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "property",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_treatment_detail",
+      "label": "세부유형",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 115,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 77.04,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "inpatient",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 126,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "outpatient",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 175.32,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "surgery",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 224.28,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "diagnosis",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 273.6,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "death",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 322.92,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "disability",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 371.88,
+          "y": 448.92,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "driver",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_datetime",
+      "label": "사고일시",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "claimDataKey": "treatmentDate"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 85.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 109.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 133.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 2,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 157.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 3,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "x": 196.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "x": 220.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "x": 259.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "day"
+        },
+        {
+          "page": 0,
+          "x": 283.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "day"
+        },
+        {
+          "page": 0,
+          "x": 322.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "hour"
+        },
+        {
+          "page": 0,
+          "x": 346.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "hour"
+        },
+        {
+          "page": 0,
+          "x": 385.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 0,
+          "datePart": "minute"
+        },
+        {
+          "page": 0,
+          "x": 409.9,
+          "y": 429.1,
+          "width": 22,
+          "height": 22,
+          "fontSize": 11,
+          "align": "center",
+          "positionAnchor": "center",
+          "charIndex": 1,
+          "datePart": "minute"
+        }
+      ],
+      "orderIndex": 116,
+      "inputRole": "customer",
+      "required": false,
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "datetime",
+        "segments": [
+          {
+            "datePart": "year"
+          },
+          {
+            "datePart": "month"
+          },
+          {
+            "datePart": "day"
+          },
+          {
+            "datePart": "hour"
+          },
+          {
+            "datePart": "minute"
+          }
+        ]
+      }
+    },
+    {
+      "fieldKey": "claim_description",
+      "label": "사고경위",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "claimDataKey": "claimDescription"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 70.5,
+          "y": 398,
+          "width": 227,
+          "height": 22,
+          "fontSize": 10,
+          "align": "left",
+          "minFontSize": 6,
+          "maskBackground": true
+        }
+      ],
+      "orderIndex": 117,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_accident_place",
+      "label": "사고장소",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 473,
+          "y": 397,
+          "width": 230,
+          "height": 22,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 118,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_diagnosis",
+      "label": "진단명",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 185.85,
+          "y": 371.06,
+          "width": 248.3,
+          "height": 17.2,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 119,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_hospital_name",
+      "label": "최초내원병원",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 396,
+          "y": 373,
+          "width": 76,
+          "height": 18,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 120,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_hospital_department",
+      "label": "진료과",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 506,
+          "y": 373,
+          "width": 92,
+          "height": 18,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 121,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_motorcycle",
+      "label": "이륜차",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 122,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 109.8,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 145.08,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_auto_insurance",
+      "label": "자동차보험 처리",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 123,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 362.88,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 403.92,
+          "y": 346.68,
+          "width": 8.28,
+          "height": 8.28,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_auto_insurer",
+      "label": "처리보험사",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 568,
+          "y": 352,
+          "width": 22,
+          "height": 16,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 124,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_vehicle_number",
+      "label": "차량번호",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 208.55,
+          "y": 331.06,
+          "width": 202.9,
+          "height": 17,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 125,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_vehicle_seat",
+      "label": "탑승위치",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 126,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 363,
+          "y": 327,
+          "width": 8,
+          "height": 8,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "driver",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 404,
+          "y": 327,
+          "width": 8,
+          "height": 8,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "passenger",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 447,
+          "y": 327,
+          "width": 8,
+          "height": 8,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "rear",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 492,
+          "y": 327,
+          "width": 8,
+          "height": 8,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "walking",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 537,
+          "y": 327,
+          "width": 8,
+          "height": 8,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "other",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_partial",
+      "label": "일부청구",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 382,
+          "y": 299,
+          "width": 185,
+          "height": 11,
+          "fontSize": 8,
+          "align": "left",
+          "maskBackground": true
+        }
+      ],
+      "orderIndex": 128,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_auto_debit",
+      "label": "자동이체 요청",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 129,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 145.08,
+          "y": 243.36,
+          "width": 7.56,
+          "height": 9.36,
+          "fontSize": 10,
+          "align": "center",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "payment_account_holder_ssn",
+      "label": "예금주 주민번호",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn",
+        "customerFieldLabel": "주민번호",
+        "fallbackText": null,
+        "transformType": null
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 385.8,
+          "y": 221.51,
+          "width": 144.6,
+          "height": 23.9,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 130,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "payment_account_relation",
+      "label": "피보험자와의 관계",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 548.5,
+          "y": 219,
+          "width": 79,
+          "height": 18,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 131,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "payment_account_holder",
+      "label": "예금주명",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual",
+        "claimDataKey": "accountHolder"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 230.3,
+          "y": 221.51,
+          "width": 78.4,
+          "height": 23.9,
+          "fontSize": 9,
+          "align": "left",
+          "positionAnchor": "center"
+        }
+      ],
+      "orderIndex": 132,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_guardian_name",
+      "label": "법정대리인",
+      "fieldType": "text",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 277,
+          "y": 81.5,
+          "width": 58,
+          "height": 10,
+          "fontSize": 8,
+          "align": "left"
+        }
+      ],
+      "orderIndex": 133,
+      "inputRole": "customer",
+      "required": false
+    },
+    {
+      "fieldKey": "claim_intake_additional",
+      "label": "추가접수",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 127,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 220,
+          "y": 299,
+          "width": 92,
+          "height": 11,
+          "fontSize": 7,
+          "align": "left"
+        }
+      ]
+    }
+  ]
+}

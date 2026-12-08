@@ -37,6 +37,16 @@ export function dedupeRadioPlacementsInFields(fields: PdfFieldSpec[]): PdfFieldS
  */
 export function validatePdfTemplateFieldsForSave(fields: PdfFieldSpec[]): string | null {
   for (const f of fields) {
+    const mode = f.textOutput?.mode ?? 'text'
+    if (mode === 'digits') {
+      const count = f.textOutput?.digitCount ?? 0
+      if (count < 1) {
+        return `"${f.label}" digits 모드: 칸 수가 필요합니다.`
+      }
+      if (f.placements.length !== count) {
+        return `"${f.label}" digits 모드: placement ${count}개가 필요합니다 (현재 ${f.placements.length}개).`
+      }
+    }
     if (f.fieldType !== 'radio') continue
     const opts = f.options ?? []
     if (opts.length === 0) {

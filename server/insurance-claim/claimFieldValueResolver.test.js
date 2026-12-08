@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { isCheckboxPlacementChecked } from '../pdf-engine/renderer/checkboxStampLogic.js'
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
 import { applyConsentFormCheckboxValues } from './buildInsuranceClaimStampPayload.js'
 
@@ -25,7 +26,7 @@ test('보험청구 전용 필드 그룹은 snapshot 데이터에서 해석한다
   assert.deepEqual(values, {
     insured_name: '피보험자',
     contractor_name: '계약자',
-    claim_claim_type: '질병',
+    claim_claim_type: 'disease',
     payment_bank_name: '국민은행',
   })
 })
@@ -146,6 +147,18 @@ test('동의서 consentTarget=contractor — useSecondaryCustomer 무시하고 �
   assert.equal(values.insured_name, '계약자')
 })
 
+test('동의서 consent_p4_written_date — claimData에 저장된 동의일을 스탬프한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [{ fieldKey: 'consent_p4_written_date', fieldType: 'text' }],
+    {
+      insuredSnapshot: { name: '홍길동' },
+      claimData: { consentP4WrittenDate: '2025-12-02' },
+    },
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(values.consent_p4_written_date, '2025-12-02')
+})
+
 test('동의서 consentTarget=insured — contractorSameAsInsured=true면 계약자 좌표에도 피보험자 성함', () => {
   const values = resolveInsuranceClaimFieldValues(
     [{ fieldKey: 'contractor_name' }],
@@ -157,6 +170,242 @@ test('동의서 consentTarget=insured — contractorSameAsInsured=true면 계약
     { documentType: 'consent_form', consentTarget: 'insured' },
   )
   assert.equal(values.contractor_name, '홍길동')
+})
+
+test('customer mapping — beneficiary 필드키는 beneficiarySnapshot 을 사용한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      {
+        fieldKey: 'claim_beneficiary_name',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'name', useSecondaryCustomer: false },
+      },
+      {
+        fieldKey: 'payment_account_holder_ssn',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'ssn', useSecondaryCustomer: false },
+      },
+    ],
+    {
+      insuredSnapshot: { name: '피보험자', ssn: '900101-1234567' },
+      beneficiarySnapshot: { name: '수익자A', ssn: '850101-1234567' },
+      paymentData: { accountHolder: '예금주B', holderSsn: '880101-1234567' },
+    },
+  )
+  assert.equal(values.claim_beneficiary_name, '수익자A')
+  assert.equal(values.payment_account_holder_ssn, '880101-1234567')
+})
+
+test('beneficiarySnapshot 이 없으면 기존 피보험자 매핑을 유지한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      {
+        fieldKey: 'consent_p3_beneficiary_name',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'name', useSecondaryCustomer: false },
+      },
+    ],
+    { insuredSnapshot: { name: '피보험자' } },
+  )
+  assert.equal(values.consent_p3_beneficiary_name, '피보험자')
+})
+
+test('질병 청구 — 사고일시·장소 필드는 빈 값으로 스탬프하지 않음', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'claim_accident_datetime', fieldType: 'text' },
+      { fieldKey: 'claim_accident_place', fieldType: 'text' },
+      { fieldKey: 'accident_date', fieldType: 'date' },
+    ],
+    {
+      ...sampleInput,
+      claimData: {
+        claimType: 'disease',
+        accidentDate: '2026-01-01',
+        claim_accident_datetime: '2026-01-01T12:00:00',
+        claim_accident_place: '서울',
+      },
+    },
+  )
+  assert.equal(values.claim_accident_datetime, '')
+  assert.equal(values.claim_accident_place, '')
+  assert.equal(values.accident_date, '')
+})
+
+test('상해 청구 — 사고일시·장소 값을 유지한다', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'claim_accident_datetime', fieldType: 'text' },
+      { fieldKey: 'claim_accident_place', fieldType: 'text' },
+    ],
+    {
+      ...sampleInput,
+      claimData: {
+        claimType: 'injury',
+        accidentDatetime: '2026-03-02T09:30:00',
+        accidentPlace: '부산',
+      },
+    },
+  )
+  assert.equal(values.claim_accident_datetime, '2026-03-02T09:30:00')
+  assert.equal(values.claim_accident_place, '부산')
+})
+
+test('청구 유형 체크박스 — 선택한 유형만 yes', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_type_disease',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'yes' }],
+    },
+    {
+      fieldKey: 'claim_type_injury',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'yes' }],
+    },
+    {
+      fieldKey: 'claim_type_traffic',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'yes' }],
+    },
+  ]
+  const injuryValues = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, claimType: 'injury' },
+  })
+  assert.equal(isCheckboxPlacementChecked(injuryValues.claim_type_disease, fields[0].placements[0]), false)
+  assert.equal(isCheckboxPlacementChecked(injuryValues.claim_type_injury, fields[1].placements[0]), true)
+  assert.equal(isCheckboxPlacementChecked(injuryValues.claim_type_traffic, fields[2].placements[0]), false)
+
+  const diseaseValues = resolveInsuranceClaimFieldValues(fields, sampleInput)
+  assert.equal(isCheckboxPlacementChecked(diseaseValues.claim_type_disease, fields[0].placements[0]), true)
+  assert.equal(isCheckboxPlacementChecked(diseaseValues.claim_type_injury, fields[1].placements[0]), false)
+})
+
+test('보상안내 별도 지정 — other일 때만 이름·연락처 채움', () => {
+  const fields = [
+    { fieldKey: 'claim_notify_name', fieldType: 'text' },
+    { fieldKey: 'claim_notify_extra_phone', fieldType: 'text' },
+    { fieldKey: 'claim_notify_target_other', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+  ]
+  const filled = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: {
+      ...sampleInput.claimData,
+      notifyTarget: 'other',
+      notifyName: '안내담당',
+      notifyPhone: '010-0000-0000',
+    },
+  })
+  assert.equal(filled.claim_notify_name, '안내담당')
+  assert.equal(filled.claim_notify_extra_phone, '010-0000-0000')
+
+  const blank = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, notifyTarget: 'insured', notifyName: '숨김', notifyPhone: '010' },
+  })
+  // 별도 지정이 아니면 입력해 둔 별도 이름·연락처는 쓰지 않고 기존 필드 매핑을 따른다.
+  assert.notEqual(blank.claim_notify_name, '숨김')
+  assert.notEqual(blank.claim_notify_extra_phone, '010')
+})
+
+test('보상안내 대상 — notifyTarget other 체크박스', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_notify_target_other',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target',
+      fieldType: 'checkbox',
+      placements: [
+        { checkedValue: 'insured' },
+        { checkedValue: 'contractor' },
+        { checkedValue: 'other' },
+      ],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, notifyTarget: 'other' },
+  })
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_other, fields[0].placements[0]), true)
+  assert.equal(values.claim_notify_target, 'other')
+})
+
+test('보상안내 대상 — notifyTarget이 있으면 선택한 체크박스만 체크', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_notify_target_insured',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target_contractor',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target_other',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_notify_target',
+      fieldType: 'checkbox',
+      placements: [
+        { checkedValue: 'insured' },
+        { checkedValue: 'contractor' },
+        { checkedValue: 'other' },
+      ],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, notifyTarget: 'contractor' },
+  })
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_insured, fields[0].placements[0]), false)
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_contractor, fields[1].placements[0]), true)
+  assert.equal(isCheckboxPlacementChecked(values.claim_notify_target_other, fields[2].placements[0]), false)
+  assert.equal(values.claim_notify_target, 'contractor')
+})
+
+test('자동이체 계좌 — accountType auto_debit이면 claim_auto_debit 체크', () => {
+  const field = {
+    fieldKey: 'claim_auto_debit',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'agree' }],
+  }
+  const checked = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    paymentData: { ...sampleInput.paymentData, accountType: 'auto_debit' },
+  })
+  assert.equal(isCheckboxPlacementChecked(checked.claim_auto_debit, field.placements[0]), true)
+
+  const unchecked = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    paymentData: { ...sampleInput.paymentData, accountType: 'normal' },
+  })
+  assert.equal(isCheckboxPlacementChecked(unchecked.claim_auto_debit, field.placements[0]), false)
+})
+
+test('자료 첨부 모드 — 사고장소·경위 텍스트는 공란', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'claim_accident_place', fieldType: 'text' },
+      { fieldKey: 'claim_description', fieldType: 'textarea' },
+    ],
+    {
+      ...sampleInput,
+      claimData: {
+        claimType: 'injury',
+        accidentPlace: '서울',
+        description: '다침',
+        accidentPlaceInputMode: 'attachment',
+        descriptionInputMode: 'attachment',
+      },
+    },
+  )
+  assert.equal(values.claim_accident_place, '')
+  assert.equal(values.claim_description, '')
 })
 
 test('청구서 claim_form — 기존 필드 매핑 유지', () => {
@@ -173,7 +422,20 @@ test('청구서 claim_form — 기존 필드 매핑 유지', () => {
   assert.deepEqual(values, {
     insured_name: '피보험자',
     contractor_name: '계약자',
-    claim_claim_type: '질병',
+    claim_claim_type: 'disease',
     payment_bank_name: '국민은행',
   })
+})
+
+test('청구 유형 체크박스 — 배치 checkedValue(agree)를 그대로 사용', () => {
+  const fields = [
+    { fieldKey: 'claim_type_injury', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+    { fieldKey: 'claim_type_disease', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+  ]
+  const filled = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, claimType: 'injury' },
+  })
+  assert.equal(filled.claim_type_injury, 'agree')
+  assert.equal(filled.claim_type_disease, '')
 })

@@ -146,6 +146,15 @@ export function normalizeFieldDataMapping(raw) {
   const useSecondaryCustomer = readUseSecondaryCustomerFlag(
     src.useSecondaryCustomer ?? src.use_secondary_customer,
   )
+  const consentChoice = src.consentChoice === true || src.consent_choice === true ? true : undefined
+  const claimDataKeyRaw = src.claimDataKey ?? src.claim_data_key
+  const consentClaimDataKeyRaw = src.consentClaimDataKey ?? src.consent_claim_data_key
+  const claimDataKey =
+    typeof claimDataKeyRaw === 'string' && claimDataKeyRaw.trim() ? claimDataKeyRaw.trim() : null
+  const consentClaimDataKey =
+    typeof consentClaimDataKeyRaw === 'string' && consentClaimDataKeyRaw.trim()
+      ? consentClaimDataKeyRaw.trim()
+      : null
 
   const typeRaw = typeof dataSourceTypeRaw === 'string' ? dataSourceTypeRaw.trim().toLowerCase() : ''
   const dataSourceType = typeRaw === 'customer' ? 'customer' : 'manual'
@@ -179,6 +188,9 @@ export function normalizeFieldDataMapping(raw) {
       customerFieldLabel: null,
       fallbackText,
       transformType,
+      ...(consentChoice ? { consentChoice: true } : {}),
+      ...(claimDataKey ? { claimDataKey } : {}),
+      ...(consentClaimDataKey ? { consentClaimDataKey } : {}),
     }
   }
 
@@ -198,7 +210,14 @@ export function normalizeFieldDataMapping(raw) {
  */
 export function serializeFieldDataMapping(mapping) {
   const m = normalizeFieldDataMapping(mapping ?? defaultFieldDataMapping())
-  if (m.dataSourceType === 'manual' && !m.fallbackText && !m.transformType) {
+  if (
+    m.dataSourceType === 'manual' &&
+    !m.fallbackText &&
+    !m.transformType &&
+    !m.consentChoice &&
+    !m.claimDataKey &&
+    !m.consentClaimDataKey
+  ) {
     return null
   }
   if (m.dataSourceType === 'customer') {

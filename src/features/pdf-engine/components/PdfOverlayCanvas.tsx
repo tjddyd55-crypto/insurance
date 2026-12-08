@@ -33,6 +33,8 @@ import {
   PDF_STAMP_RADIO_OUTLINE_CSS,
   stampRadioBorderWidthFromRadius,
 } from '../lib/pdfStampRadioPreviewMath'
+import { hitTestOverlayMarkAtCanvasPoint } from '../lib/overlayMarkLabel'
+import { shouldShowMarkLabel } from '../lib/shouldShowMarkLabel'
 
 setupPdfWorker()
 
@@ -93,6 +95,8 @@ export interface OverlayMark {
    * true 이면 stampPdf 라디오와 동일: placement 박스 안에 빨간 테두리 원만 추가(저장 필드 타입 변경 없음).
    */
   stampRadioOutline?: boolean
+  /** 박스 마커 — x,y 앵커. 기본 corner(좌하단). digits 는 center. */
+  positionAnchor?: 'center' | null
 }
 
 export interface OverlayPick {
@@ -299,6 +303,8 @@ export function PdfOverlayCanvas({
   const [fatalErrorCode, setFatalErrorCode] = useState<PdfLoadErrorCode | 'unknown' | null>(null)
   const [warningCode, setWarningCode] = useState<PdfOverlayWarningCode | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
+  /** 이름표는 선택·호버 마크에만 표시한다. */
+  const [hoveredMarkId, setHoveredMarkId] = useState<string | null>(null)
   /** 미리보기 래퍼 가로폭 — ResizeObserver 로 갱신해 A4 목표 폭(794px) 스케일을 맞춘다. */
   const [previewInnerWidth, setPreviewInnerWidth] = useState(0)
 
@@ -344,8 +350,9 @@ export function PdfOverlayCanvas({
            박스의 "위쪽 모서리" 는 cyBottom - heightPx. */
         const widthPx = ((m.width as number) / pageSize.widthPt) * markCanvas.width
         const heightPx = ((m.height as number) / pageSize.heightPt) * markCanvas.height
-        const boxX = cx
-        const boxY = cyBottom - heightPx
+        const anchorCenter = m.positionAnchor === 'center'
+        const boxX = anchorCenter ? cx - widthPx / 2 : cx
+        const boxY = anchorCenter ? cyBottom - heightPx / 2 : cyBottom - heightPx
 
         if (m.stampRadioOutline) {
           const cxPx = boxX + widthPx / 2
@@ -373,7 +380,9 @@ export function PdfOverlayCanvas({
           ctx.strokeRect(boxX, boxY, widthPx, heightPx)
         }
 
-        drawMarkLabel(ctx, m.label, boxX + 2, boxY - 4)
+        if (shouldShowMarkLabel(m, hoveredMarkId)) {
+          drawMarkLabel(ctx, m.label, boxX + 2, boxY - 4)
+        }
       } else {
         /* 점 마커(기존 placement 하위 호환). */
         ctx.beginPath()
@@ -383,12 +392,14 @@ export function PdfOverlayCanvas({
         ctx.strokeStyle = MARK_STROKE
         ctx.lineWidth = 2
         ctx.stroke()
-        drawMarkLabel(ctx, m.label, cx + 11, cyBottom + 4)
+        if (shouldShowMarkLabel(m, hoveredMarkId)) {
+          drawMarkLabel(ctx, m.label, cx + 11, cyBottom + 4)
+        }
       }
     }
 
     if (drag) drawPreviewBox(ctx, drag)
-  }, [marks, pageIndex, drag, drawPreviewBox])
+  }, [marks, pageIndex, drag, drawPreviewBox, hoveredMarkId])
 
   /*
    * status 도 의존성에 넣는다.
@@ -400,6 +411,13 @@ export function PdfOverlayCanvas({
     if (status !== 'ready') return
     drawMarks()
   }, [drawMarks, status, previewInnerWidth])
+
+  useEffect(() => {
+    setHoveredMarkId((prev) => {
+      if (prev == null) return prev
+      return marks.some((m) => m.id === prev) ? prev : null
+    })
+  }, [marks])
 
   useEffect(() => {
     return () => {
@@ -646,39 +664,43 @@ export function PdfOverlayCanvas({
 
   /* ---------- 박스 모드: 드래그 ---------- */
 
-  const trySelectExistingMark = useCallback(
-    (clientX: number, clientY: number): boolean => {
+  const hitTestMarkAtClient = useCallback(
+    (clientX: number, clientY: number): string | null => {
       const canvas = canvasRef.current
       const pageSize = pageSizeRef.current
-      if (!canvas || !pageSize) return false
+      if (!canvas || !pageSize) return null
       const { x, y } = cssToCanvasPixels(clientX, clientY, canvas)
-      const hitRadius = 12
-      const pageMarks = [...marks].filter((m) => m.pageIndex === pageIndex).reverse()
-      for (const m of pageMarks) {
-        const cx = (m.x / pageSize.widthPt) * canvas.width
-        const cyBottom = ((pageSize.heightPt - m.y) / pageSize.heightPt) * canvas.height
-        const hasBox = typeof m.width === 'number' && typeof m.height === 'number' && m.width > 0 && m.height > 0
-        if (hasBox) {
-          const widthPx = ((m.width as number) / pageSize.widthPt) * canvas.width
-          const heightPx = ((m.height as number) / pageSize.heightPt) * canvas.height
-          const boxX = cx
-          const boxY = cyBottom - heightPx
-          if (x >= boxX && x <= boxX + widthPx && y >= boxY && y <= boxY + heightPx) {
-            onSelectMark?.(m.id)
-            return true
-          }
-          continue
-        }
-        const dx = x - cx
-        const dy = y - cyBottom
-        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
-          onSelectMark?.(m.id)
-          return true
-        }
-      }
-      return false
+      return hitTestOverlayMarkAtCanvasPoint(
+        {
+          marks,
+          pageIndex,
+          pageSize,
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+        },
+        x,
+        y,
+      )
     },
-    [marks, onSelectMark, pageIndex],
+    [marks, pageIndex],
+  )
+
+  const trySelectExistingMark = useCallback(
+    (clientX: number, clientY: number): boolean => {
+      const id = hitTestMarkAtClient(clientX, clientY)
+      if (id == null) return false
+      onSelectMark?.(id)
+      return true
+    },
+    [hitTestMarkAtClient, onSelectMark],
+  )
+
+  const updateHoveredMark = useCallback(
+    (clientX: number, clientY: number) => {
+      const nextId = hitTestMarkAtClient(clientX, clientY)
+      setHoveredMarkId((prev) => (prev === nextId ? prev : nextId))
+    },
+    [hitTestMarkAtClient],
   )
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -697,11 +719,15 @@ export function PdfOverlayCanvas({
   }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!drag) return
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const { x, y } = cssToCanvasPixels(e.clientX, e.clientY, canvas)
-    setDrag({ ...drag, currentX: x, currentY: y })
+    if (drag) {
+      const canvas = canvasRef.current
+      if (!canvas) return
+      const { x, y } = cssToCanvasPixels(e.clientX, e.clientY, canvas)
+      setDrag({ ...drag, currentX: x, currentY: y })
+      return
+    }
+    if (status !== 'ready') return
+    updateHoveredMark(e.clientX, e.clientY)
   }
 
   const finalizeDrag = useCallback(() => {
@@ -769,13 +795,15 @@ export function PdfOverlayCanvas({
   const handleMouseLeave = () => {
     /* 캔버스 밖으로 나가면 드래그를 "취소" 로 처리. 사용자가 의도한 박스가 아닐 가능성 크다. */
     if (drag) setDrag(null)
+    setHoveredMarkId((prev) => (prev === null ? prev : null))
   }
 
   const cursorStyle = useMemo<React.CSSProperties>(() => {
     if (!clickEnabled || status !== 'ready') return {}
+    if (hoveredMarkId) return { cursor: 'pointer' }
     if (mode === 'pick-box') return { cursor: 'crosshair' }
     return { cursor: 'crosshair' }
-  }, [clickEnabled, status, mode])
+  }, [clickEnabled, status, mode, hoveredMarkId])
 
   if (!pdfBuffer) {
     return (
