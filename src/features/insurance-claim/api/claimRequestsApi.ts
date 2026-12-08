@@ -63,6 +63,7 @@ export type ClaimCompany = {
 export type ClaimDocumentFieldSpec = {
   id?: number
   fieldKey: string
+  fieldName?: string
   label: string
   fieldType?: string
   required?: boolean
@@ -76,10 +77,12 @@ export type ClaimDocumentFieldSpec = {
     y?: number
     width?: number | null
     height?: number | null
+    checkedValue?: string
   }>
   dataMapping?: {
     dataSourceType?: string
     customerFieldKey?: string
+    consentChoice?: boolean
     useSecondaryCustomer?: boolean
   } | null
 }
@@ -89,7 +92,7 @@ export type ClaimDraftPayload = Omit<
   'id' | 'status' | 'sourceClaimRequestId' | 'insuranceCompanyName' | 'insuranceCompanyId' | 'createdAt' | 'updatedAt'
 >
 
-function authHeader(token: string) {
+function authHeader(token: string): Record<string, string> {
   const bearer = token.trim()
   return bearer ? { Authorization: `Bearer ${bearer}` } : {}
 }
@@ -243,7 +246,7 @@ export async function uploadClaimAttachment(token: string, requestId: number, fi
   if (!response.ok || !payload.attachment) {
     throw new Error(payload.message ?? '첨부파일 업로드에 실패했습니다.')
   }
-  return payload
+  return { ...payload, attachment: payload.attachment }
 }
 
 export async function uploadClaimSignature(

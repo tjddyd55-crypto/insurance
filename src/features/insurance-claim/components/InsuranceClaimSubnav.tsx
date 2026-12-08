@@ -17,13 +17,7 @@ export default function InsuranceClaimSubnav() {
       <NavLink
         to="/insurance-claim/requests"
         className={({ isActive }) => subnavLinkClass(isActive)}
-        isActive={(_, location) => {
-          const path = location.pathname
-          if (path === '/insurance-claim/requests') {
-            return true
-          }
-          return /^\/insurance-claim\/requests\/\d+/.test(path)
-        }}
+
       >
         청구내역
       </NavLink>

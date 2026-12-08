@@ -35,7 +35,7 @@ function resolvePersonInputFormat(field: ClaimTemplateFieldSpec): FormInputForma
 
 function ContractorSameControl({
   value,
-  disabled,
+  disabled = false,
   onChange,
 }: {
   value: boolean
@@ -190,7 +190,7 @@ function renderFieldInput(
 
 function TemplateFieldGrid({
   fields,
-  disabled,
+  disabled = false,
   getFieldValue,
   onFieldChange,
 }: Pick<Props, 'fields' | 'disabled' | 'getFieldValue' | 'onFieldChange'>) {

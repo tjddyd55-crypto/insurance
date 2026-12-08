@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '../../../components/dialog'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../lib/apiClient'
 import { FormButton } from '../../../components/form'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export default function InsuranceClaimPresetPanel({ token, documentId, onFieldsPatched }: Props) {
+  const { confirm, confirmDialog } = useConfirmDialog()
   const [loading, setLoading] = useState(true)
   const [applying, setApplying] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -68,9 +70,7 @@ export default function InsuranceClaimPresetPanel({ token, documentId, onFieldsP
 
   const onReplaceAll = async () => {
     if (!token.trim() || !canApply) return
-    const ok = window.confirm(
-      '기존 좌표를 모두 프리셋으로 교체합니다. 적용 직전 필드 스냅샷이 응답에 포함되며, 되돌리려면 스냅샷을 수동 저장하거나 다시 PUT하세요. 계속할까요?',
-    )
+    const ok = await confirm({ title: '프리셋 전체 교체', confirmLabel: '교체', tone: 'danger', message: '기존 좌표를 모두 프리셋으로 교체합니다. 적용 직전 필드 스냅샷이 응답에 포함되며, 되돌리려면 스냅샷을 수동 저장하거나 다시 PUT하세요. 계속할까요?' })
     if (!ok) return
     setApplying(true)
     setMessage('')
@@ -102,6 +102,7 @@ export default function InsuranceClaimPresetPanel({ token, documentId, onFieldsP
 
   return (
     <section className="insurance-claim-admin-page__preset-panel">
+      {confirmDialog}
       <h2 className="insurance-claim-admin-page__section-title">좌표 프리셋 (DEV)</h2>
       <p className="insurance-claim-admin-page__hint">
         업로드 PDF 지문이 프리셋과 일치할 때만 적용됩니다. 기본은 누락 필드만 추가합니다.
@@ -133,16 +134,16 @@ export default function InsuranceClaimPresetPanel({ token, documentId, onFieldsP
         </p>
       ) : null}
       <div className="insurance-claim-admin-page__preset-actions">
-        <FormButton type="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onApplyMissing()}>
+        <FormButton htmlType="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onApplyMissing()}>
           누락만 추가
         </FormButton>
-        <FormButton type="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onReplaceAll()}>
+        <FormButton htmlType="button" variant="secondary" disabled={!canApply || applying} onClick={() => void onReplaceAll()}>
           전체 재적용
         </FormButton>
-        <FormButton type="button" variant="secondary" disabled={testing} onClick={() => void onTestPdf()}>
+        <FormButton htmlType="button" variant="secondary" disabled={testing} onClick={() => void onTestPdf()}>
           가상 테스트 PDF
         </FormButton>
-        <FormButton type="button" variant="action" disabled={loading} onClick={() => void load()}>
+        <FormButton htmlType="button" variant="action" disabled={loading} onClick={() => void load()}>
           새로고침
         </FormButton>
       </div>
