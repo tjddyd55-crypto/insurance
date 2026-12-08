@@ -35,6 +35,7 @@ import {
 } from './repository/insuranceClaimCompanyRepo.js'
 import { claimFieldRowToDto } from './claimFieldDto.js'
 import { generateCaseRequests, buildStampRequestFromCase } from './claimCaseGenerateService.js'
+import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
 import { buildClaimFaxPrepPayload } from './claimFaxPrepService.js'
 import { createResendSameCaseAndRequest } from './claimResendSameService.js'
 import {
@@ -345,6 +346,53 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
       handleDbError(error, req, res)
     }
   })
+
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/preview/:kind',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const kind = String(req.params.kind ?? '').trim()
+        if (kind !== 'claim' && kind !== 'consent') {
+          return res.status(400).json({ message: '미리보기 종류는 claim 또는 consent 여야 합니다.' })
+        }
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+
+        const stampRequest = buildStampRequestFromCase(caseRow, {
+          id: request.id,
+          insuranceCompanyId: request.insuranceCompanyId,
+          insuranceCompanyName: request.insuranceCompanyName ?? request.companyName ?? null,
+          companyOverrides: request.companyOverrides ?? {},
+          signatureData: {},
+        })
+        const gen = await generateClaimRequestDocuments({
+          pool,
+          request: stampRequest,
+          storageUserId: 'agent-preview',
+          includeSignatures: false,
+          persist: false,
+          caseAttachments: [],
+        })
+        if (!gen.ok) return res.status(400).json({ message: gen.message, code: gen.code })
+        const doc = gen.metadata.documents.find((d) => d.kind === kind)
+        const buffer = doc?.previewBuffer ?? null
+        if (!buffer?.length) {
+          return res.status(404).json({ message: '미리보기를 생성할 수 없습니다.' })
+        }
+        res.setHeader('Content-Type', 'application/pdf')
+        res.setHeader('Content-Disposition', buildContentDisposition('preview.pdf', 'inline'))
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.end(buffer)
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
 
   apiRouter.get(
     '/insurance-claim/cases/:caseId/requests/:requestId/documents/:kind',

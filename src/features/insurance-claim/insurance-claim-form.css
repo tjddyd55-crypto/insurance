@@ -864,10 +864,20 @@
   margin-bottom: 16px;
 }
 
+@media (min-width: 768px) {
+  .insurance-claim-customer-select__search .form-input {
+    max-width: 480px;
+  }
+
+  .claim-person-search .form-input {
+    max-width: 480px;
+  }
+}
+
 .insurance-claim-customer-select__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .insurance-claim-customer-select__row {
@@ -876,7 +886,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 16px 20px;
   border: 1px solid var(--border-default, var(--claim-border));
   border-radius: 10px;
   background: var(--bg-surface, var(--claim-surface));
@@ -970,7 +980,7 @@
 }
 
 .claim-case-step--info .insurance-claim-form__field {
-  gap: 10px;
+  gap: 6px;
 }
 
 .claim-case-step--info .insurance-claim-form__label {
@@ -1418,39 +1428,43 @@
   text-align: left;
 }
 
-.claim-case-info__accident-pair {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px 16px;
+.claim-case-info__accident-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.claim-case-info__accident-stack .insurance-claim-form__field,
+.claim-case-info__accident-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.claim-case-info__accident-datetime {
+  width: 100%;
+  max-width: 640px;
 }
 
 @media (min-width: 768px) {
-  .claim-case-info__accident-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .claim-case-info__accident-datetime {
+    max-width: 320px;
   }
 }
 
-.claim-case-info__accident-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+.claim-case-info__place-input {
+  width: 100%;
+  max-width: 640px;
 }
 
-.claim-case-info__accident-col .claim-case-info__choice {
+.claim-case-info__accident-block .claim-case-info__choice {
   margin: 0;
-}
-
-.claim-case-info__accident-mode-placeholder {
-  visibility: hidden;
-  pointer-events: none;
-  margin: 0;
-}
-
-@media (max-width: 899px) {
-  .claim-case-info__accident-mode-placeholder {
-    display: none;
-  }
+  width: 100%;
 }
 
 .claim-case-info__attachment-hint {
@@ -1598,11 +1612,24 @@
   margin-bottom: 16px;
 }
 
+.claim-signature-insurer__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.claim-signature-insurer__title {
+  margin: 0;
+}
+
 .claim-signature-insurer {
-  margin-bottom: 16px;
-  padding: 12px;
+  margin-bottom: 12px;
+  padding: 16px 20px;
   border: 1px solid var(--border-default, var(--claim-border));
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-surface, var(--claim-surface));
 }
 
@@ -1677,11 +1704,25 @@
   min-height: 0;
 }
 
+.claim-signature-modal__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .claim-signature-modal__title {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.35;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.claim-signature-modal__head .form-button {
+  flex-shrink: 0;
 }
 
 .claim-signature-modal__divider {
@@ -1959,8 +2000,71 @@ button.claim-attach-item__thumb-wrap {
   color: var(--text-secondary, var(--claim-subtext));
 }
 
+.claim-app-files-import-panel {
+  padding: 0;
+}
+
+.claim-modal-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 86vh;
+}
+
+.claim-modal-shell__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-default, var(--claim-border));
+}
+
+.claim-modal-shell__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary, var(--claim-text));
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.claim-modal-shell__close:hover {
+  background: var(--bg-soft, var(--claim-soft));
+}
+
+.claim-modal-shell__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 60vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 16px 24px;
+  box-sizing: border-box;
+}
+
+.claim-modal-shell__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-default, var(--claim-border));
+}
+
 .claim-app-files-import__title {
-  margin: 0 0 12px;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .claim-app-files-import__empty {
@@ -2022,12 +2126,45 @@ button.claim-attach-item__thumb-wrap {
   min-height: 40px;
 }
 
-.claim-app-files-import__footer {
+.claim-app-files-import__group-empty {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-app-files-import__select-all,
+.claim-app-files-import__group-select {
+  margin-bottom: 8px;
+}
+
+.claim-app-files-import__selected-count {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-app-files-import__footer-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
-  margin-top: 16px;
+}
+
+.claim-app-files-import__zoom-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--btn-primary-bg, #2563eb);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.claim-app-files-import__footer {
+  margin: 0;
 }
 
 /* ── Document viewer ── */
@@ -2093,21 +2230,76 @@ button.claim-attach-item__thumb-wrap {
   min-width: 88px;
 }
 
+.claim-case-review__header .claim-case-review__hint {
+  margin: 8px 0 0;
+}
+
+.claim-case-review__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+  margin-bottom: 20px;
+}
+
+.claim-case-review__toolbar .form-button,
+.claim-case-review__toolbar .button {
+  min-height: 40px;
+}
+
 .claim-case-review__cards,
 .claim-case-detail__insurer {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .claim-case-review__card,
 .claim-case-detail__insurer {
-  padding: 16px;
+  padding: 16px 20px;
   border: 1px solid var(--border-default, var(--claim-border));
   border-radius: 12px;
   background: var(--bg-surface, var(--claim-surface));
 }
 
+.claim-case-review__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.claim-case-review__company-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.claim-case-review__status {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default, var(--claim-border));
+  background: var(--bg-soft, var(--claim-soft));
+}
+
+.claim-case-review__status--busy {
+  color: var(--btn-primary-bg, #2563eb);
+}
+
+.claim-case-review__status--done {
+  color: var(--text-success, #15803d);
+}
+
+.claim-case-review__status--error {
+  color: var(--text-danger, #b91c1c);
+}
+
+.claim-case-review__doc-actions,
 .claim-case-review__actions,
 .claim-case-review__downloads,
 .claim-case-detail__actions,
@@ -2115,7 +2307,11 @@ button.claim-attach-item__thumb-wrap {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
+}
+
+.claim-case-review__doc-actions .form-button {
+  min-height: 40px;
 }
 
 .claim-case-review__error-panel {

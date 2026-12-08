@@ -239,9 +239,21 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
     act(() => root.unmount())
   })
 
-  it('accident datetime column includes hidden input-mode row for PC alignment', () => {
+  it('accident info uses single column stack without placeholder row', () => {
     const { container, root } = renderStep({ claimType: 'injury' })
-    expect(container.querySelector('.claim-case-info__accident-mode-placeholder')).toBeTruthy()
+    expect(container.querySelector('.claim-case-info__accident-stack')).toBeTruthy()
+    expect(container.querySelector('.claim-case-info__accident-mode-placeholder')).toBeNull()
+    expect(container.querySelector('.claim-case-info__accident-pair')).toBeNull()
+    const stack = container.querySelector('.claim-case-info__accident-stack')
+    const stackHtml = stack?.innerHTML ?? ''
+    const typeIdx = stackHtml.indexOf('사고 유형')
+    const datetimeIdx = stackHtml.indexOf('사고일시')
+    const placeIdx = stackHtml.indexOf('사고장소')
+    const descIdx = stackHtml.indexOf('사고경위 및 치료내용')
+    expect(typeIdx).toBeGreaterThan(-1)
+    expect(datetimeIdx).toBeGreaterThan(typeIdx)
+    expect(placeIdx).toBeGreaterThan(datetimeIdx)
+    expect(descIdx).toBeGreaterThan(placeIdx)
     act(() => root.unmount())
   })
 })
