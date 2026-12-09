@@ -32,7 +32,7 @@ const SMS_AUTOMATION_TRIGGER_VARIABLE_OPTIONS: Record<SmsAutomationTriggerType, 
 }
 
 export function getAutomationVariableOptions(triggerType: SmsAutomationTriggerType): SmsVariableOption[] {
-  return [...SMS_COMMON_VARIABLE_OPTIONS, ...SMS_AUTOMATION_TRIGGER_VARIABLE_OPTIONS[triggerType]]
+  return [...SMS_COMMON_VARIABLE_OPTIONS, ...(Array.isArray(SMS_AUTOMATION_TRIGGER_VARIABLE_OPTIONS[triggerType]) ? SMS_AUTOMATION_TRIGGER_VARIABLE_OPTIONS[triggerType] : [])]
 }
 
 export const SMS_VARIABLE_BUTTONS_DEFAULT_HINT =
