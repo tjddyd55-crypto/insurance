@@ -15,7 +15,7 @@ import {
   buildPreviewCacheEntry,
   readPreviewCache,
 } from './smsAiRecurringPreviewCache.js'
-import { mutateAiRecurringRuleConfig } from './smsAiRecurringConfig.js'
+import { mutateAiRecurringRuleConfig, normalizeAiRecurringConfig } from './smsAiRecurringConfig.js'
 
 /**
  * 미리보기 — 실제 발송 없음
@@ -28,7 +28,9 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     err.publicMessage = 'AI 정기 자동문자 규칙을 찾을 수 없습니다.'
     throw err
   }
-  const config = rule.aiRecurring
+  const hasDraft = options.draftConfig != null
+  const draft = options.draftConfig
+  const config = hasDraft ? { ...normalizeAiRecurringConfig({ ...rule.aiRecurring, ...draft, referencePeriodDays: draft.referencePeriodDays === null ? 'all' : (draft.referencePeriodDays ?? rule.aiRecurring.referencePeriodDays ?? 30) }), occurrenceIndex: rule.aiRecurring.occurrenceIndex ?? 0 } : rule.aiRecurring
   const today = options.baseDate ?? getKstDateString()
 
   let targets = {
@@ -65,6 +67,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     config.generationMode === 'reference' || config.generationMode === 'mixed'
       ? selectReferenceMaterialsForGeneration(await listReferenceMaterialsForScope(executor, scope), {
           keywords: config.keywords,
+          extraInstructions: config.extraInstructions,
           periodDays: config.referencePeriodDays,
           nowYmd: today,
         })
@@ -85,7 +88,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
       sendable: targetCounts.sendable,
       excluded: targetCounts.excluded,
     })
-    if (options.pinNextOccurrenceBody === true && validated.ok) {
+    if (!hasDraft && options.pinNextOccurrenceBody === true && validated.ok) {
       await pinNextOccurrenceBody(executor, scope, ruleId, body)
     }
     return {
@@ -108,7 +111,8 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     }
   }
 
-  const cached = options.regenerate === true ? null : readPreviewCache(config, today, config.previewCache)
+  const cacheConfig = { ...config, referenceFingerprint: JSON.stringify(refs.map((r) => [r.id, r.updatedAt, r.status, buildReferenceSnippetForAi(r)])) }
+  const cached = hasDraft || options.regenerate === true ? null : readPreviewCache(cacheConfig, today, config.previewCache)
   if (cached) {
     const bytes = estimateSmsByteLength(cached.messageBody)
     const messageType = resolveMessageType(cached.messageBody)
@@ -175,11 +179,11 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
     excluded: targetCounts.excluded,
   })
 
-  if (gen.ok) {
+  if (gen.ok && !hasDraft) {
     await mutateAiRecurringRuleConfig(executor, scope, ruleId, (cfg) => ({
       ...cfg,
       previewCache: buildPreviewCacheEntry({
-        config: cfg,
+        config: { ...cfg, referenceFingerprint: cacheConfig.referenceFingerprint },
         dateYmd: today,
         messageBody: body,
         keywords: gen.selectedKeywords ?? [],
