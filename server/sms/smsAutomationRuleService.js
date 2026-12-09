@@ -146,6 +146,7 @@ export async function listAutomationRules(executor, scope) {
     SELECT *
     FROM sms_automation_rules
     WHERE tenant_id = $1 AND user_id = $2 AND deleted_at IS NULL
+      AND trigger_type IN ('BIRTHDAY', 'CAR_INSURANCE_EXPIRY', 'INSURANCE_AGE', 'CUSTOMER_SPECIAL_DATE')
     ORDER BY updated_at DESC, id DESC
     `,
     [scope.tenantId, scope.userId],
