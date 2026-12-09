@@ -109,6 +109,7 @@ export async function generateClaimRequestDocuments(deps) {
         computeSignedContentHash(requestForStamp, request.insuranceCompanyId, documentIds),
         [claimDocument, consentDocument], [claimFields, consentFields],
       ),
+      request._caseCommon == null,
     )
     if (!sigCheck.ok) {
       return { ok: false, httpStatus: 400, ...sigCheck }

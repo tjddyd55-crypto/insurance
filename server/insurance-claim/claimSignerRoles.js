@@ -213,18 +213,23 @@ function personNameFromCommon(common, role, overrides, effective) {
  * @param {object[]} consentFields
  * @returns {Array<{ role: ClaimSignerRole, label: string, personName: string }>}
  */
-export function requiredSignersForRequest(common, overrides, effectiveData, claimFields, consentFields) {
+export function requiredSignersForRequest(common, overrides, effectiveData, claimFields, consentFields, { legacy = false } = {}) {
   const allFields = [...(claimFields ?? []), ...(consentFields ?? [])]
   const templateRoles = collectSignatureRolesFromFields(allFields)
   for (const field of claimFields ?? []) {
-    if (field.fieldType === 'signature' && !signatureRoleFromFieldSpec(field)) templateRoles.add('insured')
+    if (!legacy && field.fieldType === 'signature' && !signatureRoleFromFieldSpec(field)) templateRoles.add('insured')
   }
-  if ((consentFields ?? []).some(field => field.fieldType === 'signature' &&
+  if (!legacy && (consentFields ?? []).some(field => field.fieldType === 'signature' &&
     [null, 'insured'].includes(signatureRoleFromFieldSpec(field)))) {
     templateRoles.add('insured')
     if ((overrides?.contractorMode ?? common?.contractorMode) === 'different') templateRoles.add('contractor')
   }
-  const rolesInForm = new Set([...templateRoles].map(role => canonicalClaimSignerRole(common, overrides, role)))
+  const rolesInForm = legacy ? templateRoles : new Set([...templateRoles].map(role => canonicalClaimSignerRole(common, overrides, role)))
+  const contractorMode = overrides?.contractorMode ?? common?.contractorMode ?? 'same'
+  const beneficiaryMode = overrides?.beneficiary?.mode ?? common?.beneficiaryMode ?? 'insured'
+  const legacyBeneficiaryNeedsSignature = (beneficiaryMode === 'contractor' && contractorMode === 'different') ||
+    (beneficiaryMode === 'custom' && text(common?.beneficiary?.name) !== '' &&
+      text(common?.beneficiary?.name) !== text(common?.insured?.name))
   /** @type {Array<{ role: ClaimSignerRole, label: string, personName: string }>} */
   const out = []
 
@@ -244,6 +249,8 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
 
   for (const role of roleOrder) {
     if (!rolesInForm.has(role)) continue
+    if (legacy && role === 'contractor' && contractorMode === 'same') continue
+    if (legacy && role === 'beneficiary' && !legacyBeneficiaryNeedsSignature) continue
     if (role === 'guardian' && !minor && !text(common?.guardian?.name)) continue
     if (role === 'guardian2' && !text(common?.guardian2?.name)) continue
     if (role === 'joint_custody' && !text(common?.guardian2?.name)) continue
@@ -258,7 +265,7 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
       role,
       label: ROLE_LABELS[role] ?? role,
       personName: personNameFromCommon(common, role, overrides, effectiveData),
-      missingSigner: !personNameFromCommon(common, role, overrides, effectiveData),
+      missingSigner: !legacy && !personNameFromCommon(common, role, overrides, effectiveData),
     })
   }
 

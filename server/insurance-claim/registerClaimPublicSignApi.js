@@ -87,7 +87,7 @@ async function loadLinkState(pool, token) {
 }
 
 async function loadRemoteSignatureTargets(pool, token, link, caseRow, secret) {
-  if (!token.startsWith('v2_')) return { valid: true, targets: null }
+  if (!/^v2_[\w-]{43}_[\w-]{43}$/.test(token)) return { valid: true, targets: null }
   const scope = { clause: 'TRUE', params: [] }
   const role = link.signerRole
   const targets = []
@@ -211,6 +211,7 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const token = String(req.params.token ?? '')
       const requestId = Number(req.params.requestId)
       const kind = String(req.params.kind ?? '')
+      if (!['claim', 'consent'].includes(kind)) return res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
       const session = String(req.query?.session ?? '')
       const decoded = verifyClaimAccessToken(session, jwtSecret, CLAIM_SIGN_SESSION_KIND)
       if (!decoded || Number(decoded.linkId) < 1) return res.status(401).json({ message: '세션이 유효하지 않습니다.' })
