@@ -61,3 +61,22 @@ test('isInsuredMinorAtKstToday uses KST age boundary', () => {
   assert.equal(isInsuredMinorAtKstToday('', '20000101', now), false)
   assert.equal(isInsuredMinorAtKstToday('', '20150101', now), true)
 })
+test('shared customer roles use a single signer and distinct consent copies require the appropriate signer', () => {
+  const insured = { name: '테스트 피보험자', ssn: '8001011000000' }
+  const contractor = { name: '테스트 계약자', ssn: '8001011000001' }
+  const beneficiary = { name: '테스트 수익자', ssn: '8001011000002' }
+  const claims = ['insured', 'contractor', 'beneficiary'].map(role => ({ fieldType: 'signature', fieldKey: `signature_${role}` }))
+  const consent = [{ fieldType: 'signature', fieldKey: 'signature' }]
+  for (const [contractorMode, beneficiaryMode, expected] of [
+    ['same', 'insured', ['insured']],
+    ['same', 'contractor', ['insured']],
+    ['same', 'custom', ['insured', 'beneficiary']],
+    ['different', 'insured', ['insured', 'contractor']],
+    ['different', 'contractor', ['insured', 'contractor']],
+    ['different', 'custom', ['insured', 'contractor', 'beneficiary']],
+  ]) {
+    const common = { insured, contractor, beneficiary, contractorMode, beneficiaryMode }
+    const effective = resolveEffectiveRequestData(common)
+    assert.deepEqual(requiredSignersForRequest(common, {}, effective, claims, consent).map(item => item.role), expected)
+  }
+})

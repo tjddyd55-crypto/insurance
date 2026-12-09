@@ -47,3 +47,21 @@ test('stampPdf — 가상 서명 주입 시 PDF 에 이미지가 들어간다', 
   const stamped = await stampPdf(template, fields, {}, payload.signaturePngByFieldKey)
   assert.ok(stamped.length > plain.length, 'stamped PDF should grow when signature image is embedded')
 })
+test('case stamping applies the contractor signature only to the contractor consent copy', async () => {
+  const { loadInsuranceClaimSignaturePngs } = await import('./buildInsuranceClaimStampPayload.js')
+  const fields = [{ fieldType: 'signature', fieldKey: 'signature_insured' }]
+  const signatures = {
+    insuredSignature: { inlinePngBase64: Buffer.from('insured-fixture').toString('base64') },
+    contractorSignature: { inlinePngBase64: Buffer.from('contractor-fixture').toString('base64') },
+  }
+  const scope = { caseCommon: { contractorMode: 'different', beneficiaryMode: 'contractor' } }
+  const [insured, contractor] = await Promise.all([
+    loadInsuranceClaimSignaturePngs(fields, signatures, 'insured', scope),
+    loadInsuranceClaimSignaturePngs(fields, signatures, 'contractor', scope),
+  ])
+  assert.equal(insured.signature_insured.toString(), 'insured-fixture')
+  assert.equal(contractor.signature_insured.toString(), 'contractor-fixture')
+  const mapped = await loadInsuranceClaimSignaturePngs(
+    [{ fieldType: 'signature', fieldKey: 'signature_beneficiary' }], signatures, null, scope)
+  assert.equal(mapped.signature_beneficiary.toString(), 'contractor-fixture')
+})

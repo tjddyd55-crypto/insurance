@@ -2596,3 +2596,44 @@ main.claim-public-sign-page .claim-public-sign-page__blocked {
   flex-wrap: wrap;
   margin-bottom: 8px;
 }
+
+.insurance-claim-single-page .insurance-claim-shell__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.insurance-claim-single-page .insurance-claim-shell__header > p {
+  grid-column: 1;
+}
+
+.insurance-claim-single-page .insurance-claim-shell__header > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.claim-person-signature [aria-disabled='true'] {
+  pointer-events: none;
+}
+
+.claim-person-signature__documents > div {
+  padding-block: 6px;
+}
+
+.claim-person-signature__documents label {
+  display: block;
+  margin-top: 4px;
+}
+
+.claim-person-signature__documents input {
+  margin-inline-end: 8px;
+}
+
+.claim-person-signature__document-link {
+  color: var(--text-primary);
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
