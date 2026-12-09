@@ -10,6 +10,10 @@ export function isActivePcNavigationPath(
   itemPath: string,
   search = '',
 ): boolean {
+  if (itemPath === '/insurance-claim/new') {
+    return pathname === '/insurance-claim' || pathname.startsWith('/insurance-claim/') ||
+      matchClaimRequestsMenuPath(pathname, search, '/claim-requests') === true
+  }
   const claimMatch = matchClaimRequestsMenuPath(pathname, search, itemPath)
   if (claimMatch !== null) {
     return claimMatch

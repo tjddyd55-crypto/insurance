@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { DOWNLOAD_LINKS } from '../constants/downloadLinks'
 import { ANDROID_APP_DOWNLOAD_URL, ONE_FC_APP_STORE_URL } from '../constants/appInstallLinks'
 import { FormButton } from '../../../components/form'
@@ -240,7 +241,7 @@ export function IntroductionInstallPage() {
             <FormButton
               htmlType="button"
               variant="secondary"
-              onClick={() => navigator.clipboard?.writeText(GPT_PROMPT_TEXT)}
+              onClick={() => copyTextToClipboard(GPT_PROMPT_TEXT)}
             >
               복사하기
             </FormButton>

@@ -26,8 +26,6 @@ import { getScenarioById } from '../storage/scenarioRepository'
 import type { SaveConsultationResult } from './useScenarioEditor'
 import { useCoverageShareHistory } from './useCoverageShareHistory'
 
-const SHARE_COPIED_TOAST = '복사되었습니다.'
-const SHARE_COPY_FAILED_TOAST = '링크를 복사하지 못했습니다.'
 
 type ConfirmFn = (options: {
   title: string
@@ -243,8 +241,7 @@ export function useCoverageShareFlow({
   const copyShareLink = useCallback(async () => {
     const url = await ensureShareLink()
     if (!url) return
-    const ok = await copyTextToClipboard(url)
-    showToast(ok ? SHARE_COPIED_TOAST : SHARE_COPY_FAILED_TOAST)
+    await copyTextToClipboard(url)
   }, [ensureShareLink, showToast])
 
   const shareAndCopy = useCallback(async () => {
@@ -276,8 +273,7 @@ export function useCoverageShareFlow({
       if (!created.pdfReady) {
         void uploadPdfInBackground(created.shareId, snapshot)
       }
-      const copied = await copyTextToClipboard(created.shareUrl)
-      showToast(copied ? SHARE_COPIED_TOAST : SHARE_COPY_FAILED_TOAST)
+    await copyTextToClipboard(created.shareUrl)
     } catch (error) {
       const message =
         provider.mode === 'preview-dev'
@@ -303,8 +299,7 @@ export function useCoverageShareFlow({
 
   const copyHistoryLink = useCallback(async (url: string | null) => {
     if (!url) return
-    const ok = await copyTextToClipboard(url)
-    showToast(ok ? SHARE_COPIED_TOAST : SHARE_COPY_FAILED_TOAST)
+    await copyTextToClipboard(url)
   }, [showToast])
 
   const revokeShare = useCallback(

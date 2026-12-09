@@ -1,3 +1,5 @@
+import { useAuth } from '../../auth/AuthProvider'
+import InsuranceClaimSubnav from '../../insurance-claim/components/InsuranceClaimSubnav'
 import { useParams, useSearchParams } from 'react-router-dom'
 import useIsMobile from '../../../hooks/useIsMobile'
 import ClaimRequestsAllNewsMobileStandalone from './claim-requests/ClaimRequestsAllNewsMobileStandalone'
@@ -9,6 +11,7 @@ import ClaimInboxPage from './ClaimInboxPage'
 import ClaimRequestsPage from './ClaimRequestsPage'
 
 export default function ClaimRequestsRoutePage() {
+  const { user } = useAuth()
   const isMobile = useIsMobile()
   const { customerId } = useParams<{ customerId?: string }>()
   const [searchParams] = useSearchParams()
@@ -21,7 +24,14 @@ export default function ClaimRequestsRoutePage() {
   const isAllNewsTab = claimTabParam === 'news-all'
 
   if (isInboxTab) {
-    return <ClaimInboxPage />
+    return user?.role === 'USER' ? (
+      <div className="claim-inbox-index">
+        <InsuranceClaimSubnav />
+        <div id="customer-workspace-page-panel" className="claim-index-paper sms-module__content" role="tabpanel">
+          <ClaimInboxPage />
+        </div>
+      </div>
+    ) : <ClaimInboxPage />
   }
 
   if (isMobile && isClaimsTab) {

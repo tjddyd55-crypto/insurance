@@ -22,14 +22,6 @@ function telHref(raw: string): string {
   return d ? `tel:${d}` : '#'
 }
 
-function copy(text: string, onCopyFeedback?: (message: string) => void) {
-  void copyToClipboard(text).then((ok) => {
-    onCopyFeedback?.(
-      ok ? '복사되었습니다.' : '복사하지 못했습니다. 번호를 직접 선택해 복사해 주세요.',
-    )
-  })
-}
-
 function renderPositionLabel(position: string | undefined | null) {
   const text = asTrimmedText(position)
   if (!text) {
@@ -54,7 +46,6 @@ export type CompanyCardProps =
       inlineEdit?: { field: (key: 'customerCenter'|'systemPhone'|'incallNumber'|'visitInfo') => ReactNode; contact: (id: number) => ReactNode; appended: ReactNode; footer: ReactNode }
       showEditButton?: boolean
       onEdit?: (entry: CompanyDirectoryEntry) => void
-      onCopyFeedback?: (message: string) => void
       /** 마지막 저장 기준 변경 요약(기준일 배지 + 변경 필드 빨간 강조). 없으면 강조/배지 미표시. */
       changeSummary?: CompanyDirectoryChangeSummary
       /** 연락처 조회 화면 보험사 로고. 미전달 시 제목은 텍스트만. */
@@ -65,12 +56,10 @@ export type CompanyCardProps =
       companyName: string
       before: CompanyHistorySnapshot
       after: CompanyHistorySnapshot
-      onCopyFeedback?: (message: string) => void
     }
 
 export function CompanyCard(props: CompanyCardProps) {
-  const onCopyFeedback = props.onCopyFeedback
-  const handleCopy = (text: string) => copy(text, onCopyFeedback)
+  const handleCopy = (text: string) => void copyToClipboard(text)
 
   if (props.variant === 'directory') {
     const c = props.entry

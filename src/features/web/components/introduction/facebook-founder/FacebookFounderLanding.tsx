@@ -1,4 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { copyTextToClipboard } from '../../../../../lib/clipboard'
+import { useCallback, type ReactNode } from 'react'
 
 import {
   FF_BASE_FEATURES,
@@ -19,8 +20,6 @@ import {
 } from '../../../config/facebookFounderLandingContent'
 import { FACEBOOK_LANDING_SCREENSHOTS } from '../../../config/facebookLandingScreenshots'
 import {
-  FACEBOOK_INTRO_PROMO_COPY_FAILED,
-  FACEBOOK_INTRO_PROMO_COPY_SUCCESS,
   getPublicFacebookPromoCode,
 } from '../../../config/facebookIntroductionPromo'
 import { INTRO_BRAND_NAME, type IntroSectionTone } from '../landing/introLandingConstants'
@@ -82,21 +81,9 @@ function FfMultilineTitle({ text }: { text: string }) {
 
 function FounderPromoBlock() {
   const promoCode = getPublicFacebookPromoCode()
-  const [copyMessage, setCopyMessage] = useState('')
 
   const handleCopy = useCallback(async () => {
-    if (!promoCode) {
-      setCopyMessage(FACEBOOK_INTRO_PROMO_COPY_FAILED)
-      return
-    }
-    try {
-      if (!navigator?.clipboard?.writeText) throw new Error('clipboard unavailable')
-      await navigator.clipboard.writeText(promoCode)
-      setCopyMessage(FACEBOOK_INTRO_PROMO_COPY_SUCCESS)
-      trackFacebookLandingEvent('facebook_coupon_copy')
-    } catch {
-      setCopyMessage(FACEBOOK_INTRO_PROMO_COPY_FAILED)
-    }
+    if (promoCode && await copyTextToClipboard(promoCode)) trackFacebookLandingEvent('facebook_coupon_copy')
   }, [promoCode])
 
   return (
@@ -110,9 +97,6 @@ function FounderPromoBlock() {
         {FF_PROMO.copyLabel}
       </button>
       <p className="ff-promo-block__hint">{FF_PROMO.hint}</p>
-      {copyMessage ? (
-        <p className="ff-promo-block__status" role="status" aria-live="polite">{copyMessage}</p>
-      ) : null}
     </div>
   )
 }

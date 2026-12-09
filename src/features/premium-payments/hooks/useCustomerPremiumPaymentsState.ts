@@ -88,7 +88,6 @@ export function useCustomerPremiumPaymentsState(
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [notFound, setNotFound] = useState(false)
-  const [copyHint, setCopyHint] = useState('')
 
   const [cardFormOpen, setCardFormOpen] = useState(false)
   const [editingCard, setEditingCard] = useState<PaymentCardRow | null>(null)
@@ -153,7 +152,6 @@ export function useCustomerPremiumPaymentsState(
     setContracts([])
     setError('')
     setNotFound(false)
-    setCopyHint('')
     setCardFormOpen(false)
     setEditingCard(null)
     setContractFormOpen(false)
@@ -164,22 +162,14 @@ export function useCustomerPremiumPaymentsState(
     void loadAll()
   }, [loadAll])
 
-  const showCopyHint = useCallback((message: string) => {
-    setCopyHint(message)
-    window.setTimeout(() => setCopyHint(''), 1800)
-  }, [])
-
   const copyPolicyNumber = useCallback(
     async (value: string | null | undefined) => {
       if (!value?.trim()) {
         return
       }
-      const ok = await copyTextToClipboard(value.trim())
-      if (ok) {
-        showCopyHint('증권번호를 복사했습니다.')
-      }
+      await copyTextToClipboard(value.trim())
     },
-    [showCopyHint],
+    [],
   )
 
   const copyCardNumber = useCallback(
@@ -188,12 +178,9 @@ export function useCustomerPremiumPaymentsState(
       if (!normalized) {
         return
       }
-      const ok = await copyTextToClipboard(normalized)
-      if (ok) {
-        showCopyHint('카드번호를 복사했습니다.')
-      }
+      await copyTextToClipboard(normalized)
     },
-    [showCopyHint],
+    [],
   )
 
   const copyCardExpiry = useCallback(
@@ -201,12 +188,9 @@ export function useCustomerPremiumPaymentsState(
       if (!expiry?.trim()) {
         return
       }
-      const ok = await copyTextToClipboard(expiry.trim())
-      if (ok) {
-        showCopyHint('유효기간을 복사했습니다.')
-      }
+      await copyTextToClipboard(expiry.trim())
     },
-    [showCopyHint],
+    [],
   )
 
   const openCreateCard = useCallback(() => {
@@ -414,7 +398,6 @@ export function useCustomerPremiumPaymentsState(
     error,
     busy,
     notFound,
-    copyHint,
     cardFormOpen,
     editingCard,
     cardForm,

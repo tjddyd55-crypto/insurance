@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../../lib/clipboard'
 import { FormButton } from '../../../../components/form'
 import { buildCustomerPublicSignUrl } from '../../userHistory/contractSignatureHistoryClient'
 import { SendSessionStatusBadge } from '../../userHistory/components/SendSessionStatusBadge'
@@ -68,11 +69,7 @@ export function SendSessionPanel({
 
   const copyLink = async (linkCode: string) => {
     const url = buildCustomerPublicSignUrl(linkCode)
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      window.prompt('링크를 복사하세요', url)
-    }
+    await copyTextToClipboard(url)
   }
 
   const openTab = (linkCode: string) => {

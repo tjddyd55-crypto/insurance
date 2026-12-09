@@ -33,7 +33,6 @@ export function CustomerCardPaymentPanels({
     error,
     busy,
     notFound,
-    copyHint,
     cardFormOpen,
     editingCard,
     cardForm,
@@ -78,7 +77,6 @@ export function CustomerCardPaymentPanels({
           {error}
         </p>
       ) : null}
-      {showMetaHints && copyHint ? <p className="premium-payments-page__hint">{copyHint}</p> : null}
 
       <PaymentCardsSection
         cards={cards}

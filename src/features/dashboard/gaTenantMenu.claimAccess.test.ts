@@ -54,23 +54,20 @@ describe('buildAppMenuForSession claim access', () => {
     const sections = sectionLabels(menu)
 
     expect(sections).toContain('고객관리')
-    expect(sections).toContain('청구하기')
+    expect(sections).not.toContain('청구하기')
     expect(sections).not.toContain('전자서명')
 
     expect(sections).not.toContain('신청서')
     expect(labels).not.toContain('신청서 작성내역')
-    expect(sections.indexOf('청구하기')).toBe(sections.indexOf('소식지') + 1)
-
-    expect(labels).toContain('신규 청구')
-    expect(labels).toContain('청구내역')
-    expect(labels).toContain('고객 앱 접수 청구')
-    expect(paths).toContain('/insurance-claim/new')
-    expect(paths).toContain('/insurance-claim/requests')
-    expect(paths).toContain('/claim-requests?claimTab=inbox')
+    expect(menu).toContainEqual(expect.objectContaining({ label: '청구하기', path: '/insurance-claim/new', directTopLevel: true }))
+    expect(menu.findIndex(entry => entry.type === 'link' && entry.label === '청구하기'))
+      .toBeGreaterThan(menu.findIndex(entry => entry.type === 'section' && entry.label === '소식지'))
+    expect(paths).not.toContain('/insurance-claim/requests')
+    expect(paths).not.toContain('/claim-requests?claimTab=inbox')
 
     expect(labels).toContain('고객소식지')
-    expect(labels).toContain('청구관리')
-    expect(paths).toContain('/claim-requests')
+    expect(labels).not.toContain('청구관리')
+    expect(paths).not.toContain('/claim-requests')
     expect(paths).toContain('/claim-requests?claimTab=news-all')
 
     expect(paths).not.toContain('/contracts/signatures/send')

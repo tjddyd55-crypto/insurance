@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useConfirmDialog } from '../../../components/dialog'
@@ -117,7 +118,6 @@ export default function ClaimRequestsPage() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [createdLink, setCreatedLink] = useState('')
   const [createdCode, setCreatedCode] = useState('')
-  const [copyResult, setCopyResult] = useState('')
   const [newsResult, setNewsResult] = useState('')
   const [linkedCustomers, setLinkedCustomers] = useState<LinkedCustomerItem[]>([])
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null)
@@ -284,7 +284,6 @@ export default function ClaimRequestsPage() {
   useEffect(() => {
     setCreatedLink('')
     setCreatedCode('')
-    setCopyResult('')
   }, [activeCustomerId])
 
   const loadLinkedCustomers = useCallback(async () => {
@@ -529,19 +528,11 @@ export default function ClaimRequestsPage() {
     }
   }
 
-  const handleCopyText = useCallback(async (value: string, label: string) => {
+  const handleCopyText = useCallback(async (value: string, _label: string) => {
     if (!value.trim()) {
       return
     }
-    try {
-      if (!navigator?.clipboard?.writeText) {
-        throw new Error('clipboard API unavailable')
-      }
-      await navigator.clipboard.writeText(value)
-      setCopyResult(`${label} 복사 완료`)
-    } catch {
-      setCopyResult(`${label} 복사 실패`)
-    }
+    await copyTextToClipboard(value)
   }, [])
 
   const handleOpenLinkPreview = useCallback(() => {
@@ -566,7 +557,6 @@ export default function ClaimRequestsPage() {
       return
     }
     await handleCopyText(displayedLink, 'URL')
-    setCopyResult('카카오톡으로 공유할 URL을 복사했습니다.')
   }, [displayedLink, handleCopyText])
 
   const handleSelectClaim = useCallback(
@@ -835,7 +825,6 @@ export default function ClaimRequestsPage() {
                   링크 미리보기
                 </FormButton>
               </div>
-              {copyResult ? <p className="claim-requests-page__copy-result">{copyResult}</p> : null}
             </article>
 
             <article className="claim-requests-page__status-card">

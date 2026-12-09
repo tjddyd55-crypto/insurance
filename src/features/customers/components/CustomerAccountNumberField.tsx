@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
 import FormButton from '../../../components/form/FormButton'
 import FormInput from '../../../components/form/FormInput'
 import { copyTextToClipboard } from '../../../lib/clipboard'
 import { CUSTOMER_ACCOUNT_NUMBER_PLACEHOLDER } from '../utils/customerDisplayFormat'
 
-const COPY_FEEDBACK_MS = 1500
 
 type CustomerCopyButtonProps = {
   /** 복사 대상 텍스트 (계좌번호 값만) */
@@ -19,33 +17,8 @@ type CustomerCopyButtonProps = {
  * 복사 로직/피드백을 한 곳에 모아 등록·수정·상세 화면이 동일하게 재사용한다.
  */
 export function CustomerCopyButton({ text, disabled, label = '복사', ariaLabel }: CustomerCopyButtonProps) {
-  const [copied, setCopied] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const trimmed = text.trim()
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current)
-      }
-    },
-    [],
-  )
-
-  const handleCopy = async () => {
-    if (!trimmed) {
-      return
-    }
-    const ok = await copyTextToClipboard(trimmed)
-    if (!ok) {
-      return
-    }
-    setCopied(true)
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-    }
-    timerRef.current = setTimeout(() => setCopied(false), COPY_FEEDBACK_MS)
-  }
+  const handleCopy = () => { if (trimmed) void copyTextToClipboard(trimmed) }
 
   return (
     <span className="customer-account-number__copy-wrap">
@@ -60,9 +33,7 @@ export function CustomerCopyButton({ text, disabled, label = '복사', ariaLabel
       >
         {label}
       </FormButton>
-      <span className="customer-account-number__feedback" role="status" aria-live="polite">
-        {copied ? '복사되었습니다.' : ''}
-      </span>
+
     </span>
   )
 }
