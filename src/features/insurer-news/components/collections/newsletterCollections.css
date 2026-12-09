@@ -495,3 +495,19 @@
   background: var(--bg-surface, #fff);
   color: var(--text-primary, var(--text-main));
 }
+
+.newsletter-insurer-filter__company-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.newsletter-insurer-filter__count {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.newsletter-insurer-filter__count--zero {
+  color: #737b86;
+}

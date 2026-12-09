@@ -12,6 +12,7 @@ export default function DynamicNewsletterBoardMobileView({
   onSearchQueryChange,
   openPathPrefix,
   noSearchResults,
+  adminPanel,
 }: DynamicNewsletterBoardViewProps) {
   const navigate = useNavigate()
   const title = board?.label ?? '소식지'
@@ -26,6 +27,7 @@ export default function DynamicNewsletterBoardMobileView({
           {board ? <span className="insurer-news-page__board-scope">{scopeLabel}</span> : null}
         </div>
       </header>
+      {adminPanel}
       <div className="insurer-news-filters insurer-news-list-searchbar">
         <label className="insurer-news-search insurer-news-searchbar">
           <span className="sr-only">소식지 검색</span>
