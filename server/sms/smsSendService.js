@@ -223,7 +223,7 @@ export async function listSmsCampaignRecipients(executor, scope, campaignId) {
     executor,
     `
     SELECT id, customer_id, phone, customer_name, message, status, skip_reason,
-           provider_message_id, fail_reason, sent_at, created_at, transport_type, provider_rejection_confirmed
+           provider_message_id, fail_reason, sent_at, created_at, transport_type, provider_rejection_confirmed, retry_claimed_at
     FROM sms_recipients
     WHERE campaign_id = $1 AND tenant_id = $2
     ORDER BY id ASC
@@ -241,7 +241,7 @@ export async function listSmsCampaignRecipients(executor, scope, campaignId) {
     providerMessageId: row.provider_message_id != null ? String(row.provider_message_id) : null,
     failReason: row.fail_reason != null ? String(row.fail_reason) : null,
     transportType: row.transport_type ?? null,
-    retryable: row.status === 'failed' && row.provider_rejection_confirmed === true && !row.provider_message_id && row.customer_id != null,
+    retryable: row.status === 'failed' && !row.retry_claimed_at && !/(network|timeout|통신|시간 초과|응답 없음)/i.test(String(row.fail_reason ?? '')) && !row.provider_message_id && row.customer_id != null,
     sentAt: row.sent_at ?? null,
     createdAt: row.created_at,
   }))
