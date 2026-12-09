@@ -1,5 +1,8 @@
+import { FormButton } from '../../../components/form'
+import { apiRequest } from '../../../lib/apiClient'
+import { NewsletterBoardAdminPostForm, newsletterBoardAdminPostPath } from '../components/NewsletterBoardAdminPostForm'
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import ResponsiveLayout from '../../../components/ResponsiveLayout'
 import GaRestrictedFeatureNotice from '../../../components/access/GaRestrictedFeatureNotice'
@@ -16,6 +19,9 @@ export function DynamicNewsletterBoardPage() {
   const { boardSlug = '' } = useParams<{ boardSlug: string }>()
   const { user, token } = useAuth()
   const isPublicAccount = isPublicGeneralAccount(user)
+  const [params, setParams] = useSearchParams()
+  const [creating, setCreating] = useState(false)
+  const editId = params.get('edit') || undefined
   const [searchQuery, setSearchQuery] = useState('')
   const canLoad = Boolean(token?.trim() && boardSlug.trim())
   const idleError = '소식지 메뉴를 불러올 수 없습니다.'
@@ -27,6 +33,12 @@ export function DynamicNewsletterBoardPage() {
   })
 
   const board = query.data?.kind === 'success' ? query.data.board : null
+  const adminPermission = useQuery({
+    queryKey: ['newsletter-admin-context', board?.id, token],
+    queryFn: () => apiRequest<{ label: string }>(`${newsletterBoardAdminPostPath(board!.id)}/context`, { token }),
+    enabled: Boolean(board?.id && token && ['SUPER_ADMIN', 'GA_ADMIN'].includes(user?.role ?? '')),
+    retry: false,
+  })
   const items = query.data?.kind === 'success' ? query.data.newsletters : []
   const accessForbidden = query.data?.kind === 'forbidden'
   const feedError =
@@ -76,6 +88,27 @@ export function DynamicNewsletterBoardPage() {
     onSearchQueryChange: setSearchQuery,
     openPathPrefix: `/portal/boards/${encodeURIComponent(boardSlug)}`,
     noSearchResults: searchQuery.trim() !== '' && filteredItems.length === 0,
+  }
+
+  if (board && token && adminPermission.data) {
+    viewProps.onEditPost = id => setParams({ edit: id })
+    viewProps.adminPanel = creating || editId ? (
+      <NewsletterBoardAdminPostForm
+        key={`${board.id}:${editId ?? 'new'}`}
+        boardId={board.id}
+        token={token}
+        newsletterId={editId}
+        onClose={changed => {
+          setCreating(false)
+          if (editId) setParams({}, { replace: true })
+          if (changed) void query.refetch()
+        }}
+      />
+    ) : (
+      <FormButton htmlType="button" variant="primary" onClick={() => setCreating(true)}>
+        소식지 등록
+      </FormButton>
+    )
   }
 
   return (

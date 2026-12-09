@@ -43,6 +43,7 @@ export function useNewsletterCollections(token: string | null | undefined, enabl
       }))
       try {
         await setNewsletterFavorite(token, id, next)
+        await refresh()
       } catch (e) {
         await refresh()
         throw e

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { NewsletterBoard, NewsletterItem } from '../../types'
 
 export type DynamicNewsletterBoardViewProps = {
@@ -10,4 +11,6 @@ export type DynamicNewsletterBoardViewProps = {
   onSearchQueryChange: (value: string) => void
   openPathPrefix: string
   noSearchResults: boolean
+  adminPanel?: ReactNode
+  onEditPost?: (id: string) => void
 }

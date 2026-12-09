@@ -149,6 +149,7 @@ export async function uploadBoardWriterAttachments(
   token: string,
   boardSlug: string,
   drafts: LocalAttachmentDraft[],
+  presignEndpoint = writerApiPath(`/boards/${encodeURIComponent(boardSlug)}/attachments/presign`),
 ): Promise<LocalAttachmentDraft[]> {
   const out: LocalAttachmentDraft[] = []
   for (const item of drafts) {
@@ -185,7 +186,7 @@ export async function uploadBoardWriterAttachments(
         uploadUrl: string
         objectKey: string
         putHeaders?: Record<string, string>
-      }>(writerApiPath(`/boards/${encodeURIComponent(boardSlug)}/attachments/presign`), {
+      }>(presignEndpoint, {
         method: 'POST',
         token,
         body: JSON.stringify({

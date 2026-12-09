@@ -270,6 +270,19 @@ export async function getNewsletterDetail(
   }
 }
 
+export async function getNewsletterInsurerCounts(
+  token: string,
+  gaCode: string,
+  search: string,
+  view: { kind: 'all' | 'favorites' } | { kind: 'folder'; folderId: string },
+  signal: AbortSignal,
+): Promise<InsurerSummary[]> {
+  const query = new URLSearchParams({ gaCode, limit: '1', q: search.trim(), collection: view.kind })
+  if (view.kind === 'folder') query.set('folderId', view.folderId)
+  const { insurers } = await apiRequest<InsurerNewsFeedResponse>(`/api/insurer-news/feed?${query}`, { token, signal })
+  return insurers
+}
+
 export async function getInsurersForGa(
   gaCode: string,
   token?: string | null,
