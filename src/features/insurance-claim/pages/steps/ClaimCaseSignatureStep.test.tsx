@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaimCaseRecord } from '../../api/claimCasesApi'
 import ClaimCaseSignatureStep from './ClaimCaseSignatureStep'
 
-const { getStatusMock, unsignedPreviewFetcherMock } = vi.hoisted(() => ({
+const { getStatusMock, unsignedPreviewFetcherMock, postSignatureMock } = vi.hoisted(() => ({
   getStatusMock: vi.fn(),
+  postSignatureMock: vi.fn(),
   unsignedPreviewFetcherMock: vi.fn(
     (_token: string, _caseId: number, _requestId: number, _kind: string) => async () => new Blob(),
   ),
@@ -15,7 +16,7 @@ const { getStatusMock, unsignedPreviewFetcherMock } = vi.hoisted(() => ({
 vi.mock('../../api/claimCasesApi', () => ({
   getClaimCaseSignatureStatus: (...args: unknown[]) => getStatusMock(...args),
   createClaimCaseSignLink: vi.fn(),
-  postClaimCaseInPersonSignature: vi.fn(),
+  postClaimCaseInPersonSignature: postSignatureMock,
   buildClaimCaseUnsignedPreviewFetcher: unsignedPreviewFetcherMock,
 }))
 
@@ -78,7 +79,7 @@ function minimalCase(): ClaimCaseRecord {
   }
 }
 
-describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
+describe('ClaimCaseSignatureStep person-based signing', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     getStatusMock.mockReset()
@@ -87,11 +88,14 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
       requests: [
         {
           requestId: 100,
+          documentRevision: 'v1',
+          documentsReady: true,
           requiredSigners: [
             {
               role: 'insured',
               label: '피보험자',
               personName: '홍길동',
+              personKey: 'person1',
               state: 'missing',
               method: null,
             },
@@ -105,60 +109,56 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
     document.body.innerHTML = ''
   })
 
-  it('opens unsigned PDFs from the step and keeps a focused sign modal', async () => {
+  it('uses one inline pad for two companies and saves only confirmed documents with their own revision', async () => {
+    const original = await getStatusMock()
+    getStatusMock.mockResolvedValue({ requests: [
+      ...original.requests,
+      { ...original.requests[0], requestId: 101, documentRevision: 'v2' },
+    ] })
+    postSignatureMock.mockClear()
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
-
-    await act(async () => {
-      root.render(
-        <ClaimCaseSignatureStep
-          token="tok"
-          caseId={1}
-          caseRecord={minimalCase()}
-          onBack={vi.fn()}
-          onNext={vi.fn()}
-        />,
-      )
-    })
-
-    await act(async () => {
-      await Promise.resolve()
-    })
-
-    const previewButtons = [...container.querySelectorAll('button')].filter(
-      (b) => b.textContent?.trim() === '청구서·동의서 확인',
-    )
-    expect(previewButtons.length).toBe(1)
-
-    await act(async () => {
-      previewButtons[0]!.click()
-    })
-
+    await act(async () => root.render(
+      <ClaimCaseSignatureStep token="tok" caseId={1} caseRecord={minimalCase()} />,
+    ))
+    expect(container.querySelectorAll('[data-testid="signature-pad"]')).toHaveLength(1)
+    expect(container.querySelector('.claim-signature-modal')).toBeNull()
+    const preview = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('테스트손해 문서 보기'))
+    await act(async () => preview!.click())
     expect(document.body.querySelector('[data-testid="claim-doc-viewer"]')).toBeTruthy()
     expect(unsignedPreviewFetcherMock).toHaveBeenCalledWith('tok', 1, 100, 'claim')
     expect(unsignedPreviewFetcherMock).toHaveBeenCalledWith('tok', 1, 100, 'consent')
+    const complete = [...container.querySelectorAll('button')].find(button => button.textContent === '서명 완료')!
+    expect(complete.disabled).toBe(true)
+    const checks = [...container.querySelectorAll<HTMLInputElement>('input[type=checkbox]')]
+    await act(async () => checks[0]!.click())
+    expect(complete.disabled).toBe(true)
+    await act(async () => checks[1]!.click())
+    await act(async () => complete.click())
+    expect(postSignatureMock.mock.calls.map(call => [call[2], call[5]])).toEqual([
+      [100, { documentRevision: 'v1', personKey: 'person1' }],
+      [101, { documentRevision: 'v2', personKey: 'person1' }],
+    ])
+    act(() => root.unmount())
+  })
 
-    const signBtn = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === '서명하기')
-    expect(signBtn).toBeTruthy()
-
-    await act(async () => {
-      signBtn!.click()
-    })
-
-    const modal = document.body.querySelector('.claim-signature-modal')
-    expect(modal).toBeTruthy()
-    expect(modal?.querySelector('.claim-signature-modal__ack')).toBeNull()
-    expect(modal?.textContent?.includes('개인정보 수집·이용 및 제3자 제공 동의')).toBe(false)
-    expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '재작성')).toBe(true)
-    expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '취소')).toBe(true)
-    expect([...modal!.querySelectorAll('button')].some((b) => b.textContent?.trim() === '서명 완료')).toBe(true)
-
-    const modalPreviewBtn = [...modal!.querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === '청구서·동의서 확인',
-    )
-    expect(modalPreviewBtn).toBeUndefined()
-
+  it('adds distinct contractor and beneficiary pads immediately and aliases a shared beneficiary', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const record = minimalCase()
+    const render = async (contractorMode: 'same' | 'different', beneficiaryMode: 'custom' | 'contractor') => {
+      await act(async () => root.render(
+        <ClaimCaseSignatureStep token="tok" caseId={null} caseRecord={record}
+          commonData={{ ...record.commonData, contractorMode, beneficiaryMode }} />,
+      ))
+      return container.querySelectorAll('[data-testid="signature-pad"]').length
+    }
+    expect(await render('same', 'custom')).toBe(2)
+    expect(await render('different', 'custom')).toBe(3)
+    expect(await render('different', 'contractor')).toBe(2)
+    expect(await render('same', 'contractor')).toBe(1)
     act(() => root.unmount())
   })
 })

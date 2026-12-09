@@ -215,23 +215,18 @@ function personNameFromCommon(common, role, overrides, effective) {
  */
 export function requiredSignersForRequest(common, overrides, effectiveData, claimFields, consentFields) {
   const allFields = [...(claimFields ?? []), ...(consentFields ?? [])]
-  const rolesInForm = collectSignatureRolesFromFields(allFields)
+  const templateRoles = collectSignatureRolesFromFields(allFields)
+  for (const field of claimFields ?? []) {
+    if (field.fieldType === 'signature' && !signatureRoleFromFieldSpec(field)) templateRoles.add('insured')
+  }
+  if ((consentFields ?? []).some(field => field.fieldType === 'signature' &&
+    [null, 'insured'].includes(signatureRoleFromFieldSpec(field)))) {
+    templateRoles.add('insured')
+    if ((overrides?.contractorMode ?? common?.contractorMode) === 'different') templateRoles.add('contractor')
+  }
+  const rolesInForm = new Set([...templateRoles].map(role => canonicalClaimSignerRole(common, overrides, role)))
   /** @type {Array<{ role: ClaimSignerRole, label: string, personName: string }>} */
   const out = []
-
-  const contractorMode = overrides?.contractorMode ?? common?.contractorMode ?? 'same'
-  const beneficiaryMode = overrides?.beneficiary?.mode ?? common?.beneficiaryMode ?? 'insured'
-
-  const beneficiaryCustom =
-    beneficiaryMode === 'custom' &&
-    text(common?.beneficiary?.name) &&
-    text(common?.beneficiary?.name) !== text(common?.insured?.name)
-
-  const beneficiaryContractor =
-    beneficiaryMode === 'contractor' && contractorMode === 'different'
-
-  const needsBeneficiarySig =
-    (beneficiaryCustom || beneficiaryContractor) && rolesInForm.has('beneficiary')
 
   const minor =
     isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate) ||
@@ -249,8 +244,6 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
 
   for (const role of roleOrder) {
     if (!rolesInForm.has(role)) continue
-    if (role === 'contractor' && contractorMode === 'same') continue
-    if (role === 'beneficiary' && !needsBeneficiarySig) continue
     if (role === 'guardian' && !minor && !text(common?.guardian?.name)) continue
     if (role === 'guardian2' && !text(common?.guardian2?.name)) continue
     if (role === 'joint_custody' && !text(common?.guardian2?.name)) continue
@@ -265,6 +258,7 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
       role,
       label: ROLE_LABELS[role] ?? role,
       personName: personNameFromCommon(common, role, overrides, effectiveData),
+      missingSigner: !personNameFromCommon(common, role, overrides, effectiveData),
     })
   }
 
@@ -273,6 +267,29 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
   }
 
   return out
+}
+
+export function canonicalClaimSignerRole(common, overrides, role) {
+  const contractorSame = (overrides?.contractorMode ?? common?.contractorMode ?? 'same') === 'same'
+  if (role === 'contractor' && contractorSame) return 'insured'
+  if (role !== 'beneficiary') return role
+  const mode = overrides?.beneficiary?.mode ?? common?.beneficiaryMode ?? 'insured'
+  if (mode === 'insured') return 'insured'
+  if (mode === 'contractor') return contractorSame ? 'insured' : 'contractor'
+  return 'beneficiary'
+}
+
+export function resolveClaimSignerPerson(common, effective, role) {
+  switch (role) {
+    case 'insured': return { birthDate: common?.insured?.birthDate, ...effective.insuredSnapshot }
+    case 'contractor': return { birthDate: common?.contractor?.birthDate, ...effective.contractorSnapshot }
+    case 'beneficiary': return { birthDate: common?.beneficiary?.birthDate, ...effective.beneficiarySnapshot }
+    case 'guardian': return { birthDate: common?.guardian?.birthDate, ...effective.guardianSnapshot }
+    case 'guardian2':
+    case 'joint_custody': return { birthDate: common?.guardian2?.birthDate, ...effective.guardian2Snapshot }
+    case 'delegate': return common?.claimant
+    default: return null
+  }
 }
 
 /**

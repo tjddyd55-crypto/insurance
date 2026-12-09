@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
+import { formatBirthYmdDotFromSsn } from '../../customers/components/CustomerRelationSearchResultList'
+import { formatCustomerPhoneUi } from '../../customers/utils/customerDisplayFormat'
 import { getCustomerById } from '../../customers/api/customersApi'
 import { listClaimCompanyFormFields } from '../api/claimRequestsApi'
 import {
@@ -191,7 +194,7 @@ export default function ClaimCaseWizardPage() {
 
   const persistCommonData = useCallback(
     async (data: ClaimCaseCommonData, options?: { silent?: boolean }) => {
-      if (!token || caseId == null) return
+      if (!token || caseId == null) return false
       if (!options?.silent) setSaveState('saving')
       try {
         const payload = serializeCommonDataForSave(data)
@@ -202,9 +205,11 @@ export default function ClaimCaseWizardPage() {
         setDirty(false)
         setSaveState('saved')
         setSaveError('')
+        return true
       } catch (e) {
         setSaveState('error')
         setSaveError(e instanceof Error ? e.message : '임시 저장 실패')
+        return false
       }
     },
     [token, caseId],
@@ -226,7 +231,7 @@ export default function ClaimCaseWizardPage() {
     if (caseId != null) scheduleAutosave(next)
   }
 
-  const saveNewDraft = async (data: ClaimCaseCommonData) => {
+  const saveNewDraft = async (data: ClaimCaseCommonData, destination?: string) => {
     if (!token || newCustomerId == null || creatingRef.current) return
     creatingRef.current = true
     setSaveState('saving')
@@ -240,7 +245,7 @@ export default function ClaimCaseWizardPage() {
       }
       await patchClaimCase(token, id, { commonData: serializeCommonDataForSave(data) })
       if (selectedCompanyIds.length) await putClaimCaseCompanies(token, id, selectedCompanyIds)
-      navigate(`/insurance-claim/cases/${id}`, { replace: true })
+      navigate(destination ?? `/insurance-claim/cases/${id}`, { replace: true })
     } catch (error) {
       setSaveState('error')
       setSaveError(error instanceof Error ? error.message : '임시 저장 실패')
@@ -251,7 +256,7 @@ export default function ClaimCaseWizardPage() {
 
   const persistCompanies = useCallback(
     async (companyIds: number[]) => {
-      if (!token || caseId == null) return
+      if (!token || caseId == null) return false
       setCompaniesBusy(true)
       setError('')
       try {
@@ -259,8 +264,10 @@ export default function ClaimCaseWizardPage() {
         setCaseRecord(updated)
         setCommonData(updated.commonData)
         lastPersistedCompaniesRef.current = JSON.stringify([...companyIds].sort((a, b) => a - b))
+        return true
       } catch (e) {
         setError(e instanceof Error ? e.message : '보험회사 저장 실패')
+        return false
       } finally {
         setCompaniesBusy(false)
       }
@@ -375,10 +382,36 @@ export default function ClaimCaseWizardPage() {
     setCommonData(row.commonData)
   }, [token, caseId])
 
-  const customerLabel = useMemo(() => {
-    if (!caseRecord?.customerId) return ''
-    return `고객 #${caseRecord.customerId}`
-  }, [caseRecord?.customerId])
+  const customerId = caseRecord?.customerId
+  const [registeredCustomer, setRegisteredCustomer] = useState<Awaited<ReturnType<typeof getCustomerById>>>(null)
+  useEffect(() => {
+    if (!token || !customerId) return
+    let current = true
+    void getCustomerById(token, customerId).then(customer => { if (current) setRegisteredCustomer(customer) }).catch(() => {})
+    return () => { current = false }
+  }, [token, customerId])
+  const customer = registeredCustomer?.id === customerId && registeredCustomer ? registeredCustomer : caseRecord?.commonData?.insured
+  const birth = customer?.birthDate?.match(/^(\d{4})[-./]?(\d{2})[-./]?(\d{2})/)?.slice(1).join('.') || formatBirthYmdDotFromSsn(customer?.ssn)
+  const customerInfo = [birth === '-' ? '' : birth, customer?.phone ? formatCustomerPhoneUi(customer.phone) : ''].filter(Boolean).join(' · ')
+  const openCustomerHistory = async () => {
+    if (!caseRecord?.customerId || !commonData) return
+    const url = `/insurance-claim/customers/${caseRecord.customerId}`
+    if (caseId == null) {
+      if (selectedCompanyIds.length || JSON.stringify(commonData) !== JSON.stringify(caseRecord.commonData)) {
+        await saveNewDraft(commonData, url)
+      } else {
+        navigate(url)
+      }
+      return
+    }
+    if (companiesTimerRef.current) clearTimeout(companiesTimerRef.current)
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    if (JSON.stringify([...selectedCompanyIds].sort((a, b) => a - b)) !== lastPersistedCompaniesRef.current &&
+      !await persistCompanies(selectedCompanyIds)) return
+    if (dirty && !await persistCommonData(commonData)) return
+    pendingDataRef.current = null
+    navigate(url)
+  }
 
   const hasSelectedInsurers = selectedCompanyIds.length > 0
   const insurerHint = (
@@ -395,18 +428,13 @@ export default function ClaimCaseWizardPage() {
 
   return (
     <ClaimPageShell
-      title="청구 작성"
-      subtitle={
-        <>
-          {customerLabel}
-          {caseRecord?.id ? ` · 건 #${caseRecord.id}` : null}
-        </>
-      }
-      headerExtra={
-        caseRecord?.customerId ? (
-          <Link to={`/insurance-claim/customers/${caseRecord.customerId}`}>고객 통합 이력</Link>
-        ) : null
-      }
+      title={customer?.name || (loading ? '불러오는 중…' : '보험금 청구')}
+      subtitle={customerInfo || undefined}
+      headerExtra={caseRecord?.customerId ? (
+        <FormButton htmlType="button" variant="secondary" disabled={companiesBusy || saveState === 'saving'} onClick={() => void openCustomerHistory()}>
+          고객 통합 이력
+        </FormButton>
+      ) : null}
       className="insurance-claim-single-page"
     >
       {loading ? <p>불러오는 중…</p> : null}
@@ -434,7 +462,6 @@ export default function ClaimCaseWizardPage() {
 
             <div className="claim-single-page__sections">
               <div className="claim-single-page-section claim-single-page-section--mobile-insurers">
-                <h2 className="claim-single-page-section__title">보험회사</h2>
                 <ClaimCaseCompaniesStep
                   variant="panel"
                   companies={companies}
@@ -478,12 +505,15 @@ export default function ClaimCaseWizardPage() {
                 <h2 className="claim-single-page-section__title">서명</h2>
                 {caseId == null ? <p>서명과 첨부자료를 추가하려면 먼저 임시 저장해 주세요.</p> : null}
                 {!hasSelectedInsurers ? insurerHint : null}
-                {caseId != null && hasSelectedInsurers && token ? (
+                {token ? (
                   <ClaimCaseSignatureStep
                     variant="embedded"
                     token={token}
                     caseId={caseId}
                     caseRecord={caseRecord}
+                    commonData={commonData}
+                    disabled={dirty || companiesBusy || caseRecord.status === 'generated' || (caseRecord.requests?.length ?? 0) !== selectedCompanyIds.length ||
+                      selectedCompanyIds.some(id => !caseRecord.requests?.some(request => request.insuranceCompanyId === id))}
                   />
                 ) : null}
               </div>
