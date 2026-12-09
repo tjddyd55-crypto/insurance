@@ -90,3 +90,14 @@ test('isAiRecurringDueNow matches daily schedule within tick window', () => {
   assert.equal(due.due, true)
   assert.equal(due.scheduledAt, slot)
 })
+
+test('biweekly selected weekdays in alternating calendar weeks', () => {
+  const config = { scheduleType: 'biweekly', sendTime: '09:00', weekdays: [1, 3, 5], startDate: '2026-12-14', anchorStartDate: '2026-12-14' }
+  assert.equal(computeNextAiRecurringScheduledAt(config, '2026-12-14'), buildSeoulScheduledIso('2026-12-16', '09:00'))
+  assert.equal(computeNextAiRecurringScheduledAt(config, '2026-12-18'), buildSeoulScheduledIso('2026-12-28', '09:00'))
+  assert.equal(isAiRecurringDueNow(config, '2026-12-23', '09:00', Date.parse(buildSeoulScheduledIso('2026-12-23', '09:00'))).due, false)
+})
+test('every three weeks uses anchor not weekdays', () => {
+  const config = { scheduleType: 'every_n_weeks', sendTime: '09:00', weekdays: [3], intervalN: 3, startDate: '2026-12-14' }
+  assert.equal(computeNextAiRecurringScheduledAt(config, '2026-12-14'), buildSeoulScheduledIso('2027-01-04', '09:00'))
+})
