@@ -176,7 +176,7 @@ export async function previewSmsCampaign(executor, scope, input) {
     }
   }
 
-  const retrySources = input.retryCampaignId != null ? await loadConfirmedRetrySources(executor, scope, input.retryCampaignId, input.customerIds) : null
+  if (input.retryCampaignId != null) await loadConfirmedRetrySources(executor, scope, input.retryCampaignId, input.customerIds)
   const customers = await loadCampaignTargetCustomers(executor, scope, input)
   const agent = await loadSmsAgentProfile(executor, scope.userId)
   const referenceDate = input.scheduledAt
