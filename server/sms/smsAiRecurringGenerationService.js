@@ -10,7 +10,7 @@ import { defaultSmsAiRecurringGenerationDeps } from './smsAiRecurringOpenAiDeps.
 export const AI_RECURRING_MAX_REGENERATIONS = 2
 
 const DEFAULT_SYSTEM_PROMPT =
-  '당신은 보험 CRM 문자 작성 보조입니다. 출력은 한국어 문자 본문만. {고객명} 치환 토큰만 허용.'
+  '당신은 보험 CRM 문자 작성 보조입니다. 출력은 한국어 문자 본문만. 고객명 변수 없이 작성하며 사용자 요청과 검증된 참고자료를 충실히 반영한다.'
 
 /**
  * @param {typeof import('./smsAiRecurringGenerationService.js').generateAiRecurringMessageBody} [_deps]
@@ -53,7 +53,7 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
     try {
       raw = await generateText({
         system: DEFAULT_SYSTEM_PROMPT,
-        user: built.prompt,
+        user: attempt && lastError ? `${built.prompt}\n이전 생성 실패 사유: ${lastError.code ?? 'generation_failed'}. 해당 오류를 피하여 다시 작성하세요.` : built.prompt,
         attempt,
       })
     } catch (e) {
@@ -61,7 +61,8 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
       continue
     }
 
-    const validated = validateGeneratedSmsBody(raw, input.length, {
+    const withoutName = String(raw ?? '').replace(/(?:\{고객명\}|\[고객명\])\s*(?:님)?\s*[,，]?\s*/g, '').trim()
+    const validated = validateGeneratedSmsBody(withoutName, input.length, {
       referenceCorpus,
       ruleKeywords: input.keywords,
     })
