@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { SmsAutomationViewProps } from '../../pages/automation/SmsAutomationPCView'
 import SmsAutomationKindTabs from './SmsAutomationKindTabs'
 
 export function SmsAutomationNotice({ notice, clear }: { notice: string | null; clear: () => void }) {
+  const clearRef = useRef(clear)
+  useEffect(() => { clearRef.current = clear }, [clear])
   useEffect(() => {
     if (!notice) return
-    const timer = window.setTimeout(clear, 1500)
+    const timer = window.setTimeout(() => clearRef.current(), 1500)
     return () => window.clearTimeout(timer)
-  }, [notice, clear])
+  }, [notice])
   return notice ? createPortal(<div className="sms-automation-toast" role="status">{notice}</div>, document.body) : null
 }
 
@@ -30,7 +32,7 @@ export default function SmsAutomationOverview({ classicState, aiState, variant }
     <div className="sms-automation-overview">
       <SmsAutomationKindTabs section={aiState.section} onChange={section => { setFilter(null); aiState.setSection(section) }} variant={variant} />
       <div className="sms-automation-overview__counts" aria-label="전체 자동발송 규칙 현황">
-        {options.map(o => <button key={o.id} type="button" aria-expanded={filter === o.id} onClick={() => setFilter(f => f === o.id ? null : o.id)}>{o.label} <strong>{busy ? '…' : o.count}</strong></button>)}
+        {options.map(o => <button key={o.id} type="button" aria-expanded={filter === o.id} onClick={() => setFilter(f => f === o.id ? null : o.id)}>{o.label} <strong>{busy ? '…' : (classicState.error || aiState.error) ? '—' : o.count}</strong></button>)}
       </div>
     </div>
     {filter !== null && <section className="sms-automation-overview__list" aria-label="통합 자동발송 규칙">
