@@ -738,7 +738,7 @@ export default function ClaimCaseInfoStep({
         <p className="claim-case-step__hint">회사별 override 저장을 사용하려면 청구 건을 불러온 뒤 다시 시도해 주세요.</p>
       ) : null}
 
-        <div className="claim-case-step__save-row">
+        {!isEmbedded ? <div className="claim-case-step__save-row">
           <span className="claim-case-step__save-status">
             {saveState === 'saving' ? '저장 중…' : null}
             {saveState === 'saved' ? '임시 저장됨' : null}
@@ -747,7 +747,7 @@ export default function ClaimCaseInfoStep({
           <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={onSaveNow}>
             임시저장
           </FormButton>
-        </div>
+        </div> : null}
 
       {validationError ? <p className="claim-case-step__error">{validationError}</p> : null}
 

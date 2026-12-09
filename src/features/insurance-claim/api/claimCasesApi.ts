@@ -375,7 +375,7 @@ export async function postClaimCaseInPersonSignature(
   requestId: number,
   role: string,
   file: File | Blob,
-  options?: { signerName?: string; documentRevision?: string; personKey?: string },
+  options?: { signerName?: string; documentRevision?: string; personKey?: string; consentConfirmed?: boolean },
 ) {
   const form = new FormData()
   const uploadFile =
@@ -387,6 +387,7 @@ export async function postClaimCaseInPersonSignature(
   if (options?.documentRevision && options.personKey) {
     form.append('documentRevision', options.documentRevision)
     form.append('personKey', options.personKey)
+    if (options.consentConfirmed) form.append('consentConfirmed', 'true')
   }
   const response = await fetch(
     resolveApiUrl(`/api/insurance-claim/cases/${caseId}/requests/${requestId}/signatures`),

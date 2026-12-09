@@ -18,12 +18,12 @@ function sectionOfLink(
 }
 
 describe('gaTenantMenu — Issue #359 서비스 연동·문자 발송', () => {
-  it('서비스 연동은 내정보, 문자 발송은 업무편의에만 둔다', () => {
+  it('서비스 연동은 내정보, 문자 발송은 독립 메뉴에 둔다', () => {
     const menu = buildAppMenuForSession('USER', 'TEST', 'Test GA')
     const labels = menu.filter((e) => e.type === 'link').map((e) => (e.type === 'link' ? e.label : ''))
 
     expect(sectionOfLink(menu, '/service-integrations')).toBe('내정보')
-    expect(sectionOfLink(menu, '/sms/send')).toBe('업무편의')
+    expect(menu).toContainEqual(expect.objectContaining({ path: '/sms/send', directTopLevel: true }))
     expect(labels.filter((label) => label === '서비스 연동')).toHaveLength(1)
     expect(labels).not.toContain('문자설정')
   })

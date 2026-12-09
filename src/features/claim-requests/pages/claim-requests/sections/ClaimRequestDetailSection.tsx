@@ -126,6 +126,7 @@ export default function ClaimRequestDetailSection({
 }
 
 type ClaimRequestDetailBodyProps = Omit<ClaimRequestDetailSectionProps, 'statusOptions'> & {
+  hideSummaryStatus?: boolean
   statusOptions: Array<{ value: ClaimRequestStatus; label: string }>
 }
 
@@ -160,6 +161,7 @@ export function ClaimRequestDetailBody({
   statusLabel,
   onStartInsuranceClaim,
   insuranceClaimBusy = false,
+  hideSummaryStatus = false,
 }: ClaimRequestDetailBodyProps) {
   if (detailLoading) {
     return (
@@ -202,9 +204,9 @@ export function ClaimRequestDetailBody({
             </div>
           ) : null}
         </div>
-        <div className="claim-detail-section__status-pill">
+        {!hideSummaryStatus ? <div className="claim-detail-section__status-pill">
           <span className={claimRequestStatusBadgeClass(detail.status)}>{statusLabel(detail.status)}</span>
-        </div>
+        </div> : null}
         {resolvedCustomerId != null && onStartInsuranceClaim ? (
           <div className="claim-detail-section__claim-start">
             <FormButton

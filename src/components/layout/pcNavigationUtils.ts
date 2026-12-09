@@ -168,6 +168,9 @@ export function isActivePcNavigationPath(
   if (menuPathname === '/insurance/account-credentials') {
     return pathname === '/insurance/account-credentials' || pathname.startsWith('/insurance/account-credentials/')
   }
+  if (menuPathname === '/sms/send') {
+    return pathname === '/sms' || pathname.startsWith('/sms/')
+  }
   if (menuPathname === '/memo') {
     return pathname === '/memo' || pathname.startsWith('/memo/')
   }

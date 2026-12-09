@@ -226,112 +226,55 @@ export default function ClaimRequestHistoryPage() {
     )
   }
 
+  const assignedCases = new Set(rows.map(row => row.caseId))
+  const entries = [
+    ...rows.map(row => ({
+      key: `request-${row.id}`, customer: renderInsuredName(row), company: row.insuranceCompanyName ?? row.insuranceCompanyId,
+      type: row.claimData?.claimType, summary: row.claimData?.claimDescription || row.claimData?.description,
+      count: (row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0),
+      status: row.status, createdAt: row.createdAt, updatedAt: row.updatedAt || row.createdAt,
+      actions: (className: string) => renderRowActions(row, className),
+    })),
+    ...drafts.filter(draft => !assignedCases.has(draft.id)).map(draft => ({
+      key: `case-${draft.id}`, customer: draft.customerName, company: '미선택', type: draft.claimType ?? undefined,
+      summary: draft.summary, count: draft.attachmentCount, status: draft.status,
+      createdAt: draft.createdAt, updatedAt: draft.updatedAt,
+      actions: (className: string) => <div className={className}><Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>이어서 작성</Link></div>,
+    })),
+  ].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+  const columns = ['고객명', '보험회사', '청구유형', '청구 요약', '첨부', '상태', '작성일', '최종 수정일']
+  const values = (entry: typeof entries[number]) => [
+    entry.customer, entry.company, formatClaimType(entry.type), (entry.summary || '—').slice(0, 80), `${entry.count}개`,
+    <span className={statusBadgeClass(entry.status)}>{formatStatus(entry.status)}</span>,
+    formatKstDateDisplay(entry.createdAt, '—'), formatKstDateDisplay(entry.updatedAt, '—'),
+  ]
+
   return (
-    <ClaimPageShell
-      title="보험청구"
-      subtitle="청구 내역을 확인하고 새 청구를 작성합니다."
-      className="page--with-back insurance-claim-history insurance-claim-history-page"
-    >
-
-      {message ? (
-        <p className="insurance-claim-history__message" role="alert">
-          {message}
-        </p>
-      ) : null}
-
-      {drafts.length ? (
-        <section aria-label="보험회사 선택 전인 청구">
-          <h2>보험회사 선택 전인 청구</h2>
-          {drafts.map((draft) => (
-            <article key={draft.id} className="insurance-claim-history__card">
-              <strong>{draft.customerName}</strong>
-              <p>작성 {formatKstDateDisplay(draft.createdAt)} · 수정 {formatKstDateDisplay(draft.updatedAt)}</p>
-              <p>보험회사 미선택 · {formatClaimType(draft.claimType ?? undefined)} · 첨부 {draft.attachmentCount}개 · {formatStatus(draft.status)}</p>
-              <p>{draft.summary || '—'}</p>
-              <Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>이어서 작성</Link>
-            </article>
-          ))}
-        </section>
-      ) : null}
-      {rows.length === 0 && drafts.length === 0 ? (
-        <p className="insurance-claim-history__empty">아직 작성한 보험청구가 없습니다.</p>
-      ) : (
+    <ClaimPageShell className="page--with-back insurance-claim-history insurance-claim-history-page">
+      {message ? <p className="insurance-claim-history__message" role="alert">{message}</p> : null}
+      {entries.length === 0 ? <p className="insurance-claim-history__empty">아직 작성한 보험청구가 없습니다.</p> : (
         <>
           <div className="insurance-claim-history__table-wrap">
-            <table className="insurance-claim-history__table">
-              <thead>
-                <tr>
-                  <th>고객명</th>
-                  <th>보험회사</th>
-                  <th>청구유형</th>
-                  <th>청구 요약</th>
-                  <th>첨부</th>
-                  <th>상태</th>
-                  <th>작성일</th>
-                  <th>최종 수정일</th>
-                  <th>작업</th>
+            <table className="insurance-claim-history__table" aria-label="청구내역">
+              <thead><tr>{[...columns, '작업'].map(column => <th key={column}>{column}</th>)}</tr></thead>
+              <tbody>{entries.map(entry => (
+                <tr key={entry.key}>
+                  {values(entry).map((value, index) => <td key={columns[index]}>{value}</td>)}
+                  <td>{entry.actions('insurance-claim-history__actions')}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>{renderInsuredName(row)}</td>
-                    <td>{row.insuranceCompanyName ?? row.insuranceCompanyId}</td>
-                    <td>{formatClaimType(row.claimData?.claimType)}</td>
-                    <td>{(row.claimData?.claimDescription || row.claimData?.description || '—').slice(0, 80)}</td>
-                    <td>{(row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0)}개</td>
-                    <td>
-                      <span className={statusBadgeClass(row.status)}>{formatStatus(row.status)}</span>
-                    </td>
-                    <td>{formatKstDateDisplay(row.createdAt, '—')}</td>
-                    <td>{formatKstDateDisplay(row.updatedAt || row.createdAt, '—')}</td>
-                    <td>{renderRowActions(row, 'insurance-claim-history__actions')}</td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}</tbody>
             </table>
           </div>
-
           <div className="insurance-claim-history__card-list">
-            {rows.map((row) => (
-              <article key={row.id} className="insurance-claim-history__card">
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">고객명</span>
-                  <span className="insurance-claim-history__card-value">{renderInsuredName(row)}</span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">보험회사</span>
-                  <span className="insurance-claim-history__card-value">
-                    {row.insuranceCompanyName ?? row.insuranceCompanyId}
-                  </span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">청구유형</span>
-                  <span className="insurance-claim-history__card-value">{formatClaimType(row.claimData?.claimType)}</span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">청구 요약</span>
-                  <span className="insurance-claim-history__card-value">{(row.claimData?.claimDescription || row.claimData?.description || '—').slice(0, 80)}</span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">첨부</span>
-                  <span className="insurance-claim-history__card-value">{(row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0)}개</span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">상태</span>
-                  <span className="insurance-claim-history__card-value">
-                    <span className={statusBadgeClass(row.status)}>{formatStatus(row.status)}</span>
-                  </span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">작성일</span>
-                  <span className="insurance-claim-history__card-value">{formatKstDateDisplay(row.createdAt, '—')}</span>
-                </div>
-                <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">최종 수정일</span>
-                  <span className="insurance-claim-history__card-value">{formatKstDateDisplay(row.updatedAt || row.createdAt, '—')}</span>
-                </div>
-                {renderRowActions(row, 'insurance-claim-history__card-actions')}
+            {entries.map(entry => (
+              <article key={entry.key} className="insurance-claim-history__card">
+                {values(entry).map((value, index) => (
+                  <div key={columns[index]} className="insurance-claim-history__card-row">
+                    <span className="insurance-claim-history__card-label">{columns[index]}</span>
+                    <span className="insurance-claim-history__card-value">{value}</span>
+                  </div>
+                ))}
+                {entry.actions('insurance-claim-history__card-actions')}
               </article>
             ))}
           </div>
