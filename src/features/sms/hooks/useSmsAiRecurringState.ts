@@ -29,13 +29,13 @@ import {
 export type SmsAutomationSection = 'classic' | 'ai_recurring' | 'reference'
 
 export function createDefaultAiRecurringConfig(): AiRecurringConfig {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
   return {
-    keywords: [''],
-    keywordMode: 'combine',
-    style: 'friendly',
-    length: 'normal',
-    extraInstructions: null,
+    keywords: ['아침 인사'],
+    keywordMode: 'rotate',
+    style: 'greeting',
+    length: 'short',
+    extraInstructions: '친근하고 부담 없는 안부 인사를 발송 날짜와 시간에 맞게 작성해 주세요. 이전 문구와 다른 표현을 사용하고, 보험상품이나 영업 문구는 넣지 마세요.',
     scheduleType: 'weekly',
     sendTime: '10:00',
     weekdays: [1],
@@ -45,7 +45,7 @@ export function createDefaultAiRecurringConfig(): AiRecurringConfig {
     startDate: today,
     endDate: null,
     sendMode: 'confirm',
-    generationMode: 'mixed',
+    generationMode: 'keyword',
     referencePeriodDays: 30,
     targetType: 'manual_group',
     groupId: null,

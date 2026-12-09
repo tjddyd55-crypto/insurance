@@ -59,7 +59,7 @@ function KeywordSection({
   return (
     <section className="sms-ai-recurring-editor__keywords">
       <div className="sms-ai-recurring-editor__keywords-head">
-        <h3 className="sms-automation-rules__label">문자 작성 키워드</h3>
+        <h3 className="sms-automation-rules__label">문자 작성 주제</h3>
         <FormButton
           htmlType="button"
           variant="secondary"
@@ -68,6 +68,11 @@ function KeywordSection({
         >
           + 키워드 추가
         </FormButton>
+      </div>
+      <div className="sms-ai-recurring-editor__weekdays" style={{ flexWrap: "wrap" }}>
+        {["아침 인사", "점심 인사", "저녁 인사", "요일 인사", "주말 인사", "날씨 인사", "계절 인사", "건강 안부", "보험 점검 안내"].map((topic) => (
+          <button key={topic} type="button" aria-pressed={rows.includes(topic)} className={`sms-ai-recurring-editor__weekday${rows.includes(topic) ? " sms-ai-recurring-editor__weekday--on" : ""}`} onClick={() => onChange({ keywords: ensureKeywordInputRows(rows.includes(topic) ? rows.filter((k) => k !== topic) : [...rows.filter(Boolean), topic]) })}>{topic}</button>
+        ))}
       </div>
       <div className="sms-ai-recurring-editor__keyword-grid">
         {rows.map((kw, idx) => (
@@ -408,35 +413,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                   />
                 </label>
                 <div className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">시작일 · 종료일(선택)</span>
-                  <div className="sms-ai-recurring-editor__date-row">
-                    <FormInput
-                      type="date"
-                      className="sms-automation-rules__control"
-                      value={state.config.startDate}
-                      onChange={(e) => state.setConfig({ ...state.config, startDate: e.target.value })}
-                    />
-                    <FormInput
-                      type="date"
-                      className="sms-automation-rules__control"
-                      value={state.config.endDate ?? ''}
-                      onChange={(e) =>
-                        state.setConfig({ ...state.config, endDate: e.target.value.trim() || null })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <label className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">발송 시간 (HH:mm)</span>
-                  <FormInput
-                    className="sms-automation-rules__control"
-                    value={state.config.sendTime}
-                    onChange={(e) => state.setConfig({ ...state.config, sendTime: e.target.value })}
-                  />
-                </label>
-                <div className="sms-automation-rules__field">
-                  <span className="sms-automation-rules__label">요일 / 날짜</span>
+                  <span className="sms-automation-rules__label">{scheduleNeedsWeekdays(state.config.scheduleType) ? "발송 요일" : scheduleNeedsMonthDay(state.config.scheduleType) ? "매월 발송일" : scheduleNeedsIntervalN(state.config.scheduleType) ? "발송 간격" : "세부 조건"}</span>
                   {scheduleNeedsWeekdays(state.config.scheduleType) ? (
                     <WeekdayToggles
                       weekdays={state.config.weekdays}
@@ -460,6 +437,8 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                     <FormInput
                       type="number"
                       className="sms-automation-rules__control sms-automation-rules__control--narrow"
+                      min={1}
+                      max={state.config.scheduleType === "every_n_weeks" ? 52 : 365}
                       value={String(state.config.intervalN)}
                       onChange={(e) =>
                         state.setConfig({ ...state.config, intervalN: Number(e.target.value) || 1 })
@@ -468,7 +447,7 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                   ) : (
                     <p className="sms-automation-rules__muted">매일 발송 — 요일·날짜 설정 없음</p>
                   )}
-                  {scheduleNeedsAnchorStartDate(state.config.scheduleType) ? (
+                  {scheduleNeedsAnchorStartDate(state.config.scheduleType) && state.config.anchorStartDate !== state.config.startDate ? (
                     <FormInput
                       type="date"
                       className="sms-automation-rules__control"
@@ -478,8 +457,38 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                       }
                     />
                   ) : null}
+                  {scheduleNeedsIntervalN(state.config.scheduleType) ? <p className="sms-automation-rules__hint">시작일 기준 {state.config.intervalN}{state.config.scheduleType === "every_n_weeks" ? "주" : "일"}마다 발송</p> : null}
                 </div>
 
+                <div className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">시작일 · 종료일(선택)</span>
+                  <div className="sms-ai-recurring-editor__date-row">
+                    <FormInput
+                      type="date"
+                      className="sms-automation-rules__control"
+                      value={state.config.startDate}
+                      onChange={(e) => state.setConfig({ ...state.config, startDate: e.target.value, anchorStartDate: e.target.value })}
+                    />
+                    <FormInput
+                      type="date"
+                      className="sms-automation-rules__control"
+                      value={state.config.endDate ?? ''}
+                      onChange={(e) =>
+                        state.setConfig({ ...state.config, endDate: e.target.value.trim() || null })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <label className="sms-automation-rules__field">
+                  <span className="sms-automation-rules__label">발송 시간</span>
+                  <FormInput
+                    className="sms-automation-rules__control"
+                    type="time"
+                    value={state.config.sendTime}
+                    onChange={(e) => state.setConfig({ ...state.config, sendTime: e.target.value })}
+                  />
+                </label>
                 {selectedRule?.nextScheduledAt ? (
                   <p className="sms-automation-rules__hint sms-ai-recurring-editor__next-schedule">
                     다음 발송 예정: {formatAiRecurringScheduleKst(selectedRule.nextScheduledAt)}

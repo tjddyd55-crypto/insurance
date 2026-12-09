@@ -268,6 +268,7 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
         length: config.length,
         extraInstructions: config.extraInstructions,
         scheduledDateYmd: lockDate,
+        sendTime: rule.sendTime,
         occurrenceIndex,
         recentBodies,
         recentSummaries: recentBodies.map((b) => b.slice(0, 80)),

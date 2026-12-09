@@ -25,6 +25,7 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
     length: input.length,
     extraInstructions: input.extraInstructions,
     scheduledDateYmd: input.scheduledDateYmd,
+        sendTime: input.sendTime,
     seasonLabel: input.seasonLabel ?? seasonLabelForYmd(input.scheduledDateYmd),
     recentSummaries: input.recentSummaries,
     referenceSnippets: input.referenceSnippets,
