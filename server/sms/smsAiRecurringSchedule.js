@@ -145,7 +145,8 @@ function matchesScheduleOnYmd(schedule, candidateYmd) {
       return false
     }
     const diffDays = daysBetweenYmd(anchor, candidateYmd)
-    return diffDays != null && diffDays >= 0 && diffDays % 14 === 0
+    const anchorWeekday = seoulWeekdayFromYmd(anchor)
+    return diffDays != null && diffDays >= 0 && anchorWeekday != null && Math.floor((diffDays + anchorWeekday - 1) / 7) % 2 === 0
   }
   if (type === 'monthly') {
     const p = parseYmd(candidateYmd)
