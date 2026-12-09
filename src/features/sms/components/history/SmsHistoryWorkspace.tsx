@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import FormButton from '../../../../components/form/FormButton'
-import { FormDialog } from '../../../../components/dialog'
+import { BaseDialog } from '../../../../components/dialog'
 import type { SmsModuleViewProps } from '../../hooks/useSmsModuleState'
 import { estimateSmsByteLength } from '../../utils/smsMessageMeta'
 import type { SmsCampaignRecipient, SmsCampaignSummary } from '../../types/sms.types'
@@ -114,29 +114,19 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
         )}
       </section>
 
-      <FormDialog
+      <BaseDialog
         open={detailItem != null}
         onClose={() => setDetailItem(null)}
-        title="발송내역 상세"
-        footer={
-          <div className="sms-template-dialog__actions">
-            <FormButton type="button" variant="secondary" onClick={() => setDetailItem(null)}>
-              닫기
-            </FormButton>
-            {detailItem ? (
-              <>
-                <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleResend(detailItem)}>
-                  본문 복사
-                </FormButton>
-                <FormButton type="button" disabled={busy || detailLoading || !selected.length} onClick={handleFailedRetry}>선택 실패 고객 재발송 ({selected.length}명)</FormButton>
-                <FormButton type="button" disabled={busy} onClick={() => handleCopyToSend(detailItem)}>
-                  복사해서 발송
-                </FormButton>
-              </>
-            ) : null}
-          </div>
-        }
+        ariaLabel="발송내역 상세"
+        panelPreset="largeForm"
+        usePortal
+        closeOnBackdrop={false}
       >
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, maxHeight: '86vh', overflow: 'hidden' }}>
+          <header style={{ flexShrink: 0, padding: '1rem', borderBottom: '1px solid var(--border-default)' }}>
+            <h2 className="text-lg font-semibold">발송내역 상세</h2>
+          </header>
+          <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto', padding: '1rem', overscrollBehavior: 'contain' }} tabIndex={0} aria-label="발송내역 및 고객별 결과">
         {detailItem ? (
           <><dl className="sms-history-detail">
             <div>
@@ -181,7 +171,28 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
           <button type="button" onClick={()=>setSelected(recipients.filter(r=>r.retryable && r.customerId!=null).map(r=>r.customerId!))}>실패 전체 선택</button><button type="button" onClick={()=>setSelected([])}>선택 해제</button>
           <table className="sms-history-table"><thead><tr><th>선택</th><th>고객</th><th>연락처</th><th>상태</th><th>사유</th></tr></thead><tbody>{recipients.map(r=><tr key={r.id}><td><input type="checkbox" disabled={!r.retryable || r.customerId==null} checked={r.customerId!=null && selected.includes(r.customerId)} onChange={e=>{const id=r.customerId;if(id!=null)setSelected(prev=>e.target.checked?[...new Set([...prev,id])]:prev.filter(x=>x!==id))}}/></td><td>{r.customerName}</td><td>{r.phoneMasked}</td><td>{r.status==='success'?'발송 접수':r.status==='failed'?'실패':r.status==='skipped'?'제외':'확인 중'}</td><td>{r.failReason || r.skipReason || (r.status==='failed'?'사유 확인 불가':'—')}</td></tr>)}</tbody></table></>
         ) : null}
-      </FormDialog>
+          </div>
+          <footer style={{ flexShrink: 0, padding: '0.75rem 1rem', borderTop: '1px solid var(--border-default)' }}>
+          <div className="sms-template-dialog__actions">
+            <FormButton type="button" variant="secondary" onClick={() => setDetailItem(null)}>
+              닫기
+            </FormButton>
+            {detailItem ? (
+              <>
+                <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleResend(detailItem)}>
+                  본문 복사
+                </FormButton>
+                <FormButton type="button" disabled={busy || detailLoading || !selected.length} onClick={handleFailedRetry}>선택 실패 고객 재발송 ({selected.length}명)</FormButton>
+                <FormButton type="button" disabled={busy} onClick={() => handleCopyToSend(detailItem)}>
+                  복사해서 발송
+                </FormButton>
+              </>
+            ) : null}
+          </div>
+
+          </footer>
+        </div>
+      </BaseDialog>
     </>
   )
 }
