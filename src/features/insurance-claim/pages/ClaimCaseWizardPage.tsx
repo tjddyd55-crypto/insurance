@@ -128,7 +128,7 @@ export default function ClaimCaseWizardPage() {
       const reclaimPreset = (location.state as { previousCompanyIds?: number[] } | null)?.previousCompanyIds
       const selectedFromRow = (row.requests ?? []).map((r) => r.insuranceCompanyId)
       const selected =
-        reclaimPreset && reclaimPreset.length > 0
+        selectedFromRow.length === 0 && reclaimPreset && reclaimPreset.length > 0
           ? [...new Set([...reclaimPreset, ...locked])]
           : selectedFromRow
       const nextSelected = [...new Set([...selected, ...locked])]
