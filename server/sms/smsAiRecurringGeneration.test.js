@@ -63,3 +63,10 @@ test('forbidden phrase triggers regeneration then fails within cap', async () =>
   assert.equal(result.ok, false)
   assert.ok(calls <= 3)
 })
+
+test('all requested topics and instructions reach the prompt even on legacy rotate rules', () => {
+  const result = buildAiRecurringUserPrompt({ keywords: ['항암호르몬치료', '2026년 마감'], keywordMode: 'rotate', style: 'insurance', length: 'normal', scheduledDateYmd: '2026-12-09', occurrenceIndex: 0, extraInstructions: '보험료 변경 안내' })
+  assert.deepEqual(result.selectedKeywords, ['항암호르몬치료', '2026년 마감'])
+  assert.match(result.prompt, /항암호르몬치료, 2026년 마감/)
+  assert.match(result.prompt, /보험료 변경 안내/)
+})
