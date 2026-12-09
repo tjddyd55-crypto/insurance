@@ -29,6 +29,12 @@ test('buildInitialCommonData new: missing customer fields stay empty', () => {
   assert.equal(data.claimData.notifyTarget, 'insured')
 })
 
+test('defaults only new claims to disease', () => {
+  assert.equal(buildInitialCommonData({ entryType: 'new', customer: {} }).claimData.claimType, 'disease')
+  assert.equal(buildInitialCommonData({ entryType: 'customer_app', customer: {} }).claimData.claimType, undefined)
+  assert.equal(buildInitialCommonData({ entryType: 'reclaim', sourceCase: { commonData: { claimData: { claimType: 'injury' } } } }).claimData.claimType, 'injury')
+})
+
 test('buildInitialCommonData customer_app uses memo/title only for claimDescription', () => {
   const data = buildInitialCommonData({
     entryType: 'customer_app',

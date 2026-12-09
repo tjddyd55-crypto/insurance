@@ -120,10 +120,14 @@ export async function getById(pool, gaId, id, scope) {
 export async function list(pool, gaId, scope) {
   const { sql, params } = scopedWhere(scope, gaId)
   const { rows } = await pool.query(
-    `${SELECT_REQUEST} WHERE ${sql} ORDER BY r.created_at DESC, r.id DESC`,
+    `SELECT r.*, c.company_name AS insurance_company_name, owner.name AS customer_name
+     FROM insurance_claim_requests r
+     JOIN insurance_companies c ON c.id = r.insurance_company_id
+     LEFT JOIN customers owner ON owner.id = r.customer_id AND owner.ga_id = r.ga_id AND owner.deleted_at IS NULL
+     WHERE ${sql} ORDER BY r.updated_at DESC NULLS LAST, r.id DESC`,
     params,
   )
-  return rows.map(rowToDto)
+  return rows.map((row) => ({ ...rowToDto(row), customerName: row.customer_name ?? null }))
 }
 
 export async function listByCustomerId(pool, gaId, customerId, scope) {
