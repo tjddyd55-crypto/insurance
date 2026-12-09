@@ -2,6 +2,7 @@ import { ApiError, apiRequest } from '../../../lib/apiClient'
 import { normalizeSmsSettings } from '../types/sms.types'
 import type {
   SmsCampaignPreview,
+  SmsCampaignRecipient,
   SmsCampaignSummary,
   SmsOptOut,
   SmsSender,
@@ -176,6 +177,8 @@ export async function previewSmsCampaign(
     message: string
     customerIds?: number[]
     filter?: { search?: string }
+    messageType?: 'info' | 'ad'
+    retryCampaignId?: number
   },
 ): Promise<SmsCampaignPreview> {
   const raw = await apiRequest<SmsCampaignPreview>('/api/sms/campaigns/preview', {
@@ -186,6 +189,8 @@ export async function previewSmsCampaign(
       message: input.message,
       customer_ids: input.customerIds,
       filter: input.filter,
+      message_type: input.messageType,
+      retry_campaign_id: input.retryCampaignId,
     }),
   })
   return raw as SmsCampaignPreview
@@ -199,6 +204,7 @@ export async function createSmsCampaign(
     message: string
     customerIds?: number[]
     scheduledAt?: string | null
+    retryCampaignId?: number
     messageType?: 'info' | 'ad'
   },
 ): Promise<{ campaignId: number; status: string; scheduledAt: string | null }> {
@@ -214,6 +220,7 @@ export async function createSmsCampaign(
           message: input.message,
           customer_ids: input.customerIds,
           scheduled_at: input.scheduledAt,
+          retry_campaign_id: input.retryCampaignId,
           message_type: input.messageType,
         }),
       },
@@ -264,6 +271,10 @@ export async function cancelSmsCampaign(
 export async function fetchSmsCampaigns(token: string): Promise<SmsCampaignSummary[]> {
   const raw = await apiRequest<SmsCampaignSummary[]>('/api/sms/campaigns', { token: requireSmsToken(token) })
   return asArray<SmsCampaignSummary>(raw)
+}
+
+export async function fetchSmsCampaignRecipients(token: string, id: number): Promise<SmsCampaignRecipient[]> {
+  return asArray<SmsCampaignRecipient>(await apiRequest(`/api/sms/campaigns/${id}/recipients`, { token: requireSmsToken(token) }))
 }
 
 export async function fetchSmsHistory(token: string): Promise<SmsCampaignSummary[]> {
