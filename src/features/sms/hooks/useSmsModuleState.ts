@@ -83,6 +83,7 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
   useEffect(() => {
     if (progressOwner.current === token) return
     progressOwner.current = token
+    setCampaigns([])
     setProgressCampaignId(null)
     setSendPreparing(false)
     setSendProgress(null)
@@ -91,13 +92,13 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
   }, [token])
 
   useEffect(() => {
-    if (!token || progressCampaignId !== null || sendPreparing || sendingRef.current) return
+    if (!token || loading || progressCampaignId !== null || sendPreparing || sendingRef.current) return
     const active = campaigns.find(c => c.status === 'sending')
     if (active) {
       setSendProgress(null)
       setProgressCampaignId(active.id)
     }
-  }, [token, campaigns, progressCampaignId, sendPreparing])
+  }, [token, campaigns, progressCampaignId, sendPreparing, loading])
 
   useEffect(() => {
     if (progressCampaignId === null || !token) return
@@ -403,7 +404,7 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
 
   const handleCreateBulk = useCallback(async (scheduled: boolean) => {
     if (sendingRef.current) return
-    if (!scheduled && (sendRequestUncertain || sendProgress?.status === 'sending' || (progressCampaignId !== null && !sendProgress))) {
+    if (!scheduled && ((sendRequestUncertain && !['completed', 'failed', 'canceled'].includes(sendProgress?.status ?? '')) || sendProgress?.status === 'sending' || (progressCampaignId !== null && !sendProgress))) {
       setError('기존 문자 발송 결과를 먼저 확인해 주세요. 중복 발송하지 마세요.')
       return
     }
