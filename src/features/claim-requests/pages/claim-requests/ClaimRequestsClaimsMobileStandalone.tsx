@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../../lib/clipboard'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { StatusMessage } from '../../../../components/feedback'
@@ -101,7 +102,6 @@ export default function ClaimRequestsClaimsMobileStandalone() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [createdLink, setCreatedLink] = useState('')
   const [createdCode, setCreatedCode] = useState('')
-  const [copyResult, setCopyResult] = useState('')
   const [error, setError] = useState('')
   const [statusNotice, setStatusNotice] = useState('')
   const [statusMemo, setStatusMemo] = useState('')
@@ -250,7 +250,6 @@ export default function ClaimRequestsClaimsMobileStandalone() {
   useEffect(() => {
     setCreatedLink('')
     setCreatedCode('')
-    setCopyResult('')
   }, [activeCustomerId])
 
   useEffect(() => {
@@ -290,19 +289,11 @@ export default function ClaimRequestsClaimsMobileStandalone() {
     }
   }
 
-  const handleCopyText = useCallback(async (value: string, label: string) => {
+  const handleCopyText = useCallback(async (value: string, _label: string) => {
     if (!value.trim()) {
       return
     }
-    try {
-      if (!navigator?.clipboard?.writeText) {
-        throw new Error('clipboard API unavailable')
-      }
-      await navigator.clipboard.writeText(value)
-      setCopyResult(`${label} 복사 완료`)
-    } catch {
-      setCopyResult(`${label} 복사 실패`)
-    }
+    await copyTextToClipboard(value)
   }, [])
 
   const handleOpenLinkPreview = useCallback(() => {
@@ -327,7 +318,6 @@ export default function ClaimRequestsClaimsMobileStandalone() {
       return
     }
     await handleCopyText(displayedLink, 'URL')
-    setCopyResult('카카오톡으로 공유할 URL을 복사했습니다.')
   }, [displayedLink, handleCopyText])
 
   const handleSelectClaim = useCallback((id: number) => {
@@ -476,7 +466,6 @@ export default function ClaimRequestsClaimsMobileStandalone() {
       displayedLink={displayedLink}
       linkActionLabel={linkActionLabel}
       actionBusy={actionBusy}
-      copyResult={copyResult}
       linkStatus={linkStatus}
       linkStatusLoading={linkStatusLoading}
       connectionMeta={connectionMeta}

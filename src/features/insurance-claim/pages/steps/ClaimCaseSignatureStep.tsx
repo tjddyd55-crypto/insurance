@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../../lib/clipboard'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { FormButton } from '../../../../components/form'
 import { SignaturePad, type SignaturePadHandle } from '../../../consent/components/SignaturePad'
@@ -189,7 +190,7 @@ export default forwardRef<ClaimCaseSignatureHandle, {
               <div className="claim-signature-remote__url">
                 <input readOnly value={links[person.key]} aria-label="비대면 서명 링크" />
                 <FormButton htmlType="button" size="sm" variant="secondary" onClick={() =>
-                  void navigator.clipboard.writeText(links[person.key]).catch(() => setError('링크를 복사하지 못했습니다.'))}>링크 복사</FormButton>
+                  void copyTextToClipboard(links[person.key])}>링크 복사</FormButton>
                 {navigator.share ? <FormButton htmlType="button" size="sm" variant="secondary" onClick={() =>
                   void navigator.share({ title: '보험금 청구 서명', url: links[person.key] }).catch(() => {})}>공유</FormButton> : null}
               </div>

@@ -205,17 +205,7 @@ export default function CustomerLinkShareModal({
         showStatus(fail, 'error')
         return
       }
-      const ok = await copyTextToClipboard(url)
-      if (!ok) {
-        showStatus('복사에 실패했습니다. 다시 시도해 주세요.', 'error')
-        onFeedback('복사에 실패했습니다. 다시 시도해 주세요.')
-        return
-      }
-      const success = isCustomerApp
-        ? '고객앱 링크를 복사했습니다.'
-        : '고객등록 링크를 복사했습니다.'
-      showStatus(success, 'success')
-      onFeedback(success)
+      await copyTextToClipboard(url)
     } catch (error) {
       const msg =
         error instanceof Error ? error.message : '복사에 실패했습니다. 다시 시도해 주세요.'

@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 /**
  * FC/USER 전자문서 발송 내역 — 본인이 발송한 세션만 조회.
  */
@@ -184,11 +185,7 @@ export default function ContractSignatureHistoryPage({
 
   const copyLink = async (linkCode: string) => {
     const url = buildCustomerPublicSignUrl(linkCode)
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      window.prompt('링크를 복사하세요', url)
-    }
+    await copyTextToClipboard(url)
   }
 
   const openTab = (linkCode: string) => {

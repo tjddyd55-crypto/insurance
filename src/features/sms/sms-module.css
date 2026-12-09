@@ -4245,3 +4245,20 @@
 .sms-module-page--mobile .sms-bulk-workspace__groups-tab--mobile {
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
+
+/* Claim pages use the same workspace paper and index as the SMS workspace. */
+.claim-index-tabs .customer-workspace-page__tabs {
+  padding-inline: 0;
+}
+
+.claim-index-paper.sms-module__content {
+  margin-inline: 0;
+}
+
+.claim-inbox-index {
+  width: min(100%, 1240px);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 16px;
+  min-width: 0;
+}

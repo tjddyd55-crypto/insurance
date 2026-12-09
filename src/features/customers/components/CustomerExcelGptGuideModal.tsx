@@ -3,8 +3,6 @@ import { BaseDialog } from '../../../components/dialog/BaseDialog'
 import { FormButton } from '../../../components/form'
 import { copyTextToClipboard } from '../../../lib/clipboard'
 import {
-  CUSTOMER_EXCEL_GPT_COPY_FAILURE,
-  CUSTOMER_EXCEL_GPT_COPY_SUCCESS,
   CUSTOMER_EXCEL_GPT_GUIDE_CAUTIONS,
   CUSTOMER_EXCEL_GPT_GUIDE_CAUTIONS_TITLE,
   CUSTOMER_EXCEL_GPT_GUIDE_DESCRIPTION,
@@ -33,7 +31,6 @@ export function CustomerExcelGptGuideModal({
   const descId = useId()
   const closeBtnId = useId()
   const closeBtnRef = useRef<HTMLButtonElement | null>(null)
-  const [copyNotice, setCopyNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
   const [copyBusy, setCopyBusy] = useState(false)
 
   useEffect(() => {
@@ -51,16 +48,11 @@ export function CustomerExcelGptGuideModal({
 
   async function handleCopy() {
     setCopyBusy(true)
-    const ok = await copyTextToClipboard(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT)
+    await copyTextToClipboard(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT)
     setCopyBusy(false)
-    setCopyNotice({
-      tone: ok ? 'ok' : 'err',
-      text: ok ? CUSTOMER_EXCEL_GPT_COPY_SUCCESS : CUSTOMER_EXCEL_GPT_COPY_FAILURE,
-    })
   }
 
   function handleClose() {
-    setCopyNotice(null)
     setCopyBusy(false)
     onClose()
     window.setTimeout(() => {
@@ -151,18 +143,6 @@ export function CustomerExcelGptGuideModal({
             </ul>
           </aside>
 
-          {copyNotice ? (
-            <p
-              className={
-                copyNotice.tone === 'ok'
-                  ? 'customer-excel-gpt-guide__notice customer-excel-gpt-guide__notice--ok'
-                  : 'customer-excel-gpt-guide__notice customer-excel-gpt-guide__notice--err'
-              }
-              role="status"
-            >
-              {copyNotice.text}
-            </p>
-          ) : null}
         </div>
 
         <footer className="customer-excel-gpt-guide__footer">

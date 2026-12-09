@@ -1,10 +1,5 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { useCallback, useState } from 'react'
-import {
-  PUBLIC_ADVISOR_COPY_TOAST,
-  PUBLIC_ADVISOR_TOAST_MS,
-  showPublicAdvisorToast,
-} from '../toast/publicAdvisorToast'
-
 type Props = {
   text: string
   label?: string
@@ -16,28 +11,9 @@ export function AdvisorPublicCopyButton({ text, label = '복사' }: Props) {
   const onCopy = useCallback(async () => {
     const value = text.trim()
     if (!value) return
-    try {
-      await navigator.clipboard.writeText(value)
+    if (await copyTextToClipboard(value)) {
       setDone(true)
-      showPublicAdvisorToast(PUBLIC_ADVISOR_COPY_TOAST)
-      window.setTimeout(() => setDone(false), PUBLIC_ADVISOR_TOAST_MS)
-    } catch {
-      try {
-        const ta = document.createElement('textarea')
-        ta.value = value
-        ta.setAttribute('readonly', '')
-        ta.style.position = 'fixed'
-        ta.style.left = '-9999px'
-        document.body.appendChild(ta)
-        ta.select()
-        document.execCommand('copy')
-        document.body.removeChild(ta)
-        setDone(true)
-        showPublicAdvisorToast(PUBLIC_ADVISOR_COPY_TOAST)
-        window.setTimeout(() => setDone(false), PUBLIC_ADVISOR_TOAST_MS)
-      } catch {
-        /* ignore */
-      }
+      window.setTimeout(() => setDone(false), 1500)
     }
   }, [text])
 

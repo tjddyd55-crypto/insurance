@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { AddressSearchField, FormButton } from '../../../components/form'
@@ -381,8 +382,7 @@ export function MyPublicProfilePage() {
     }
     if (!canonicalPublicUrl) return
     try {
-      await navigator.clipboard.writeText(canonicalPublicUrl)
-      setMessage('공개 링크를 복사했습니다.')
+      if (!await copyTextToClipboard(canonicalPublicUrl)) throw new Error('복사하지 못했습니다.')
       if (slug) trackAdvisorPublicEvent(slug, ADVISOR_PUBLIC_EVENT.SHARE_CLICK)
     } catch {
       setMessage('링크 복사에 실패했습니다.')

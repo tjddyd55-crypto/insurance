@@ -1318,7 +1318,6 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       const text = buildKakaoCustomerCopyText(rec)
       const ok = await copyTextToClipboard(text)
       const msg = ok ? '고객정보가 복사되었습니다.' : '복사에 실패했습니다.'
-      setStatusText(msg)
       if (isMobile) {
         if (mobileCopyFeedbackTimerRef.current != null) {
           window.clearTimeout(mobileCopyFeedbackTimerRef.current)

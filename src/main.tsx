@@ -1,3 +1,4 @@
+import { ClipboardToast } from './components/feedback/ClipboardToast'
 import './lib/polyfills/uint8ArrayBase'
 import './lib/polyfills/mapUpsert'
 
@@ -65,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
           <RouterProvider router={appRouter} />
           <DesktopUpdateDialog />
           <WebAppUpdateBanner />
+          <ClipboardToast />
         </ElectronForceUpdateGate>
       </AuthProvider>
     </QueryClientProvider>

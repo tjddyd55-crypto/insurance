@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../../lib/clipboard'
 import { FormButton } from '../../../../components/form'
 import { useAuth } from '../../../auth/AuthProvider'
 import { buildCustomerPublicSignUrl } from '../../userHistory/contractSignatureHistoryClient'
@@ -56,11 +57,7 @@ export function EvidenceStatusPanel({ detail, loading, onRefresh, layout = 'desk
 
   const copyLink = async (linkCode: string) => {
     const url = buildCustomerPublicSignUrl(linkCode)
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      window.prompt('링크를 복사하세요', url)
-    }
+    await copyTextToClipboard(url)
   }
 
   const openTab = (linkCode: string) => {

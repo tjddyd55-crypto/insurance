@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import FileUploader from '../../../components/common/FileUploader'
 import { FormDialog, useConfirmDialog } from '../../../components/dialog'
@@ -36,7 +37,7 @@ type DetailTabId = (typeof DETAIL_TABS)[number]['id']
 const MEMBERS_PAGE_SIZE = 10
 
 function copyText(text: string) {
-  void navigator.clipboard?.writeText(text)
+  void copyTextToClipboard(text)
 }
 
 function summarizeExcelPreview(preview: GaGroupExcelPreviewRow[]) {

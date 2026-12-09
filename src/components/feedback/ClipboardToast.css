@@ -1,0 +1,33 @@
+.clipboard-toast-region {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  z-index: 2147483647;
+  pointer-events: none;
+}
+
+.clipboard-toast {
+  background: #202925;
+  color: white;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  box-shadow: 0 4px 16px #0003;
+  animation: clipboard-toast-appear 150ms ease-out backwards;
+}
+
+@keyframes clipboard-toast-appear {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.clipboard-toast--leaving {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clipboard-toast { animation: none; transition: none; }
+}

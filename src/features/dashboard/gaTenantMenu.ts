@@ -272,7 +272,9 @@ export function buildGaTenantDashboardMenu(
   }
 
   const insuranceClaimMenu: GaTenantDashboardMenuEntry[] = includeTopLevelInsuranceClaim
-    ? [
+    ? isUserMenu
+      ? [{ type: 'link', label: '청구하기', path: INSURANCE_CLAIM_NEW_MENU.path, directTopLevel: true }]
+      : [
         { type: 'section', label: '청구하기' },
         { type: 'link', label: INSURANCE_CLAIM_NEW_MENU.label, path: INSURANCE_CLAIM_NEW_MENU.path },
         { type: 'link', label: INSURANCE_CLAIM_HISTORY_MENU.label, path: INSURANCE_CLAIM_HISTORY_MENU.path },
@@ -281,7 +283,6 @@ export function buildGaTenantDashboardMenu(
           label: INSURANCE_CLAIM_APP_INBOX_MENU.label,
           path: INSURANCE_CLAIM_APP_INBOX_MENU.path,
         },
-        ...(isUserMenu && includeCustomerManagementClaim ? [{ type: 'link' as const, label: '청구관리', path: '/claim-requests' }] : []),
       ]
     : []
 

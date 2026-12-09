@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../lib/apiClient'
@@ -153,15 +154,12 @@ export function ProfilePage() {
       scheduleTeamCopyNotice('팀이 없습니다', 2000)
       return
     }
-    try {
-      await navigator.clipboard.writeText(myTeamId)
+    if (await copyTextToClipboard(myTeamId)) {
       setTeamCodeCopied(true)
       teamCopyFeedbackTimerRef.current = window.setTimeout(() => {
         setTeamCodeCopied(false)
         teamCopyFeedbackTimerRef.current = null
       }, 1500)
-    } catch {
-      scheduleTeamCopyNotice('복사에 실패했습니다.', 2000)
     }
   }
 
@@ -183,12 +181,8 @@ export function ProfilePage() {
       scheduleReferralCopyNotice('추천 링크를 만들 수 없습니다.', 2000)
       return
     }
-    try {
-      await navigator.clipboard.writeText(personalReferralLink)
+    if (await copyTextToClipboard(personalReferralLink)) {
       setReferralLinkCopied(true)
-      scheduleReferralCopyNotice('추천 링크를 복사했습니다.', 2000)
-    } catch {
-      scheduleReferralCopyNotice('복사에 실패했습니다.', 2000)
     }
   }
 
@@ -217,15 +211,12 @@ export function ProfilePage() {
       scheduleReferralCopyNotice('추천코드를 불러오지 못했습니다.', 2000)
       return
     }
-    try {
-      await navigator.clipboard.writeText(code)
+    if (await copyTextToClipboard(code)) {
       setReferralCodeCopied(true)
       referralCopyFeedbackTimerRef.current = window.setTimeout(() => {
         setReferralCodeCopied(false)
         referralCopyFeedbackTimerRef.current = null
       }, 1500)
-    } catch {
-      scheduleReferralCopyNotice('복사에 실패했습니다.', 2000)
     }
   }
 

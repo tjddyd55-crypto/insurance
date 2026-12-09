@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getCustomerById, saveCustomer, searchCustomers } from '../../customers/api/customersApi'
 import type { CustomerRecord } from '../../customers/domain/types'
@@ -353,13 +354,7 @@ export function ApplicationFormPage() {
 
   const copyCustomerRecord = async (c: CustomerRecord) => {
     const text = generateCustomerText(c)
-    try {
-      await navigator.clipboard.writeText(text)
-      window.alert('복사되었습니다')
-      setStatusText('복사되었습니다')
-    } catch {
-      setStatusText('복사에 실패했습니다.')
-    }
+    await copyTextToClipboard(text)
   }
 
   const handleSaveCustomerFromForm = async () => {

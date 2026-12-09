@@ -140,7 +140,7 @@ it('USER 업무 메뉴 이동과 독립 메뉴를 유지한다', () => {
   expect(sections['일정관리']).toEqual(expect.arrayContaining(['/ta-call', '/todos', '/notifications', '/education-schedule']))
   expect(sections['고객관리']).not.toContain('/premium-payments')
   expect(sections['고객관리']).not.toContain('/claim-requests')
-  expect(sections['청구하기']).toContain('/claim-requests')
+  expect(sections['청구하기']).toEqual(['/insurance-claim/new'])
   expect(sections['문자 발송']).toEqual(['/sms/send'])
   expect(sections['메모']).toEqual(['/memo'])
   expect(sections['업무편의']).toContain('/premium-payments')

@@ -1,3 +1,4 @@
+import { copyTextToClipboard } from '../../../lib/clipboard'
 import { useMemo, useState } from 'react'
 import { ADVISOR_PUBLIC_EVENT, trackAdvisorPublicEvent } from '../api/publicAdvisorApi'
 import type { AdvisorProfileTheme } from '../profileTheme'
@@ -134,7 +135,7 @@ export function AdvisorPublicProfileView({
               void navigator.share({ title: document.title, url }).catch(() => {})
               return
             }
-            void navigator.clipboard?.writeText(url)
+            void copyTextToClipboard(url)
           }}
           hasBusinessCard={hasBusinessCard}
           onBusinessCardClick={openBusinessCardLightbox}

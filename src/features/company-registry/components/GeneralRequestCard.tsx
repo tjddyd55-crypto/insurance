@@ -7,15 +7,13 @@ import { CompanyCardInsurerTitle } from './CompanyCardInsurerTitle'
 
 export function GeneralRequestCard({
   entry,
-  onCopyFeedback,
   logoPath,
 }: {
   entry: CompanyDirectoryEntry
-  onCopyFeedback?: (message: string) => void
   logoPath?: string
 }) {
   const g = decodeGeneralRequest(entry.general)
-  const copy = (value: string) => void copyToClipboard(value).then(ok => onCopyFeedback?.(ok ? '복사되었습니다.' : '복사하지 못했습니다.'))
+  const copy = (value: string) => void copyToClipboard(value)
   const rows = [
     { label: '담당자', value: g.manager, kind: 'text' },
     { label: '전화번호', value: g.phone, kind: 'tel' },
