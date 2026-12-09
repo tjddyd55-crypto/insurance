@@ -10,6 +10,7 @@ import {
   updateSmsTemplate,
   fetchSmsBalance,
   fetchSmsCampaigns,
+  fetchSmsCampaignProgress,
   fetchSmsHistory,
   fetchSmsCampaignRecipients,
   fetchSmsOptOuts,
@@ -28,6 +29,7 @@ import {
   EMPTY_SMS_SETTINGS,
   normalizeSmsSettings,
   type SmsCampaignPreview,
+  type SmsCampaignProgress,
   type SmsCampaignSummary,
   type SmsModuleTab,
   type SmsOptOut,
@@ -72,6 +74,65 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
   const [previewAcknowledged, setPreviewAcknowledged] = useState(false)
   const previewSignature = useRef('')
   const sendingRef = useRef(false)
+  const [progressCampaignId, setProgressCampaignId] = useState<number | null>(null)
+  const [sendPreparing, setSendPreparing] = useState(false)
+  const [sendProgress, setSendProgress] = useState<SmsCampaignProgress | null>(null)
+  const [progressWarning, setProgressWarning] = useState('')
+  const [sendRequestUncertain, setSendRequestUncertain] = useState(false)
+  const progressOwner = useRef(token)
+  useEffect(() => {
+    if (progressOwner.current === token) return
+    progressOwner.current = token
+    setProgressCampaignId(null)
+    setSendPreparing(false)
+    setSendProgress(null)
+    setProgressWarning('')
+    setSendRequestUncertain(false)
+  }, [token])
+
+  useEffect(() => {
+    if (!token || progressCampaignId !== null || sendPreparing || sendingRef.current) return
+    const active = campaigns.find(c => c.status === 'sending')
+    if (active) {
+      setSendProgress(null)
+      setProgressCampaignId(active.id)
+    }
+  }, [token, campaigns, progressCampaignId, sendPreparing])
+
+  useEffect(() => {
+    if (progressCampaignId === null || !token) return
+    let live = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const refresh = async () => {
+      try {
+        const data = await fetchSmsCampaignProgress(token, progressCampaignId)
+        if (!live) return
+        setSendProgress(data)
+        setProgressWarning('')
+        if (['completed', 'failed', 'canceled'].includes(data.status)) {
+          setSendRequestUncertain(false)
+          setCampaigns(prev => prev.map(c => c.id === data.id ? {
+            ...c, status: data.status, successCount: data.acceptedCount,
+            failCount: data.failedCount, skippedCount: data.excludedCount,
+          } : c))
+          return
+        }
+      } catch {
+        if (!live) return
+        setProgressWarning('진행 상태를 다시 조회하고 있습니다. 중복 발송하지 마세요.')
+      }
+      if (live) timer = setTimeout(refresh, 2000)
+    }
+    void refresh()
+    return () => { live = false; if (timer !== undefined) clearTimeout(timer) }
+  }, [token, progressCampaignId])
+
+  const dismissSendProgress = useCallback(() => {
+    setProgressCampaignId(null)
+    setSendProgress(null)
+    setProgressWarning('')
+    setSendRequestUncertain(false)
+  }, [])
   const [retryTarget, setRetryTarget] = useState<{ campaignId: number; customerIds: number[] } | null>(null)
 
   const [settingsForm, setSettingsForm] = useState({
@@ -342,11 +403,22 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
 
   const handleCreateBulk = useCallback(async (scheduled: boolean) => {
     if (sendingRef.current) return
+    if (!scheduled && (sendRequestUncertain || sendProgress?.status === 'sending' || (progressCampaignId !== null && !sendProgress))) {
+      setError('기존 문자 발송 결과를 먼저 확인해 주세요. 중복 발송하지 마세요.')
+      return
+    }
     if (!scheduled && (!previewAcknowledged || previewSignature.current !== JSON.stringify([bulkForm, retryTarget]))) {
       setError('단체문자 즉시 발송 전에 발송 미리보기를 실행해 주세요.')
       return
     }
     sendingRef.current = true
+    if (!scheduled) {
+      setSendPreparing(true)
+      setProgressCampaignId(null)
+      setSendProgress(null)
+      setProgressWarning('')
+      setSendRequestUncertain(false)
+    }
     try { await runBusy(async () => {
       const created = await createSmsCampaign(token, {
         title: bulkForm.title,
@@ -360,15 +432,25 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
       if (created.status === 'scheduled') {
         setNotice('예약 캠페인을 저장했습니다. 자동 발송 worker는 후속 작업 예정입니다.')
       } else {
-        const sent = await sendSmsCampaign(token, created.campaignId, previewAcknowledged)
-        setNotice(`단체문자 발송 완료 — 성공 ${sent.successCount} / 실패 ${sent.failCount}`)
+        setProgressCampaignId(created.campaignId)
+        setSendPreparing(false)
+        try {
+          const sent = await sendSmsCampaign(token, created.campaignId, previewAcknowledged)
+          setNotice(`단체문자 처리 완료 — 발송 접수 ${sent.successCount} / 실패 ${sent.failCount} / 제외 ${sent.skippedCount}`)
+        } catch (e) {
+          setSendRequestUncertain(true)
+          setPreviewAcknowledged(false)
+          setPreview(null)
+          previewSignature.current = ''
+          throw new Error('발송 요청의 결과를 아직 확인할 수 없습니다. 진행 상태 또는 발송내역을 확인하세요. 중복 발송하지 마세요.')
+        }
       }
       setPreview(null)
       setPreviewAcknowledged(false)
       setRetryTarget(null)
       await reloadCore()
-    }) } finally { sendingRef.current = false }
-  }, [runBusy, bulkForm, parseCustomerIds, previewAcknowledged, reloadCore, token, retryTarget])
+    }) } finally { sendingRef.current = false; setSendPreparing(false) }
+  }, [runBusy, bulkForm, parseCustomerIds, previewAcknowledged, reloadCore, token, retryTarget, sendRequestUncertain, sendProgress, progressCampaignId])
 
   const handleCancelCampaign = useCallback(
     async (campaignId: number) => {
@@ -535,6 +617,12 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
     templates,
     history,
     campaigns,
+    progressCampaignId,
+    sendPreparing,
+    sendProgress,
+    progressWarning,
+    sendRequestUncertain,
+    dismissSendProgress,
     scheduledCampaigns,
     optOuts,
     balanceText,
