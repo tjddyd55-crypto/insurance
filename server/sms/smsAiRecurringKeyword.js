@@ -14,7 +14,7 @@ export function selectKeywordsForOccurrence(keywords, occurrenceIndex, mode = 'r
   }
   const idx = Math.max(0, Number(occurrenceIndex) || 0)
   if (mode === 'combine') {
-    const count = Math.min(3, list.length)
+    const count = list.length
     const start = idx % list.length
     const selected = []
     for (let i = 0; i < count; i += 1) {

@@ -1114,6 +1114,7 @@ export function registerSmsModuleApi(apiRouter, ctx) {
       const data = await previewAiRecurringMessage(pool, scope, id, {
         baseDate: req.body?.baseDate,
         regenerate: req.body?.regenerate === true,
+        draftConfig: req.body?.draftConfig,
         messageBody: req.body?.messageBody,
         pinNextOccurrenceBody: req.body?.pinNextOccurrenceBody === true,
       })

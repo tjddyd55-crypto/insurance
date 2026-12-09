@@ -36,6 +36,7 @@ export async function previewAiRecurringRule(
   input?: {
     baseDate?: string
     regenerate?: boolean
+    draftConfig?: import('../types/smsAiRecurringTypes').AiRecurringConfig
     messageBody?: string
     pinNextOccurrenceBody?: boolean
   },

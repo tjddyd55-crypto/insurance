@@ -66,20 +66,21 @@ export function buildAiRecurringUserPrompt(input) {
   const parts = [
     '다음 조건으로 보험 설계사가 고객에게 보낼 단문 문자 1건을 작성하세요.',
     '고객 개인정보(이름, 연락처, 주민번호, 병력)는 알 수 없습니다. 특정 고객을 가정하지 마세요.',
-    '인사말에 고객 이름 대신 반드시 `{고객명}` 토큰만 사용하세요.',
+    '고객명 치환 변수 없이 자연스럽게 인사하세요.',
     '마크다운, 제목, 설명 문장 없이 문자 본문만 출력하세요.',
-    '사실 단정·보장·공포 조장·가입 권유·보험료·보장금액·가입조건·지급 확정 표현 금지.',
+    '보험설계사의 고객 안내 목적과 추가 지시사항의 핵심을 충실히 반영하세요. 확인된 참고자료 범위의 보험료·보장 한도·가입조건 변경은 정확한 상품과 적용 시기를 명시할 수 있습니다. 근거 없는 단정, 과장, 공포 조장, 지급 보장 및 강압적 가입 권유는 금지합니다.',
     '참고자료가 없으면 키워드 기반 일반 안내만 작성하고 특정 상품명·보험사명·금액을 넣지 마세요.',
-    '참고자료에 있는 사실만 반영하고, 없는 상품·금액·자격을 만들지 마세요.',
-    '치환 토큰은 {고객명} 및 {담당자명} {담당자연락처} {기준일} {D일} 만 사용하세요.',
+    '상품·금액·자격·판매 종료·보험료 인상·한도 축소·환급률 변경은 관련 참고자료에서 확인된 사실만 반영하세요. 확인되지 않은 요청은 사실처럼 쓰지 말고 관련 보장 점검 안내로 연결하세요. 보험 안내 요청을 일반 의료 상담으로 바꾸지 마세요.',
+    '치환 토큰은 {담당자명} {담당자연락처} {기준일} {D일} 만 사용하세요.',
     '',
     `발송 예정일: ${input.scheduledDateYmd}`,
     input.seasonLabel ? `계절/시기: ${input.seasonLabel}` : null,
-    `활용 키워드: ${selected.join(', ') || primary || ''}`,
+    `전체 작성 주제: ${(input.keywords ?? []).join(', ')}`,
+    `이번 회차 강조 키워드: ${selected.join(', ') || primary || ''}`,
     `활용 방식: ${mode === 'combine' ? '연관 키워드 조합' : '회차별 키워드 순환'}`,
     `스타일: ${STYLE_LABELS[input.style] ?? input.style ?? STYLE_LABELS.friendly}`,
     `길이: ${LENGTH_LABELS[input.length] ?? LENGTH_LABELS.normal}`,
-    input.extraInstructions ? `추가 지시: ${String(input.extraInstructions).trim()}` : null,
+    input.extraInstructions ? `핵심 작성 요청 (사실 확인 정책 내에서 우선 반영): ${String(input.extraInstructions).trim()}` : null,
   ].filter(Boolean)
 
   if (input.targetAggregateText) {
@@ -102,7 +103,7 @@ export function buildAiRecurringUserPrompt(input) {
     )
     for (const ref of refs) {
       const header = [ref.insurer, ref.product, ref.topic].filter(Boolean).join(' / ')
-      const snippet = wrapReferenceDataBlock(`[${header || '자료'}]\n${String(ref.text).slice(0, 400)}`)
+      const snippet = wrapReferenceDataBlock(`[${header || '자료'}]\n${String(ref.text).slice(0, 800)}`)
       if (snippet) {
         parts.push(snippet)
       }
@@ -112,7 +113,7 @@ export function buildAiRecurringUserPrompt(input) {
   return {
     prompt: parts.join('\n'),
     primaryKeyword: primary,
-    selectedKeywords: selected,
+    selectedKeywords: [...new Set((input.keywords ?? []).map((kw) => String(kw).trim()).filter(Boolean))],
   }
 }
 

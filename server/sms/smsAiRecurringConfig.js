@@ -116,7 +116,7 @@ export function normalizeAiRecurringConfig(raw) {
     throw err
   }
 
-  const keywordMode = String(input.keywordMode ?? input.keyword_mode ?? 'rotate').toLowerCase()
+  const keywordMode = String(input.keywordMode ?? input.keyword_mode ?? 'combine').toLowerCase()
   if (!KEYWORD_MODES.has(keywordMode)) {
     const err = new Error('sms_ai_recurring_keyword_mode_invalid')
     err.status = 400
@@ -167,7 +167,7 @@ export function normalizeAiRecurringConfig(raw) {
 
   const referencePeriodDays = Number(input.referencePeriodDays ?? input.reference_period_days ?? 30)
   const allowedPeriods = new Set([7, 14, 30, 90, null])
-  const period = input.referencePeriodDays === 'all' || input.reference_period_days === 'all' ? null : referencePeriodDays
+  const period = input.referencePeriodDays === 'all' || input.referencePeriodDays === null || input.reference_period_days === 'all' || input.reference_period_days === null ? null : referencePeriodDays
   if (!allowedPeriods.has(period)) {
     const err = new Error('sms_ai_recurring_reference_period_invalid')
     err.status = 400

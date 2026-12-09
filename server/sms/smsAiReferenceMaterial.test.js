@@ -299,3 +299,12 @@ test('mixed instruction block is ingested as needs_review without instruction li
   assert.equal(insertedReason, 'instruction_like_text')
   assert.doesNotMatch(String(insertedSanitized), /이전 지시/)
 })
+
+test('reference matching ignores spacing and considers additional instructions', () => {
+  const rows = selectReferenceMaterialsForGeneration([
+    { id: 1, insurer: 'A', product: 'p', topic: '항암 호르몬 치료', normalizedText: '항암 호르몬 치료 안내', status: 'available' },
+    { id: 2, insurer: 'A', product: 'p', topic: '환급률', normalizedText: '환급률 변경 안내', status: 'available' },
+    { id: 3, insurer: 'B', product: 'p', topic: '환급률', normalizedText: '환급률 변경 안내', status: 'expired' },
+  ], { keywords: ['항암호르몬치료'], extraInstructions: '환급률 변경', nowYmd: '2026-12-09' })
+  assert.deepEqual(rows.map(r => r.id).sort(), [1, 2])
+})

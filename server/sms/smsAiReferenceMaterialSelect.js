@@ -29,7 +29,8 @@ function ymdToMs(ymd) {
  * @param {string} kw
  */
 function rowMatchesKeyword(row, kw) {
-  const k = kw.toLowerCase()
+  const normalize = (v) => String(v ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+  const k = normalize(kw)
   const haystacks = [
     String(row.topic ?? ''),
     String(row.product ?? ''),
@@ -38,7 +39,7 @@ function rowMatchesKeyword(row, kw) {
     String(row.normalizedText ?? ''),
     ...(Array.isArray(row.keywords) ? row.keywords : []).map(String),
   ]
-  return haystacks.some((h) => h.toLowerCase().includes(k))
+  return haystacks.some((h) => normalize(h).includes(k))
 }
 
 /**
@@ -85,7 +86,7 @@ function isWithinReferencePeriod(row, periodDays, nowYmd) {
 }
 
 function insurerProductKey(row) {
-  return `${String(row.insurer ?? '').trim().toLowerCase()}::${String(row.product ?? '').trim().toLowerCase()}`
+  return `${String(row.insurer ?? '').trim().toLowerCase()}::${String(row.product ?? '').trim().toLowerCase()}::${String(row.topic ?? '').trim().toLowerCase()}`
 }
 
 function pickNewerMaterial(a, b) {
@@ -126,7 +127,7 @@ function pickNewerMaterial(a, b) {
  * }} options
  */
 export function selectReferenceMaterialsForGeneration(rows, options) {
-  const keywords = (options.keywords ?? []).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
+  const keywords = [...new Set([...(options.keywords ?? []), ...String(options.extraInstructions ?? '').split(/[\s,，;；.。]+/).filter((k) => k.length >= 2)].map((k) => String(k).trim().toLowerCase()).filter(Boolean))]
   const limit = Math.min(Number(options.limit ?? 5) || 5, 8)
 
   const scored = []
@@ -168,6 +169,6 @@ export function selectReferenceMaterialsForGeneration(rows, options) {
   }
 
   const deduped = [...byInsurerProduct.values()]
-  deduped.sort((a, b) => Number(b.id) - Number(a.id))
+  // Preserve relevance order established by scored.sort above.
   return deduped.slice(0, limit)
 }

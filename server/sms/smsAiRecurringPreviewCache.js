@@ -5,6 +5,8 @@ import crypto from 'node:crypto'
  */
 export function hashAiRecurringPreviewConfig(config) {
   const payload = JSON.stringify({
+    version: 2,
+    referenceFingerprint: config.referenceFingerprint ?? null,
     keywords: config.keywords ?? [],
     keywordMode: config.keywordMode,
     style: config.style,

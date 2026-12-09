@@ -81,6 +81,9 @@ export function assessGeneratedMessageCompliance(body, refs = []) {
   const corpus = buildReferenceCorpusForValidation(refs)
   const reasons = []
 
+  if (/(?:보험료|환급률|특약|보장|가입\s*한도|판매|상품).{0,20}(?:인상|상승|하락|축소|제한|종료|마감|변경|개정)|(?:인상|상승|하락|축소|제한|종료|마감|변경|개정).{0,20}(?:보험료|환급률|특약|보장|가입\s*한도|판매|상품)/.test(cleaned)) {
+    reasons.push('insurance_terms_change_review')
+  }
   if (PROMO_HINT.test(cleaned)) {
     reasons.push('promotional_language')
   }
