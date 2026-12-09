@@ -217,7 +217,7 @@ function AiRecurringPreviewPanel({
             {preview.cached ? ' · 캐시' : ''}
           </p>
           {preview.keywords?.length ? (
-            <p className="sms-automation-rules__muted">사용 키워드: {preview.keywords.join(', ')}</p>
+            <p className="sms-automation-rules__muted">생성 요청 키워드: {preview.keywords.join(', ')}</p>
           ) : null}
           {preview.referenceSources.length > 0 ? (
             <ul className="sms-automation-rules__muted">
