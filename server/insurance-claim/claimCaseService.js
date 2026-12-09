@@ -86,7 +86,7 @@ export function buildInitialCommonData({ entryType, customer, customerAppRequest
     guardian: null,
     guardian2: null,
     claimant: null,
-    claimData: { notifyTarget: 'insured' },
+    claimData: { notifyTarget: 'insured', ...(entryType === 'new' ? { claimType: 'disease' } : {}) },
     paymentData: { accountType: 'auto_debit', bankName: '', accountNumber: '', accountHolder: '', holderMode: 'insured', holderSsn: '', holderRelation: '' },
     companySpecificFields: {},
   }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { apiRequest } from '../../../lib/apiClient'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
 import {
@@ -13,6 +14,17 @@ import ClaimPageShell from '../components/ClaimPageShell'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import '../insurance-claim-form.css'
 
+type UnassignedCompanyDraft = {
+  id: number
+  customerName: string
+  status: string
+  createdAt: string
+  updatedAt: string
+  claimType: string | null
+  summary: string
+  attachmentCount: number
+}
+
 const CLAIM_TYPE_LABELS: Record<string, string> = {
   disease: '질병',
   injury: '상해',
@@ -20,8 +32,10 @@ const CLAIM_TYPE_LABELS: Record<string, string> = {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: '초안',
-  generated: '생성 완료',
+  draft: '작성 중',
+  signature_pending: '서명 대기',
+  ready: '작성 완료',
+  generated: 'PDF 생성 완료',
   completed: '완료',
   failed: '실패',
 }
@@ -52,6 +66,7 @@ export default function ClaimRequestHistoryPage() {
   const { token } = useAuth()
   const navigate = useNavigate()
   const [rows, setRows] = useState<ClaimRequestDraft[]>([])
+  const [drafts, setDrafts] = useState<UnassignedCompanyDraft[]>([])
   const [message, setMessage] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
@@ -62,8 +77,14 @@ export default function ClaimRequestHistoryPage() {
       return
     }
     try {
-      const res = await listClaimRequests(token)
-      setRows(res.requests)
+      const [res, draftResult] = await Promise.all([
+        listClaimRequests(token),
+        apiRequest<{ drafts: UnassignedCompanyDraft[] }>('/api/insurance-claim/drafts-without-companies', { token }),
+      ])
+      setDrafts(draftResult.drafts)
+      setRows([...res.requests].sort((a, b) =>
+        (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '') || b.id - a.id,
+      ))
       setMessage('')
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '청구 내역을 불러오지 못했습니다.')
@@ -131,7 +152,17 @@ export default function ClaimRequestHistoryPage() {
     }
   }
 
-  const renderRowActions = (row: ClaimRequestDraft, actionClassName: string) => (
+  const renderRowActions = (row: ClaimRequestDraft, actionClassName: string) => {
+    const inProgress = ['draft', 'signature_pending', 'ready'].includes(row.status)
+    if (inProgress) {
+      return <div className={actionClassName}>
+        <Link className="button button--secondary" to={row.caseId != null
+          ? `/insurance-claim/cases/${row.caseId}` : `/insurance-claim/requests/${row.id}`}>
+          이어서 작성
+        </Link>
+      </div>
+    }
+    return (
     <div className={actionClassName}>
       {row.customerId != null ? (
         <Link className="button button--secondary" to={`/insurance-claim/customers/${row.customerId}`}>
@@ -178,7 +209,8 @@ export default function ClaimRequestHistoryPage() {
         {deletingId === row.id ? '삭제 중…' : '삭제'}
       </FormButton>
     </div>
-  )
+    )
+  }
 
   const renderInsuredName = (row: ClaimRequestDraft) => {
     const insuredName = row.insuredSnapshot?.name?.trim() || '수동 입력'
@@ -204,7 +236,21 @@ export default function ClaimRequestHistoryPage() {
         </p>
       ) : null}
 
-      {rows.length === 0 ? (
+      {drafts.length ? (
+        <section aria-label="보험회사 선택 전인 청구">
+          <h2>보험회사 선택 전인 청구</h2>
+          {drafts.map((draft) => (
+            <article key={draft.id} className="insurance-claim-history__card">
+              <strong>{draft.customerName}</strong>
+              <p>작성 {formatKstDateDisplay(draft.createdAt)} · 수정 {formatKstDateDisplay(draft.updatedAt)}</p>
+              <p>보험회사 미선택 · {formatClaimType(draft.claimType ?? undefined)} · 첨부 {draft.attachmentCount}개 · {formatStatus(draft.status)}</p>
+              <p>{draft.summary || '—'}</p>
+              <Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>이어서 작성</Link>
+            </article>
+          ))}
+        </section>
+      ) : null}
+      {rows.length === 0 && drafts.length === 0 ? (
         <p className="insurance-claim-history__empty">아직 작성한 보험청구가 없습니다.</p>
       ) : (
         <>
@@ -215,9 +261,11 @@ export default function ClaimRequestHistoryPage() {
                   <th>피보험자</th>
                   <th>보험회사</th>
                   <th>청구유형</th>
-                  <th>진료/사고일자</th>
+                  <th>청구 요약</th>
+                  <th>첨부</th>
                   <th>상태</th>
                   <th>작성일</th>
+                  <th>최종 수정일</th>
                   <th>작업</th>
                 </tr>
               </thead>
@@ -227,11 +275,13 @@ export default function ClaimRequestHistoryPage() {
                     <td>{renderInsuredName(row)}</td>
                     <td>{row.insuranceCompanyName ?? row.insuranceCompanyId}</td>
                     <td>{formatClaimType(row.claimData?.claimType)}</td>
-                    <td>{row.claimData?.treatmentDate || '—'}</td>
+                    <td>{(row.claimData?.claimDescription || row.claimData?.description || '—').slice(0, 80)}</td>
+                    <td>{(row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0)}개</td>
                     <td>
                       <span className={statusBadgeClass(row.status)}>{formatStatus(row.status)}</span>
                     </td>
                     <td>{formatKstDateDisplay(row.createdAt, '—')}</td>
+                    <td>{formatKstDateDisplay(row.updatedAt || row.createdAt, '—')}</td>
                     <td>{renderRowActions(row, 'insurance-claim-history__actions')}</td>
                   </tr>
                 ))}

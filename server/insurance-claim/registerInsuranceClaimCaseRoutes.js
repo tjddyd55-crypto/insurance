@@ -18,6 +18,7 @@ import {
   findActiveCaseByCustomerClaimRequestId,
   getCaseById,
   listCasesByCustomer,
+  listUnassignedCompanyClaimDrafts,
   setCaseAttachments,
   softDeleteCase,
   updateCaseDraft,
@@ -128,6 +129,30 @@ async function loadOwnedCustomerAppFile(pool, gaId, userId, customerId, fileId) 
  */
 export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
   const { pool, claimRequestMw, resolveClaimActorUserId, resolveClaimStorageUserId, handleDbError } = deps
+
+  apiRouter.get('/insurance-claim/customers/:customerId/new-draft', ...claimRequestMw, async (req, res) => {
+    try {
+      const customerId = parsePositiveInt(req.params.customerId)
+      if (customerId == null) return res.status(400).json({ message: '고객을 선택해 주세요.' })
+      await assertCustomerAccessible(req, pool, customerId)
+      const customer = await loadCustomerRow(pool, req.insuranceClaimGaId, customerId)
+      if (!customer) return res.status(404).json({ message: '고객을 찾을 수 없습니다.' })
+      res.setHeader('Cache-Control', 'private, no-store')
+      res.json({ commonData: buildInitialCommonData({ entryType: 'new', customer }) })
+    } catch (error) {
+      if (error?.httpStatus) return res.status(error.httpStatus).json({ message: error.message })
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/insurance-claim/drafts-without-companies', ...claimRequestMw, async (req, res) => {
+    try {
+      const drafts = await listUnassignedCompanyClaimDrafts(pool, req.insuranceClaimGaId, parseCaseScope(req))
+      res.json({ drafts })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
 
   apiRouter.post('/insurance-claim/cases', ...claimRequestMw, async (req, res) => {
     try {

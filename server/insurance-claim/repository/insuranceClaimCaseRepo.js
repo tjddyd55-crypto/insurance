@@ -115,6 +115,28 @@ export async function getCaseById(pool, gaId, caseId, scope) {
   )
 }
 
+export async function listUnassignedCompanyClaimDrafts(pool, gaId, scope) {
+  const { sql, params } = scopedCaseWhere(scope, gaId)
+  const { rows } = await pool.query(
+    `SELECT k.id, k.customer_id AS "customerId", c.name AS "customerName",
+       k.status, k.created_at AS "createdAt", k.updated_at AS "updatedAt",
+       k.common_data->'claimData'->>'claimType' AS "claimType",
+       LEFT(COALESCE(k.common_data->'claimData'->>'claimDescription',
+                     k.common_data->'claimData'->>'description', ''), 80) AS summary,
+       CASE WHEN jsonb_typeof(k.attachments) = 'array' THEN jsonb_array_length(k.attachments)
+            ELSE 0 END AS "attachmentCount"
+     FROM insurance_claim_cases k JOIN customers c ON c.id = k.customer_id AND c.ga_id = k.ga_id
+     WHERE ${sql} AND c.deleted_at IS NULL AND k.status IN ('draft', 'signature_pending', 'ready')
+       AND NOT EXISTS (
+         SELECT 1 FROM insurance_claim_requests r WHERE r.ga_id = k.ga_id
+           AND r.case_id = k.id AND r.deleted_at IS NULL
+       )
+     ORDER BY k.updated_at DESC, k.id DESC`,
+    params,
+  )
+  return rows
+}
+
 export async function listCasesByCustomer(pool, gaId, customerId, scope) {
   const p = scope.params.length
   const custPh = `$${p + 1}`

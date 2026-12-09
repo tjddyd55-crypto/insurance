@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { getCustomerById } from '../../customers/api/customersApi'
 import { listClaimCompanyFormFields } from '../api/claimRequestsApi'
 import {
   getClaimCase,
+  createClaimCase,
+  getNewClaimDraft,
   listClaimCompaniesAvailability,
   patchClaimCase,
   putClaimCaseCompanies,
@@ -53,8 +55,12 @@ export default function ClaimCaseWizardPage() {
   const { token } = useAuth()
   const { caseId: caseIdParam } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const caseId = parseCaseId(caseIdParam)
+  const newCustomerId = caseIdParam === 'new' ? parseCaseId(searchParams.get('customerId') ?? undefined) : null
+  const creatingRef = useRef(false)
+  const newCaseIdRef = useRef<number | null>(null)
   const anchorStep = parseAnchorStep(searchParams.get('step'))
 
   const [caseRecord, setCaseRecord] = useState<ClaimCaseRecord | null>(null)
@@ -81,10 +87,24 @@ export default function ClaimCaseWizardPage() {
   }, [])
 
   const loadCase = useCallback(async () => {
-    if (!token || caseId == null) return
+    if (!token || (caseId == null && newCustomerId == null)) return
     setLoading(true)
     setError('')
     try {
+      if (newCustomerId != null) {
+        const [{ commonData: data }, availability] = await Promise.all([
+          getNewClaimDraft(token, newCustomerId), listClaimCompaniesAvailability(token),
+        ])
+        setCaseRecord({
+          id: 0, gaId: 0, customerId: newCustomerId, createdBy: null, entryType: 'new',
+          sourceCaseId: null, sourceRequestId: null, customerClaimRequestId: null, status: 'draft',
+          commonData: data, attachments: [], createdAt: '', updatedAt: '', appSubmittedAt: null, requests: [],
+        })
+        setCommonData(data)
+        setCompanies(availability.companies)
+        return
+      }
+      if (caseId == null) return
       const [{ case: row }, availability] = await Promise.all([
         getClaimCase(token, caseId),
         listClaimCompaniesAvailability(token),
@@ -112,7 +132,7 @@ export default function ClaimCaseWizardPage() {
     } finally {
       setLoading(false)
     }
-  }, [token, caseId, location.state])
+  }, [token, caseId, location.state, newCustomerId])
 
   useEffect(() => {
     setCaseRecord(null)
@@ -120,9 +140,10 @@ export default function ClaimCaseWizardPage() {
     setSelectedCompanyIds([])
     setTemplateFields([])
     setDirty(false)
-    if (caseId == null) return
+    newCaseIdRef.current = null
+    if (caseId == null && newCustomerId == null) return
     void loadCase()
-  }, [caseId, loadCase])
+  }, [caseId, loadCase, newCustomerId])
 
   useEffect(() => {
     if (!anchorStep || loading) return
@@ -202,7 +223,30 @@ export default function ClaimCaseWizardPage() {
 
   const handleCommonChange = (next: ClaimCaseCommonData) => {
     setCommonData(next)
-    scheduleAutosave(next)
+    if (caseId != null) scheduleAutosave(next)
+  }
+
+  const saveNewDraft = async (data: ClaimCaseCommonData) => {
+    if (!token || newCustomerId == null || creatingRef.current) return
+    creatingRef.current = true
+    setSaveState('saving')
+    setSaveError('')
+    try {
+      let id = newCaseIdRef.current
+      if (id == null) {
+        const { case: created } = await createClaimCase(token, { customerId: newCustomerId, entryType: 'new' })
+        id = created.id
+        newCaseIdRef.current = id
+      }
+      await patchClaimCase(token, id, { commonData: serializeCommonDataForSave(data) })
+      if (selectedCompanyIds.length) await putClaimCaseCompanies(token, id, selectedCompanyIds)
+      navigate(`/insurance-claim/cases/${id}`, { replace: true })
+    } catch (error) {
+      setSaveState('error')
+      setSaveError(error instanceof Error ? error.message : '임시 저장 실패')
+    } finally {
+      creatingRef.current = false
+    }
   }
 
   const persistCompanies = useCallback(
@@ -341,7 +385,7 @@ export default function ClaimCaseWizardPage() {
     <p className="claim-single-page-section__hint">보험회사를 먼저 선택해 주세요.</p>
   )
 
-  if (caseId == null) {
+  if (caseId == null && newCustomerId == null) {
     return (
       <ClaimPageShell title="청구 작성">
         <p>잘못된 청구 건 ID입니다.</p>
@@ -355,7 +399,7 @@ export default function ClaimCaseWizardPage() {
       subtitle={
         <>
           {customerLabel}
-          {caseRecord ? ` · 건 #${caseRecord.id}` : null}
+          {caseRecord?.id ? ` · 건 #${caseRecord.id}` : null}
         </>
       }
       headerExtra={
@@ -381,7 +425,7 @@ export default function ClaimCaseWizardPage() {
                 companies={companies}
                 caseRecord={caseRecord}
                 selectedIds={selectedCompanyIds}
-                busy={companiesBusy}
+                busy={companiesBusy || (caseId == null && saveState === 'saving')}
                 error={error}
                 onToggle={toggleCompany}
                 onClearAll={clearCompanies}
@@ -396,7 +440,7 @@ export default function ClaimCaseWizardPage() {
                   companies={companies}
                   caseRecord={caseRecord}
                   selectedIds={selectedCompanyIds}
-                  busy={companiesBusy}
+                  busy={companiesBusy || (caseId == null && saveState === 'saving')}
                   error={error}
                   onToggle={toggleCompany}
                   onClearAll={clearCompanies}
@@ -411,14 +455,14 @@ export default function ClaimCaseWizardPage() {
                   templateFields={templateFields}
                   templateFieldKeys={templateFieldKeys}
                   templateLoading={templateLoading}
-                  disabled={caseRecord.status === 'generated'}
+                  disabled={caseRecord.status === 'generated' || (caseId == null && saveState === 'saving')}
                   saveState={saveState}
                   saveError={saveError}
                   overflowFieldKey={null}
                   insuredCustomerId={caseRecord.customerId ?? undefined}
                   onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
                   onChange={handleCommonChange}
-                  onSaveNow={() => void persistCommonData(commonData)}
+                  onSaveNow={() => void (caseId == null ? saveNewDraft(commonData) : persistCommonData(commonData))}
                   onNext={() => {}}
                   token={token ?? undefined}
                   caseId={caseId ?? undefined}
@@ -432,8 +476,9 @@ export default function ClaimCaseWizardPage() {
 
               <div className="claim-single-page-section">
                 <h2 className="claim-single-page-section__title">서명</h2>
+                {caseId == null ? <p>서명과 첨부자료를 추가하려면 먼저 임시 저장해 주세요.</p> : null}
                 {!hasSelectedInsurers ? insurerHint : null}
-                {hasSelectedInsurers && token ? (
+                {caseId != null && hasSelectedInsurers && token ? (
                   <ClaimCaseSignatureStep
                     variant="embedded"
                     token={token}
@@ -445,7 +490,7 @@ export default function ClaimCaseWizardPage() {
 
               <div className="claim-single-page-section">
                 <h2 className="claim-single-page-section__title">첨부자료</h2>
-                {token ? (
+                {caseId != null && token ? (
                   <ClaimCaseAttachmentsStep
                     variant="embedded"
                     token={token}
@@ -463,7 +508,7 @@ export default function ClaimCaseWizardPage() {
               <div className="claim-single-page-section">
                 <h2 className="claim-single-page-section__title">최종 확인·PDF</h2>
                 {!hasSelectedInsurers ? insurerHint : null}
-                {hasSelectedInsurers && token ? (
+                {caseId != null && hasSelectedInsurers && token ? (
                   <ClaimCaseReviewStep
                     variant="embedded"
                     token={token}
