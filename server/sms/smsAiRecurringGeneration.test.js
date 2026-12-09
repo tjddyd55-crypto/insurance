@@ -13,7 +13,7 @@ test('prompt does not include customer PII fields', () => {
     scheduledDateYmd: '2026-06-02',
     occurrenceIndex: 0,
   })
-  assert.match(prompt, /\{고객명\}/)
+  assert.doesNotMatch(prompt, /\{고객명\}/)
   assert.doesNotMatch(prompt, /\d{6}-\d{7}/)
   assert.equal(assertNoCustomerPiiInAiPayload(prompt).ok, true)
 })
@@ -39,6 +39,7 @@ test('generation uses one mock call per attempt cap', async () => {
   )
   assert.equal(result.ok, true)
   assert.equal(calls, 1)
+  assert.doesNotMatch(result.body, /\{고객명\}|\[고객명\]/)
 })
 
 test('forbidden phrase triggers regeneration then fails within cap', async () => {
