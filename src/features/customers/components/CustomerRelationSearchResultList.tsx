@@ -17,6 +17,7 @@ export type CustomerRelationSearchResultListProps = {
   resolveStatus: (hit: CustomerRecord) => CustomerRelationSearchHitStatus
   onSelect: (hit: CustomerRecord) => void
   /** aria-label 접미사 — 예: "선택" / "연결" */
+  phoneDisplay?: (hit: CustomerRecord) => string
   actionLabel?: string
 }
 
@@ -42,6 +43,7 @@ export function CustomerRelationSearchResultList({
   resolveStatus,
   onSelect,
   actionLabel = '선택',
+  phoneDisplay = (hit) => formatCustomerPhoneUi(hit.phone),
 }: CustomerRelationSearchResultListProps) {
   if (idleHint) {
     return (
@@ -65,7 +67,7 @@ export function CustomerRelationSearchResultList({
         {hits.map((h) => {
           const status = resolveStatus(h)
           const birth = formatBirthYmdDotFromSsn(h.ssn)
-          const phone = formatCustomerPhoneUi(h.phone) || '-'
+          const phone = phoneDisplay(h) || '-'
           const disabled = Boolean(status.disabled)
           return (
             <li key={h.id} className="customer-relations-result-list__item">
@@ -119,7 +121,7 @@ export function CustomerRelationSearchResultList({
           {hits.map((h) => {
             const status = resolveStatus(h)
             const birth = formatBirthYmdDotFromSsn(h.ssn)
-            const phone = formatCustomerPhoneUi(h.phone) || '-'
+            const phone = phoneDisplay(h) || '-'
             const disabled = Boolean(status.disabled)
             const trigger = () => {
               if (disabled) return

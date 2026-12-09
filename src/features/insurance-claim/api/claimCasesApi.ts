@@ -192,6 +192,12 @@ function authHeader(token: string): HeadersInit {
   return { Authorization: `Bearer ${bearer}` }
 }
 
+export function getNewClaimDraft(token: string, customerId: number) {
+  return apiRequest<{ commonData: ClaimCaseCommonData }>(
+    `/api/insurance-claim/customers/${customerId}/new-draft`, { token },
+  )
+}
+
 export async function createClaimCase(
   token: string,
   body: {

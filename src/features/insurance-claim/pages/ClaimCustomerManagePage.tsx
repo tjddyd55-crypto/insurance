@@ -15,7 +15,6 @@ import ClaimPageShell from '../components/ClaimPageShell'
 import {
   caseStatusLabel,
   claimTypeLabel,
-  faxStatusLabel,
 } from '../utils/claimCaseHelpers'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import '../insurance-claim-form.css'
@@ -83,17 +82,8 @@ export default function ClaimCustomerManagePage() {
     return () => resetLocal()
   }, [customerId, load, resetLocal])
 
-  const startNewClaim = async () => {
-    if (!token || customerId == null) return
-    setBusy(true)
-    try {
-      const { case: created } = await createClaimCase(token, { customerId, entryType: 'new' })
-      navigate(`/insurance-claim/cases/${created.id}`)
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : '청구 건 생성 실패')
-    } finally {
-      setBusy(false)
-    }
+  const startNewClaim = () => {
+    if (customerId != null) navigate(`/insurance-claim/cases/new?customerId=${customerId}`)
   }
 
   const handleImportApp = async (customerClaimRequestId: number) => {
@@ -119,7 +109,9 @@ export default function ClaimCustomerManagePage() {
       ...r,
       legacy: true,
     }))
-    return [...cases, ...mappedLegacy]
+    return [...cases, ...mappedLegacy].sort((a, b) =>
+      (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt) || b.id - a.id,
+    )
   }, [cases, legacy])
 
   if (customerId == null) {
@@ -161,12 +153,9 @@ export default function ClaimCustomerManagePage() {
           {allRows.map((row) => {
             const id = row.id
             const isLegacy = Boolean((row as { legacy?: boolean }).legacy)
-            const summaries = row.requests ?? row.requestSummaries ?? []
             const claimData = row.commonData?.claimData ?? {}
-            const summaryText = String(claimData.claimDescription ?? claimData.claim_content ?? '').slice(0, 80)
-            const primaryFax = summaries[0]?.faxStatus
-            const downloadCount = summaries.reduce((n, s) => n + (s.downloadCount ?? 0), 0)
-            const canResume = row.status === 'draft' && !isLegacy
+            const summaryText = String(claimData.claimDescription ?? claimData.description ?? claimData.claim_content ?? '').slice(0, 80)
+            const canResume = ['draft', 'signature_pending', 'ready'].includes(row.status) && !isLegacy
 
             return (
               <li key={`${isLegacy ? 'legacy' : 'case'}-${id}`} className="claim-case-manage__item">
@@ -186,6 +175,9 @@ export default function ClaimCustomerManagePage() {
                     ) : null}
                   </p>
                   <p>
+                    <strong>최종 수정일</strong> {formatKstDateDisplay(row.updatedAt || row.createdAt)}
+                  </p>
+                  <p>
                     <strong>보험회사</strong> {companyNames(row)}
                   </p>
                   <p>
@@ -196,8 +188,7 @@ export default function ClaimCustomerManagePage() {
                   </p>
                   <p>
                     <strong>첨부</strong> {row.attachmentsCount ?? row.attachments?.length ?? 0}개 ·{' '}
-                    <strong>상태</strong> {caseStatusLabel(row.status)} · <strong>팩스</strong>{' '}
-                    {faxStatusLabel(primaryFax)} · <strong>다운로드</strong> {downloadCount}회
+                    <strong>상태</strong> {caseStatusLabel(row.status)}
                   </p>
                 </div>
                 <div className="claim-case-manage__item-actions">
@@ -238,6 +229,7 @@ export default function ClaimCustomerManagePage() {
                           상세보기
                         </FormButton>
                       )}
+                      {!canResume ? (
                       <FormButton
                         htmlType="button"
                         variant="secondary"
@@ -250,6 +242,7 @@ export default function ClaimCustomerManagePage() {
                       >
                         재청구
                       </FormButton>
+                      ) : null}
                     </>
                   )}
                 </div>
