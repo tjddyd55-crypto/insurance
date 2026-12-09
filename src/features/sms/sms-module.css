@@ -23,14 +23,15 @@
 }
 
 .sms-module__workspace--mobile {
+  --sms-paper-gutter: 0px;
   width: 100%;
   max-width: none;
 }
 
 .sms-module__content {
-  width: 100%;
+  width: auto;
   max-width: none;
-  margin: 0;
+  margin: 0 var(--sms-paper-gutter, 16px);
   padding: 16px 16px 32px;
   box-sizing: border-box;
   background: var(--customer-workspace-page-surface, #ffffff);
@@ -38,7 +39,8 @@
   border-top: none;
   border-radius: 0;
   position: relative;
-  z-index: 4;
+  /* Do not trap dialogs below the shared index tabs in a stacking context. */
+  z-index: auto;
   min-width: 0;
 }
 
@@ -303,7 +305,7 @@
 
 .sms-module__topbar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
   flex-wrap: wrap;
@@ -345,13 +347,10 @@
 }
 
 .sms-module__index-tabs .customer-workspace-page__tabs {
+  /* Match the shared workspace paper edge and overlap the body rule by 1px. */
   margin: 0 0 -1px;
-  padding: 0 calc(var(--ws-page-gutter, 16px) + 1px);
-  /*
-   * 본문(.sms-module__content z-index:4) 안 모달(10000)이 탭보다 위에 오도록
-   * 인덱스 탭 stacking 을 content 보다 낮게 고정한다.
-   */
-  z-index: 1;
+  padding: 0 var(--sms-paper-gutter, var(--ws-page-gutter, 16px));
+  z-index: 5;
 }
 
 .sms-module__index-tabs--mobile .customer-workspace-page__tab-scroll {
