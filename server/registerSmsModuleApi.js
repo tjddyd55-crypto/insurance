@@ -6,6 +6,7 @@ import {
   cancelSmsCampaign,
   createSmsCampaign,
   getSmsCampaign,
+  getSmsCampaignProgress,
   listSmsCampaigns,
   previewSmsCampaign,
   sendSmsCampaignNow,
@@ -407,6 +408,21 @@ export function registerSmsModuleApi(apiRouter, ctx) {
     try {
       const scope = await resolveSmsAuthContext(pool, req)
       const row = await getSmsCampaign(pool, scope, Number(req.params.id))
+      res.json({ success: true, data: row })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.get('/sms/campaigns/:id/progress', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const row = await getSmsCampaignProgress(pool, scope, Number(req.params.id))
+      res.set('Cache-Control', 'no-store')
       res.json({ success: true, data: row })
     } catch (e) {
       if (e?.status) {

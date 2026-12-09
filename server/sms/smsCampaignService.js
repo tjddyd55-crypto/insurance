@@ -421,6 +421,34 @@ export async function getSmsCampaign(executor, scope, campaignId) {
   }
 }
 
+/** Read-only progress from persisted recipient results, scoped to the owner. */
+export async function getSmsCampaignProgress(executor, scope, campaignId) {
+  const result = await systemQuery(executor, `
+    SELECT c.id, c.status, c.target_count, c.skipped_count,
+      COUNT(r.id)::int AS recipient_count,
+      COUNT(r.id) FILTER (WHERE r.status = 'success')::int AS accepted_count,
+      COUNT(r.id) FILTER (WHERE r.status = 'failed')::int AS failed_count,
+      COUNT(r.id) FILTER (WHERE r.status = 'skipped')::int AS excluded_count
+    FROM sms_campaigns c
+    LEFT JOIN sms_recipients r ON r.campaign_id = c.id AND r.tenant_id = c.tenant_id
+    WHERE c.id = $1 AND c.tenant_id = $2 AND c.user_id = $3
+    GROUP BY c.id, c.status, c.target_count, c.skipped_count
+  `, [campaignId, scope.tenantId, scope.userId])
+  if (!result.rowCount) {
+    const err = new Error('sms_campaign_not_found')
+    err.status = 404
+    throw err
+  }
+  const row = result.rows[0]
+  const acceptedCount = Number(row.accepted_count)
+  const failedCount = Number(row.failed_count)
+  const excludedCount = Number(row.excluded_count)
+  const totalCount = Math.max(Number(row.recipient_count), Number(row.target_count), acceptedCount + failedCount + excludedCount)
+  const processedCount = acceptedCount + failedCount + excludedCount
+  return { id: Number(row.id), status: String(row.status), totalCount, processedCount,
+    acceptedCount, failedCount, excludedCount, pendingCount: totalCount - processedCount }
+}
+
 export async function listSmsCampaigns(executor, scope, { limit = 50, offset = 0 } = {}) {
   const r = await systemQuery(
     executor,

@@ -39,6 +39,37 @@ function RealSendStatusBadge({ visible }: { visible: boolean }) {
   )
 }
 
+function SmsCampaignProgressPanel({ module }: { module: Props }) {
+  const { sendPreparing, progressCampaignId, sendProgress, progressWarning, sendRequestUncertain, dismissSendProgress } = module
+  if (!sendPreparing && progressCampaignId == null) return null
+  const p = sendProgress
+  const terminal = !!p && ['completed', 'failed', 'canceled'].includes(p.status)
+  const percent = p && p.totalCount > 0 ? Math.floor(p.processedCount * 100 / p.totalCount) : 0
+  return (
+    <section className="sms-workspace-card" aria-label="문자 발송 진행 상황" style={{ marginBottom: '1rem', display: 'grid', gap: '0.65rem', position: 'sticky', top: 0, zIndex: 6, background: 'var(--bg-surface, #fff)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <strong>{terminal ? '단체문자 처리 결과' : '단체문자 발송 진행 상황'}</strong>
+        {terminal && <button type="button" onClick={dismissSendProgress}>닫기</button>}
+      </div>
+      <div role="status" aria-live="polite">
+        {sendPreparing ? '발송 대상자를 준비하고 있습니다…' : !p ? '서버에서 발송 진행 상태를 확인하고 있습니다…' :
+          <><strong>{percent}%</strong> · {p.processedCount.toLocaleString()} / {p.totalCount.toLocaleString()}건 처리
+            {terminal && p.pendingCount > 0 ? ' · 미처리 건이 있습니다.' : null}</>}
+      </div>
+      <progress aria-label="실제 문자 처리 진행률" max={100} value={p ? percent : undefined} style={{ width: '100%', height: '14px', accentColor: '#16834b' }} />
+      {p && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.25rem', fontVariantNumeric: 'tabular-nums' }}>
+        <span>전체 <strong>{p.totalCount.toLocaleString()}</strong>건</span>
+        <span>발송 접수 <strong>{p.acceptedCount.toLocaleString()}</strong>건</span>
+        <span>실패 <strong>{p.failedCount.toLocaleString()}</strong>건</span>
+        <span>제외 <strong>{p.excludedCount.toLocaleString()}</strong>건</span>
+        <span>대기 <strong>{p.pendingCount.toLocaleString()}</strong>건</span>
+      </div>}
+      {!terminal && (progressWarning || sendRequestUncertain) ? <p role="alert" style={{ margin: 0 }}>{progressWarning || '발송 요청 결과 확인 중입니다. 발송내역을 확인하기 전 다시 발송하지 마세요.'}</p> : null}
+      <p className="sms-module__muted" style={{ margin: 0 }}>발송 접수는 문자 업체의 요청 접수이며 실제 수신 성공을 의미하지 않습니다.</p>
+    </section>
+  )
+}
+
 export default function SmsModuleBody(props: Props) {
   const {
     variant,
@@ -100,6 +131,7 @@ export default function SmsModuleBody(props: Props) {
 
         <div className="sms-module__content">
       <NoticeBox error={error} notice={authRequired ? null : notice} />
+      {!authRequired && !moduleDisabled ? <SmsCampaignProgressPanel module={props} /> : null}
       {!authRequired ? (
         <SmsServiceStatusNotice
           settings={settings}
