@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  listAutomationRules,
   normalizeDayOffset,
   normalizeSendTime,
   normalizeTriggerType,
@@ -52,4 +53,14 @@ test('normalizeSpecialDatePurposeType rejects invalid purpose', () => {
     () => normalizeSpecialDatePurposeType('CUSTOMER_SPECIAL_DATE', 'INVALID'),
     (err) => err.status === 400,
   )
+})
+
+
+test('classic automation list excludes AI recurring rules at the database boundary', async () => {
+  const executor = { async query(sql, args) {
+    assert.match(sql, /trigger_type IN \('BIRTHDAY', 'CAR_INSURANCE_EXPIRY', 'INSURANCE_AGE', 'CUSTOMER_SPECIAL_DATE'\)/)
+    assert.deepEqual(args, [7, 'owner'])
+    return { rows: [], rowCount: 0 }
+  } }
+  assert.deepEqual(await listAutomationRules(executor, { tenantId: 7, userId: 'owner' }), [])
 })

@@ -1,4 +1,5 @@
 import { apiRequest, ApiError } from '../../../lib/apiClient'
+import { SMS_AUTOMATION_TRIGGER_TYPES } from '../types/smsAutomationRuleTypes'
 import type {
   SmsAutomationRule,
   SmsAutomationRuleInput,
@@ -39,7 +40,7 @@ export async function fetchSmsAutomationRules(token: string): Promise<SmsAutomat
   const raw = await apiRequest<SmsAutomationRule[]>('/api/sms/automation-rules', {
     token: requireSmsToken(token),
   })
-  return Array.isArray(raw) ? raw : []
+  return Array.isArray(raw) ? raw.filter((rule) => SMS_AUTOMATION_TRIGGER_TYPES.includes(rule.triggerType)) : []
 }
 
 export async function createSmsAutomationRule(
