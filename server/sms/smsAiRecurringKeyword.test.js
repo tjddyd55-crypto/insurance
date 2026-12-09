@@ -14,8 +14,8 @@ test('rotate multiple keywords', () => {
   assert.equal(selectKeywordsForOccurrence(['a', 'b', 'c'], 3, 'rotate').primary, 'a')
 })
 
-test('combine selects up to 3 keywords', () => {
+test('combine selects all keywords', () => {
   const r = selectKeywordsForOccurrence(['a', 'b', 'c', 'd'], 1, 'combine')
   assert.equal(r.mode, 'combine')
-  assert.deepEqual(r.selected, ['b', 'c', 'd'])
+  assert.deepEqual(r.selected, ['b', 'c', 'd', 'a'])
 })
