@@ -150,6 +150,7 @@ export async function ensureSmsModuleSchema(executor) {
   await executor.query(`
     ALTER TABLE sms_recipients ADD COLUMN IF NOT EXISTS transport_type TEXT,
       ADD COLUMN IF NOT EXISTS retry_source_recipient_id BIGINT,
+      ADD COLUMN IF NOT EXISTS retry_claimed_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS provider_rejection_confirmed BOOLEAN NOT NULL DEFAULT FALSE
   `)
   await executor.query(`
