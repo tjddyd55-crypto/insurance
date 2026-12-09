@@ -85,8 +85,8 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
     expect(labels).toContain('고객리스트')
     expect(labels).toContain('서비스 연동')
     expect(labels).toContain('원수사소식지')
-    expect(labels).toContain('신청서 작성')
-    expect(labels).toContain('신청서 작성내역')
+    expect(labels).not.toContain('신청서 작성')
+    expect(labels).not.toContain('신청서 작성내역')
     expect(labels).not.toContain('렌트(사고대차)')
     expect(labels).not.toContain('GA전용 소식지 관리')
     expect(labels).not.toContain('보험청구 설정')
@@ -114,4 +114,25 @@ it('GA 운영자만 원수사 소식지 신규 등록 경로를 사용한다', (
   expect(paths).toEqual(expect.arrayContaining(['/ai-assistant','/portal/newsletters','/portal/newsletters/upload']))
  }
  for (const role of ['USER','INSURER_MANAGER','LOSS_ADJUSTER'] as const) expect(linkPaths(buildAppMenuForSession(role,'TEST','Test GA'))).not.toContain('/portal/newsletters/upload')
+})
+
+
+it('USER 업무 메뉴 이동과 독립 메뉴를 유지한다', () => {
+  const entries = buildAppMenuForSession('USER', 'TEST', 'Test GA')
+  const sections: Record<string, string[]> = {}
+  let section = ''
+  for (const entry of entries) {
+    if (entry.type === 'section') { section = entry.label; sections[section] = [] }
+    else if (entry.type === 'link' && entry.directTopLevel) { section = ''; sections[entry.label] = [entry.path] }
+    else if (entry.type === 'link' && section) sections[section].push(entry.path)
+  }
+  expect(sections['일정관리']).toEqual(expect.arrayContaining(['/ta-call', '/todos', '/notifications', '/education-schedule']))
+  expect(sections['고객관리']).not.toContain('/premium-payments')
+  expect(sections['고객관리']).not.toContain('/claim-requests')
+  expect(sections['청구하기']).toContain('/claim-requests')
+  expect(sections['문자 발송']).toEqual(['/sms/send'])
+  expect(sections['메모']).toEqual(['/memo'])
+  expect(sections['업무편의']).toContain('/premium-payments')
+  expect(sections['고객 상담']).toEqual(expect.arrayContaining(['/profile/mobile-card', '/consultation-leads']))
+  expect(sections['신청서']).toBeUndefined()
 })

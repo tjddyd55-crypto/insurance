@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FormButton, FormInput } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
@@ -30,26 +30,24 @@ export default function ClaimCustomerSelectPage() {
     navigate(`/insurance-claim/customers/${deepLinkId}`, { replace: true })
   }, [deepLinkId, navigate])
 
-  const requestId = useRef(0)
   const [searched, setSearched] = useState(false)
-  const runSearch = async () => {
-    if (!token || !query.trim()) return
-    const id = ++requestId.current
-    setLoading(true)
-    setSearched(true)
-    setMessage('')
-    try {
-      const found = await searchCustomers(token, query, { limit: 30 })
-      if (id === requestId.current) setRows(found)
-    } catch (error) {
-      if (id === requestId.current) {
-        setRows([])
-        setMessage(error instanceof Error ? error.message : '검색에 실패했습니다.')
+  useEffect(() => {
+    if (!token || deepLinkId != null || !query.trim()) return
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setSearched(true)
+      try {
+        const found = await searchCustomers(token, query.trim(), { limit: 30 })
+        if (active) setRows(found)
+      } catch (error) {
+        if (active) setMessage(error instanceof Error ? error.message : '검색에 실패했습니다.')
+      } finally {
+        if (active) setLoading(false)
       }
-    } finally {
-      if (id === requestId.current) setLoading(false)
-    }
-  }
+    }, 250)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [token, query, deepLinkId])
 
   if (deepLinkId != null) {
     return null
@@ -66,7 +64,6 @@ export default function ClaimCustomerSelectPage() {
         <FormInput
           value={query}
           onChange={(e) => {
-            requestId.current += 1
             setQuery(e.target.value)
             setRows([])
             setSearched(false)
@@ -74,12 +71,9 @@ export default function ClaimCustomerSelectPage() {
             setMessage('')
           }}
           placeholder="고객명 또는 연락처"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void runSearch()
-          }}
         />
-        <FormButton htmlType="button" variant="primary" onClick={() => void runSearch()} disabled={loading || !query.trim()}>
-          검색
+        <FormButton htmlType="button" variant="secondary" onClick={() => navigate('/customers?mode=create')}>
+          신규 고객 등록
         </FormButton>
       </div>
 
@@ -92,15 +86,10 @@ export default function ClaimCustomerSelectPage() {
             busy={loading}
             phoneDisplay={(row) => maskPhoneForList(row.phone)}
             resolveStatus={() => ({})}
-            onSelect={(customer) => navigate(`/insurance-claim/customers/${customer.id}`)}
+            onSelect={(customer) => navigate(`/insurance-claim/cases/new?customerId=${customer.id}`)}
           />
         </div>
       ) : null}
-      <div className="insurance-claim-customer-select__footer">
-        <FormButton htmlType="button" variant="secondary" onClick={() => navigate('/customers?mode=create')}>
-          신규 고객 등록
-        </FormButton>
-      </div>
     </ClaimPageShell>
   )
 }

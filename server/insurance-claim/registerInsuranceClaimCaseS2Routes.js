@@ -171,6 +171,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
             signerName: signer.personName,
             contentHash: ctx.contentHash,
             documentRevision: ctx.documentRevision,
+            ...(req.body?.consentConfirmed === 'true' ? { consentConfirmedAt: new Date().toISOString() } : {}),
           },
         }, ctx.contentHash, scope, { merge: true })
         if (!updated) return res.status(409).json({ message: '청구 상태가 변경되었습니다.' })

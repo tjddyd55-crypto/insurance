@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useConfirmDialog } from '../../../components/dialog'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatBirthYmdDotFromSsn } from '../../customers/components/CustomerRelationSearchResultList'
@@ -24,7 +25,7 @@ import { ClaimCaseCompaniesStep } from './steps/ClaimCaseCompaniesStep'
 import ClaimCaseInfoStep from './steps/ClaimCaseInfoStep'
 import ClaimCaseAttachmentsStep from './steps/ClaimCaseAttachmentsStep'
 import ClaimCaseReviewStep from './steps/ClaimCaseReviewStep'
-import ClaimCaseSignatureStep from './steps/ClaimCaseSignatureStep'
+import ClaimCaseSignatureStep, { type ClaimCaseSignatureHandle } from './steps/ClaimCaseSignatureStep'
 import '../insurance-claim-form.css'
 
 const ANCHOR_STEPS = ['companies', 'info', 'signature', 'attachments', 'review'] as const
@@ -65,6 +66,11 @@ export default function ClaimCaseWizardPage() {
   const creatingRef = useRef(false)
   const newCaseIdRef = useRef<number | null>(null)
   const anchorStep = parseAnchorStep(searchParams.get('step'))
+
+  const signature = useRef<ClaimCaseSignatureHandle>(null)
+  const [signaturePending, setSignaturePending] = useState(false)
+  const [finalSaving, setFinalSaving] = useState(false)
+  const { confirm, confirmDialog } = useConfirmDialog()
 
   const [caseRecord, setCaseRecord] = useState<ClaimCaseRecord | null>(null)
   const [commonData, setCommonData] = useState<ClaimCaseCommonData | null>(null)
@@ -122,7 +128,7 @@ export default function ClaimCaseWizardPage() {
       const reclaimPreset = (location.state as { previousCompanyIds?: number[] } | null)?.previousCompanyIds
       const selectedFromRow = (row.requests ?? []).map((r) => r.insuranceCompanyId)
       const selected =
-        reclaimPreset && reclaimPreset.length > 0
+        selectedFromRow.length === 0 && reclaimPreset && reclaimPreset.length > 0
           ? [...new Set([...reclaimPreset, ...locked])]
           : selectedFromRow
       const nextSelected = [...new Set([...selected, ...locked])]
@@ -413,6 +419,30 @@ export default function ClaimCaseWizardPage() {
     navigate(url)
   }
 
+  const saveClaim = async () => {
+    if (!commonData || finalSaving || companiesBusy) return
+    if (caseId == null) {
+      await saveNewDraft(commonData)
+      return
+    }
+    if (signaturePending && !await confirm({
+      title: '청구 정보 및 서명 저장',
+      message: '서명자가 청구서와 개인정보 동의서를 확인하고 동의한 경우에만 저장해 주세요.',
+      confirmLabel: '동의 및 저장', cancelLabel: '취소',
+    })) return
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    setFinalSaving(true)
+    try {
+      if (!await persistCommonData(commonData)) return
+      await signature.current?.save()
+    } catch (error) {
+      setSaveState('error')
+      setSaveError(error instanceof Error ? error.message : '서명을 저장하지 못했습니다.')
+    } finally {
+      setFinalSaving(false)
+    }
+  }
+
   const hasSelectedInsurers = selectedCompanyIds.length > 0
   const insurerHint = (
     <p className="claim-single-page-section__hint">보험회사를 먼저 선택해 주세요.</p>
@@ -437,6 +467,7 @@ export default function ClaimCaseWizardPage() {
       ) : null}
       className="insurance-claim-single-page"
     >
+      {confirmDialog}
       {loading ? <p>불러오는 중…</p> : null}
       {error ? <p className="claim-case-step__error">{error}</p> : null}
 
@@ -482,7 +513,7 @@ export default function ClaimCaseWizardPage() {
                   templateFields={templateFields}
                   templateFieldKeys={templateFieldKeys}
                   templateLoading={templateLoading}
-                  disabled={caseRecord.status === 'generated' || (caseId == null && saveState === 'saving')}
+                  disabled={caseRecord.status === 'generated' || finalSaving || (caseId == null && saveState === 'saving')}
                   saveState={saveState}
                   saveError={saveError}
                   overflowFieldKey={null}
@@ -502,17 +533,17 @@ export default function ClaimCaseWizardPage() {
               </div>
 
               <div className="claim-single-page-section">
-                <h2 className="claim-single-page-section__title">서명</h2>
                 {caseId == null ? <p>서명과 첨부자료를 추가하려면 먼저 임시 저장해 주세요.</p> : null}
                 {!hasSelectedInsurers ? insurerHint : null}
                 {token ? (
                   <ClaimCaseSignatureStep
-                    variant="embedded"
+                    ref={signature}
+                    onPendingChange={setSignaturePending}
                     token={token}
                     caseId={caseId}
                     caseRecord={caseRecord}
                     commonData={commonData}
-                    disabled={dirty || companiesBusy || caseRecord.status === 'generated' || (caseRecord.requests?.length ?? 0) !== selectedCompanyIds.length ||
+                    disabled={dirty || finalSaving || companiesBusy || caseRecord.status === 'generated' || (caseRecord.requests?.length ?? 0) !== selectedCompanyIds.length ||
                       selectedCompanyIds.some(id => !caseRecord.requests?.some(request => request.insuranceCompanyId === id))}
                   />
                 ) : null}
@@ -545,7 +576,7 @@ export default function ClaimCaseWizardPage() {
                     caseId={caseId}
                     caseRecord={caseRecord}
                     saveState={saveState}
-                    onSaveDraft={() => void persistCommonData(commonData)}
+                    generateDisabled={signaturePending || dirty || finalSaving}
                     onCaseUpdated={(row) => {
                       setCaseRecord(row)
                       setCommonData(row.commonData)
@@ -556,6 +587,15 @@ export default function ClaimCaseWizardPage() {
                   />
                 ) : null}
               </div>
+              {caseRecord.status !== 'generated' ? (
+                <footer className="claim-case-step__save-row">
+                  {saveError ? <p role="alert">{saveError}</p> : null}
+                  {signaturePending ? <FormButton htmlType="button" variant="secondary" disabled={dirty || finalSaving}
+                    onClick={() => signature.current?.review()}>청구서·동의서 열람</FormButton> : null}
+                  <FormButton htmlType="button" variant="primary" loading={finalSaving || saveState === 'saving'}
+                    disabled={companiesBusy || (signaturePending && dirty)} onClick={() => void saveClaim()}>저장</FormButton>
+                </footer>
+              ) : null}
             </div>
           </div>
         </div>

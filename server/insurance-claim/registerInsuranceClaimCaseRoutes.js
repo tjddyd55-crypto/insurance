@@ -45,6 +45,7 @@ import { assertCustomerRowAccessibleByVisibility } from '../lib/customerRowVisib
 import { readInsuranceClaimDownloadBuffer } from './readInsuranceClaimDownloadBuffer.js'
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
+import { copyReclaimSignatures } from './copyReclaimSignatures.js'
 import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
 
 const MAX_ATTACH = 25 * 1024 * 1024
@@ -128,7 +129,7 @@ async function loadOwnedCustomerAppFile(pool, gaId, userId, customerId, fileId) 
  * @param {{ pool: import('pg').Pool, claimRequestMw: unknown[], resolveClaimActorUserId: (req: object) => string|null, resolveClaimStorageUserId: (req: object, row: object|null) => string, handleDbError: Function }} deps
  */
 export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
-  const { pool, claimRequestMw, resolveClaimActorUserId, resolveClaimStorageUserId, handleDbError } = deps
+  const { pool, claimRequestMw, resolveClaimActorUserId, resolveClaimStorageUserId, handleDbError, jwtSecret = '' } = deps
 
   apiRouter.get('/insurance-claim/customers/:customerId/new-draft', ...claimRequestMw, async (req, res) => {
     try {
@@ -428,7 +429,31 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       await setCaseAttachments(pool, req.insuranceClaimGaId, created.id, finalAttachments, parseCaseScope(req))
       const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
       const prevRequests = await listByCaseId(pool, req.insuranceClaimGaId, sourceCaseId, buildClaimRequestScopeWhere(req))
-      const previousCompanyIds = prevRequests.map((r) => r.insuranceCompanyId)
+      const previousCompanyIds = prevRequests.map(r => r.insuranceCompanyId)
+      const scope = buildClaimRequestScopeWhere(req)
+      for (const sourceRequest of prevRequests) {
+        if (!['generated', 'downloaded'].includes(sourceRequest.status)) continue
+        const { ready } = await assessCompanyClaimReadiness(pool, sourceRequest.insuranceCompanyId)
+        if (!ready) continue
+        const targetRequest = await createCaseLinkedDraft(pool, {
+          gaId: req.insuranceClaimGaId,
+          customerId: created.customerId,
+          insuranceCompanyId: sourceRequest.insuranceCompanyId,
+          caseId: created.id,
+          insuredSnapshot: commonData.insured,
+          claimData: commonData.claimData,
+          paymentData: commonData.paymentData,
+          companyOverrides: sourceRequest.companyOverrides,
+          createdBy: userId,
+        })
+        await copyReclaimSignatures({
+          pool, sourceCase: source, sourceRequest: {
+            ...sourceRequest,
+            pdfStale: source.requests?.find(item => item.id === sourceRequest.id)?.pdfStale,
+          },
+          targetCase: created, targetRequest, scope, jwtSecret,
+        })
+      }
       const full = await getCaseById(pool, req.insuranceClaimGaId, created.id, parseCaseScope(req))
       res.status(201).json({ case: full, previousCompanyIds })
     } catch (error) {

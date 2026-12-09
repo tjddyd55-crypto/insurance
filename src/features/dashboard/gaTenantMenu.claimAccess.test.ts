@@ -47,7 +47,7 @@ describe('buildAppMenuForSession claim access', () => {
     expect(staffPaths.some((path) => path.includes('/insurance-claim'))).toBe(false)
   })
 
-  it('exposes 청구하기 after 신청서 for USER and keeps customer management claim links', () => {
+  it('exposes 청구하기 after 소식지 and hides application navigation for USER', () => {
     const menu = buildAppMenuForSession('USER', 'TEST', 'Test GA')
     const paths = linkPaths(menu)
     const labels = linkLabels(menu)
@@ -57,12 +57,9 @@ describe('buildAppMenuForSession claim access', () => {
     expect(sections).toContain('청구하기')
     expect(sections).not.toContain('전자서명')
 
-    const applicationHistoryIdx = labels.indexOf('신청서 작성내역')
-    const claimSectionIdx = menu.findIndex((e) => e.type === 'section' && e.label === '청구하기')
-    const newClaimIdx = labels.indexOf('신규 청구')
-    expect(applicationHistoryIdx).toBeGreaterThan(-1)
-    expect(claimSectionIdx).toBeGreaterThan(applicationHistoryIdx)
-    expect(newClaimIdx).toBeGreaterThan(applicationHistoryIdx)
+    expect(sections).not.toContain('신청서')
+    expect(labels).not.toContain('신청서 작성내역')
+    expect(sections.indexOf('청구하기')).toBe(sections.indexOf('소식지') + 1)
 
     expect(labels).toContain('신규 청구')
     expect(labels).toContain('청구내역')

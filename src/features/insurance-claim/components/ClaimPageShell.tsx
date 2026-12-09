@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import InsuranceClaimSubnav from './InsuranceClaimSubnav'
 
 type ClaimPageShellProps = {
-  title: string
+  title?: string
   subtitle?: ReactNode
   headerExtra?: ReactNode
   children: ReactNode
@@ -23,11 +23,11 @@ export default function ClaimPageShell({
   return (
     <main className={rootClass}>
       <InsuranceClaimSubnav />
-      <header className="page-header insurance-claim-shell__header">
-        <h1>{title}</h1>
+      {title || subtitle || headerExtra ? <header className="page-header insurance-claim-shell__header">
+        {title ? <h1>{title}</h1> : null}
         {subtitle ? <p>{subtitle}</p> : null}
         {headerExtra}
-      </header>
+      </header> : null}
       {children}
     </main>
   )

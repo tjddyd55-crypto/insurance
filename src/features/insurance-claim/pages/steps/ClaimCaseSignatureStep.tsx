@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { FormButton } from '../../../../components/form'
 import { SignaturePad, type SignaturePadHandle } from '../../../consent/components/SignaturePad'
 import {
@@ -22,88 +22,24 @@ type Person = {
   targets: ConsentTarget[]
 }
 
-function PersonSignatureCard({ person, onReview, onSave, disabled }: {
-  person: Person
-  onReview: (target: ConsentTarget) => void
-  onSave: (png: Blob, targets: ConsentTarget[]) => Promise<void>
-  disabled: boolean
-}) {
-  const pad = useRef<SignaturePadHandle>(null)
-  const [agreed, setAgreed] = useState<string[]>([])
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [rewrite, setRewrite] = useState(false)
-  const signed = person.targets.length > 0 && person.targets.every(target => target.state === 'signed')
-  const targets = person.targets.filter(target => rewrite || target.state !== 'signed')
-  const locked = disabled || busy || targets.length === 0
-  const isReviewed = (target: ConsentTarget) => agreed.includes(`${target.id}:${target.revision}`)
-
-  return (
-    <article className="claim-signature-insurer claim-person-signature">
-      <h3>{person.label} 서명</h3>
-      <p>{person.name || '이름을 입력해 주세요.'} · {signed ? '서명 완료' : person.targets.some(target => target.state === 'stale') ? '문서 또는 정보가 변경되어 재서명 필요' : '서명 대기'}</p>
-      <div aria-disabled={disabled || busy || (signed && !rewrite)}>
-        <SignaturePad ref={pad} className="claim-signature-modal__pad" />
-      </div>
-      {targets.length ? (
-        <fieldset className="claim-person-signature__documents" disabled={disabled || busy}>
-          <legend>서명에 포함할 문서</legend>
-          {targets.map(target => (
-            <div key={target.id}>
-              <button className="claim-person-signature__document-link" type="button" onClick={() => onReview(target)}>
-                {target.company} 문서 보기
-              </button>
-              <label>
-                <input type="checkbox" checked={isReviewed(target)} onChange={event => {
-                  const key = `${target.id}:${target.revision}`
-                  setAgreed(previous => event.target.checked ? [...previous, key] : previous.filter(item => item !== key))
-                }} />
-                이 청구서와 개인정보 동의서를 확인하고 서명에 동의합니다.
-              </label>
-            </div>
-          ))}
-        </fieldset>
-      ) : null}
-      {!person.targets.length ? <p>저장된 청구 정보와 서명할 문서가 준비되면 서명을 완료할 수 있습니다.</p> : null}
-      {error ? <p role="alert" className="claim-case-step__error">{error}</p> : null}
-      <div className="claim-signature-modal__pad-actions">
-        <FormButton htmlType="button" variant="secondary" disabled={disabled || busy || !person.targets.length} onClick={() => {
-          pad.current?.clear()
-          setRewrite(signed)
-          setAgreed([])
-          setError('')
-        }}>재작성</FormButton>
-        <FormButton htmlType="button" variant="primary" disabled={locked || !targets.every(isReviewed)} onClick={async () => {
-          if (!pad.current || pad.current.isEmpty()) { setError('서명을 입력해 주세요.'); return }
-          setBusy(true)
-          setError('')
-          try {
-            await onSave(await pad.current.exportPng(), targets)
-            pad.current.clear()
-            setAgreed([])
-            setRewrite(false)
-          } catch (error) {
-            setError(error instanceof Error ? error.message : '서명을 저장하지 못했습니다.')
-          } finally {
-            setBusy(false)
-          }
-        }}>서명 완료</FormButton>
-      </div>
-    </article>
-  )
+export type ClaimCaseSignatureHandle = {
+  review: () => void
+  save: () => Promise<void>
 }
 
-export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, commonData = caseRecord.commonData, disabled = false, variant = 'wizard', onBack, onNext }: {
+export default forwardRef<ClaimCaseSignatureHandle, {
   token: string
   caseId: number | null
   caseRecord: ClaimCaseRecord
   commonData?: ClaimCaseCommonData
   disabled?: boolean
-  variant?: 'wizard' | 'embedded'
-  onBack?: () => void
-  onNext?: () => void
-}) {
-  const [method, setMethod] = useState<'in_person' | 'remote'>('in_person')
+  onPendingChange?: (pending: boolean) => void
+}>(function ClaimCaseSignatureStep({
+  token, caseId, caseRecord, commonData = caseRecord.commonData, disabled = false, onPendingChange,
+}, ref) {
+  const pads = useRef(new Map<string, SignaturePadHandle>())
+  const [pending, setPending] = useState<Record<string, boolean>>({})
+  const [rewrites, setRewrites] = useState<Record<string, boolean>>({})
   const [rows, setRows] = useState<ClaimSignatureStatusItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -134,10 +70,10 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, comm
 
   const hasLinks = Object.keys(links).length > 0
   useEffect(() => {
-    if (method !== 'remote' || !hasLinks) return
+    if (!hasLinks) return
     const timer = setInterval(() => void refresh().catch(() => {}), 5000)
     return () => clearInterval(timer)
-  }, [method, hasLinks, refresh])
+  }, [hasLinks, refresh])
 
   const roles = [
     { role: 'insured', label: '피보험자', name: commonData.insured.name },
@@ -168,43 +104,69 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, comm
     return matches.length ? matches : [{ ...role, key: JSON.stringify([role.role, person.name, person.ssn, person.phone]), targets: [] }]
   }), ...(!disabled ? [...groups.values()].filter(person => !['insured', 'contractor', 'beneficiary'].includes(person.role)) : [])]
 
+  const canvasKey = (person: Person) => JSON.stringify([person.key, person.targets.map(target => target.revision)])
+  const pendingPeople = ordered.filter(person => pending[canvasKey(person)])
+  const updatePending = (key: string, value: boolean) => setPending(previous => (
+    Boolean(previous[key]) === value ? previous : { ...previous, [key]: value }
+  ))
+  useEffect(() => { onPendingChange?.(pendingPeople.length > 0) }, [onPendingChange, pendingPeople.length])
+
+  useImperativeHandle(ref, () => ({
+    review() {
+      if (caseId == null) return
+      const targets = new Map(pendingPeople.flatMap(person => person.targets
+        .filter(target => rewrites[person.key] || target.state !== 'signed')
+        .map(target => [target.id, target] as const)))
+      setViewer([...targets.values()].flatMap(target => [
+        { title: `${target.company} 청구서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'claim') },
+        { title: `${target.company} 개인정보 동의서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'consent') },
+      ]))
+    },
+    async save() {
+      if (!pendingPeople.length || caseId == null) return
+      const { requests } = await getClaimCaseSignatureStatus(token, caseId)
+      const uploads = []
+      for (const person of pendingPeople) {
+        const pad = pads.current.get(canvasKey(person))
+        if (!pad || pad.isEmpty()) continue
+        const targets = person.targets.filter(target => rewrites[person.key] || target.state !== 'signed')
+        for (const target of targets) {
+          const latest = requests.find(row => row.requestId === target.id)
+          if (latest?.locked || latest?.documentRevision !== target.revision ||
+            !latest.requiredSigners.some(signer => signer.personKey === person.key && signer.role === person.role)) {
+            throw new Error('서명 대상자 또는 문서가 변경되었습니다. 다시 확인해 주세요.')
+          }
+        }
+        uploads.push({ person, pad, png: await pad.exportPng(), targets })
+      }
+      for (const { person, pad, png, targets } of uploads) {
+        for (const target of targets) {
+          await postClaimCaseInPersonSignature(token, caseId, target.id, person.role, png, {
+            documentRevision: target.revision, personKey: person.key, consentConfirmed: true,
+          })
+        }
+        pad.clear()
+        updatePending(canvasKey(person), false)
+      }
+      setRewrites({})
+      await refresh()
+    },
+  }))
+
   return (
     <section className="claim-case-step claim-case-step--signature" id="claim-section-signature">
-      {variant === 'wizard' ? <h2>서명·동의</h2> : null}
-      <div className="claim-signature-method" role="group" aria-label="서명 방식">
-        <FormButton htmlType="button" variant={method === 'in_person' ? 'primary' : 'secondary'} onClick={() => setMethod('in_person')}>대면 서명</FormButton>
-        <FormButton htmlType="button" variant={method === 'remote' ? 'primary' : 'secondary'} onClick={() => setMethod('remote')}>비대면 서명</FormButton>
-      </div>
-      {loading ? <p>서명 상태를 불러오는 중…</p> : null}
       {error ? <p role="alert" className="claim-case-step__error">{error}</p> : null}
-      <div className="claim-signature-status-list">
-        {ordered.map(person => method === 'in_person' ? (
-          <PersonSignatureCard key={person.key} person={person} disabled={disabled || loading || caseId == null}
-            onReview={target => {
-              if (caseId == null) return
-              setViewer([
-                { title: `${target.company} 청구서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'claim') },
-                { title: `${target.company} 개인정보 동의서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'consent') },
-              ])
-            }}
-            onSave={async (png, targets) => {
-              if (caseId == null) return
-              try {
-                for (const target of targets) {
-                  await postClaimCaseInPersonSignature(token, caseId, target.id, person.role, png, {
-                    documentRevision: target.revision, personKey: person.key,
-                  })
-                }
-              } finally {
-                await refresh()
-              }
-            }}
-          />
-        ) : (
-          <div key={person.key} className="claim-signature-remote__role">
-            <strong>{person.label} {person.name}</strong>
-            {person.targets.length && person.targets.every(target => target.state === 'signed') ? <p>서명 완료</p> : (
-              <FormButton htmlType="button" variant="secondary" disabled={disabled || requesting || !person.targets.length} onClick={async () => {
+      {ordered.map(person => {
+        const signed = person.targets.length > 0 && person.targets.every(target => target.state === 'signed')
+        const locked = disabled || loading || !person.targets.length
+        return (
+          <article className="claim-person-signature" key={person.key}>
+            <div className="claim-person-signature__heading">
+              <strong>{person.label}, {person.name || '이름 미입력'}{signed && !rewrites[person.key] ? ' · 서명 완료' : ''}</strong>
+              <FormButton htmlType="button" size="sm" variant="secondary" disabled={locked} onClick={() => {
+                document.getElementById(`claim-pad-${person.key}`)?.focus()
+              }}>대면서명</FormButton>
+              <FormButton htmlType="button" size="sm" variant="secondary" disabled={locked || requesting || signed} onClick={async () => {
                 if (caseId == null) return
                 setRequesting(true)
                 setError('')
@@ -216,27 +178,30 @@ export default function ClaimCaseSignatureStep({ token, caseId, caseRecord, comm
                 } catch (error) {
                   setError(error instanceof Error ? error.message : '링크를 만들지 못했습니다.')
                 } finally { setRequesting(false) }
-              }}>비대면 서명 링크 만들기</FormButton>
-            )}
+              }}>비대면서명</FormButton>
+              <FormButton htmlType="button" size="sm" variant="secondary" disabled={locked} onClick={() => {
+                pads.current.get(canvasKey(person))?.clear()
+                updatePending(canvasKey(person), false)
+                setRewrites(previous => ({ ...previous, [person.key]: true }))
+              }}>재작성</FormButton>
+            </div>
             {links[person.key] ? (
               <div className="claim-signature-remote__url">
-                <input readOnly value={links[person.key]} aria-label="서명 링크" />
-                <FormButton htmlType="button" variant="secondary" onClick={() =>
+                <input readOnly value={links[person.key]} aria-label="비대면 서명 링크" />
+                <FormButton htmlType="button" size="sm" variant="secondary" onClick={() =>
                   void navigator.clipboard.writeText(links[person.key]).catch(() => setError('링크를 복사하지 못했습니다.'))}>링크 복사</FormButton>
-                {navigator.share ? <FormButton htmlType="button" variant="secondary" onClick={() =>
+                {navigator.share ? <FormButton htmlType="button" size="sm" variant="secondary" onClick={() =>
                   void navigator.share({ title: '보험금 청구 서명', url: links[person.key] }).catch(() => {})}>공유</FormButton> : null}
               </div>
             ) : null}
-          </div>
-        ))}
-      </div>
-      {variant === 'wizard' && onBack && onNext ? (
-        <footer className="claim-case-step__footer">
-          <FormButton htmlType="button" variant="secondary" onClick={onBack}>이전</FormButton>
-          <FormButton htmlType="button" variant="primary" onClick={onNext} disabled={!rows.length || rows.some(row => row.requiredSigners.some(signer => signer.state !== 'signed'))}>다음</FormButton>
-        </footer>
-      ) : null}
+            <div tabIndex={-1} id={`claim-pad-${person.key}`} aria-disabled={locked || (signed && !rewrites[person.key])}>
+              <SignaturePad key={canvasKey(person)} ref={pad => { if (pad) pads.current.set(canvasKey(person), pad); else pads.current.delete(canvasKey(person)) }}
+                className="claim-signature-modal__pad" onDirtyChange={value => updatePending(canvasKey(person), value)} />
+            </div>
+          </article>
+        )
+      })}
       <ClaimDocumentViewer open={viewer.length > 0} onClose={() => setViewer([])} sources={viewer} />
     </section>
   )
-}
+})

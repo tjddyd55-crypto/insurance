@@ -29,6 +29,7 @@ type Props = {
   onGoSignature: () => void
   onGoAttachments?: () => void
   onSaveDraft?: () => void
+  generateDisabled?: boolean
   saveState?: 'idle' | 'saving' | 'saved' | 'error'
   variant?: 'wizard' | 'embedded'
 }
@@ -130,6 +131,7 @@ export default function ClaimCaseReviewStep({
   onGoSignature,
   onGoAttachments,
   onSaveDraft,
+  generateDisabled = false,
   saveState = 'idle',
   variant = 'wizard',
 }: Props) {
@@ -232,7 +234,7 @@ export default function ClaimCaseReviewStep({
             임시저장
           </FormButton>
         ) : null}
-        <FormButton htmlType="button" variant="primary" loading={busy} onClick={() => void handleGenerate()}>
+        <FormButton htmlType="button" variant="primary" loading={busy} disabled={generateDisabled} onClick={() => void handleGenerate()}>
           PDF 생성
         </FormButton>
         <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}/detail`}>
