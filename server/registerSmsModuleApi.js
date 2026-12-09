@@ -440,6 +440,7 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         message: body.message,
         messageType: body.message_type ?? body.messageType,
         customerIds: body.customer_ids ?? body.customerIds,
+        retryCampaignId: body.retry_campaign_id ?? body.retryCampaignId,
         filter: body.filter,
       })
       res.json({ success: true, data: preview })
@@ -462,6 +463,7 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         message: body.message,
         messageType: body.message_type ?? body.messageType,
         customerIds: body.customer_ids ?? body.customerIds,
+        retryCampaignId: body.retry_campaign_id ?? body.retryCampaignId,
         filter: body.filter,
         scheduledAt: body.scheduled_at ?? body.scheduledAt ?? null,
       })
