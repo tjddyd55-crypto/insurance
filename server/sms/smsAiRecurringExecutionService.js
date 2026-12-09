@@ -206,6 +206,7 @@ export async function runAiRecurringRuleOccurrence(executor, scope, ruleId, opti
           await listReferenceMaterialsForScope(executor, scope),
           {
             keywords: config.keywords,
+            extraInstructions: config.extraInstructions,
             periodDays: config.referencePeriodDays,
             nowYmd: lockDate,
           },
