@@ -8,7 +8,8 @@ export async function loadConfirmedRetrySources(executor, scope, campaignId, cus
     JOIN sms_campaigns c ON c.id = r.campaign_id AND c.tenant_id = r.tenant_id
     WHERE c.id = $1 AND c.tenant_id = $2 AND c.user_id = $3
       AND c.status IN ('completed','failed') AND r.status = 'failed'
-      AND r.provider_rejection_confirmed = TRUE AND r.provider_message_id IS NULL
+      AND r.provider_message_id IS NULL AND r.retry_claimed_at IS NULL
+      AND COALESCE(r.fail_reason, '') !~* '(network|timeout|통신|시간 초과|응답 없음)'
       AND r.customer_id = ANY($4::int[])
   `, [campaignId, scope.tenantId, scope.userId, ids])
   const sources = new Map(result.rows.map(r => [Number(r.customer_id), Number(r.id)]))
