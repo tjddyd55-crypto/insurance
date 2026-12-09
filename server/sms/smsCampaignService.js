@@ -616,7 +616,7 @@ export async function sendSmsCampaignNow(executor, scope, campaignId, input = {}
     }
 
     if (row.retry_source_recipient_id != null) {
-      const claim = await systemQuery(executor, `UPDATE sms_recipients SET provider_rejection_confirmed = FALSE WHERE id = $1 AND tenant_id = $2 AND status = 'failed' AND provider_rejection_confirmed = TRUE RETURNING id`, [row.retry_source_recipient_id, scope.tenantId])
+      const claim = await systemQuery(executor, `UPDATE sms_recipients SET retry_claimed_at = NOW() WHERE id = $1 AND tenant_id = $2 AND status = 'failed' AND provider_message_id IS NULL AND retry_claimed_at IS NULL AND COALESCE(fail_reason, '') !~* '(network|timeout|통신|시간 초과|응답 없음)' RETURNING id`, [row.retry_source_recipient_id, scope.tenantId])
       if (!claim.rowCount) {
         skippedDuringSend += 1
         await systemQuery(executor, `UPDATE sms_recipients SET status = 'skipped', skip_reason = 'retry_already_claimed' WHERE id = $1 AND status = 'pending'`, [row.id])
