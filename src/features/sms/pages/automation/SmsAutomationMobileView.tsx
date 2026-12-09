@@ -2,8 +2,7 @@ import { SmsAutomationPhonePreview } from '../../components/automation/SmsAutoma
 import { SmsAutomationRuleEditor } from '../../components/automation/SmsAutomationRuleEditor'
 import { SmsAutomationRuleList } from '../../components/automation/SmsAutomationRuleList'
 import { SmsAutomationRulePreviewPanel } from '../../components/automation/SmsAutomationRulePreview'
-import { SmsAutomationSummaryCards } from '../../components/automation/SmsAutomationStatusBadge'
-import SmsAutomationKindTabs from '../../components/automation/SmsAutomationKindTabs'
+import SmsAutomationOverview, { SmsAutomationNotice } from '../../components/automation/SmsAutomationOverview'
 import SmsAiRecurringPanel from '../../components/automation/SmsAiRecurringPanel'
 import SmsAiReferenceMaterialsPanel from '../../components/automation/SmsAiReferenceMaterialsPanel'
 import { SmsModuleNav } from '../../components/SmsModuleNav'
@@ -20,30 +19,30 @@ function AlertBox({ error, notice }: { error: string | null; notice: string | nu
   return null
 }
 
-export default function SmsAutomationMobileView({ classicState, aiState }: SmsAutomationViewProps) {
+export default function SmsAutomationMobileView({ classicState, aiState, reference }: SmsAutomationViewProps) {
   const showClassicEditor = classicState.isCreating || classicState.selectedRuleId != null
 
   return (
     <main className="page sms-module-page sms-module-page--mobile sms-automation-rules-page sms-automation-rules-page--mobile page--with-back">
       <div className="sms-module__workspace sms-module__workspace--mobile">
         <div className="sms-module__topbar sms-module__topbar--mobile">
-          <SmsModuleNav variant="mobile" activeTab="automations" />
+          <SmsModuleNav variant="mobile" activeTab={reference ? "reference" : "automations"} />
         </div>
 
         <div className="sms-module__content">
-        <header className="sms-automation-rules-page__header">
+        {!reference && (<header className="sms-automation-rules-page__header">
           <h1 className="sr-only">자동문자</h1>
           <p className="sms-automation-rules-page__subtitle">
-            생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 관리합니다.
+            생일·기념일 및 AI 정기 자동발송 규칙을 관리합니다.
           </p>
-        </header>
+        </header>)}
 
-        <SmsAutomationKindTabs section={aiState.section} onChange={aiState.setSection} variant="mobile" />
+        {!reference && <SmsAutomationOverview classicState={classicState} aiState={aiState} variant="mobile" />}
+        {!reference && <SmsAutomationNotice notice={aiState.section === "classic" ? classicState.notice : aiState.notice} clear={aiState.section === "classic" ? classicState.clearNotice : aiState.clearNotice} />}
 
-        {aiState.section === 'classic' ? (
+        {!reference && aiState.section === 'classic' ? (
           <>
-            <SmsAutomationSummaryCards rules={classicState.rules} />
-            <AlertBox error={classicState.error} notice={classicState.notice} />
+            <AlertBox error={classicState.error} notice={null} />
 
             <div className="sms-automation-rules-page__mobile-actions">
               <FormButton type="button" onClick={classicState.startCreate}>
@@ -88,14 +87,14 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
           </>
         ) : null}
 
-        {aiState.section === 'ai_recurring' ? (
+        {!reference && aiState.section === 'ai_recurring' ? (
           <>
-            <AlertBox error={aiState.error} notice={aiState.notice} />
+            <AlertBox error={aiState.error} notice={null} />
             <SmsAiRecurringPanel state={aiState} variant="mobile" />
           </>
         ) : null}
 
-        {aiState.section === 'reference' ? <SmsAiReferenceMaterialsPanel variant="mobile" /> : null}
+        {reference ? <SmsAiReferenceMaterialsPanel variant="mobile" /> : null}
         </div>
       </div>
     </main>

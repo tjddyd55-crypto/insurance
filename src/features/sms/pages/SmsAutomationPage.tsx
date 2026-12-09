@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import ResponsiveLayout from '../../../components/ResponsiveLayout'
 import { useSmsAutomationRulesState } from '../hooks/useSmsAutomationRulesState'
 import { useSmsAiRecurringState } from '../hooks/useSmsAiRecurringState'
@@ -9,7 +10,9 @@ import '../sms-automation.css'
 export default function SmsAutomationPage() {
   const classicState = useSmsAutomationRulesState()
   const aiState = useSmsAiRecurringState()
-  const viewProps: SmsAutomationViewProps = { classicState, aiState }
+  const location = useLocation()
+  const reference = new URLSearchParams(location.search).get('section') === 'reference'
+  const viewProps: SmsAutomationViewProps = { classicState, aiState, reference }
   return (
     <ResponsiveLayout<SmsAutomationViewProps>
       PC={SmsAutomationPCView}

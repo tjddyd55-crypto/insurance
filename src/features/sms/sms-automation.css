@@ -1053,3 +1053,28 @@
   flex-direction: column;
   align-items: stretch;
 }
+
+/* Unified automation workspace */
+.sms-automation-overview { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.sms-automation-overview .sms-automation-kind-tabs { margin:0; }
+.sms-automation-overview__counts { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.sms-automation-overview__counts button, .sms-automation-overview__list button { background:var(--surface, #fff); border:1px solid #dfe4e2; border-radius:8px; color:inherit; padding:10px 12px; cursor:pointer; }
+.sms-automation-overview__counts button[aria-expanded="true"] { border-color:#199447; background:#e1f5e8; color:#166534; }
+.sms-automation-overview__counts button strong { margin-left:6px; }
+.sms-automation-overview__list { display:grid; gap:8px; margin:0 0 16px; padding:12px; border:1px solid #dfe4e2; border-radius:8px; }
+.sms-automation-overview__list button { display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; }
+.sms-automation-toast { position:fixed; z-index:10000; bottom:32px; left:50%; transform:translateX(-50%); max-width:calc(100vw - 32px); padding:10px 20px; border-radius:8px; background:#303030; color:#fff; box-shadow:0 4px 16px #0002; pointer-events:none; }
+.sms-automation-rules-page .sms-ai-recurring-editor__form { display:flex; flex-direction:column; gap:16px; }
+.sms-automation-rules-page .sms-ai-recurring-panel__layout { gap:16px; }
+.sms-automation-rules-page .sms-ai-recurring-panel__layout .sms-automation-rules__list-actions { margin-bottom:12px; }
+.sms-automation-rules-page .sms-ai-recurring-editor__keywords { display:flex; flex-direction:column; gap:12px; margin:0; }
+.sms-automation-rules-page .sms-ai-recurring-editor__keywords-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:0; }
+.sms-ai-keyword-entry { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.sms-ai-keyword-entry .form-field { margin:0; flex:1 1 140px; }
+.sms-automation-rules-page .sms-ai-keyword-presets { flex-wrap:wrap; gap:8px; }
+.sms-ai-keyword-tags { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:44px; padding:10px; border:1px solid #dfe4e2; border-radius:8px; }
+.sms-ai-keyword-tag { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; background:#e1f5e8; color:#166534; border-radius:6px; }
+.sms-ai-keyword-tag button { border:0; background:transparent; color:inherit; cursor:pointer; font-size:18px; line-height:1; }
+.sms-automation-rules-page .sms-ai-recurring-preview { display:flex; flex-direction:column; gap:12px; }
+.sms-automation-rules-page .sms-ai-recurring-preview > * { margin-block:0; }
+.sms-automation-rules-page .sms-ai-recurring-preview__actions { gap:8px; }

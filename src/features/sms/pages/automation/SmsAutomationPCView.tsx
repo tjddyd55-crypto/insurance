@@ -2,8 +2,7 @@ import { SmsAutomationPhonePreview } from '../../components/automation/SmsAutoma
 import { SmsAutomationRuleEditor } from '../../components/automation/SmsAutomationRuleEditor'
 import { SmsAutomationRuleList } from '../../components/automation/SmsAutomationRuleList'
 import { SmsAutomationRulePreviewPanel } from '../../components/automation/SmsAutomationRulePreview'
-import { SmsAutomationSummaryCards } from '../../components/automation/SmsAutomationStatusBadge'
-import SmsAutomationKindTabs from '../../components/automation/SmsAutomationKindTabs'
+import SmsAutomationOverview, { SmsAutomationNotice } from '../../components/automation/SmsAutomationOverview'
 import SmsAiRecurringPanel from '../../components/automation/SmsAiRecurringPanel'
 import SmsAiReferenceMaterialsPanel from '../../components/automation/SmsAiReferenceMaterialsPanel'
 import { SmsModuleNav } from '../../components/SmsModuleNav'
@@ -11,6 +10,7 @@ import type { UseSmsAutomationRulesStateResult } from '../../hooks/useSmsAutomat
 import type { useSmsAiRecurringState } from '../../hooks/useSmsAiRecurringState'
 
 export type SmsAutomationViewProps = {
+  reference?: boolean
   classicState: UseSmsAutomationRulesStateResult
   aiState: ReturnType<typeof useSmsAiRecurringState>
 }
@@ -25,32 +25,32 @@ function AlertBox({ error, notice }: { error: string | null; notice: string | nu
   return null
 }
 
-export default function SmsAutomationPCView({ classicState, aiState }: SmsAutomationViewProps) {
+export default function SmsAutomationPCView({ classicState, aiState, reference }: SmsAutomationViewProps) {
   const showClassicEditor = classicState.isCreating || classicState.selectedRuleId != null
 
   return (
     <main className="page sms-module-page sms-module-page--pc sms-automation-rules-page sms-automation-rules-page--pc page--with-back">
       <div className="sms-module__workspace sms-module__workspace--pc">
         <div className="sms-module__topbar sms-module__topbar--pc">
-          <SmsModuleNav variant="pc" activeTab="automations" />
+          <SmsModuleNav variant="pc" activeTab={reference ? "reference" : "automations"} />
         </div>
 
         <div className="sms-module__content">
-        <header className="sms-automation-rules-page__header">
+        {!reference && (<header className="sms-automation-rules-page__header">
           <div>
             <h1 className="sr-only">자동문자</h1>
             <p className="sms-automation-rules-page__subtitle">
-              생일·기념일 자동발송과 AI 키워드 정기 자동발송, 참고자료를 한 메뉴에서 관리합니다.
+              생일·기념일 및 AI 정기 자동발송 규칙을 관리합니다.
             </p>
           </div>
-        </header>
+        </header>)}
 
-        <SmsAutomationKindTabs section={aiState.section} onChange={aiState.setSection} variant="pc" />
+        {!reference && <SmsAutomationOverview classicState={classicState} aiState={aiState} variant="pc" />}
+        {!reference && <SmsAutomationNotice notice={aiState.section === "classic" ? classicState.notice : aiState.notice} clear={aiState.section === "classic" ? classicState.clearNotice : aiState.clearNotice} />}
 
-        {aiState.section === 'classic' ? (
+        {!reference && aiState.section === 'classic' ? (
           <>
-            <SmsAutomationSummaryCards rules={classicState.rules} />
-            <AlertBox error={classicState.error} notice={classicState.notice} />
+            <AlertBox error={classicState.error} notice={null} />
             <div className="sms-automation-rules-page__layout sms-automation-rules-page__layout--pc">
               <SmsAutomationRuleList
                 rules={classicState.rules}
@@ -102,14 +102,14 @@ export default function SmsAutomationPCView({ classicState, aiState }: SmsAutoma
           </>
         ) : null}
 
-        {aiState.section === 'ai_recurring' ? (
+        {!reference && aiState.section === 'ai_recurring' ? (
           <>
-            <AlertBox error={aiState.error} notice={aiState.notice} />
+            <AlertBox error={aiState.error} notice={null} />
             <SmsAiRecurringPanel state={aiState} variant="pc" />
           </>
         ) : null}
 
-        {aiState.section === 'reference' ? <SmsAiReferenceMaterialsPanel variant="pc" /> : null}
+        {reference ? <SmsAiReferenceMaterialsPanel variant="pc" /> : null}
         </div>
       </div>
     </main>

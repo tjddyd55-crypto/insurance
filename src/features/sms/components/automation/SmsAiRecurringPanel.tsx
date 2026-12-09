@@ -22,7 +22,6 @@ import {
   formatAiRecurringSendStatusLabel,
   formatAiRecurringTargetTypeLabel,
 } from '../../utils/smsAiRecurringOccurrenceLabels'
-import { ensureKeywordInputRows, validateAiRecurringKeywords } from '../../utils/smsAiRecurringKeywords'
 import {
   formatAiRecurringRuleLastRunStatusLabel,
   formatAiRecurringScheduleKst,
@@ -47,64 +46,38 @@ type Props = {
 function KeywordSection({
   config,
   onChange,
-  onBlurValidate,
   validationMessage,
 }: {
   config: AiRecurringConfig
   onChange: (patch: Partial<AiRecurringConfig>) => void
-  onBlurValidate: () => void
   validationMessage: string | null
 }) {
-  const rows = ensureKeywordInputRows(config.keywords)
+  const rows = config.keywords.map(k => k.trim()).filter(Boolean)
+  const [custom, setCustom] = useState('')
+  const add = (value: string) => {
+    const keyword = value.trim()
+    if (!keyword || rows.includes(keyword)) return
+    onChange({ keywords: [...rows, keyword] })
+    setCustom('')
+  }
   return (
     <section className="sms-ai-recurring-editor__keywords">
       <div className="sms-ai-recurring-editor__keywords-head">
         <h3 className="sms-automation-rules__label">문자 작성 주제</h3>
-        <FormButton
-          htmlType="button"
-          variant="secondary"
-          className="sms-ai-recurring-editor__keyword-add"
-          onClick={() => onChange({ keywords: [...rows, ''] })}
-        >
-          + 키워드 추가
-        </FormButton>
+        <div className="sms-ai-keyword-entry">
+          <FormInput aria-label="직접 키워드 입력" placeholder="직접 키워드 입력" value={custom} onChange={e => setCustom(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); add(custom) } }} />
+          <FormButton htmlType="button" variant="secondary" disabled={!custom.trim() || rows.includes(custom.trim())} onClick={() => add(custom)}>+ 키워드 추가</FormButton>
+        </div>
       </div>
-      <div className="sms-ai-recurring-editor__weekdays" style={{ flexWrap: "wrap" }}>
-        {["아침 인사", "점심 인사", "저녁 인사", "요일 인사", "주말 인사", "날씨 인사", "계절 인사", "건강 안부", "보험 점검 안내"].map((topic) => (
-          <button key={topic} type="button" aria-pressed={rows.includes(topic)} className={`sms-ai-recurring-editor__weekday${rows.includes(topic) ? " sms-ai-recurring-editor__weekday--on" : ""}`} onClick={() => onChange({ keywords: ensureKeywordInputRows(rows.includes(topic) ? rows.filter((k) => k !== topic) : [...rows.filter(Boolean), topic]) })}>{topic}</button>
+      <div className="sms-ai-recurring-editor__weekdays sms-ai-keyword-presets">
+        {["아침 인사", "점심 인사", "저녁 인사", "요일 인사", "주말 인사", "날씨 인사", "계절 인사", "건강 안부", "보험 점검 안내"].map(topic => (
+          <button key={topic} type="button" aria-pressed={rows.includes(topic)} disabled={rows.includes(topic)} className={`sms-ai-recurring-editor__weekday${rows.includes(topic) ? " sms-ai-recurring-editor__weekday--on" : ""}`} onClick={() => add(topic)}>{topic}</button>
         ))}
       </div>
-      <div className="sms-ai-recurring-editor__keyword-grid">
-        {rows.map((kw, idx) => (
-          <div key={idx} className="sms-ai-recurring-editor__keyword-cell">
-            <FormInput
-              aria-label={`키워드 ${idx + 1}`}
-              value={kw}
-              onChange={(e) => {
-                const next = [...rows]
-                next[idx] = e.target.value
-                onChange({ keywords: next })
-              }}
-              onBlur={onBlurValidate}
-            />
-            <button
-              type="button"
-              className="sms-ai-recurring-editor__keyword-remove"
-              aria-label="키워드 삭제"
-              disabled={rows.length <= 1 && !kw.trim()}
-              onClick={() => {
-                const next = rows.filter((_, i) => i !== idx)
-                onChange({ keywords: ensureKeywordInputRows(next) })
-              }}
-            >
-              ×
-            </button>
-          </div>
-        ))}
+      <div className="sms-ai-keyword-tags" aria-label="선택된 키워드">
+        {rows.length ? rows.map(keyword => <span className="sms-ai-keyword-tag" key={keyword}>{keyword}<button type="button" aria-label={keyword + ' 삭제'} onClick={() => { const next = rows.filter(k => k !== keyword); onChange({ keywords: next }); }}>×</button></span>) : <span className="sms-automation-rules__muted">위에서 키워드를 선택하거나 직접 추가하세요.</span>}
       </div>
-      {validationMessage ? (
-        <p className="sms-automation-rules__hint sms-automation-rules__alert--error">{validationMessage}</p>
-      ) : null}
+      {validationMessage && <p className="sms-automation-rules__hint sms-automation-rules__alert--error">{validationMessage}</p>}
     </section>
   )
 }
@@ -335,18 +308,11 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
   const showEditor = state.isCreating || state.selectedId != null
   const rootMod =
     variant === 'pc' ? 'sms-automation-rules-page--pc' : 'sms-automation-rules-page--mobile'
-  const [keywordHint, setKeywordHint] = useState<string | null>(null)
 
   const selectedRule = state.selectedId != null ? state.rules.find((r) => r.id === state.selectedId) : null
 
   return (
     <div className={`sms-ai-recurring-panel ${rootMod}`}>
-      {state.error ? (
-        <div className="sms-automation-rules__alert sms-automation-rules__alert--error">{state.error}</div>
-      ) : null}
-      {state.notice ? (
-        <div className="sms-automation-rules__alert sms-automation-rules__alert--success">{state.notice}</div>
-      ) : null}
       <div className="sms-ai-recurring-panel__layout">
         <section className="sms-automation-rules__list-panel">
           <div className="sms-automation-rules__list-actions">
@@ -657,13 +623,10 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
               </div>
 
               <KeywordSection
+                key={state.selectedId ?? 'new'}
                 config={state.config}
                 onChange={(patch) => state.setConfig({ ...state.config, ...patch })}
-                onBlurValidate={() => {
-                  const result = validateAiRecurringKeywords(state.config.keywords)
-                  setKeywordHint(result.ok ? null : result.message)
-                }}
-                validationMessage={keywordHint}
+                validationMessage={null}
               />
 
               <label className="sms-automation-rules__field sms-ai-recurring-editor__wide">
