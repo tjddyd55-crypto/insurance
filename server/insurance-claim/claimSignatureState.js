@@ -25,6 +25,7 @@ export function buildSignatureStatusForRequest(
   signatureData,
   currentContentHash,
   documentRevision,
+  legacy = false,
 ) {
   const required = requiredSignersForRequest(
     common,
@@ -32,6 +33,7 @@ export function buildSignatureStatusForRequest(
     effectiveData,
     claimFields,
     consentFields,
+    { legacy },
   )
   return required.map(({ role, label, personName, signedBy, missingSigner }) => {
     const key = signatureDataKeyForRole(role)
@@ -74,6 +76,7 @@ export function validateSignaturesForGenerate(
   companyId,
   documentIds,
   documentRevision,
+  legacy = false,
 ) {
   const contentHash = computeSignedContentHash(effectiveData, companyId, documentIds)
   const status = buildSignatureStatusForRequest(
@@ -85,6 +88,7 @@ export function validateSignaturesForGenerate(
     signatureData,
     contentHash,
     documentRevision,
+    legacy,
   )
   const missing = status.filter((s) => s.state === 'missing').map((s) => s.label)
   if (missing.length > 0) {
