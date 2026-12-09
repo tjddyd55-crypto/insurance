@@ -162,7 +162,7 @@ export default forwardRef<ClaimCaseSignatureHandle, {
         return (
           <article className="claim-person-signature" key={person.key}>
             <div className="claim-person-signature__heading">
-              <strong>{person.label}, {person.name || '이름 미입력'}</strong>
+              <strong>{person.label}, {person.name || '이름 미입력'}{signed && !rewrites[person.key] ? ' · 서명 완료' : ''}</strong>
               <FormButton htmlType="button" size="sm" variant="secondary" disabled={locked} onClick={() => {
                 document.getElementById(`claim-pad-${person.key}`)?.focus()
               }}>대면서명</FormButton>
