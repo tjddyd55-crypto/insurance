@@ -98,6 +98,7 @@ export type GaTenantDashboardMenuEntry =
       type: 'link'
       label: string
       path: string
+      directTopLevel?: boolean
       disabled?: boolean
       /** true: 페이지 이동 없이 준비중 안내만 (path는 플레이스홀더) */
       preparing?: boolean
@@ -220,11 +221,11 @@ export function buildGaTenantDashboardMenu(
       ? ({ type: 'link', label: '손해사정사 소식지', path: '/portal/adjuster-news' } as const)
       : null)
 
+  const isUserMenu = menuRole === 'USER'
   const workConvenienceLinks: GaTenantDashboardMenuEntry[] = [
-    ...(menuRole === 'USER' && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
     { type: 'link', label: '원수사 연락처', path: '/insurance/contacts' },
-    { type: 'link', label: '문자 발송', path: '/sms/send' },
-    { type: 'link', label: '계정관리', path: '/insurance/account-credentials' },
+    ...(!isUserMenu ? [{ type: 'link' as const, label: '문자 발송', path: '/sms/send' }] : []),
+    { type: 'link', label: isUserMenu ? '보험사 계정관리' : '계정관리', path: '/insurance/account-credentials' },
     ...(includeSharedAccountManagement
       ? [
           {
@@ -235,14 +236,12 @@ export function buildGaTenantDashboardMenu(
         ]
       : []),
     { type: 'link', label: '설계사이트', path: '/insurance/insurer-sites' },
+    ...(isUserMenu ? [{ type: 'link' as const, label: '카드 수납', path: '/premium-payments' }] : []),
   ]
 
   void gaName
 
-  const applicationItems: GaTenantDashboardMenuEntry[] = [
-    { type: 'link', label: '신청서 작성', path: '/application/documents' },
-    { type: 'link', label: '신청서 작성내역', path: '/application/documents/history' },
-  ]
+  // 신청서 라우트와 기능은 유지하고 USER 메뉴에서만 숨긴다.
 
   const userContractSignatures: GaTenantDashboardMenuEntry[] = [
     { type: 'section', label: '전자서명' },
@@ -261,7 +260,7 @@ export function buildGaTenantDashboardMenu(
   const customerManagementLinks: GaTenantDashboardMenuEntry[] = [
     { type: 'link', label: '고객리스트', path: '/customers' },
     { type: 'link', label: '고객 지도', path: '/customers/map' },
-    { type: 'link', label: '카드 수납', path: '/premium-payments' },
+    ...(!isUserMenu ? [{ type: 'link' as const, label: '카드 수납', path: '/premium-payments' }] : []),
   ]
   if (includeCustomerManagementNewsletter) {
     customerManagementLinks.push({
@@ -270,7 +269,7 @@ export function buildGaTenantDashboardMenu(
       path: '/claim-requests?claimTab=news-all',
     })
   }
-  if (includeCustomerManagementClaim) {
+  if (includeCustomerManagementClaim && (!isUserMenu || !includeTopLevelInsuranceClaim)) {
     customerManagementLinks.push({ type: 'link', label: '청구관리', path: '/claim-requests' })
   }
 
@@ -284,16 +283,21 @@ export function buildGaTenantDashboardMenu(
           label: INSURANCE_CLAIM_APP_INBOX_MENU.label,
           path: INSURANCE_CLAIM_APP_INBOX_MENU.path,
         },
+        ...(isUserMenu && includeCustomerManagementClaim ? [{ type: 'link' as const, label: '청구관리', path: '/claim-requests' }] : []),
       ]
     : []
 
   return [
-    { type: 'section', label: '할일 및 알림' },
+    { type: 'section', label: isUserMenu ? '일정관리' : '할일 및 알림' },
+    ...(isUserMenu ? [{ type: 'link' as const, label: '일정관리', path: scheduleViewPath(readScheduleLastView() ?? 'month') }] : []),
     { type: 'link', label: '오늘의 TA', path: '/ta-call' },
     { type: 'link', label: '할일', path: '/todos' },
-    { type: 'link', label: '일정 관리', path: scheduleViewPath(readScheduleLastView() ?? 'month') },
-    { type: 'link', label: '메모', path: '/memo' },
+    ...(!isUserMenu ? [
+      { type: 'link' as const, label: '일정 관리', path: scheduleViewPath(readScheduleLastView() ?? 'month') },
+      { type: 'link' as const, label: '메모', path: '/memo' },
+    ] : []),
     { type: 'link', label: '알림', path: '/notifications' },
+    ...(isUserMenu && isGaMemberUser({ gaCode, gaName }) ? itemsToEntries([educationScheduleMenuItem]) : []),
 
     { type: 'section', label: '고객관리' },
     ...customerManagementLinks,
@@ -314,16 +318,30 @@ export function buildGaTenantDashboardMenu(
       label: COVERAGE_SIMULATION_MENU_ITEM.label,
       path: COVERAGE_SIMULATION_MENU_ITEM.path,
     },
+    ...(menuRole === 'USER'
+      ? ([
+          { type: 'link' as const, label: '모바일 명함', path: '/profile/mobile-card' },
+          { type: 'link' as const, label: '상담 신청', path: '/consultation-leads' },
+        ] as const)
+      : []),
+
 
     { type: 'section', label: '소식지' },
     { type: 'link', label: '원수사소식지', path: '/portal/newsletters' },
     ...(lossAdjusterMenuEntry ? [lossAdjusterMenuEntry] : []),
     ...buildDynamicNewsletterBoardMenuEntries(dynamicBoards, menuRole),
 
-    { type: 'section', label: '신청서' },
-    ...applicationItems,
-
+    ...(!isUserMenu ? [
+      { type: 'section' as const, label: '신청서' },
+      { type: 'link' as const, label: '신청서 작성', path: '/application/documents' },
+      { type: 'link' as const, label: '신청서 작성내역', path: '/application/documents/history' },
+    ] : []),
     ...insuranceClaimMenu,
+
+    ...(isUserMenu ? [
+      { type: 'link' as const, label: '문자 발송', path: '/sms/send', directTopLevel: true },
+      { type: 'link' as const, label: '메모', path: '/memo', directTopLevel: true },
+    ] : []),
 
     ...(includeUserContractSignatures ? userContractSignatures : []),
 
@@ -336,12 +354,6 @@ export function buildGaTenantDashboardMenu(
     ...workConvenienceLinks,
 
     { type: 'section', label: '내정보' },
-    ...(menuRole === 'USER'
-      ? ([
-          { type: 'link' as const, label: '모바일 명함', path: '/profile/mobile-card' },
-          { type: 'link' as const, label: '상담 신청', path: '/consultation-leads' },
-        ] as const)
-      : []),
     { type: 'link', label: '내 저장공간', path: '/storage' },
     { type: 'link', label: '내정보관리', path: '/profile' },
     { type: 'link', label: '서비스 연동', path: '/service-integrations' },

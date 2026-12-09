@@ -689,3 +689,10 @@
     margin-inline: 0 !important;
   }
 }
+
+.claim-inbox__preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}

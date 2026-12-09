@@ -20,7 +20,7 @@ import {
   updateClaimRequestStatus,
 } from '../api/claimRequestsApi'
 import { openCustomerClaimWorkspace } from '../../customers/utils/customerClaimWorkspaceNavigation'
-import { claimRequestStatusLabel } from '../utils/claimRequestStatusUi'
+import { claimRequestStatusBadgeClass, claimRequestStatusLabel } from '../utils/claimRequestStatusUi'
 import { resolveClaimRequestCustomerId } from '../utils/resolveClaimRequestCustomerId'
 import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
 import { createClaimCase } from '../../insurance-claim/api/claimCasesApi'
@@ -69,7 +69,6 @@ export default function ClaimInboxPage() {
   const mobileDetailOpenRef = useRef(false)
   const modalHistoryPushedRef = useRef(false)
 
-  const selectedRow = useMemo(() => rows.find((row) => row.id === selectedId) ?? null, [rows, selectedId])
   const requestedCount = useMemo(() => rows.filter((row) => row.status === 'requested').length, [rows])
   const processingCount = useMemo(() => rows.filter((row) => row.status === 'processing').length, [rows])
 
@@ -311,6 +310,16 @@ export default function ClaimInboxPage() {
 
   const inboxStatusLabel = useCallback((value: ClaimRequestStatus) => claimRequestStatusLabel(value), [])
 
+  const renderPreviewActions = () => detail?.id === selectedId && detail ? (
+    <div className="claim-inbox__preview-actions">
+      <span className={claimRequestStatusBadgeClass(detail.status)}>{inboxStatusLabel(detail.status)}</span>
+      {resolveClaimRequestCustomerId(detail) != null ? (
+        <FormButton htmlType="button" variant="primary" size="sm" loading={insuranceClaimBusy}
+          onClick={() => void handleStartInsuranceClaim()}>청구하기</FormButton>
+      ) : null}
+    </div>
+  ) : null
+
   const renderDetailBody = () => (
     <ClaimRequestDetailBody
       detail={detail}
@@ -339,8 +348,7 @@ export default function ClaimInboxPage() {
       attachmentActionsVariant={isMobile ? 'mobile' : 'desktop'}
       formatDateTime={formatDateTime}
       statusLabel={inboxStatusLabel}
-      onStartInsuranceClaim={() => void handleStartInsuranceClaim()}
-      insuranceClaimBusy={insuranceClaimBusy}
+      hideSummaryStatus
     />
   )
 
@@ -419,7 +427,7 @@ export default function ClaimInboxPage() {
           <section className="claim-inbox__detail-panel" aria-label="청구 요청 상세 미리보기">
             <div className="claim-inbox__panel-header">
               <h2>상세 미리보기</h2>
-              {selectedRow ? <span>#{selectedRow.id}</span> : null}
+              {renderPreviewActions()}
             </div>
             <div className="claim-inbox__detail-scroll">{renderDetailBody()}</div>
           </section>
@@ -432,6 +440,7 @@ export default function ClaimInboxPage() {
             <header className="claim-inbox__modal-header">
               <button type="button" className="claim-inbox__modal-back" onClick={closeDetailModal}>목록</button>
               <strong>청구 상세</strong>
+              {renderPreviewActions()}
               <button type="button" className="claim-inbox__modal-close" onClick={closeDetailModal}>닫기</button>
             </header>
             <div className="claim-inbox__modal-body">

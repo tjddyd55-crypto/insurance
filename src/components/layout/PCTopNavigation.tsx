@@ -30,6 +30,7 @@ type LinkEntry = Extract<GaTenantDashboardMenuEntry, { type: 'link' }>
 type MenuGroup = {
   label: string
   items: LinkEntry[]
+  direct?: boolean
 }
 
 type Props = {
@@ -48,6 +49,11 @@ function buildMenuGroups(entries: GaTenantDashboardMenuEntry[]): MenuGroup[] {
     if (entry.type === 'section') {
       currentGroup = { label: entry.label, items: [] }
       groups.push(currentGroup)
+      continue
+    }
+    if (entry.directTopLevel) {
+      groups.push({ label: entry.label, items: [entry], direct: true })
+      currentGroup = null
       continue
     }
     if (!currentGroup) {
@@ -205,7 +211,7 @@ export default function PCTopNavigation({
 
   const openGroupLabel = hoveredGroupLabel ?? pinnedGroupLabel
   const openGroup = openGroupLabel
-    ? groups.find((group) => group.label === openGroupLabel) ?? null
+    ? groups.find((group) => !group.direct && group.label === openGroupLabel) ?? null
     : null
 
   const closeSubMenus = () => {
@@ -232,13 +238,22 @@ export default function PCTopNavigation({
                 key={group.label}
                 type="button"
                 className={`pc-top-navigation__group${isActive ? ' pc-top-navigation__group--active' : ''}${isOpen ? ' pc-top-navigation__group--open' : ''}${isPinned ? ' pc-top-navigation__group--pinned' : ''}`}
-                aria-haspopup="menu"
-                aria-expanded={isOpen}
-                onMouseEnter={() => setHoveredGroupLabel(group.label)}
-                onFocus={() => setHoveredGroupLabel(group.label)}
+                aria-haspopup={group.direct ? undefined : "menu"}
+                aria-expanded={group.direct ? undefined : isOpen}
+                aria-current={group.direct && isActive ? "page" : undefined}
+                onMouseEnter={() => { if (group.direct) closeSubMenus(); else setHoveredGroupLabel(group.label) }}
+                onFocus={() => { if (group.direct) closeSubMenus(); else setHoveredGroupLabel(group.label) }}
                 onClick={(event) => {
                   event.preventDefault()
                   event.stopPropagation()
+                  if (group.direct) {
+                    const item = group.items[0]
+                    closeSubMenus()
+                    if (item && !item.disabled && !item.preparing && item.path.trim() && item.path !== '#') {
+                      navigate(resolveEntitlementMenuNavigationPath(item, billingSummary))
+                    }
+                    return
+                  }
                   setPinnedGroupLabel((current) => (current === group.label ? null : group.label))
                   setHoveredGroupLabel(group.label)
                 }}

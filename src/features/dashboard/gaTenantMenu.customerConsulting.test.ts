@@ -70,13 +70,15 @@ describe('buildAppMenuForSession — 고객 상담', () => {
       { label: '내 바인더', path: PERSONAL_BINDER_MENU_ITEM.path },
       { label: '공유 바인더', path: SHARED_BINDER_MENU_ITEM.path },
       { label: '시뮬레이션', path: COVERAGE_SIMULATION_MENU_ITEM.path },
+      { label: '모바일 명함', path: '/profile/mobile-card' },
+      { label: '상담 신청', path: '/consultation-leads' },
     ])
     expect(COVERAGE_SIMULATION_MENU_ITEM.path).toBe('/coverage-simulator')
     expect(sectionOfLink(menu, PERSONAL_BINDER_MENU_ITEM.path)).toBe(CUSTOMER_CONSULTING_SECTION_LABEL)
     expect(sectionOfLink(menu, COVERAGE_SIMULATION_MENU_ITEM.path)).toBe(
       CUSTOMER_CONSULTING_SECTION_LABEL,
     )
-    expect(sectionOfLink(menu, '/sms/send')).toBe('업무편의')
+    expect(menu).toContainEqual(expect.objectContaining({ path: '/sms/send', directTopLevel: true }))
     expect(sectionOfLink(menu, '/service-integrations')).toBe('내정보')
     expect(linkPaths(menu).filter((path) => path === PERSONAL_BINDER_MENU_ITEM.path)).toHaveLength(1)
     expect(menu.some((entry) => entry.type === 'link' && entry.label === '보장 분석')).toBe(false)

@@ -2637,3 +2637,20 @@ main.claim-public-sign-page .claim-public-sign-page__blocked {
   border: 0;
   cursor: pointer;
 }
+
+.claim-person-signature + .claim-person-signature {
+  margin-block-start: 12px;
+}
+
+.claim-person-signature__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: 6px;
+}
+
+.claim-person-signature__heading strong {
+  margin-inline-end: 8px;
+  overflow-wrap: anywhere;
+}
