@@ -105,7 +105,7 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
     document.body.innerHTML = ''
   })
 
-  it('opens unsigned PDF viewer from step and sign modal without ack checkbox', async () => {
+  it('opens unsigned PDFs from the step and keeps a focused sign modal', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
@@ -157,13 +157,7 @@ describe('ClaimCaseSignatureStep in-person modal (t955 R2)', () => {
     const modalPreviewBtn = [...modal!.querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === '청구서·동의서 확인',
     )
-    expect(modalPreviewBtn).toBeTruthy()
-
-    await act(async () => {
-      modalPreviewBtn!.click()
-    })
-    expect(document.body.querySelector('[data-testid="claim-doc-viewer"]')).toBeTruthy()
-    expect(document.body.querySelector('.claim-signature-modal')).toBeTruthy()
+    expect(modalPreviewBtn).toBeUndefined()
 
     act(() => root.unmount())
   })

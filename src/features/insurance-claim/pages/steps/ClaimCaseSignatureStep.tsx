@@ -383,16 +383,9 @@ export default function ClaimCaseSignatureStep({
           <div className="claim-signature-modal">
             <div className="claim-signature-modal__head">
               <h3 className="claim-signature-modal__title">
-                {active.companyName} · {active.signer.label}
+                {active.companyName} · {active.signer.label} {active.signer.personName}
               </h3>
-              <FormButton
-                htmlType="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => openUnsignedDocumentPreview(active.requestId)}
-              >
-                청구서·동의서 확인
-              </FormButton>
+
             </div>
             <SignaturePad ref={padRef} className="claim-signature-modal__pad" />
             <div className="claim-signature-modal__pad-actions">
