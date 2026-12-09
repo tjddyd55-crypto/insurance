@@ -70,3 +70,13 @@ test('all requested topics and instructions reach the prompt even on legacy rota
   assert.match(result.prompt, /항암호르몬치료, 2026년 마감/)
   assert.match(result.prompt, /보험료 변경 안내/)
 })
+
+
+test('insurance deadline guidance prioritizes substance and omits seasonal greeting instructions', () => {
+  const { prompt } = buildAiRecurringUserPrompt({ keywords: ['항암호르몬치료', '2026년 마감'], keywordMode: 'combine', style: 'insurance', length: 'short', seasonLabel: '겨울', scheduledDateYmd: '2026-12-09', occurrenceIndex: 0, extraInstructions: '보장한도 제한, 환급률 하락, 항암호르몬 치료 한도 올해 마지막' })
+  assert.match(prompt, /인사말 없이 핵심부터/)
+  assert.match(prompt, /2026년 말까지의 조건/)
+  assert.match(prompt, /고객용 본문에/)
+  assert.match(prompt, /자료로 확인된 경우에만 단정/)
+  assert.doesNotMatch(prompt, /계절\/시기: 겨울/)
+})
