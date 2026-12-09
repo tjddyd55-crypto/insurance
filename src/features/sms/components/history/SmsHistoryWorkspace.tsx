@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import FormButton from '../../../../components/form/FormButton'
 import { FormDialog } from '../../../../components/dialog'
 import type { SmsModuleViewProps } from '../../hooks/useSmsModuleState'
-import type { SmsCampaignSummary } from '../../types/sms.types'
+import { estimateSmsByteLength } from '../../utils/smsMessageMeta'
+import type { SmsCampaignRecipient, SmsCampaignSummary } from '../../types/sms.types'
 
 type Props = {
   variant: 'pc' | 'mobile'
   module: Pick<
     SmsModuleViewProps,
-    'history' | 'busy' | 'prepareResendFromHistory' | 'navigateToSend' | 'setTab'
+    'history' | 'busy' | 'prepareResendFromHistory' | 'navigateToSend' | 'setTab' | 'loadHistoryRecipients'
   >
 }
 
@@ -20,7 +21,7 @@ function formatSendMode(item: SmsCampaignSummary): string {
 }
 
 function detectMessageTransport(message: string): 'SMS' | 'LMS' {
-  const bytes = new TextEncoder().encode(message).length
+  const bytes = estimateSmsByteLength(message)
   return bytes > 90 ? 'LMS' : 'SMS'
 }
 
@@ -28,6 +29,17 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
   const { history, busy, prepareResendFromHistory, navigateToSend, setTab } = module
   const [detailItem, setDetailItem] = useState<SmsCampaignSummary | null>(null)
 
+  const [recipients,setRecipients] = useState<SmsCampaignRecipient[]>([])
+  const [selected,setSelected] = useState<number[]>([])
+  const [detailError,setDetailError] = useState('')
+  const [detailLoading,setDetailLoading] = useState(false)
+  useEffect(() => {
+    let live = true
+    setRecipients([]); setSelected([]); setDetailError('')
+    if (detailItem) { setDetailLoading(true); module.loadHistoryRecipients(detailItem.id).then(rows => { if(live) { setRecipients(rows); setSelected(rows.filter(r=>r.retryable && r.customerId!=null).map(r=>r.customerId!)) } }).catch(e=>{if(live) setDetailError(String(e.message ?? e))}).finally(()=>{if(live) setDetailLoading(false)}) }
+    return () => { live=false }
+  }, [detailItem, module.loadHistoryRecipients])
+  const handleFailedRetry = () => { if (!detailItem || !selected.length || detailLoading) return; prepareResendFromHistory(detailItem, selected); setTab('send'); navigateToSend({mode:'immediate'}); setDetailItem(null) }
   const handleResend = (item: SmsCampaignSummary) => {
     prepareResendFromHistory(item)
     setTab('send')
@@ -85,8 +97,9 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
                           상세
                         </FormButton>
                         <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleResend(item)}>
-                          재발송
+                          복사 후 재발송
                         </FormButton>
+                        <FormButton type="button" variant="secondary" disabled={busy || !item.failCount} onClick={() => setDetailItem(item)}>실패 건 재발송</FormButton>
                         <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleCopyToSend(item)}>
                           복사
                         </FormButton>
@@ -112,8 +125,9 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
             {detailItem ? (
               <>
                 <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleResend(detailItem)}>
-                  재발송 준비
+                  본문 복사
                 </FormButton>
+                <FormButton type="button" disabled={busy || detailLoading || !selected.length} onClick={handleFailedRetry}>선택 실패 고객 재발송 ({selected.length}명)</FormButton>
                 <FormButton type="button" disabled={busy} onClick={() => handleCopyToSend(detailItem)}>
                   복사해서 발송
                 </FormButton>
@@ -123,7 +137,7 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
         }
       >
         {detailItem ? (
-          <dl className="sms-history-detail">
+          <><dl className="sms-history-detail">
             <div>
               <dt>발송 제목</dt>
               <dd>{detailItem.title}</dd>
@@ -161,6 +175,10 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
               </dd>
             </div>
           </dl>
+          <h3>고객별 발송 결과</h3>{detailLoading ? <p>조회 중</p> : null}{detailError ? <p>{detailError}</p> : null}
+          <p>실패 고객만 선택할 수 있습니다. 결과가 불확실한 통신 오류는 알리고에서 확인하세요.</p>
+          <button type="button" onClick={()=>setSelected(recipients.filter(r=>r.retryable && r.customerId!=null).map(r=>r.customerId!))}>실패 전체 선택</button><button type="button" onClick={()=>setSelected([])}>선택 해제</button>
+          <table className="sms-history-table"><thead><tr><th>선택</th><th>고객</th><th>연락처</th><th>상태</th><th>사유</th></tr></thead><tbody>{recipients.map(r=><tr key={r.id}><td><input type="checkbox" disabled={!r.retryable || r.customerId==null} checked={r.customerId!=null && selected.includes(r.customerId)} onChange={e=>{const id=r.customerId;if(id!=null)setSelected(prev=>e.target.checked?[...new Set([...prev,id])]:prev.filter(x=>x!==id))}}/></td><td>{r.customerName}</td><td>{r.phoneMasked}</td><td>{r.status==='success'?'발송 접수':r.status==='failed'?'실패':r.status==='skipped'?'제외':'확인 중'}</td><td>{r.failReason || r.skipReason || (r.status==='failed'?'사유 확인 불가':'—')}</td></tr>)}</tbody></table></>
         ) : null}
       </FormDialog>
     </>
