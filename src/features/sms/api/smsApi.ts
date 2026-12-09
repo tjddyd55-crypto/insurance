@@ -274,7 +274,7 @@ export async function fetchSmsCampaigns(token: string): Promise<SmsCampaignSumma
 }
 
 export async function fetchSmsCampaignRecipients(token: string, id: number): Promise<SmsCampaignRecipient[]> {
-  return asArray<SmsCampaignRecipient>(await apiRequest(`/api/sms/campaigns/${id}/recipients`, { token: requireSmsToken(token) }))
+  return asArray<SmsCampaignRecipient>(await apiRequest<SmsCampaignRecipient[]>(`/api/sms/campaigns/${id}/recipients`, { token: requireSmsToken(token) }))
 }
 
 export async function fetchSmsHistory(token: string): Promise<SmsCampaignSummary[]> {
