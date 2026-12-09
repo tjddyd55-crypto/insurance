@@ -161,6 +161,7 @@ export default function SmsModuleBody(props: Props) {
               history,
               busy,
               prepareResendFromHistory,
+              loadHistoryRecipients: props.loadHistoryRecipients,
               navigateToSend,
               setTab,
             }}
