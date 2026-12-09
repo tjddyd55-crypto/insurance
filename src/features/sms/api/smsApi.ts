@@ -2,6 +2,7 @@ import { ApiError, apiRequest } from '../../../lib/apiClient'
 import { normalizeSmsSettings } from '../types/sms.types'
 import type {
   SmsCampaignPreview,
+  SmsCampaignProgress,
   SmsCampaignRecipient,
   SmsCampaignSummary,
   SmsOptOut,
@@ -271,6 +272,10 @@ export async function cancelSmsCampaign(
 export async function fetchSmsCampaigns(token: string): Promise<SmsCampaignSummary[]> {
   const raw = await apiRequest<SmsCampaignSummary[]>('/api/sms/campaigns', { token: requireSmsToken(token) })
   return asArray<SmsCampaignSummary>(raw)
+}
+
+export async function fetchSmsCampaignProgress(token: string, id: number): Promise<SmsCampaignProgress> {
+  return apiRequest<SmsCampaignProgress>(`/api/sms/campaigns/${id}/progress`, { token: requireSmsToken(token) })
 }
 
 export async function fetchSmsCampaignRecipients(token: string, id: number): Promise<SmsCampaignRecipient[]> {
