@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import {
   addSmsOptOut,
@@ -11,6 +11,7 @@ import {
   fetchSmsBalance,
   fetchSmsCampaigns,
   fetchSmsHistory,
+  fetchSmsCampaignRecipients,
   fetchSmsOptOuts,
   fetchSmsSenders,
   fetchSmsSettings,
@@ -69,6 +70,9 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
   const [balanceText, setBalanceText] = useState<string | null>(null)
   const [preview, setPreview] = useState<SmsCampaignPreview | null>(null)
   const [previewAcknowledged, setPreviewAcknowledged] = useState(false)
+  const previewSignature = useRef('')
+  const sendingRef = useRef(false)
+  const [retryTarget, setRetryTarget] = useState<{ campaignId: number; customerIds: number[] } | null>(null)
 
   const [settingsForm, setSettingsForm] = useState({
     aligoUserIdChange: '',
@@ -319,28 +323,37 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
   }, [])
 
   const handlePreviewBulk = useCallback(async () => {
+    setPreviewAcknowledged(false)
+    setPreview(null)
+    previewSignature.current = ''
     await runBusy(async () => {
       const previewResult = await previewSmsCampaign(token, {
         senderNumber: bulkForm.senderNumber,
         message: bulkForm.message,
-        customerIds: parseCustomerIds(bulkForm.customerIdsText),
+        customerIds: retryTarget?.customerIds ?? parseCustomerIds(bulkForm.customerIdsText),
+        retryCampaignId: retryTarget?.campaignId,
+        messageType: bulkForm.messageType,
       })
+      previewSignature.current = JSON.stringify([bulkForm, retryTarget])
       setPreview(previewResult)
       setPreviewAcknowledged(true)
     })
-  }, [runBusy, bulkForm, parseCustomerIds, token])
+  }, [runBusy, bulkForm, parseCustomerIds, token, retryTarget])
 
   const handleCreateBulk = useCallback(async (scheduled: boolean) => {
-    if (!scheduled && !previewAcknowledged) {
+    if (sendingRef.current) return
+    if (!scheduled && (!previewAcknowledged || previewSignature.current !== JSON.stringify([bulkForm, retryTarget]))) {
       setError('단체문자 즉시 발송 전에 발송 미리보기를 실행해 주세요.')
       return
     }
-    await runBusy(async () => {
+    sendingRef.current = true
+    try { await runBusy(async () => {
       const created = await createSmsCampaign(token, {
         title: bulkForm.title,
         senderNumber: bulkForm.senderNumber,
         message: bulkForm.message,
-        customerIds: parseCustomerIds(bulkForm.customerIdsText),
+        customerIds: retryTarget?.customerIds ?? parseCustomerIds(bulkForm.customerIdsText),
+        retryCampaignId: retryTarget?.campaignId,
         scheduledAt: scheduled ? bulkForm.scheduledAt || null : null,
         messageType: bulkForm.messageType,
       })
@@ -352,9 +365,10 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
       }
       setPreview(null)
       setPreviewAcknowledged(false)
+      setRetryTarget(null)
       await reloadCore()
-    })
-  }, [runBusy, bulkForm, parseCustomerIds, previewAcknowledged, reloadCore, token])
+    }) } finally { sendingRef.current = false }
+  }, [runBusy, bulkForm, parseCustomerIds, previewAcknowledged, reloadCore, token, retryTarget])
 
   const handleCancelCampaign = useCallback(
     async (campaignId: number) => {
@@ -376,10 +390,13 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
     setNotice('템플릿을 문자 작성 영역에 불러왔습니다.')
   }, [])
 
-  const prepareResendFromHistory = useCallback((item: SmsCampaignSummary) => {
+  const loadHistoryRecipients = useCallback((id: number) => fetchSmsCampaignRecipients(token, id), [token])
+  const prepareResendFromHistory = useCallback((item: SmsCampaignSummary, customerIds?: number[]) => {
+    setRetryTarget(customerIds?.length ? { campaignId: item.id, customerIds } : null)
     setBulkForm((prev) => ({
       ...prev,
       title: `${item.title} (재발송)`,
+      customerIdsText: '',
       message: item.message,
       messageType: item.messageType,
       senderNumber: item.senderNumber || prev.senderNumber,
@@ -522,7 +539,10 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
     optOuts,
     balanceText,
     preview,
-    previewAcknowledged,
+    previewAcknowledged: previewAcknowledged && previewSignature.current === JSON.stringify([bulkForm, retryTarget]),
+    retryTarget,
+    setRetryTarget,
+    loadHistoryRecipients,
     settingsForm,
     setSettingsForm,
     sendForm,
