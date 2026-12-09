@@ -20,9 +20,10 @@ function formatSendMode(item: SmsCampaignSummary): string {
   return '즉시'
 }
 
-function detectMessageTransport(message: string): 'SMS' | 'LMS' {
-  const bytes = estimateSmsByteLength(message)
-  return bytes > 90 ? 'LMS' : 'SMS'
+function detectMessageTransport(item: SmsCampaignSummary): string {
+  const counts = item.transportCounts
+  if (counts && (counts.SMS || counts.LMS)) return [counts.SMS ? `SMS ${counts.SMS}` : '', counts.LMS ? `LMS ${counts.LMS}` : '', counts.unknown ? `미확인 ${counts.unknown}` : ''].filter(Boolean).join(' / ')
+  return `${estimateSmsByteLength(item.message) > 90 ? 'LMS' : 'SMS'} (추정)`
 }
 
 export default function SmsHistoryWorkspace({ variant, module }: Props) {
@@ -89,7 +90,7 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
                     <td>{item.successCount}</td>
                     <td>{item.failCount}</td>
                     <td>{item.skippedCount}</td>
-                    <td>{detectMessageTransport(item.message)}</td>
+                    <td>{detectMessageTransport(item)}</td>
                     <td>{item.status}</td>
                     <td>
                       <div className="sms-history-table__actions">
@@ -162,7 +163,7 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
             </div>
             <div>
               <dt>문자 유형</dt>
-              <dd>{detectMessageTransport(detailItem.message)}</dd>
+              <dd>{detectMessageTransport(detailItem)}</dd>
             </div>
             <div>
               <dt>상태</dt>
