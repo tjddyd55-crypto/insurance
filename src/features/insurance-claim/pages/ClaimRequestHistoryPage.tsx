@@ -38,6 +38,9 @@ const STATUS_LABELS: Record<string, string> = {
   generated: 'PDF 생성 완료',
   completed: '완료',
   failed: '실패',
+  downloaded: 'PDF 다운로드',
+  fax_ready: 'PDF 생성 완료',
+  fax_sent: 'PDF 생성 완료',
 }
 
 function formatClaimType(raw: string | undefined): string {
@@ -213,7 +216,7 @@ export default function ClaimRequestHistoryPage() {
   }
 
   const renderInsuredName = (row: ClaimRequestDraft) => {
-    const insuredName = row.insuredSnapshot?.name?.trim() || '수동 입력'
+    const insuredName = row.customerName?.trim() || row.insuredSnapshot?.name?.trim() || '수동 입력'
     const isManual = row.customerId == null
     return (
       <>
@@ -258,7 +261,7 @@ export default function ClaimRequestHistoryPage() {
             <table className="insurance-claim-history__table">
               <thead>
                 <tr>
-                  <th>피보험자</th>
+                  <th>고객명</th>
                   <th>보험회사</th>
                   <th>청구유형</th>
                   <th>청구 요약</th>
@@ -293,7 +296,7 @@ export default function ClaimRequestHistoryPage() {
             {rows.map((row) => (
               <article key={row.id} className="insurance-claim-history__card">
                 <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">피보험자</span>
+                  <span className="insurance-claim-history__card-label">고객명</span>
                   <span className="insurance-claim-history__card-value">{renderInsuredName(row)}</span>
                 </div>
                 <div className="insurance-claim-history__card-row">
@@ -307,8 +310,12 @@ export default function ClaimRequestHistoryPage() {
                   <span className="insurance-claim-history__card-value">{formatClaimType(row.claimData?.claimType)}</span>
                 </div>
                 <div className="insurance-claim-history__card-row">
-                  <span className="insurance-claim-history__card-label">진료/사고일자</span>
-                  <span className="insurance-claim-history__card-value">{row.claimData?.treatmentDate || '—'}</span>
+                  <span className="insurance-claim-history__card-label">청구 요약</span>
+                  <span className="insurance-claim-history__card-value">{(row.claimData?.claimDescription || row.claimData?.description || '—').slice(0, 80)}</span>
+                </div>
+                <div className="insurance-claim-history__card-row">
+                  <span className="insurance-claim-history__card-label">첨부</span>
+                  <span className="insurance-claim-history__card-value">{(row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0)}개</span>
                 </div>
                 <div className="insurance-claim-history__card-row">
                   <span className="insurance-claim-history__card-label">상태</span>
@@ -319,6 +326,10 @@ export default function ClaimRequestHistoryPage() {
                 <div className="insurance-claim-history__card-row">
                   <span className="insurance-claim-history__card-label">작성일</span>
                   <span className="insurance-claim-history__card-value">{formatKstDateDisplay(row.createdAt, '—')}</span>
+                </div>
+                <div className="insurance-claim-history__card-row">
+                  <span className="insurance-claim-history__card-label">최종 수정일</span>
+                  <span className="insurance-claim-history__card-value">{formatKstDateDisplay(row.updatedAt || row.createdAt, '—')}</span>
                 </div>
                 {renderRowActions(row, 'insurance-claim-history__card-actions')}
               </article>

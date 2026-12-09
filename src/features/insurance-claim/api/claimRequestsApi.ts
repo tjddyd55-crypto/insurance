@@ -35,6 +35,7 @@ export type CustomerClaimAppAttachment = {
 export type ClaimRequestDraft = {
   id: number
   customerId: number | null
+  customerName?: string | null
   insuranceCompanyId: number
   insuranceCompanyName?: string | null
   status: string

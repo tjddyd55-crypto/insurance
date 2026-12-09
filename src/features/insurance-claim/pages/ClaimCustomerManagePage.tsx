@@ -155,7 +155,8 @@ export default function ClaimCustomerManagePage() {
             const isLegacy = Boolean((row as { legacy?: boolean }).legacy)
             const claimData = row.commonData?.claimData ?? {}
             const summaryText = String(claimData.claimDescription ?? claimData.description ?? claimData.claim_content ?? '').slice(0, 80)
-            const canResume = ['draft', 'signature_pending', 'ready'].includes(row.status) && !isLegacy
+            const inProgress = ['draft', 'signature_pending', 'ready'].includes(row.status)
+            const canResume = inProgress && !isLegacy
 
             return (
               <li key={`${isLegacy ? 'legacy' : 'case'}-${id}`} className="claim-case-manage__item">
@@ -194,7 +195,8 @@ export default function ClaimCustomerManagePage() {
                 <div className="claim-case-manage__item-actions">
                   {isLegacy ? (
                     <>
-                      <Link to={`/insurance-claim/requests/${id}`}>레거시 상세</Link>
+                      <Link to={`/insurance-claim/requests/${id}`}>{inProgress ? '이어서 작성' : '상세보기'}</Link>
+                      {!inProgress ? (
                       <FormButton
                         htmlType="button"
                         variant="secondary"
@@ -207,6 +209,7 @@ export default function ClaimCustomerManagePage() {
                       >
                         재청구
                       </FormButton>
+                      ) : null}
                     </>
                   ) : (
                     <>
