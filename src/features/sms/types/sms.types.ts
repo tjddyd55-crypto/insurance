@@ -103,6 +103,17 @@ export interface SmsCampaignRecipient {
   retryable?: boolean
 }
 
+export interface SmsCampaignProgress {
+  id: number
+  status: SmsCampaignStatus
+  totalCount: number
+  processedCount: number
+  acceptedCount: number
+  failedCount: number
+  excludedCount: number
+  pendingCount: number
+}
+
 export interface SmsCampaignSummary {
   id: number
   title: string
