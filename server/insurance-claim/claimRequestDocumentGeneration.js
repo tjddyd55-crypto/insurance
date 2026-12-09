@@ -22,7 +22,8 @@ import { claimFieldRowToDto } from './claimFieldDto.js'
 import { buildClaimGeneratedDownloadFileName } from './claimGeneratedDownloadNames.js'
 import { buildAttachmentsPdfBuffer } from './claimAttachmentPagesPdf.js'
 import { findMissingRequiredFields } from './claimRequiredFieldValidation.js'
-import { validateSignaturesForGenerate } from './claimSignatureState.js'
+import { computeSignedContentHash } from './claimCaseService.js'
+import { validateSignaturesForGenerate, claimSignatureDocumentRevision } from './claimSignatureState.js'
 
 function stableFieldsFingerprint(fields) {
   const payload = (fields ?? []).map((f) => ({
@@ -104,6 +105,10 @@ export async function generateClaimRequestDocuments(deps) {
       request.signatureData ?? {},
       request.insuranceCompanyId,
       documentIds,
+      claimSignatureDocumentRevision(
+        computeSignedContentHash(requestForStamp, request.insuranceCompanyId, documentIds),
+        [claimDocument, consentDocument], [claimFields, consentFields],
+      ),
     )
     if (!sigCheck.ok) {
       return { ok: false, httpStatus: 400, ...sigCheck }

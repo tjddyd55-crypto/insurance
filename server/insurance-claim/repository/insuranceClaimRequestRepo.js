@@ -331,7 +331,7 @@ export async function listLegacyByCustomerWithoutCase(pool, gaId, customerId, sc
   return rows.map(rowToDto)
 }
 
-export async function updateRequestSignatureData(pool, gaId, requestId, signatureData, signedContentHash, scope) {
+export async function updateRequestSignatureData(pool, gaId, requestId, signatureData, signedContentHash, scope, { merge = false } = {}) {
   const current = await getById(pool, gaId, requestId, scope)
   if (!current) return null
   if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
@@ -346,15 +346,16 @@ export async function updateRequestSignatureData(pool, gaId, requestId, signatur
   const hashPh = `$${p + 4}`
   const { rows } = await pool.query(
     `UPDATE insurance_claim_requests r SET
-       signature_data = CAST(${sigPh} AS jsonb),
+       signature_data = ${merge ? "COALESCE(r.signature_data, '{}'::jsonb) || " : ''}CAST(${sigPh} AS jsonb),
        signed_content_hash = ${hashPh},
        status = CASE WHEN r.status = 'draft' THEN 'signature_pending' ELSE r.status END,
        updated_at = NOW()
      WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
+       AND r.status IN ('draft', 'signature_pending', 'ready')
      RETURNING *`,
     [...scope.params, requestId, gaId, json(signatureData, {}), signedContentHash ?? null],
   )
-  return rowToDto(rows[0])
+  return rows[0] ? rowToDto(rows[0]) : null
 }
 
 export async function appendRequestDownloadLog(pool, gaId, requestId, entry, scope) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { validateSignaturesForGenerate } from './claimSignatureState.js'
-import { resolveEffectiveRequestData } from './claimCaseService.js'
+import { buildSignatureStatusForRequest, validateSignaturesForGenerate } from './claimSignatureState.js'
+import { computeSignedContentHash, resolveEffectiveRequestData } from './claimCaseService.js'
 
 test('validateSignaturesForGenerate returns SIGNATURE_REQUIRED when missing', () => {
   const common = {
@@ -40,4 +40,13 @@ test('validateSignaturesForGenerate returns SIGNATURE_STALE on hash mismatch', (
   )
   assert.equal(result.ok, false)
   assert.equal(result.code, 'SIGNATURE_STALE')
+})
+test('changing a PDF template revision invalidates only signatures bound to the changed documents', () => {
+  const common = { insured: { name: 'QA', ssn: '8001011000000' }, contractorMode: 'same' }
+  const effective = resolveEffectiveRequestData(common)
+  const fields = [{ fieldType: 'signature', fieldKey: 'signature_insured' }]
+  const hash = computeSignedContentHash(effective, 7, [21, 22])
+  const signature = { insuredSignature: { storageKey: 'synthetic', method: 'in_person', contentHash: hash, documentRevision: 'reviewed' } }
+  assert.equal(buildSignatureStatusForRequest(common, {}, effective, fields, [], signature, hash, 'reviewed')[0].state, 'signed')
+  assert.equal(buildSignatureStatusForRequest(common, {}, effective, fields, [], signature, hash, 'updated')[0].state, 'stale')
 })

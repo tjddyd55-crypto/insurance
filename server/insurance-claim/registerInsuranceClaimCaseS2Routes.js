@@ -28,12 +28,8 @@ import {
   signatureDataKeyForRole,
   CLAIM_SIGNER_ROLE_LABELS,
 } from './claimSignerRoles.js'
-import { buildSignatureStatusForRequest } from './claimSignatureState.js'
-import {
-  getActiveDocumentForCompany,
-  listDocumentFields,
-} from './repository/insuranceClaimCompanyRepo.js'
-import { claimFieldRowToDto } from './claimFieldDto.js'
+import { claimRemoteBinding, loadRequestSignatureContext } from './claimSignatureContext.js'
+import { getActiveDocumentForCompany } from './repository/insuranceClaimCompanyRepo.js'
 import { generateCaseRequests, buildStampRequestFromCase } from './claimCaseGenerateService.js'
 import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
 import { buildClaimFaxPrepPayload } from './claimFaxPrepService.js'
@@ -140,48 +136,45 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const png = assertPngSignatureBytes(file.buffer)
         if (!png.ok) return res.status(400).json({ message: png.message })
 
+        const applyRaw = req.body?.applyToRequestIds ?? req.body?.apply_to_request_ids
+        let ids = applyRaw
+        if (typeof applyRaw === 'string') {
+          try { ids = JSON.parse(applyRaw) } catch { return res.status(400).json({ message: '동의 문서 목록이 올바르지 않습니다.' }) }
+        }
+        if (Array.isArray(ids) && ids.some(id => Number(id) !== requestId)) {
+          return res.status(400).json({ message: '서명할 문서를 다시 확인해 주세요.' })
+        }
+        if (!['draft', 'signature_pending', 'ready'].includes(request.status)) {
+          return res.status(409).json({ message: '작성 중인 청구만 서명을 변경할 수 있습니다.' })
+        }
+        const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
+        const signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
+        if (!ctx.documentsReady || !signer) {
+          return res.status(400).json({ message: '서명 대상자와 청구서·동의서를 확인해 주세요.' })
+        }
+        const reviewedRevision = String(req.body?.documentRevision ?? '').trim()
+        if ((reviewedRevision || req.body?.personKey) &&
+          (reviewedRevision !== ctx.documentRevision || req.body?.personKey !== signer.personKey)) {
+          return res.status(409).json({ message: '서명 대상자 또는 문서가 변경되었습니다. 다시 확인해 주세요.' })
+        }
         const userId = resolveClaimStorageUserId(req, request)
         if (!userId) return res.status(500).json({ message: '서명 저장 사용자 정보를 확인할 수 없습니다.' })
-
-        const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
-        const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
-        const contentHash = computeSignedContentHash(effective, request.insuranceCompanyId, documentIds)
-
-        const applyRaw = req.body?.applyToRequestIds ?? req.body?.apply_to_request_ids
-        const applyIds = Array.isArray(applyRaw)
-          ? applyRaw.map((id) => parsePositiveInt(id)).filter((id) => id != null)
-          : [requestId]
-
-        const signerName = String(req.body?.signerName ?? req.body?.signer_name ?? '').trim()
-        const signedAt = new Date().toISOString()
-
-        for (const targetId of applyIds) {
-          const target = await loadRequestInCase(pool, req, caseId, targetId)
-          if (!target) continue
-          const storageKey = buildClaimRequestSignatureStorageKey(userId, targetId, role, 'signature.png')
-          await putClaimRequestAttachmentObject(storageKey, file.buffer, 'image/png')
-          const scoped = assertSignatureStorageKeyForRequest(storageKey, userId, targetId)
-          if (!scoped.ok) return res.status(400).json({ message: scoped.message })
-
-          const signatureData = { ...(target.signatureData ?? {}) }
-          signatureData[signatureDataKeyForRole(role)] = {
+        const storageKey = buildClaimRequestSignatureStorageKey(userId, requestId, role, 'signature.png')
+        const scoped = assertSignatureStorageKeyForRequest(storageKey, userId, requestId)
+        if (!scoped.ok) return res.status(400).json({ message: scoped.message })
+        await putClaimRequestAttachmentObject(storageKey, file.buffer, 'image/png')
+        const updated = await updateRequestSignatureData(pool, req.insuranceClaimGaId, requestId, {
+          [signatureDataKeyForRole(role)]: {
             storageKey,
-            signedAt,
+            signedAt: new Date().toISOString(),
             method: 'in_person',
-            signerName,
-            contentHash,
-          }
-          await updateRequestSignatureData(
-            pool,
-            req.insuranceClaimGaId,
-            targetId,
-            signatureData,
-            contentHash,
-            scope,
-          )
-        }
-
-        res.json({ ok: true, role, contentHash })
+            signerName: signer.personName,
+            contentHash: ctx.contentHash,
+            documentRevision: ctx.documentRevision,
+          },
+        }, ctx.contentHash, scope, { merge: true })
+        if (!updated) return res.status(409).json({ message: '청구 상태가 변경되었습니다.' })
+        res.json({ ok: true, role, contentHash: ctx.contentHash })
       } catch (error) {
         if (error?.code === 'CLAIM_REQUEST_LOCKED') return res.status(409).json({ message: error.message })
         handleDbError(error, req, res)
@@ -236,31 +229,14 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
       const requests = await listByCaseId(pool, req.insuranceClaimGaId, caseId, scope)
       const out = []
       for (const request of requests) {
-        const claimDoc = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'claim_form')
-        const consentDoc = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'consent_form')
-        const claimFields = claimDoc
-          ? (await listDocumentFields(pool, claimDoc.id)).map(claimFieldRowToDto)
-          : []
-        const consentFields = consentDoc
-          ? (await listDocumentFields(pool, consentDoc.id)).map(claimFieldRowToDto)
-          : []
-        const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
-        const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
-        const contentHash = computeSignedContentHash(
-          effective,
-          request.insuranceCompanyId,
-          documentIds,
-        )
-        const requiredSigners = buildSignatureStatusForRequest(
-          caseRow.commonData ?? {},
-          request.companyOverrides ?? {},
-          effective,
-          claimFields,
-          consentFields,
-          request.signatureData ?? {},
-          contentHash,
-        )
-        out.push({ requestId: request.id, requiredSigners })
+        const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
+        out.push({
+          requestId: request.id,
+          requiredSigners: ctx.requiredSigners,
+          documentRevision: ctx.documentRevision,
+          documentsReady: ctx.documentsReady,
+          locked: !['draft', 'signature_pending', 'ready'].includes(request.status),
+        })
       }
       res.json({ requests: out })
     } catch (error) {
@@ -280,12 +256,29 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
       const scope = buildClaimRequestScopeWhere(req)
       const allRequests = await listByCaseId(pool, req.insuranceClaimGaId, caseId, scope)
       const rawIds = req.body?.requestIds ?? req.body?.request_ids
-      const requestIds = Array.isArray(rawIds) && rawIds.length > 0
-        ? rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null)
-        : allRequests.map((r) => r.id)
+      const wanted = Array.isArray(rawIds) && rawIds.length ? new Set(rawIds.map(parsePositiveInt)) : null
+      const requestIds = []
+      const bindings = []
+      let personKey
+      for (const request of allRequests) {
+        if (wanted && !wanted.has(request.id)) continue
+        if (!['draft', 'signature_pending', 'ready'].includes(request.status)) continue
+        const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
+        const signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
+        if (!ctx.documentsReady || !signer) continue
+        if (personKey && personKey !== signer.personKey) {
+          return res.status(409).json({ message: '서명 대상자가 다른 문서를 함께 요청할 수 없습니다.' })
+        }
+        personKey = signer.personKey
+        requestIds.push(request.id)
+        bindings.push({ id: request.id, personKey, revision: ctx.documentRevision })
+      }
+      if (!requestIds.length || (wanted && wanted.size !== requestIds.length)) {
+        return res.status(400).json({ message: '서명 대상자와 청구서·동의서를 확인해 주세요.' })
+      }
 
       await revokeOpenLinksForCaseRole(pool, caseId, role)
-      const token = randomBytes(32).toString('base64url')
+      const token = `v2_${randomBytes(32).toString('base64url')}_${claimRemoteBinding(caseId, role, bindings, jwtSecret)}`
       const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000)
       await createSignLink(pool, {
         caseId,

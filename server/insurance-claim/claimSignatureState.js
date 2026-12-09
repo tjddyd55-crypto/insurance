@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   computeSignedContentHash,
 } from './claimCaseService.js'
@@ -23,6 +24,7 @@ export function buildSignatureStatusForRequest(
   consentFields,
   signatureData,
   currentContentHash,
+  documentRevision,
 ) {
   const required = requiredSignersForRequest(
     common,
@@ -34,13 +36,14 @@ export function buildSignatureStatusForRequest(
   return required.map(({ role, label, personName, signedBy, missingSigner }) => {
     const key = signatureDataKeyForRole(role)
     const meta = signatureData?.[key] ?? null
-    const storageKey = String(meta?.storageKey ?? meta?.inlinePngBase64 ? 'inline' : '').trim()
+    const storageKey = String(meta?.storageKey ?? (meta?.inlinePngBase64 ? 'inline' : '')).trim()
     let state = 'missing'
     if (missingSigner) {
       state = 'missing'
     } else if (storageKey) {
       const hash = String(meta?.contentHash ?? '').trim()
-      if (currentContentHash && (!hash || hash !== currentContentHash)) {
+      if ((currentContentHash && hash !== currentContentHash) ||
+        (documentRevision && meta?.documentRevision && meta.documentRevision !== documentRevision)) {
         state = 'stale'
       } else {
         state = 'signed'
@@ -70,6 +73,7 @@ export function validateSignaturesForGenerate(
   signatureData,
   companyId,
   documentIds,
+  documentRevision,
 ) {
   const contentHash = computeSignedContentHash(effectiveData, companyId, documentIds)
   const status = buildSignatureStatusForRequest(
@@ -80,6 +84,7 @@ export function validateSignaturesForGenerate(
     consentFields,
     signatureData,
     contentHash,
+    documentRevision,
   )
   const missing = status.filter((s) => s.state === 'missing').map((s) => s.label)
   if (missing.length > 0) {
@@ -100,4 +105,8 @@ export function validateSignaturesForGenerate(
     }
   }
   return { ok: true, contentHash }
+}
+export function claimSignatureDocumentRevision(contentHash, documents, fields) {
+  const versions = documents.map(doc => [doc?.id ?? null, doc?.updated_at ?? doc?.updatedAt ?? null])
+  return createHash('sha256').update(JSON.stringify([contentHash, versions, fields])).digest('hex')
 }

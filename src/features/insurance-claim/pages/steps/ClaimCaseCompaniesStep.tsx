@@ -78,15 +78,15 @@ export function ClaimCaseCompaniesStep({
     <section
       className={`claim-case-step claim-case-step--companies${isPanel ? ' claim-company-panel claim-case-step--embedded' : ''}`}
     >
-      <header className="claim-case-step__header">
-        <h2>{isPanel ? '보험회사' : '보험회사 선택'}</h2>
+      {!isPanel ? <header className="claim-case-step__header">
+        <h2>보험회사 선택</h2>
         <p>청구할 보험회사를 모두 선택하세요. 생명·손해 보험을 함께 선택할 수 있습니다.</p>
         {isReclaim ? (
           <p className="claim-case-step__hint">
             재청구 시 기존 내용과 첨부 유지 · 보험회사 새로 선택
           </p>
         ) : null}
-      </header>
+      </header> : null}
 
       {error ? <p className="claim-case-step__error">{error}</p> : null}
 

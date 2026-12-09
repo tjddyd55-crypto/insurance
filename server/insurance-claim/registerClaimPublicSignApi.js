@@ -1,3 +1,4 @@
+import { claimRemoteBinding, loadRequestSignatureContext } from './claimSignatureContext.js'
 import {
   getSignLinkByTokenHash,
   hashClaimSignLinkToken,
@@ -17,6 +18,7 @@ import {
   publicSignerRoleLabelForLink,
   signatureDataKeyForRole,
   signatureRolesInForm,
+  resolveClaimSignerPerson,
 } from './claimSignerRoles.js'
 import {
   signClaimSignSessionToken,
@@ -26,7 +28,6 @@ import {
 } from './claimSignedAccessTokens.js'
 import { buildStampRequestFromCase } from './claimCaseGenerateService.js'
 import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
-import { computeSignedContentHash, resolveEffectiveRequestData } from './claimCaseService.js'
 import {
   getActiveDocumentForCompany,
   listDocumentFields,
@@ -85,6 +86,26 @@ async function loadLinkState(pool, token) {
   return { ok: true, link }
 }
 
+async function loadRemoteSignatureTargets(pool, token, link, caseRow, secret) {
+  if (!token.startsWith('v2_')) return { valid: true, targets: null }
+  const scope = { clause: 'TRUE', params: [] }
+  const role = link.signerRole
+  const targets = []
+  for (const id of link.requestIds ?? []) {
+    const request = await getClaimRequestById(pool, caseRow.gaId, Number(id), scope)
+    if (!request || Number(request.caseId) !== Number(link.caseId) ||
+      !['draft', 'signature_pending', 'ready'].includes(request.status)) return { valid: false }
+    const ctx = await loadRequestSignatureContext(pool, caseRow, request, secret)
+    const signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
+    if (!ctx.documentsReady || !signer) return { valid: false }
+    targets.push({ request, ctx, signer })
+  }
+  const fingerprint = claimRemoteBinding(Number(link.caseId), role, targets.map(({ request, ctx, signer }) => ({
+    id: request.id, personKey: signer.personKey, revision: ctx.documentRevision,
+  })), secret)
+  return { valid: targets.length > 0 && token.slice(-43) === fingerprint, targets }
+}
+
 /**
  * @param {import('express').Router} apiRouter
  * @param {{ pool: import('pg').Pool, jwtSecret: string, handleDbError: Function }} deps
@@ -100,12 +121,13 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const link = state.link
       const caseRow = await loadCaseRowById(pool, link.caseId)
       if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
-      const rolesInForm = await signatureRolesForLink(pool, link)
-      const person = personRecordForSignerVerification(
-        caseRow.commonData,
-        link.signerRole,
-        rolesInForm,
-      )
+      const bound = await loadRemoteSignatureTargets(pool, token, link, caseRow, jwtSecret)
+      if (!bound.valid) return linkGone(res, '서명 대상자 또는 문서가 변경되었습니다. 새 링크를 요청해 주세요.')
+      const rolesInForm = bound.targets ? new Set() : await signatureRolesForLink(pool, link)
+      const first = bound.targets?.[0]
+      const person = first
+        ? resolveClaimSignerPerson(caseRow.commonData, first.ctx.effective, first.signer.signedBy ?? first.signer.role)
+        : personRecordForSignerVerification(caseRow.commonData, link.signerRole, rolesInForm)
       const companies = []
       const ids = Array.isArray(link.requestIds) ? link.requestIds : []
       for (const requestId of ids) {
@@ -120,7 +142,7 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       res.json({
         status: link.completedAt ? 'completed' : 'open',
         expiresAt: link.expiresAt,
-        signerRoleLabel: publicSignerRoleLabelForLink(caseRow.commonData, link.signerRole, rolesInForm),
+        signerRoleLabel: first?.signer.label ?? publicSignerRoleLabelForLink(caseRow.commonData, link.signerRole, rolesInForm),
         maskedSignerName: maskKoreanPersonName(person?.name),
         companies,
       })
@@ -140,12 +162,13 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const link = state.link
       const caseRow = await loadCaseRowById(pool, link.caseId)
       if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
-      const rolesInForm = await signatureRolesForLink(pool, link)
-      const person = personRecordForSignerVerification(
-        caseRow.commonData,
-        link.signerRole,
-        rolesInForm,
-      )
+      const bound = await loadRemoteSignatureTargets(pool, token, link, caseRow, jwtSecret)
+      if (!bound.valid) return linkGone(res, '서명 대상자 또는 문서가 변경되었습니다. 새 링크를 요청해 주세요.')
+      const rolesInForm = bound.targets ? new Set() : await signatureRolesForLink(pool, link)
+      const first = bound.targets?.[0]
+      const person = first
+        ? resolveClaimSignerPerson(caseRow.commonData, first.ctx.effective, first.signer.signedBy ?? first.signer.role)
+        : personRecordForSignerVerification(caseRow.commonData, link.signerRole, rolesInForm)
       const birth6 = String(req.body?.birth6 ?? '').replace(/\D/g, '').slice(0, 6)
       if (!verifyPersonBirth6(person, birth6)) {
         const updated = await incrementVerifyFailures(pool, link.id)
@@ -195,6 +218,7 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const state = await loadLinkState(pool, token)
       if (!state.ok) return linkGone(res)
       const link = state.link
+      if (Number(decoded.linkId) !== Number(link.id)) return res.status(401).json({ message: '세션이 유효하지 않습니다.' })
       const allowed = (Array.isArray(link.requestIds) ? link.requestIds : []).map(Number)
       if (!allowed.includes(requestId)) return res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
 
@@ -208,6 +232,8 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       )
       const request = rows[0]
       if (!caseRow || !request) return res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
+      const bound = await loadRemoteSignatureTargets(pool, token, link, caseRow, jwtSecret)
+      if (!bound.valid) return linkGone(res, '서명 대상자 또는 문서가 변경되었습니다. 새 링크를 요청해 주세요.')
       const dto = buildStampRequestFromCase(caseRow, {
         id: request.id,
         insuranceCompanyId: request.insurance_company_id,
@@ -255,13 +281,16 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const caseRow = await loadCaseRowById(pool, link.caseId)
       if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
       const role = link.signerRole
-      const rolesInForm = await signatureRolesForLink(pool, link)
+      const bound = await loadRemoteSignatureTargets(pool, token, link, caseRow, jwtSecret)
+      if (!bound.valid) return linkGone(res, '서명 대상자 또는 문서가 변경되었습니다. 새 링크를 요청해 주세요.')
+      const rolesInForm = bound.targets ? new Set() : await signatureRolesForLink(pool, link)
       const verifierPerson = personRecordForSignerVerification(caseRow.commonData, role, rolesInForm)
       const signedAt = new Date().toISOString()
       const scope = { clause: 'TRUE', params: [] }
 
       for (const requestId of Array.isArray(link.requestIds) ? link.requestIds : []) {
-        const request = await getClaimRequestById(pool, caseRow.gaId, Number(requestId), scope)
+        const target = bound.targets?.find(item => Number(item.request.id) === Number(requestId))
+        const request = target?.request ?? await getClaimRequestById(pool, caseRow.gaId, Number(requestId), scope)
         if (!request || request.caseId !== link.caseId) continue
         const userId = request.createdBy ?? 'remote-sign'
         const storageKey = buildClaimRequestSignatureStorageKey(userId, requestId, role, 'signature.png')
@@ -269,27 +298,27 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
         const scoped = assertSignatureStorageKeyForRequest(storageKey, userId, requestId)
         if (!scoped.ok) return res.status(400).json({ message: scoped.message })
 
-        const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
-        const claimDoc = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'claim_form')
-        const consentDoc = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'consent_form')
-        const documentIds = [claimDoc?.id, consentDoc?.id].filter(Boolean)
-        const contentHash = computeSignedContentHash(effective, request.insuranceCompanyId, documentIds)
-        const signatureData = { ...(request.signatureData ?? {}) }
-        signatureData[signatureDataKeyForRole(role)] = {
-          storageKey,
-          signedAt,
-          method: 'remote',
-          signerName: verifierPerson?.name ?? '',
-          contentHash,
+        const ctx = target?.ctx ?? await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
+        const signatureData = {
+          [signatureDataKeyForRole(role)]: {
+            storageKey,
+            signedAt,
+            method: 'remote',
+            signerName: target?.signer.personName ?? verifierPerson?.name ?? '',
+            contentHash: ctx.contentHash,
+            documentRevision: ctx.documentRevision,
+          },
         }
-        await updateRequestSignatureData(
+        const updated = await updateRequestSignatureData(
           pool,
           caseRow.gaId,
           Number(requestId),
           signatureData,
-          contentHash,
+          ctx.contentHash,
           scope,
+          { merge: true },
         )
+        if (!updated) return linkGone(res)
       }
       await markSignLinkCompleted(pool, link.id)
       res.json({ ok: true })

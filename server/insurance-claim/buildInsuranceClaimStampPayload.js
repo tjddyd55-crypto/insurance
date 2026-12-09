@@ -7,6 +7,7 @@ import {
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
 import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
 import {
+  canonicalClaimSignerRole,
   signatureDataKeyForRole,
   signatureRoleFromFieldSpec,
 } from './claimSignerRoles.js'
@@ -114,8 +115,14 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
       continue
     }
     const role = signatureRoleFromFieldSpec(field)
-    let meta = metaForSignerRole(signatureData, role)
-    if (!meta) {
+    const consentRole = consentTarget && (!role || role === 'insured') ? consentTarget : role
+    const canonicalRole = scope?.caseCommon
+      ? canonicalClaimSignerRole(scope.caseCommon, scope.companyOverrides, consentRole ?? 'insured')
+      : role
+    let meta = scope?.caseCommon
+      ? signatureData?.[signatureDataKeyForRole(canonicalRole)] ?? null
+      : metaForSignerRole(signatureData, canonicalRole)
+    if (!meta && !scope?.caseCommon) {
       const label = String(field.label ?? '')
       const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
       if (isGuardianSig && guardian) {
@@ -183,6 +190,8 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
     {
       claimRequestId: request.id,
       storageUserId: request._claimStorageUserId,
+      caseCommon: request._caseCommon,
+      companyOverrides: request.companyOverrides,
     },
   )
   if (options.qaInjectVirtualSignatures === true) {

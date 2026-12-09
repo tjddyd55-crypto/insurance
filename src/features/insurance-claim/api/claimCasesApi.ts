@@ -177,11 +177,16 @@ export type ClaimSignatureSignerStatus = {
   personName: string
   state: 'missing' | 'signed' | 'stale'
   method: string | null
+  personKey?: string
+  missingSigner?: boolean
 }
 
 export type ClaimSignatureStatusItem = {
   requestId: number
   requiredSigners: ClaimSignatureSignerStatus[]
+  documentRevision?: string
+  documentsReady?: boolean
+  locked?: boolean
 }
 
 export type ClaimDocumentKind = 'claim' | 'consent' | 'bundle' | 'full'
@@ -370,7 +375,7 @@ export async function postClaimCaseInPersonSignature(
   requestId: number,
   role: string,
   file: File | Blob,
-  options?: { signerName?: string; applyToRequestIds?: number[] },
+  options?: { signerName?: string; documentRevision?: string; personKey?: string },
 ) {
   const form = new FormData()
   const uploadFile =
@@ -379,8 +384,9 @@ export async function postClaimCaseInPersonSignature(
   form.append('role', role)
   form.append('method', 'in_person')
   if (options?.signerName) form.append('signerName', options.signerName)
-  if (options?.applyToRequestIds?.length) {
-    form.append('applyToRequestIds', JSON.stringify(options.applyToRequestIds))
+  if (options?.documentRevision && options.personKey) {
+    form.append('documentRevision', options.documentRevision)
+    form.append('personKey', options.personKey)
   }
   const response = await fetch(
     resolveApiUrl(`/api/insurance-claim/cases/${caseId}/requests/${requestId}/signatures`),
