@@ -77,6 +77,7 @@ export interface SmsSender {
 export interface SmsCampaignPreview {
   senderNumber: string
   messageTypeDetected: 'SMS' | 'LMS'
+  transportCounts?: { SMS: number; LMS: number }
   sendableCount: number
   skippedCount: number
   skipReasonCounts: Record<string, number>
@@ -88,12 +89,27 @@ export interface SmsCampaignPreview {
   }>
 }
 
+export interface SmsCampaignRecipient {
+  id: number
+  customerId: number | null
+  customerName: string | null
+  phoneMasked: string
+  status: string
+  skipReason: string | null
+  failReason: string | null
+  providerMessageId: string | null
+  sentAt: string | null
+  transportType?: 'SMS' | 'LMS' | null
+  retryable?: boolean
+}
+
 export interface SmsCampaignSummary {
   id: number
   title: string
   message: string
   messageType: SmsMessageType
   senderNumber: string
+  transportCounts?: { SMS: number; LMS: number; unknown: number }
   targetCount: number
   successCount: number
   failCount: number
