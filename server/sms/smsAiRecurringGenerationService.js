@@ -32,7 +32,7 @@ export async function generateAiRecurringMessageBody(input, deps = defaultSmsAiR
     targetAggregateText: input.targetAggregateText,
   })
 
-  const referenceCorpus = buildReferenceCorpusForValidation(input.referenceSnippets ?? [])
+  const referenceCorpus = buildReferenceCorpusForValidation((input.referenceSnippets ?? []).map((ref) => ({ ...ref, normalizedText: String(ref.text ?? '').slice(0, 800) })))
 
   const piiCheck = assertNoCustomerPiiInAiPayload(built.prompt)
   if (!piiCheck.ok) {
