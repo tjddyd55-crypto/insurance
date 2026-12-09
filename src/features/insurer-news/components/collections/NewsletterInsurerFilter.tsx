@@ -19,6 +19,7 @@ type DropdownProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onToggleCode: (companyCode: string) => void
+  counts?: ReadonlyMap<string, number> | null
   loadFailed: boolean
 }
 
@@ -30,6 +31,7 @@ function InsurerFilterDropdown({
   open,
   onOpenChange,
   onToggleCode,
+  counts,
   loadFailed,
 }: DropdownProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -96,6 +98,7 @@ function InsurerFilterDropdown({
               {companies.map((company) => {
                 const codeKey = normalizeInsurerCompanyCode(company.companyCode)
                 const inputId = `${panelId}-${codeKey}`
+                const count = counts ? counts.get(codeKey) ?? 0 : null
                 const checked = selectedCodes.has(codeKey)
                 return (
                   <li key={codeKey}>
@@ -106,7 +109,12 @@ function InsurerFilterDropdown({
                         checked={checked}
                         onChange={() => onToggleCode(company.companyCode)}
                       />
-                      <span>{company.name}</span>
+                      <span className="newsletter-insurer-filter__company-name">{company.name}</span>
+                      {count != null && (
+                        <span className={count === 0 ? 'newsletter-insurer-filter__count newsletter-insurer-filter__count--zero' : 'newsletter-insurer-filter__count'}>
+                          {count}건
+                        </span>
+                      )}
                     </label>
                   </li>
                 )
@@ -121,6 +129,7 @@ function InsurerFilterDropdown({
 
 export function NewsletterInsurerFilterToolbarControls({
   directoryState,
+  counts,
   selectedCodes,
   openPanel,
   onOpenPanelChange,
@@ -128,6 +137,7 @@ export function NewsletterInsurerFilterToolbarControls({
   onReset,
 }: {
   directoryState: NewsletterInsurerFilterDirectoryState
+  counts?: ReadonlyMap<string, number> | null
   selectedCodes: ReadonlySet<string>
   openPanel: NewsletterInsurerFilterOpenPanel
   onOpenPanelChange: (panel: NewsletterInsurerFilterOpenPanel) => void
@@ -150,6 +160,7 @@ export function NewsletterInsurerFilterToolbarControls({
         open={openPanel === 'life'}
         onOpenChange={(next) => onOpenPanelChange(next ? 'life' : null)}
         onToggleCode={onToggleCode}
+        counts={counts}
         loadFailed={loadFailed}
       />
       <InsurerFilterDropdown
@@ -160,6 +171,7 @@ export function NewsletterInsurerFilterToolbarControls({
         open={openPanel === 'nonLife'}
         onOpenChange={(next) => onOpenPanelChange(next ? 'nonLife' : null)}
         onToggleCode={onToggleCode}
+        counts={counts}
         loadFailed={loadFailed}
       />
       <FormButton variant="secondary" size="sm" htmlType="button" onClick={onReset}>

@@ -4,7 +4,7 @@ import {
   NEWS_DETAIL_VIEWER_ZOOM_STEP,
   clampNewsDetailViewerZoom,
 } from '../../../../components/news-detail-viewer/newsDetailViewerZoom'
-import { FormInput } from '../../../../components/form'
+import { FormButton, FormInput } from '../../../../components/form'
 import { useAuth } from '../../../auth/AuthProvider'
 import {
   buildInsurerNewsDetailHeroDownloadUrl,
@@ -28,6 +28,8 @@ export default function DynamicNewsletterBoardPCView({
   searchQuery,
   onSearchQueryChange,
   noSearchResults,
+  adminPanel,
+  onEditPost,
 }: DynamicNewsletterBoardViewProps) {
   const { token } = useAuth()
   const title = board?.label ?? '소식지'
@@ -96,6 +98,7 @@ export default function DynamicNewsletterBoardPCView({
           {board ? <span className="insurer-news-page__board-scope">{scopeLabel}</span> : null}
         </div>
       </header>
+      {adminPanel}
       <div className="insurer-news-filters insurer-news-list-searchbar">
         <label className="insurer-news-search insurer-news-searchbar">
           <span className="sr-only">소식지 검색</span>
@@ -135,8 +138,14 @@ export default function DynamicNewsletterBoardPCView({
           <NewsletterViewerHeaderActions
             heroDownloadUrl={heroDownloadUrl}
             leadingActions={
-              selectedItem && selectedDetail && board?.boardScope !== 'system' ? (
-                <NewsletterSourceCollectionActions newsletterId={selectedItem.id} />
+              selectedItem && selectedDetail ? (
+                <>
+                  {board?.boardScope !== 'system' ? <NewsletterSourceCollectionActions newsletterId={selectedItem.id} /> : null}
+                  {onEditPost ? <FormButton htmlType="button" variant="secondary" size="sm" onClick={() => {
+                    onEditPost(selectedItem.id)
+                    closeDetailModal()
+                  }}>편집</FormButton> : null}
+                </>
               ) : null
             }
           />

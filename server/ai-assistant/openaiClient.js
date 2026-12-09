@@ -110,8 +110,9 @@ function mapOpenAiError(error, stage = 'responses.create') {
  * @param {string} params.userInput
  * @param {object} [params.jsonSchema]
  * @param {string} [params.imageDataUrl]
+ * @param {string} [params.pdfDataUrl]
  */
-export async function callOpenAiResponses({ developerInstructions, userInput, jsonSchema, imageDataUrl, requestOptions }, env = process.env) {
+export async function callOpenAiResponses({ developerInstructions, userInput, jsonSchema, imageDataUrl, pdfDataUrl, requestOptions }, env = process.env) {
   const cfg = assertOpenAiReady(env)
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: requestOptions?.timeoutMs ?? cfg.timeoutMs, ...(requestOptions?.maxRetries != null ? { maxRetries: requestOptions.maxRetries } : {}) })
   const started = Date.now()
@@ -127,7 +128,9 @@ export async function callOpenAiResponses({ developerInstructions, userInput, js
               { type: 'input_text', text: userInput },
               { type: 'input_image', image_url: imageDataUrl, detail: 'high' },
             ]
-          : userInput,
+          : pdfDataUrl
+            ? [{ type: 'input_text', text: userInput }, { type: 'input_file', filename: 'newsletter.pdf', file_data: pdfDataUrl }]
+            : userInput,
       },
     ],
     reasoning: { effort: requestOptions?.reasoningEffort ?? cfg.reasoningEffort },
@@ -155,13 +158,13 @@ export async function callOpenAiResponses({ developerInstructions, userInput, js
         .join('') ??
       ''
 
-    const incompleteImageResponse = imageDataUrl && (
+    const incompleteDocumentResponse = (imageDataUrl || pdfDataUrl) && (
       (response.status && response.status !== 'completed') ||
       response.output?.some((item) => item.content?.some((content) => content.type === 'refusal'))
     )
     const usage = response.usage ?? {}
     return {
-      outputText: incompleteImageResponse ? '' : outputText,
+      outputText: incompleteDocumentResponse ? '' : outputText,
       usage: {
         model: cfg.model,
         inputTokens: usage.input_tokens ?? usage.prompt_tokens ?? null,

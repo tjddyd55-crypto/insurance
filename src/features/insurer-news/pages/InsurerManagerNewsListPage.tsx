@@ -1,3 +1,4 @@
+import { normalizeInsurerCompanyCode } from '../utils/newsletterInsurerFilter'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import ResponsiveLayout from '../../../components/ResponsiveLayout'
 import GaRestrictedFeatureNotice from '../../../components/access/GaRestrictedFeatureNotice'
@@ -8,6 +9,7 @@ import { isPublicGeneralAccount } from '../../auth/generalGa'
 import {
   deleteManagerNewsletter,
   getAllPublishedForGa,
+  getNewsletterInsurerCounts,
   getNewslettersForInsurerManagerCompany,
 } from '../services/insurerNews.service'
 import type { NewsChannel, NewsletterItem } from '../types'
@@ -100,6 +102,26 @@ export function InsurerManagerNewsListPage({
   const [folderAddOpen, setFolderAddOpen] = useState(false)
   const insurerFilter = useNewsletterInsurerFilterState(token, collectionsEnabled)
   const { openPanel, setOpenPanel } = useNewsletterInsurerFilterOpenPanel()
+
+  const [insurerCounts, setInsurerCounts] = useState<ReadonlyMap<string, number> | null>(null)
+  useEffect(() => {
+    if (!collectionsEnabled || !token || !gaCode) return
+    const controller = new AbortController()
+    setInsurerCounts(null)
+    const timer = window.setTimeout(() => {
+      void getNewsletterInsurerCounts(token, gaCode, searchQuery, collectionView, controller.signal)
+        .then(rows => {
+          if (!controller.signal.aborted) {
+            setInsurerCounts(new Map(rows.map(row => [normalizeInsurerCompanyCode(row.insurerCode), row.newsletterCount])))
+          }
+        })
+        .catch(() => undefined)
+    }, 180)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [collectionsEnabled, token, gaCode, searchQuery, collectionView, collections.data, items])
 
   const canDeleteItem = useCallback(
     (item: NewsletterItem) => canDeleteNewsletter(item, user),
@@ -269,6 +291,7 @@ export function InsurerManagerNewsListPage({
         insurerFilterControls={
           <NewsletterInsurerFilterToolbarControls
             directoryState={insurerFilter.directoryState}
+            counts={insurerCounts}
             selectedCodes={insurerFilter.selectedCodes}
             openPanel={openPanel}
             onOpenPanelChange={setOpenPanel}

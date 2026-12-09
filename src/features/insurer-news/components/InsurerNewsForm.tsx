@@ -1,5 +1,5 @@
 import FileUploader from '../../../components/common/FileUploader'
-import { FormButton, FormTextarea } from '../../../components/form'
+import { FormButton, FormInput, FormTextarea } from '../../../components/form'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../lib/apiClient'
 import { useInsurerNewsForm } from '../hooks/useInsurerNewsForm'
@@ -21,8 +21,11 @@ const statusLabel: Record<string, string> = {
   failed: '실패',
 }
 
+type NewsletterAnalysis = { title: string; bodyText: string; keywords: string[]; category: string }
+
 type Props = {
   mode: 'create' | 'edit'
+  analyzeAttachment?: (file: File) => Promise<NewsletterAnalysis>
   initial: NewsletterDetail | null
   onSubmit: (draft: NewsletterDetail) => void | Promise<void>
   onCancel: () => void
@@ -123,15 +126,19 @@ export function InsurerNewsForm({
   enableLinkPreview = false,
   linkPreviewEndpoint,
   onDraftStateChange,
+  analyzeAttachment,
 }: Props) {
   const form = useInsurerNewsForm(initial)
   const [submitError, setSubmitError] = useState('')
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [analysis, setAnalysis] = useState<NewsletterAnalysis | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [busyMessage, setBusyMessage] = useState<string | null>(null)
   const [linkPreview, setLinkPreview] = useState<NewsletterLinkPreview | null>(
     getNewsletterLinkPreview(initial) ?? null,
   )
 
-  const dirty = form.isDirty || Boolean(linkPreview && !initial)
+  const dirty = title !== (initial?.title ?? '') || form.isDirty || Boolean(linkPreview && !initial)
   const busy = Boolean(busyMessage)
   useEffect(() => { onDraftStateChange?.({ dirty, busy }) }, [onDraftStateChange, dirty, busy])
 
@@ -174,7 +181,7 @@ export function InsurerNewsForm({
         initial,
         enableLinkPreview ? linkPreview : undefined,
       )
-      await onSubmit(draft)
+      await onSubmit(analyzeAttachment ? { ...draft, title: title.trim() } : draft)
     } catch (err) {
       const msg =
         err instanceof ApiError
@@ -192,6 +199,12 @@ export function InsurerNewsForm({
     <form onSubmit={(ev) => void handleSubmit(ev)} className="auth-card card" style={{ padding: 16 }}>
       <h1 style={{ marginTop: 0, fontSize: '1.25rem' }}>{mode === 'create' ? '새 소식지' : '소식지 수정'}</h1>
 
+      {analyzeAttachment ? (
+        <label className="field">
+          <span className="field__label">제목</span>
+          <FormInput value={title} maxLength={150} onChange={event => setTitle(event.target.value)} />
+        </label>
+      ) : null}
       <label className="field">
         <span className="field__label">내용</span>
         <FormTextarea
@@ -264,6 +277,20 @@ export function InsurerNewsForm({
                   {row.errorMessage ? ` — ${row.errorMessage}` : ''}
                 </p>
               </div>
+              {analyzeAttachment && row.file.size > 0 ? (
+                <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={async () => {
+                  setSubmitError('')
+                  setAnalysis(null)
+                  setBusyMessage('자료 분석 중…')
+                  try {
+                    setAnalysis(await analyzeAttachment(row.file))
+                  } catch (error) {
+                    setSubmitError(error instanceof Error ? error.message : '자료를 분석하지 못했습니다.')
+                  } finally {
+                    setBusyMessage(null)
+                  }
+                }}>AI 분석</FormButton>
+              ) : null}
               <FormButton
                 htmlType="button"
                 variant="secondary"
@@ -277,6 +304,38 @@ export function InsurerNewsForm({
         </div>
       </div>
 
+      {analysis ? (
+        <section className="field">
+          <h2>분석 결과</h2>
+          <p>{analysis.title}</p>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{analysis.bodyText}</p>
+          {analysis.category ? <p>분류 {analysis.category}</p> : null}
+          {analysis.keywords.length > 0 ? <p>키워드 {analysis.keywords.join(', ')}</p> : null}
+          <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => {
+            if (analysis.title) setTitle(analysis.title)
+            if (analysis.bodyText) {
+              form.setBodyText([form.bodyText.trim(), analysis.bodyText].filter(Boolean).join('\n\n'))
+            }
+            setAnalysis(null)
+          }}>작성에 적용</FormButton>
+        </section>
+      ) : null}
+      {analyzeAttachment ? (
+        <div className="field">
+          <FormButton htmlType="button" variant="secondary" aria-expanded={previewOpen} onClick={() => setPreviewOpen(open => !open)}>
+            미리보기
+          </FormButton>
+          {previewOpen ? (
+            <section>
+              {title ? <h2>{title}</h2> : null}
+              <p style={{ whiteSpace: 'pre-wrap' }}>{form.bodyText}</p>
+              {form.attachments.length > 0 ? (
+                <ul>{form.attachments.map(item => <li key={item.localId}>{item.file.name}</li>)}</ul>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      ) : null}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
         <FormButton
           htmlType="button"

@@ -1,3 +1,4 @@
+import { formatTimestampSearchHaystack } from '../shared/dateTimeKst.js'
 import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import multer from 'multer'
@@ -370,7 +371,7 @@ async function rollbackUploadedOrphans(objectKeys) {
  * @param {number} gaId
  * @param {string} gaCodeUpper
  */
-async function buildInsurersListMerged(pool, gaId, gaCodeUpper) {
+async function buildInsurersListMerged(pool, gaId, gaCodeUpper, visibleSql, visibleParams, search) {
   const masters = await safeQuery(
     pool,
     `
@@ -381,21 +382,44 @@ async function buildInsurersListMerged(pool, gaId, gaCodeUpper) {
     `,
     [gaId],
   )
-  const stats = await safeQuery(
-    pool,
-    `
-    SELECT company_id,
-      COUNT(*) FILTER (WHERE status = 'PUBLISHED') AS pub_cnt,
-      MAX(updated_at) AS last_u
-    FROM insurance_company_newsletters
-    WHERE ga_id = $1 AND company_id IS NOT NULL AND deleted_at IS NULL
-    GROUP BY company_id
-    `,
-    [gaId],
-  )
   const statMap = new Map()
-  for (const s of stats.rows) {
-    statMap.set(Number(s.company_id), s)
+  const normalizeCode = value => String(value ?? '').trim().normalize('NFKC').toUpperCase()
+  const normalizeName = value => normalizeCode(value).replace(/\s+/g, '')
+  const codes = new Map(masters.rows.filter(row => row.company_code).map(row => [normalizeCode(row.company_code), Number(row.id)]))
+  const names = new Map(masters.rows.map(row => [normalizeName(row.name), Number(row.id)]))
+  const register = (row, count, updatedAt) => {
+    const id = row.company_id == null
+      ? codes.get(normalizeCode(row.insurer_code)) ?? names.get(normalizeName(row.insurer_name))
+      : Number(row.company_id)
+    if (id == null) return
+    const stat = statMap.get(id) ?? { pub_cnt: 0, last_u: null }
+    stat.pub_cnt += Number(count)
+    if (!stat.last_u || updatedAt > stat.last_u) stat.last_u = updatedAt
+    statMap.set(id, stat)
+  }
+  const identity = `n.company_id, n.payload->>'insurerCode' AS insurer_code,
+    COALESCE(n.payload->>'insurerName', n.company_name_snapshot) AS insurer_name`
+  if (!search) {
+    const stats = await safeQuery(pool, `
+      SELECT ${identity}, COUNT(*) AS pub_cnt, MAX(n.updated_at) AS last_u
+      ${visibleSql}
+      GROUP BY 1, 2, 3
+    `, visibleParams)
+    for (const row of stats.rows) register(row, row.pub_cnt, row.last_u)
+  } else {
+    const matchingCandidates = await safeQuery(pool, `
+      SELECT ${identity}, n.body_text, n.updated_at, n.payload->>'boardLabel' AS board_label,
+        n.payload->>'summary' AS summary, n.payload->>'publishedAt' AS published_at
+      ${visibleSql}
+    `, visibleParams)
+    for (const row of matchingCandidates.rows) {
+      const publishedAt = row.published_at || toIso(row.updated_at)
+      const summary = String(row.body_text ?? '').trim() || String(row.summary ?? '').trim() || '요약 없음'
+      const fields = [String(row.insurer_name ?? '').trim() || '—', row.board_label, '', summary,
+        publishedAt, formatTimestampSearchHaystack(publishedAt)]
+      if (!fields.map(value => String(value ?? '').toLowerCase()).join('\n').includes(search)) continue
+      register(row, 1, row.updated_at)
+    }
   }
   return masters.rows.map((row) => {
     const id = Number(row.id)
@@ -983,7 +1007,7 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
       insurerSlug: insurerSlug || 'insurer',
       newsChannel,
       publisherId: String(payload.publisherId ?? '').trim() || undefined,
-      title: '',
+      title: normalizeNewsChannel(payload.newsChannel) === NEWS_CHANNEL_INSURER ? '' : String(row.title ?? ''),
       summary,
       heroImageUrl: images[0]?.url ?? null,
       heroImageObjectKey: images[0]?.objectKey ?? null,
@@ -1209,7 +1233,7 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
       insurerSlug: insurerSlug || 'insurer',
       newsChannel,
       publisherId: String(payload.publisherId ?? '').trim() || undefined,
-      title: '',
+      title: newsChannel === NEWS_CHANNEL_INSURER ? '' : String(row.title ?? ''),
       summary,
       heroImageUrl: row.hero_url ? String(row.hero_url) : null,
       heroImageObjectKey: row.hero_object_key ? String(row.hero_object_key) : null,
@@ -2475,6 +2499,36 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
           )
       const gaCodeUpper = gaRow.rowCount ? String(gaRow.rows[0].c ?? '') : gaCodeQuery.toUpperCase()
 
+      const visibilityWhere = `
+        WHERE n.ga_id = $1
+          AND n.status = 'PUBLISHED'
+          AND n.deleted_at IS NULL
+          AND COALESCE(NULLIF(TRIM(n.payload->>'newsChannel'), ''), '${NEWS_CHANNEL_INSURER}') = $2
+          ${sqlFeedChannelExtraGuards(channel, 'n')}
+          AND COALESCE((n.payload->>'customerVisible')::boolean, false) = false
+          AND COALESCE(NULLIF(TRIM(n.payload->>'insurerSlug'), ''), '') <> 'customer-news'
+          AND UPPER(COALESCE(NULLIF(TRIM(n.payload->>'insurerCode'), ''), '')) <> 'CUSTOMER_NEWS'
+      `
+
+      const countParams = [gaId, channel]
+      let countWhere = visibilityWhere
+      if (req.query.collection === 'favorites') {
+        countParams.push(userId)
+        countWhere += ` AND EXISTS (
+          SELECT 1 FROM newsletter_user_favorites f
+          WHERE f.newsletter_id = n.id AND f.ga_id = $1 AND f.user_id = $3
+        )`
+      } else if (req.query.collection === 'folder') {
+        const folderId = String(req.query.folderId ?? '')
+        if (!/^[1-9]\d{0,17}$/.test(folderId)) return res.status(400).json({ message: '폴더가 올바르지 않습니다.' })
+        countParams.push(userId, folderId)
+        countWhere += ` AND EXISTS (
+          SELECT 1 FROM newsletter_user_folder_items i
+          JOIN newsletter_user_folders f ON f.id = i.folder_id
+          WHERE i.newsletter_id = n.id AND f.ga_id = $1 AND f.user_id = $3 AND f.id = $4
+        )`
+      }
+
       let listSql = `
         SELECT n.*, g.code AS ga_code_join,
           w.name AS writer_name,
@@ -2497,14 +2551,7 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
         INNER JOIN ga_companies g ON g.id = n.ga_id
         LEFT JOIN board_writer_accounts w
           ON w.id = NULLIF(TRIM(COALESCE(n.payload->>'authorAccountId', n.payload->>'publisherId', '')), '')
-        WHERE n.ga_id = $1
-          AND n.status = 'PUBLISHED'
-          AND n.deleted_at IS NULL
-          AND COALESCE(NULLIF(TRIM(n.payload->>'newsChannel'), ''), '${NEWS_CHANNEL_INSURER}') = $2
-          ${sqlFeedChannelExtraGuards(channel, 'n')}
-          AND COALESCE((n.payload->>'customerVisible')::boolean, false) = false
-          AND COALESCE(NULLIF(TRIM(n.payload->>'insurerSlug'), ''), '') <> 'customer-news'
-          AND UPPER(COALESCE(NULLIF(TRIM(n.payload->>'insurerCode'), ''), '')) <> 'CUSTOMER_NEWS'
+        ${visibilityWhere}
       `
       const params = [gaId, channel]
       if (insurerSlugFilter) {
@@ -2520,7 +2567,9 @@ export function registerInsurerNewsApi(apiRouter, ctx) {
       const insurers =
         channel === NEWS_CHANNEL_LOSS_ADJUSTER
           ? buildInsurerListFromNewsletters(gaCodeUpper, newsletters)
-          : await buildInsurersListMerged(pool, gaId, gaCodeUpper)
+          : await buildInsurersListMerged(pool, gaId, gaCodeUpper,
+              `FROM insurance_company_newsletters n ${countWhere}`,
+              countParams, String(req.query.q ?? '').trim().toLowerCase())
 
       res.json({ newsletters, insurers })
     } catch (e86) {

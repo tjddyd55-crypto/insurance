@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import NewsDetailViewerModal from '../../../components/news-detail-viewer/NewsDetailViewerModal'
 import {
@@ -92,7 +92,14 @@ export function DynamicNewsletterBoardDetailPage() {
       headerActions={
         <NewsletterViewerHeaderActions
           heroDownloadUrl={heroDownloadUrl}
-          leadingActions={detail ? <NewsletterSourceCollectionActions newsletterId={newsletterId} /> : null}
+          leadingActions={detail ? (
+            <>
+              <NewsletterSourceCollectionActions newsletterId={newsletterId} />
+              {['SUPER_ADMIN', 'GA_ADMIN'].includes(user?.role ?? '') ? (
+                <Link to={`${listPath}?edit=${encodeURIComponent(newsletterId)}`}>편집</Link>
+              ) : null}
+            </>
+          ) : null}
         />
       }
     >

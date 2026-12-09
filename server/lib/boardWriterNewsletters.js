@@ -296,7 +296,7 @@ export function mapBoardWriterNewsletterListRow(row, gaCodeUpper) {
           ? NEWS_CHANNEL_BOARD
           : NEWS_CHANNEL_INSURER,
     publisherId: String(payload.publisherId ?? '').trim() || undefined,
-    title: '',
+    title: String(row.title ?? ''),
     summary,
     heroImageUrl: row.hero_url ? String(row.hero_url) : null,
     heroImageObjectKey: row.hero_object_key ? String(row.hero_object_key) : null,
@@ -366,7 +366,7 @@ export function mapBoardWriterNewsletterDetail(row, attRows) {
           ? NEWS_CHANNEL_BOARD
           : NEWS_CHANNEL_INSURER,
     publisherId: String(payload.publisherId ?? '').trim() || undefined,
-    title: '',
+    title: String(row.title ?? ''),
     summary,
     heroImageUrl: images[0]?.url ?? null,
     heroImageObjectKey: images[0]?.objectKey ?? null,
@@ -577,7 +577,7 @@ async function loadBoardWriterAccountById(executor, writerId) {
  * @param {Function} withTransaction
  */
 export async function createBoardWriterNewsletter(pool, withTransaction, input) {
-  const { board, writerId, writerOwnerGaId, bodyText, status, attachments, linkPreview } = input
+  const { board, writerId, writerOwnerGaId, bodyText, status, attachments, linkPreview, authorAccount, title = '' } = input
   if (board && board.is_active === false) {
     throw Object.assign(new Error('현재 사용하지 않는 게시판에는 글을 등록할 수 없습니다.'), {
       httpStatus: 403,
@@ -595,7 +595,7 @@ export async function createBoardWriterNewsletter(pool, withTransaction, input) 
   const rowsToInsert = prepareAttachmentsForWrite(attIn, attachmentScope)
   await assertAttachmentsExistInR2(rowsToInsert)
 
-  const writerAccount = await loadBoardWriterAccountById(pool, writerId)
+  const writerAccount = authorAccount ?? await loadBoardWriterAccountById(pool, writerId)
   const id = randomUUID()
   const payload = buildDynamicBoardPayload(board, writerId, status, linkPreview, writerAccount)
   const label = String(board.label ?? '').trim() || String(board.slug ?? '')
@@ -605,10 +605,10 @@ export async function createBoardWriterNewsletter(pool, withTransaction, input) 
       `
       INSERT INTO insurance_company_newsletters
         (id, ga_id, company_id, company_name_snapshot, title, status, body_text, payload, created_at, updated_at)
-      VALUES ($1, $2, NULL, $3, '', $4, $5, CAST($6 AS jsonb), NOW(), NOW())
+      VALUES ($1, $2, NULL, $3, $7, $4, $5, CAST($6 AS jsonb), NOW(), NOW())
       RETURNING *
       `,
-      [id, gaId, label, status, String(bodyText ?? ''), JSON.stringify(payload)],
+      [id, gaId, label, status, String(bodyText ?? ''), JSON.stringify(payload), title],
     )
     if (!insRes.rows[0]) {
       throw Object.assign(new Error('소식 저장에 실패했습니다.'), { httpStatus: 500 })
@@ -628,13 +628,13 @@ export async function createBoardWriterNewsletter(pool, withTransaction, input) 
  * @param {Function} withTransaction
  */
 export async function updateBoardWriterNewsletter(pool, withTransaction, input) {
-  const { board, newsletterId, writerId, writerOwnerGaId, bodyText, status, attachments, linkPreview } =
+  const { board, newsletterId, writerId, writerOwnerGaId, bodyText, status, attachments, linkPreview, manageBoard, title } =
     input
   const existing = await loadBoardWriterNewsletterById(pool, board, newsletterId, writerOwnerGaId)
   if (!existing) {
     throw Object.assign(new Error('소식을 찾을 수 없습니다.'), { httpStatus: 404 })
   }
-  if (String(existing.publisherId ?? '') !== String(writerId)) {
+  if (!manageBoard && String(existing.publisherId ?? '') !== String(writerId)) {
     throw Object.assign(new Error('본인이 작성한 소식지만 수정할 수 있습니다.'), { httpStatus: 403 })
   }
 
@@ -648,8 +648,11 @@ export async function updateBoardWriterNewsletter(pool, withTransaction, input) 
 
   const linkPreviewForPayload =
     linkPreview !== undefined ? linkPreview : existing.linkPreview ?? null
-  const writerAccount = await loadBoardWriterAccountById(pool, writerId)
-  const payload = buildDynamicBoardPayload(board, writerId, status, linkPreviewForPayload, writerAccount)
+  const payload = buildDynamicBoardPayload(board, writerId, status, linkPreviewForPayload)
+  const changes = {
+    publishedAt: status === 'PUBLISHED' ? (existing.status === 'PUBLISHED' ? existing.publishedAt : payload.publishedAt) : null,
+    linkPreview: payload.linkPreview ?? null,
+  }
   const label = String(board.label ?? '').trim() || String(board.slug ?? '')
   const prevAttRows = await loadAttachmentsForNewsletter(pool, newsletterId, gaId)
   const prevObjectKeys = prevAttRows.map((row) => String(row.object_key ?? '').trim()).filter(Boolean)
@@ -661,19 +664,19 @@ export async function updateBoardWriterNewsletter(pool, withTransaction, input) 
       await client.query(
         `
         UPDATE insurance_company_newsletters
-        SET company_name_snapshot = $2, title = '', status = $3, body_text = $4, payload = CAST($5 AS jsonb), updated_at = NOW()
+        SET company_name_snapshot = $2, title = COALESCE($6, title), status = $3, body_text = $4, payload = COALESCE(payload, '{}'::jsonb) || CAST($5 AS jsonb), updated_at = NOW()
         WHERE id = $1 AND ga_id IS NULL
         `,
-        [newsletterId, label, status, String(bodyText ?? ''), JSON.stringify(payload)],
+        [newsletterId, label, status, String(bodyText ?? ''), JSON.stringify(changes), title ?? null],
       )
     } else {
       await client.query(
         `
         UPDATE insurance_company_newsletters
-        SET company_name_snapshot = $3, title = '', status = $4, body_text = $5, payload = CAST($6 AS jsonb), updated_at = NOW()
+        SET company_name_snapshot = $3, title = COALESCE($7, title), status = $4, body_text = $5, payload = COALESCE(payload, '{}'::jsonb) || CAST($6 AS jsonb), updated_at = NOW()
         WHERE id = $1 AND ga_id = $2
         `,
-        [newsletterId, gaId, label, status, String(bodyText ?? ''), JSON.stringify(payload)],
+        [newsletterId, gaId, label, status, String(bodyText ?? ''), JSON.stringify(changes), title ?? null],
       )
     }
     await deleteAttachmentsForNewsletter(client, newsletterId, gaId)
@@ -696,12 +699,12 @@ export async function updateBoardWriterNewsletter(pool, withTransaction, input) 
  * @param {Function} withTransaction
  */
 export async function deleteBoardWriterNewsletter(pool, withTransaction, input) {
-  const { board, newsletterId, writerId, writerOwnerGaId } = input
+  const { board, newsletterId, writerId, writerOwnerGaId, manageBoard } = input
   const existing = await loadBoardWriterNewsletterById(pool, board, newsletterId, writerOwnerGaId)
   if (!existing) {
     throw Object.assign(new Error('소식을 찾을 수 없습니다.'), { httpStatus: 404 })
   }
-  if (String(existing.publisherId ?? '') !== String(writerId)) {
+  if (!manageBoard && String(existing.publisherId ?? '') !== String(writerId)) {
     throw Object.assign(new Error('본인이 작성한 소식지만 삭제할 수 있습니다.'), { httpStatus: 403 })
   }
 
