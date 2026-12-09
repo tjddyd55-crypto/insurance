@@ -111,6 +111,7 @@ export function parseGatewayResponse(data, meta = {}) {
       success: false,
       errorMessage: classified.publicMessage,
       errorCode: classified.code,
+      rejectionConfirmed: meta.httpStatus >= 200 && meta.httpStatus < 300 && Number.isFinite(Number(body.raw?.result_code)) && Number(body.raw?.result_code) < 0 && !body.raw?.msg_id && !body.raw?.mid && !body.providerMessageId && !body.provider_message_id && body.raw?.result_code != null,
       raw: sanitizeProviderRaw(body.raw ?? body),
     }
   }
@@ -158,6 +159,7 @@ export function createGatewaySmsProvider(deps = {}) {
           providerMessageId: parsed.providerMessageId,
           errorMessage: parsed.errorMessage,
           errorCode: parsed.errorCode,
+          rejectionConfirmed: parsed.rejectionConfirmed === true,
           raw: parsed.raw,
           testMode,
         }

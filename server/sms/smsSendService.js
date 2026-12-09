@@ -173,7 +173,10 @@ export async function listSmsCampaignHistory(executor, params) {
     `
     SELECT c.id, c.title, c.message, c.message_type, c.sender_number, c.target_count,
            c.success_count, c.fail_count, c.skipped_count, c.status, c.scheduled_at,
-           c.sent_at, c.created_at, c.updated_at
+           c.sent_at, c.created_at, c.updated_at,
+           (SELECT COUNT(*) FROM sms_recipients r WHERE r.campaign_id=c.id AND r.tenant_id=c.tenant_id AND r.status IN ('success','failed') AND r.transport_type='SMS') AS sms_count,
+           (SELECT COUNT(*) FROM sms_recipients r WHERE r.campaign_id=c.id AND r.tenant_id=c.tenant_id AND r.status IN ('success','failed') AND r.transport_type='LMS') AS lms_count,
+           (SELECT COUNT(*) FROM sms_recipients r WHERE r.campaign_id=c.id AND r.tenant_id=c.tenant_id AND r.status IN ('success','failed') AND r.transport_type IS NULL) AS unknown_count
     FROM sms_campaigns c
     WHERE c.tenant_id = $1 AND c.user_id = $2
     ${campaignFilter}
@@ -188,6 +191,7 @@ export async function listSmsCampaignHistory(executor, params) {
     message: String(row.message ?? ''),
     messageType: String(row.message_type),
     senderNumber: String(row.sender_number),
+    transportCounts: { SMS: Number(row.sms_count ?? 0), LMS: Number(row.lms_count ?? 0), unknown: Number(row.unknown_count ?? 0) },
     targetCount: Number(row.target_count ?? 0),
     successCount: Number(row.success_count ?? 0),
     failCount: Number(row.fail_count ?? 0),
@@ -219,7 +223,7 @@ export async function listSmsCampaignRecipients(executor, scope, campaignId) {
     executor,
     `
     SELECT id, customer_id, phone, customer_name, message, status, skip_reason,
-           provider_message_id, fail_reason, sent_at, created_at
+           provider_message_id, fail_reason, sent_at, created_at, transport_type, provider_rejection_confirmed, retry_claimed_at
     FROM sms_recipients
     WHERE campaign_id = $1 AND tenant_id = $2
     ORDER BY id ASC
@@ -236,6 +240,8 @@ export async function listSmsCampaignRecipients(executor, scope, campaignId) {
     skipReason: row.skip_reason != null ? String(row.skip_reason) : null,
     providerMessageId: row.provider_message_id != null ? String(row.provider_message_id) : null,
     failReason: row.fail_reason != null ? String(row.fail_reason) : null,
+    transportType: row.transport_type ?? null,
+    retryable: row.status === 'failed' && !row.retry_claimed_at && !/(network|timeout|통신|시간 초과|응답 없음)/i.test(String(row.fail_reason ?? '')) && !row.provider_message_id && row.customer_id != null,
     sentAt: row.sent_at ?? null,
     createdAt: row.created_at,
   }))

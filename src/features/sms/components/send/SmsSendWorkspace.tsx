@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { FormDialog } from '../../../../components/dialog'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
 import AppDateInput from '../../../../components/common/AppDateInput'
@@ -267,6 +268,7 @@ export default function SmsSendWorkspace({
   lockSendMode = false,
   adDisplayName,
 }: Props) {
+  const [confirmSend, setConfirmSend] = useState(false)
   const navigate = useNavigate()
   const { token } = useAuth()
   const scheduledState = useSmsScheduledState(module.templates)
@@ -494,9 +496,9 @@ export default function SmsSendWorkspace({
               <FormButton
                 type="button"
                 disabled={busy || !previewAcknowledged || !realSendEnabledFlag}
-                onClick={() => void handleCreateBulk(false)}
+                onClick={() => setConfirmSend(true)}
               >
-                발송 준비
+                즉시 발송
               </FormButton>
             </div>
           </div>
@@ -669,7 +671,7 @@ export default function SmsSendWorkspace({
           <aside className="sms-send-workspace__reserved-list sms-workspace-card">{reservedListNode}</aside>
         ) : sendMode !== 'reserved' ? (
           <aside className="sms-send-workspace__left sms-workspace-card">
-            <GroupSelectionSection
+            {module.retryTarget ? <div><p>실패 고객 재발송: {module.retryTarget.customerIds.length}명</p><FormButton type="button" variant="secondary" onClick={() => { module.setRetryTarget(null); setBulkForm(prev => ({...prev, customerIdsText:''})) }}>재발송 대상 해제</FormButton></div> : <GroupSelectionSection
               selectedGroupId={selectedGroupId}
               groups={scheduledState.groups}
               selectedGroup={selectedGroup}
@@ -677,7 +679,7 @@ export default function SmsSendWorkspace({
               busy={busy}
               isLoadingGroupMembers={isLoadingGroupMembers}
               onGroupChange={handleGroupChangeForSend}
-            />
+            />}
             <TemplateSelectionSection
               templates={templates}
               templateId=""
@@ -699,6 +701,10 @@ export default function SmsSendWorkspace({
         {phonePreviewAside}
       </div>
 
+      <FormDialog open={confirmSend} onClose={() => setConfirmSend(false)} title="문자 발송 확인" footer={<><FormButton variant="secondary" type="button" onClick={() => setConfirmSend(false)}>취소</FormButton><FormButton type="button" disabled={busy || !previewAcknowledged || !realSendEnabledFlag || !preview?.sendableCount} onClick={() => { setConfirmSend(false); void handleCreateBulk(false) }}>발송하기</FormButton></>}>
+        <p>발송 가능 {preview?.sendableCount ?? 0}명 · 제외 {preview?.skippedCount ?? 0}명</p>
+        <p>발신번호: {bulkForm.senderNumber}</p><p>문자 유형: {preview?.transportCounts ? `SMS ${preview.transportCounts.SMS}건 / LMS ${preview.transportCounts.LMS}건` : preview?.messageTypeDetected}</p><pre style={{whiteSpace:'pre-wrap'}}>{bulkForm.message}</pre><p>발송 후에는 취소할 수 없습니다.</p>
+      </FormDialog>
       {scheduledState.confirmDialog}
     </div>
   )

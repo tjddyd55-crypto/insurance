@@ -1,3 +1,4 @@
+import { loadConfirmedRetrySources } from './smsRetryPolicy.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import {
   getSangnyeongDday,
@@ -24,7 +25,7 @@ import { loadDecryptedAligoCredentials } from './smsSettingsService.js'
  * @param {CampaignTargetInput} input
  */
 async function loadCampaignTargetCustomers(executor, scope, input) {
-  if (Array.isArray(input.customerIds) && input.customerIds.length > 0) {
+  if (Array.isArray(input.customerIds)) {
     const r = await systemQuery(
       executor,
       `
@@ -95,6 +96,7 @@ async function insertSmsRecipientRow(
     status,
     skipReason = null,
     snapshot,
+    retrySourceRecipientId = null,
   },
 ) {
   await systemQuery(
@@ -103,9 +105,9 @@ async function insertSmsRecipientRow(
     INSERT INTO sms_recipients (
       tenant_id, campaign_id, customer_id, phone, customer_name, message, status, skip_reason,
       customer_name_snapshot, phone_snapshot, gender_snapshot, birth_date_snapshot,
-      insurance_age_snapshot, sangnyeong_dday_snapshot
+      insurance_age_snapshot, sangnyeong_dday_snapshot, retry_source_recipient_id
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
     `,
     [
       tenantId,
@@ -122,6 +124,7 @@ async function insertSmsRecipientRow(
       snapshot.birthDateSnapshot,
       snapshot.insuranceAgeSnapshot,
       snapshot.sangnyeongDdaySnapshot,
+      retrySourceRecipientId,
     ],
   )
 }
@@ -173,6 +176,7 @@ export async function previewSmsCampaign(executor, scope, input) {
     }
   }
 
+  if (input.retryCampaignId != null) await loadConfirmedRetrySources(executor, scope, input.retryCampaignId, input.customerIds)
   const customers = await loadCampaignTargetCustomers(executor, scope, input)
   const agent = await loadSmsAgentProfile(executor, scope.userId)
   const referenceDate = input.scheduledAt
@@ -242,14 +246,14 @@ export async function previewSmsCampaign(executor, scope, input) {
     })
   }
 
-  const previewTypeSource =
-    messageType === 'ad' && sendable[0]?.sampleMessage
-      ? sendable[0].sampleMessage
-      : messageTemplate
+  const transportCounts = { SMS: 0, LMS: 0 }
+  for (const recipient of sendable) transportCounts[resolveMessageType(recipient.sampleMessage)] += 1
+  const previewTypeSource = sendable.find((r) => resolveMessageType(r.sampleMessage) === 'LMS')?.sampleMessage ?? sendable[0]?.sampleMessage ?? messageTemplate
 
   return {
     senderNumber,
     messageTypeDetected: resolveMessageType(previewTypeSource),
+    transportCounts,
     sendableCount: sendable.length,
     skippedCount: Object.values(skipCounts).reduce((a, b) => a + b, 0),
     skipReasonCounts: skipCounts,
@@ -286,7 +290,9 @@ export async function createSmsCampaign(executor, scope, input) {
     throw err
   }
 
+  const retrySources = input.retryCampaignId != null ? await loadConfirmedRetrySources(executor, scope, input.retryCampaignId, input.customerIds) : null
   const customers = await loadCampaignTargetCustomers(executor, scope, input)
+  if (preview.sendableCount === 0) { const err = new Error('sms_no_sendable'); err.status = 400; err.publicMessage = '발송 가능한 고객이 없습니다.'; throw err }
   const messageTemplate = String(input.message ?? '').trim()
   const messageType = input.messageType === 'ad' ? 'ad' : 'info'
   const title = String(input.title ?? '').trim() || '단체문자'
@@ -372,6 +378,7 @@ export async function createSmsCampaign(executor, scope, input) {
       message: renderedMessage,
       status: 'pending',
       snapshot,
+      retrySourceRecipientId: retrySources?.get(Number(row.id)) ?? null,
     })
   }
 
@@ -531,7 +538,7 @@ export async function sendSmsCampaignNow(executor, scope, campaignId, input = {}
   const pending = await systemQuery(
     executor,
     `
-    SELECT id, phone, message, customer_id
+    SELECT id, phone, message, customer_id, retry_source_recipient_id
     FROM sms_recipients
     WHERE campaign_id = $1 AND tenant_id = $2 AND status = 'pending'
     ORDER BY id ASC
@@ -608,6 +615,14 @@ export async function sendSmsCampaignNow(executor, scope, campaignId, input = {}
       messageToSend = composed.message
     }
 
+    if (row.retry_source_recipient_id != null) {
+      const claim = await systemQuery(executor, `UPDATE sms_recipients SET retry_claimed_at = NOW() WHERE id = $1 AND tenant_id = $2 AND status = 'failed' AND provider_message_id IS NULL AND retry_claimed_at IS NULL AND COALESCE(fail_reason, '') !~* '(network|timeout|통신|시간 초과|응답 없음)' RETURNING id`, [row.retry_source_recipient_id, scope.tenantId])
+      if (!claim.rowCount) {
+        skippedDuringSend += 1
+        await systemQuery(executor, `UPDATE sms_recipients SET status = 'skipped', skip_reason = 'retry_already_claimed' WHERE id = $1 AND status = 'pending'`, [row.id])
+        continue
+      }
+    }
     const sendResult = await provider.send({
       to: phone,
       from: campaign.senderNumber,
@@ -623,10 +638,10 @@ export async function sendSmsCampaignNow(executor, scope, campaignId, input = {}
         executor,
         `
         UPDATE sms_recipients
-        SET status = 'success', provider_message_id = $2, sent_at = NOW()
+        SET status = 'success', provider_message_id = $2, sent_at = NOW(), transport_type = $3
         WHERE id = $1 AND status = 'pending'
         `,
-        [row.id, sendResult.providerMessageId ?? null],
+        [row.id, sendResult.providerMessageId ?? null, resolveMessageType(messageToSend)],
       )
     } else {
       failCount += 1
@@ -634,10 +649,10 @@ export async function sendSmsCampaignNow(executor, scope, campaignId, input = {}
         executor,
         `
         UPDATE sms_recipients
-        SET status = 'failed', fail_reason = $2
+        SET status = 'failed', fail_reason = $2, transport_type = $3, provider_rejection_confirmed = $4
         WHERE id = $1 AND status = 'pending'
         `,
-        [row.id, sendResult.errorMessage ?? '발송 실패'],
+        [row.id, `${sendResult.errorMessage ?? '발송 실패'}${sendResult.errorCode ? ` (${sendResult.errorCode})` : ''}`, resolveMessageType(messageToSend), sendResult.rejectionConfirmed === true],
       )
     }
   }

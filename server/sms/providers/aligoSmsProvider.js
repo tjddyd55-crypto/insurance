@@ -73,6 +73,7 @@ export const aligoSmsProvider = {
           success: false,
           errorMessage: classified.publicMessage,
           errorCode: classified.code,
+          rejectionConfirmed: Number.isFinite(parsed.code) && parsed.code < 0 && parsed.code !== -999 && !parsed.msgId && res.status >= 200 && res.status < 300,
           raw: sanitizeProviderRaw(res.data),
           testMode,
         }

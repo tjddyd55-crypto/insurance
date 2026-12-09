@@ -148,6 +148,16 @@ export async function ensureSmsModuleSchema(executor) {
   `)
 
   await executor.query(`
+    ALTER TABLE sms_recipients ADD COLUMN IF NOT EXISTS transport_type TEXT,
+      ADD COLUMN IF NOT EXISTS retry_source_recipient_id BIGINT,
+      ADD COLUMN IF NOT EXISTS retry_claimed_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS provider_rejection_confirmed BOOLEAN NOT NULL DEFAULT FALSE
+  `)
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS idx_sms_recipients_retry_source ON sms_recipients (retry_source_recipient_id)
+    WHERE retry_source_recipient_id IS NOT NULL
+  `)
+  await executor.query(`
     CREATE TABLE IF NOT EXISTS sms_recipient_groups (
       id BIGSERIAL PRIMARY KEY,
       tenant_id INTEGER NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
