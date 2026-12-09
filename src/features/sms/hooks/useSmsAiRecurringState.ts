@@ -32,7 +32,7 @@ export function createDefaultAiRecurringConfig(): AiRecurringConfig {
   const today = new Date().toISOString().slice(0, 10)
   return {
     keywords: [''],
-    keywordMode: 'rotate',
+    keywordMode: 'combine',
     style: 'friendly',
     length: 'normal',
     extraInstructions: null,
@@ -305,7 +305,7 @@ export function useSmsAiRecurringState() {
       setPreviewLoading(true)
       setError(null)
       try {
-        const data = await previewAiRecurringRule(token, selectedId, { regenerate })
+        const data = await previewAiRecurringRule(token, selectedId, { regenerate, draftConfig: config })
         applyPreviewResult(data)
       } catch (e) {
         setError(readPublicError(e))
@@ -313,7 +313,7 @@ export function useSmsAiRecurringState() {
         setPreviewLoading(false)
       }
     },
-    [token, selectedId, previewLoading, previewActionLoading, applyPreviewResult],
+    [token, selectedId, previewLoading, previewActionLoading, applyPreviewResult, config],
   )
 
   const validatePreviewBody = useCallback(async () => {
