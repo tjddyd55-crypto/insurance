@@ -136,7 +136,7 @@ export function useSmsAiRecurringState() {
   )
 
   useEffect(() => {
-    if (section !== 'ai_recurring' || !token?.trim()) {
+    if (!token?.trim()) {
       return
     }
     void reload()
@@ -148,7 +148,7 @@ export function useSmsAiRecurringState() {
         setSenders([])
       }
     })()
-  }, [section, reload, token])
+  }, [reload, token])
 
   useEffect(() => {
     if (section !== 'ai_recurring') {
