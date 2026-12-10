@@ -58,6 +58,7 @@ vi.mock('../api/coverageSimulatorShareApi', () => ({
   createCoveragePdfArtifact: vi.fn(async () => ({ downloadUrl: '' })),
 }))
 
+import { ClipboardToast } from '../../../components/feedback/ClipboardToast'
 import { CoverageSimulatorCrmRouteLayout } from './CoverageSimulatorCrmRouteLayout'
 import { ScenarioEditorPage } from './ScenarioEditorPage'
 import { resetCrmCoverageStorageSession } from '../storage/crmCoverageStorageSession'
@@ -105,11 +106,12 @@ describe('standalone coverage editor share toast', () => {
     resetCrmCoverageStorageSession()
   })
 
-  it('shows 복사되었습니다. on the routed scenario page without opening history first', async () => {
+  it('shows 복사하였습니다. on the routed scenario page without opening history first', async () => {
     root = createRoot(host!)
     await act(async () => {
       root?.render(
         <MemoryRouter initialEntries={['/coverage-simulator/scenarios/113']}>
+          <ClipboardToast />
           <Routes>
             <Route path="/coverage-simulator" element={<CoverageSimulatorCrmRouteLayout />}>
               <Route path="scenarios/:scenarioId" element={<ScenarioEditorPage />} />
@@ -131,11 +133,11 @@ describe('standalone coverage editor share toast', () => {
       shareButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    await flushUntil(() => document.body.textContent?.includes('복사되었습니다.') === true)
+    await flushUntil(() => document.body.textContent?.includes('복사하였습니다.') === true)
 
-    const toast = document.querySelector('.coverage-simulator-toast')
-    expect(toast?.textContent).toBe('복사되었습니다.')
-    expect(toast?.parentElement).toBe(document.body)
+    const toast = document.querySelector('.clipboard-toast')
+    expect(toast?.textContent).toBe('복사하였습니다.')
+    expect(toast?.closest('[role=status]')?.parentElement).toBe(document.body)
     expect(host?.contains(toast ?? null)).toBe(false)
     expect(document.body.textContent?.includes('고객에게 공유')).toBe(false)
   })
