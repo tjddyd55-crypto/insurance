@@ -1594,6 +1594,12 @@ export async function initDb() {
   `)
 
   await pool.query(`
+    ALTER TABLE customers
+    ADD COLUMN IF NOT EXISTS contract_status TEXT NOT NULL DEFAULT 'CONTRACTED'
+      CHECK (contract_status IN ('CONTRACTED', 'UNCONTRACTED'))
+  `)
+
+  await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_customers_user_search
     ON customers(user_id, created_at DESC)
   `)

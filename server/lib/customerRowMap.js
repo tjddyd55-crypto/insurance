@@ -240,6 +240,7 @@ export function mapCustomerRow(row) {
     todayFollowUp,
     isFavorite: row.is_favorite === true,
     smsOptOut: row.sms_opt_out === true,
+    ...(row.contract_status ? { contractStatus: row.contract_status } : {}),
     crmExtension: crmParsed,
     businessInfo: mapBusinessInfoFromRow(row),
     createdAt: toIsoString(row.created_at),

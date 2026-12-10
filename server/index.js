@@ -152,6 +152,7 @@ import {
 import { isValidSignupUsername, validateSignupUsername } from './lib/signupUsername.js'
 import { selectCrmBootstrapExtendedForLegacyGa } from './crm/resolveLegacyGaCrmBootstrap.js'
 import { mapCustomerRow } from './lib/customerRowMap.js'
+import { isCustomerContractStatus } from './customers/customerContractStatus.js'
 import { tryGeocodeCustomerOnSave } from './lib/customerGeocodePersist.js'
 import { dedupeCustomersForSearch } from './lib/customerSearchDedupe.js'
 import {
@@ -6625,6 +6626,11 @@ apiRouter.post('/customers', requireAuth, async (req, res) => {
     }
 
     const data = req.body ?? {}
+    const contractStatus = data.contractStatus === undefined ? 'CONTRACTED' : data.contractStatus
+    if (!isCustomerContractStatus(contractStatus)) {
+      res.status(400).json({ message: '고객 계약 구분이 올바르지 않습니다.' })
+      return
+    }
     const name = String(data.name ?? '').trim()
     if (!name) {
       res.status(400).json({ message: '이름은 필수입니다' })
@@ -6692,8 +6698,8 @@ apiRouter.post('/customers', requireAuth, async (req, res) => {
         business_address,
         business_memo,
         tenant_id, owner_user_id, created_by_user_id, visibility_scope,
-        address_sido, address_sigungu, address_eupmyeondong
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, CAST($22 AS jsonb), $23, CAST($24 AS jsonb), $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38)
+        address_sido, address_sigungu, address_eupmyeondong, contract_status
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, CAST($22 AS jsonb), $23, CAST($24 AS jsonb), $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39)
       RETURNING
         id, user_id, name, birth_date, ssn, phone, carrier, address, height, weight, job, driving, medical,
         address_sido, address_sigungu, address_eupmyeondong,
@@ -6707,7 +6713,7 @@ apiRouter.post('/customers', requireAuth, async (req, res) => {
         business_representative_name,
         business_number,
         business_address,
-        business_memo
+        business_memo, contract_status
       `,
       [
         userId,
@@ -6748,6 +6754,7 @@ apiRouter.post('/customers', requireAuth, async (req, res) => {
         addressRegion.addressSido,
         addressRegion.addressSigungu,
         addressRegion.addressEupmyeondong,
+        contractStatus,
       ],
     )
 
@@ -7507,6 +7514,15 @@ apiRouter.put('/customers/:id', requireAuth, async (req, res) => {
     const vals = []
     let n = 1
 
+    if (hasKey('contractStatus')) {
+      if (!isCustomerContractStatus(data.contractStatus)) {
+        res.status(400).json({ message: '고객 계약 구분이 올바르지 않습니다.' })
+        return
+      }
+      parts.push(`contract_status = $${n++}`)
+      vals.push(data.contractStatus)
+    }
+
     if (hasKey('name')) {
       const name = String(data.name ?? '').trim()
       if (!name) {
@@ -7751,7 +7767,7 @@ apiRouter.put('/customers/:id', requireAuth, async (req, res) => {
         business_representative_name,
         business_number,
         business_address,
-        business_memo
+        business_memo, contract_status
       `,
       vals,
     )
@@ -7996,7 +8012,7 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
           c.crm_extension,
           c.inflow_source,
           c.referrer_name,
-          c.sms_opt_out,
+          c.sms_opt_out, c.contract_status,
           lc.last_consult_date,
           lc.consultation_count,
           lcm.last_consultation_body,
@@ -8080,7 +8096,7 @@ apiRouter.get('/customers/:id', requireAuth, async (req, res) => {
         c.crm_extension,
         c.inflow_source,
         c.referrer_name,
-        c.sms_opt_out,
+        c.sms_opt_out, c.contract_status,
         c.business_representative_name,
         c.business_number,
         c.business_address,
