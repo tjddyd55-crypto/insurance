@@ -14,6 +14,7 @@ describe('coverage share one-click copy on the 3-pane editor', () => {
   const editor = readFeature('components/center-timeline/CenterAxisCompareEditor.tsx')
   const header = readFeature('components/MobilePreviewEditorHeader.tsx')
   const hook = readFeature('hooks/useCoverageShareFlow.tsx')
+  const clipboard = readFeature('lib/clipboard.ts')
 
   it('copies from the main share action and opens history only from 이력', () => {
     expect(editor).toContain('onClick={() => void shareFlow.shareAndCopy()}')
@@ -26,14 +27,13 @@ describe('coverage share one-click copy on the 3-pane editor', () => {
     expect(header).toContain('onClick={onShareHistory}')
   })
 
-  it('shows 복사되었습니다. and does not reuse an in-memory URL', () => {
+  it('uses shared clipboard feedback and creates a fresh share URL', () => {
     const shareAndCopy = hook.slice(hook.indexOf('const shareAndCopy'), hook.indexOf('const copyHistoryLink'))
     const openShareDialog = hook.slice(hook.indexOf('const openShareDialog'), hook.indexOf('const uploadPdfInBackground'))
-    expect(hook).toContain("const SHARE_COPIED_TOAST = '복사되었습니다.'")
     expect(hook).not.toContain('if (shareResult?.shareUrl) return shareResult.shareUrl')
     expect(shareAndCopy).toContain('provider.createShare(snapshot)')
     expect(shareAndCopy).toContain('copyTextToClipboard(created.shareUrl)')
-    expect(shareAndCopy).toContain('SHARE_COPIED_TOAST')
+    expect(clipboard).toContain("from '../../../lib/clipboard'")
     expect(shareAndCopy).not.toContain('setDialogOpen')
     expect(openShareDialog).not.toContain('createShare')
     expect(openShareDialog).toContain('setDialogOpen(true)')

@@ -26,7 +26,6 @@ import { getScenarioById } from '../storage/scenarioRepository'
 import type { SaveConsultationResult } from './useScenarioEditor'
 import { useCoverageShareHistory } from './useCoverageShareHistory'
 
-
 type ConfirmFn = (options: {
   title: string
   message: string
@@ -242,7 +241,7 @@ export function useCoverageShareFlow({
     const url = await ensureShareLink()
     if (!url) return
     await copyTextToClipboard(url)
-  }, [ensureShareLink, showToast])
+  }, [ensureShareLink])
 
   const shareAndCopy = useCallback(async () => {
     if (!showShareButton || shareBusyRef.current) return
@@ -273,7 +272,7 @@ export function useCoverageShareFlow({
       if (!created.pdfReady) {
         void uploadPdfInBackground(created.shareId, snapshot)
       }
-    await copyTextToClipboard(created.shareUrl)
+      await copyTextToClipboard(created.shareUrl)
     } catch (error) {
       const message =
         provider.mode === 'preview-dev'
@@ -300,7 +299,7 @@ export function useCoverageShareFlow({
   const copyHistoryLink = useCallback(async (url: string | null) => {
     if (!url) return
     await copyTextToClipboard(url)
-  }, [showToast])
+  }, [])
 
   const revokeShare = useCallback(
     async (shareId: string) => {
