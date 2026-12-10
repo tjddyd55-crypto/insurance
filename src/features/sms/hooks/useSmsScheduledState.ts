@@ -53,6 +53,7 @@ function dtoToRule(dto: SmsScheduledMessageDto): SmsScheduledRule {
     weekdays: dto.weekdays?.length ? dto.weekdays : undefined,
     monthDay: dto.monthDay ?? undefined,
     recipientGroupId: String(dto.recipientGroupId),
+    contractStatus: dto.contractStatus,
     templateId: dto.templateId != null ? String(dto.templateId) : undefined,
     messageBody: dto.messageBody,
     messageType: dto.messageType,
@@ -78,6 +79,7 @@ function ruleToForm(rule: SmsScheduledRule): SmsScheduledFormState {
     weekdays: rule.weekdays ?? [],
     monthDay: rule.monthDay ?? 10,
     recipientGroupId: rule.recipientGroupId,
+    contractStatus: rule.contractStatus,
     templateId: rule.templateId ?? '',
     messageBody: rule.messageBody,
     messageType: rule.messageType,
@@ -107,7 +109,7 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
   const [rulesError, setRulesError] = useState<string | null>(null)
   const [saveBusy, setSaveBusy] = useState(false)
   const [groups, setGroups] = useState<SmsRecipientGroupSummary[]>([])
-  const [groupMembers, setGroupMembers] = useState<SmsBulkSearchCustomer[]>([])
+  const [allGroupMembers, setGroupMembers] = useState<SmsBulkSearchCustomer[]>([])
   const [membersBusy, setMembersBusy] = useState(false)
   const [listFilter, setListFilter] = useState<SmsScheduledListFilter>('all')
   const [listSearch, setListSearch] = useState('')
@@ -156,6 +158,11 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
     }
     return groups.find((group) => group.id === groupId) ?? null
   }, [form.recipientGroupId, groups])
+
+  const groupMembers = useMemo(() => {
+    const status = form.contractStatus ?? 'CONTRACTED'
+    return allGroupMembers.filter((row) => status === 'ALL' || (row.contractStatus ?? 'CONTRACTED') === status)
+  }, [allGroupMembers, form.contractStatus])
 
   const memberSummary = useMemo(() => {
     const mapped = groupMembers.map((row) => ({
@@ -335,6 +342,7 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
           name: merged.name.trim(),
           description: merged.description.trim() || undefined,
           recipientGroupId: merged.recipientGroupId,
+          contractStatus: merged.contractStatus,
           messageBody: merged.messageBody,
           messageType: merged.messageType,
           scheduleType: merged.scheduleType,
@@ -345,7 +353,7 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
           monthDay: merged.scheduleType === 'monthly' ? merged.monthDay : undefined,
           templateId: merged.templateId || undefined,
           enabled: merged.enabled,
-        })
+        }, !isCreating ? selectedRuleId ?? undefined : undefined)
         const nextRule = dtoToRule(created)
         setRules((prev) => [nextRule, ...prev.filter((rule) => rule.id !== nextRule.id)])
         setSelectedRuleId(nextRule.id)
@@ -360,7 +368,7 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
         setSaveBusy(false)
       }
     },
-    [form, memberSummary.sendable, membersBusy, reloadRules, token],
+    [form, isCreating, selectedRuleId, memberSummary.sendable, membersBusy, reloadRules, token],
   )
 
   const disableRule = useCallback(() => {

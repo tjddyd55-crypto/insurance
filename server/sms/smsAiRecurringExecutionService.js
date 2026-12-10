@@ -1,6 +1,7 @@
 import { formatKstDate, getKstDateString } from '../../shared/dateTimeKst.js'
 import { composeAdvertisementSmsMessage, renderSmsTemplateDetailed } from './smsMessageUtils.js'
 import { partitionSmsCustomersBySendability } from './aiSmsGroupSendableSelection.js'
+import { normalizeSmsPhone } from './smsPhone.js'
 import { loadSmsRecipientCustomersByIds } from './smsRecipientSearchService.js'
 import { getSmsSettings } from './smsSettingsService.js'
 import {
@@ -481,15 +482,21 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
     scope,
     targets.sendable.map((c) => c.customerId),
   )
-  const freshPartition = partitionSmsCustomersBySendability(freshLoaded)
+  const contractStatus = config.contractStatus ?? 'CONTRACTED'
+  const freshPartition = partitionSmsCustomersBySendability(freshLoaded.filter(
+    (customer) => contractStatus === 'ALL' || (customer.contractStatus ?? 'CONTRACTED') === contractStatus,
+  ))
   const sendableById = new Map(freshPartition.sendable.map((c) => [c.customerId, c]))
   const freshById = new Map(freshLoaded.map((c) => [c.customerId, c]))
 
+  const seenPhones = new Set()
   for (const customer of targets.sendable) {
     const latest = sendableById.get(customer.customerId)
-    if (!latest) {
+    const phone = normalizeSmsPhone(latest?.phone)
+    const duplicate = phone && seenPhones.has(phone)
+    if (!latest || duplicate) {
       const stale = freshById.get(customer.customerId)
-      const excludeReason = stale?.blockedReason === 'customer_sms_opt_out'
+      const excludeReason = duplicate ? 'duplicate_phone' : stale?.blockedReason === 'customer_sms_opt_out'
         ? 'customer_sms_opt_out'
         : stale?.blockedReason ?? 'opt_out_or_blocked'
       counts.excluded += 1
@@ -518,6 +525,7 @@ export async function executeAiRecurringSendPhase(executor, scope, rule, config,
     }
 
     counts.sendable += 1
+    if (phone) seenPhones.add(phone)
     const rendered = renderSmsTemplateDetailed(ctx.templateBody, { customerName: latest.name })
     let outboundBody = rendered.messageBody
     if (ctx.isPromotional) {

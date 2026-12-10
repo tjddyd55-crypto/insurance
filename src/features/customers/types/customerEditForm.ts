@@ -1,3 +1,4 @@
+import type { CustomerContractStatus } from '../domain/types'
 import type { CustomerBusinessInfo } from '../domain/customerBusinessInfo'
 import type { CustomerCarFormItem } from './customerCarForm'
 import type { CustomerFireInsuranceLocationFormItem } from './customerFireInsuranceLocationForm'
@@ -41,4 +42,5 @@ export type CustomerEditFormState = {
   referrerName: string
   /** CRM 문자(단체/예약/자동) 수신거부 */
   smsOptOut: boolean
+  contractStatus?: CustomerContractStatus
 }

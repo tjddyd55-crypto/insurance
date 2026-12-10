@@ -20,15 +20,17 @@ async function loadOwnedGroupRow(executor, scope, groupId) {
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} executor
  * @param {{ tenantId: number; userId: string; gaId?: number | null }} scope
- * @param {{ targetType: string; groupId?: number | null }} config
+ * @param {{ targetType: string; groupId?: number | null; contractStatus?: string }} config
  * @param {{ env?: object; todayYmd?: string }} [options]
  */
 export async function resolveAiRecurringTargetCustomers(executor, scope, config, options = {}) {
   const targetType = String(config.targetType ?? '').toLowerCase()
+  const contractStatus = config.contractStatus ?? 'CONTRACTED'
   if (targetType === 'all_sendable') {
     const result = await searchSmsRecipientCustomers(executor, scope, {
       search: '',
       includeBlocked: false,
+      contractStatus,
     })
     const partitioned = partitionSmsCustomersBySendability(result.customers)
     return {
@@ -79,7 +81,9 @@ export async function resolveAiRecurringTargetCustomers(executor, scope, config,
   }
 
   const memberResult = await loadSmsRecipientGroupMembers(executor, scope, groupId, options)
-  const customers = memberResult.customers ?? []
+  const customers = (memberResult.customers ?? []).filter(
+    (customer) => contractStatus === 'ALL' || (customer.contractStatus ?? 'CONTRACTED') === contractStatus,
+  )
   const partitioned = partitionSmsCustomersBySendability(customers)
   return {
     customers,
@@ -90,7 +94,7 @@ export async function resolveAiRecurringTargetCustomers(executor, scope, config,
     groupId,
     aiQuery: groupRow.ai_query ?? null,
     targetType,
-    matchedCount: memberResult.customerIds?.length ?? customers.length,
+    matchedCount: customers.length,
     blockedReason: memberResult.blockedReason ?? null,
   }
 }

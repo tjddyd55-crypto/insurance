@@ -35,6 +35,7 @@ export function aiRecurringContentPinFingerprint(config) {
     keywords,
     targetType,
     groupId,
+    contractStatus: c.contractStatus ?? 'CONTRACTED',
     generationMode: String(c.generationMode ?? c.generation_mode ?? 'mixed').toLowerCase(),
     length: String(c.length ?? 'normal'),
     style: String(c.style ?? 'friendly'),
@@ -132,6 +133,14 @@ export function normalizeAiRecurringConfig(raw) {
     throw err
   }
 
+  const contractStatus = input.contractStatus ?? 'CONTRACTED'
+  if (!['CONTRACTED', 'UNCONTRACTED', 'ALL'].includes(contractStatus)) {
+    const err = new Error('sms_customer_contract_status_invalid')
+    err.status = 400
+    err.publicMessage = '고객 계약 구분이 올바르지 않습니다.'
+    throw err
+  }
+
   const groupId = Number(input.groupId ?? input.group_id ?? 0)
   if (targetType !== 'all_sendable' && (!Number.isInteger(groupId) || groupId <= 0)) {
     const err = new Error('sms_ai_recurring_group_required')
@@ -194,6 +203,7 @@ export function normalizeAiRecurringConfig(raw) {
     referencePeriodDays: period,
     targetType,
     groupId: targetType === 'all_sendable' ? null : groupId,
+    contractStatus,
     senderNumberId,
     occurrenceIndex: Math.max(0, Number(input.occurrenceIndex ?? input.occurrence_index ?? 0) || 0),
   }

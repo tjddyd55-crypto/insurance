@@ -17,6 +17,8 @@ import CustomerInflowSourceFields from '../../features/customers/components/Cust
 import { saveCustomer } from '../../features/customers/api/customersApi'
 import { saveCustomerCarsForCustomer } from '../../features/customers/utils/customerCarsSaveUtils'
 
+import type { CustomerContractStatus } from '../../features/customers/domain/types'
+import { CustomerContractStatusField } from '../../features/customers/components/CustomerContractStatusField'
 import type { SaveCustomerPayload } from '../../features/customers/api/customersApi'
 
 import type { CustomerNote } from '../../features/customers/domain/types'
@@ -920,6 +922,7 @@ export function CustomerFormFields({
 
 
 export type CustomerFormProps = {
+  initialContractStatus?: CustomerContractStatus
 
   onStatusMessage?: (message: string) => void
 
@@ -929,7 +932,7 @@ export type CustomerFormProps = {
 
 
 
-export function CustomerForm({ onStatusMessage, onInternalSaveSuccess }: CustomerFormProps) {
+export function CustomerForm({ onStatusMessage, onInternalSaveSuccess, initialContractStatus = 'CONTRACTED' }: CustomerFormProps) {
 
   const { token } = useAuth()
   const industryCtx = useCustomerCrmIndustryContext()
@@ -939,6 +942,8 @@ export function CustomerForm({ onStatusMessage, onInternalSaveSuccess }: Custome
   )
 
 
+
+  const [contractStatus, setContractStatus] = useState(initialContractStatus)
 
   async function handleSubmit() {
 
@@ -970,7 +975,7 @@ export function CustomerForm({ onStatusMessage, onInternalSaveSuccess }: Custome
 
       }
 
-      const created = await saveCustomer(token, payload)
+      const created = await saveCustomer(token, { ...payload, contractStatus })
       if (!(Number.isInteger(created?.id) && created.id > 0)) {
         onStatusMessage?.('고객을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         return
@@ -1054,6 +1059,7 @@ export function CustomerForm({ onStatusMessage, onInternalSaveSuccess }: Custome
       }}
     >
       <h2 className="dashboard-section-title">신규 고객</h2>
+      <CustomerContractStatusField value={contractStatus} onChange={setContractStatus} />
 
       {industryCtx.isInsuranceLayout ? (
         <CustomerFormFields

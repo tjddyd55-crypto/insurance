@@ -16,6 +16,7 @@ function mapRowToApi(row) {
     name: String(row.name ?? ''),
     description: String(row.description ?? ''),
     recipientGroupId: Number(row.recipient_group_id),
+    contractStatus: row.contract_status ?? 'CONTRACTED',
     messageBody: String(row.message_body ?? ''),
     messageType: row.message_type === 'ad' ? 'ad' : 'info',
     scheduleType: String(row.schedule_type),
@@ -35,6 +36,14 @@ function mapRowToApi(row) {
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
   }
+}
+
+function requireContractScope(value) {
+  if (['CONTRACTED', 'UNCONTRACTED', 'ALL'].includes(value)) return value
+  const err = new Error('sms_customer_contract_status_invalid')
+  err.status = 400
+  err.publicMessage = '고객 계약 구분이 올바르지 않습니다.'
+  throw err
 }
 
 function normalizeMessageType(input) {
@@ -146,9 +155,9 @@ export async function createScheduledMessage(executor, scope, input) {
     INSERT INTO sms_scheduled_messages (
       tenant_id, user_id, name, description, recipient_group_id, message_body, message_type,
       schedule_type, send_date, send_time, timezone, weekdays, month_day, template_id,
-      next_run_at, status
+      next_run_at, status, contract_status
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
     RETURNING *
     `,
     [
@@ -168,6 +177,7 @@ export async function createScheduledMessage(executor, scope, input) {
       templateId,
       nextRunAt,
       status,
+      requireContractScope(input.contractStatus ?? 'CONTRACTED'),
     ],
   )
   const row = ins.rows[0]
@@ -242,6 +252,11 @@ export async function updateScheduledMessage(executor, scope, id, input) {
     err.status = 400
     err.publicMessage = '예약명을 입력해 주세요.'
     throw err
+  }
+
+  const groupId = Number(input.recipientGroupId ?? row.recipient_group_id)
+  if (groupId !== Number(row.recipient_group_id)) {
+    await loadSmsRecipientGroupMembers(executor, scope, groupId)
   }
 
   const messageBody =
@@ -323,8 +338,11 @@ export async function updateScheduledMessage(executor, scope, id, input) {
         template_id = $14,
         next_run_at = $15,
         status = $16,
+        contract_status = $17,
+        recipient_group_id = $18,
         updated_at = NOW()
     WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND deleted_at IS NULL
+      AND status <> 'processing'
     RETURNING *
     `,
     [
@@ -344,8 +362,16 @@ export async function updateScheduledMessage(executor, scope, id, input) {
       templateId,
       enabled ? nextRunAt : null,
       status,
+      requireContractScope(input.contractStatus ?? row.contract_status ?? 'CONTRACTED'),
+      groupId,
     ],
   )
+  if (!upd.rows[0]) {
+    const err = new Error('sms_scheduled_changed')
+    err.status = 409
+    err.publicMessage = '예약 상태가 변경되었습니다. 목록을 새로고침해 주세요.'
+    throw err
+  }
   return mapRowToApi(upd.rows[0])
 }
 

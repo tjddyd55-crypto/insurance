@@ -8012,7 +8012,10 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
     const plc = vis.params.length
     const lcUserPlace = `$${plc + 1}`
     const lcGaPlace = `$${plc + 2}`
-    const filterBuilt = buildCustomerListWhereExtras(req.query, {
+    const filterBuilt = buildCustomerListWhereExtras({
+      ...req.query,
+      contractStatus: req.query.contractStatus ?? 'CONTRACTED',
+    }, {
       userPlaceholder: lcUserPlace,
       gaPlaceholder: lcGaPlace,
       paramStart: plc + 3,

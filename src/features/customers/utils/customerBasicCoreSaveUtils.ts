@@ -2,7 +2,7 @@ import { formatAddressForSave, parseAddressFromStored } from '../../../component
 import { updateCustomer } from '../api/customersApi'
 import { resolveReferrerNameForSave } from '../config/customerInflowSource.config'
 import { normalizeCustomerCarrierForSave } from '../config/customerMobileCarrier.config'
-import type { CustomerRecord } from '../domain/types'
+import type { CustomerContractStatus, CustomerRecord } from '../domain/types'
 import { normalizeCustomerNotesBag } from '../domain/types'
 import { buildLegacyMedicalColumnValue } from './customerMedicalHistory'
 import { normalizeBirthDateForSaveApi, recordToEditForm } from './customerEditFormState'
@@ -15,6 +15,7 @@ export type CustomerBasicCoreFormDraft = {
   phone: string
   carrier: string
   smsOptOut: boolean
+  contractStatus?: CustomerContractStatus
   inflowSource: string
   referrerName: string
   birthDate: string
@@ -42,6 +43,7 @@ export function recordToBasicCoreDraft(customer: CustomerRecord): CustomerBasicC
     phone: form.phone,
     carrier: form.carrier,
     smsOptOut: form.smsOptOut,
+    contractStatus: customer.contractStatus ?? 'CONTRACTED',
     inflowSource: form.inflowSource,
     referrerName: form.referrerName,
     birthDate: form.birthDate,
@@ -113,6 +115,7 @@ export async function saveCustomerBasicCoreInfo(params: {
     },
     isFavorite: customer.isFavorite === true,
     smsOptOut: draft.smsOptOut === true,
+    contractStatus: draft.contractStatus,
     inflowSource: draft.inflowSource.trim() || null,
     referrerName: resolveReferrerNameForSave(draft.inflowSource, draft.referrerName),
   })

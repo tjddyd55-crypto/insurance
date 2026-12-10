@@ -158,13 +158,14 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   const location = useLocation()
   const isMobile = useIsMobile()
   const [searchParams, setSearchParams] = useSearchParams()
+  const contractStatus = searchParams.get('contractStatus') === 'UNCONTRACTED' ? 'UNCONTRACTED' : 'CONTRACTED'
   /**
    * 고객등록 → 목록: 반드시 replace. setSearchParams({}) / blocker.proceed() 사용 금지(히스토리 중복·이중 POP).
    * 차단 중이면 reset()만 하고 이 함수로 이동한다.
    */
   const navigateToCustomerListReplace = useCallback(() => {
-    navigate(CUSTOMER_LIST_PATH, { replace: true })
-  }, [navigate])
+    navigate(contractStatus === 'UNCONTRACTED' ? `${CUSTOMER_LIST_PATH}?contractStatus=UNCONTRACTED` : CUSTOMER_LIST_PATH, { replace: true })
+  }, [contractStatus, navigate])
   const { user, token } = useAuth()
   const crmIndustry = useCustomerCrmIndustryContext()
   const crmIndustryRef = useRef(crmIndustry)
@@ -407,12 +408,14 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   }, [customers, keyword, advSearchHits])
 
   const filteredCustomers = useMemo(() => {
-    let list = keywordFilteredCustomers.filter((c) => customerPassesAdvancedFilters(c, advancedFilters))
+    let list = keywordFilteredCustomers.filter((c) =>
+      (c.contractStatus ?? 'CONTRACTED') === contractStatus && customerPassesAdvancedFilters(c, advancedFilters),
+    )
     if (favoriteOnly) {
       list = list.filter((c) => c.isFavorite)
     }
     return list
-  }, [keywordFilteredCustomers, advancedFilters, favoriteOnly])
+  }, [keywordFilteredCustomers, advancedFilters, favoriteOnly, contractStatus])
 
   const advancedFiltersActive = useMemo(() => {
     const f = advancedFilters
@@ -610,11 +613,11 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       pinnedWorkspaceCustomer?.id === pinId
         ? pinnedWorkspaceCustomer
         : customers.find((c) => c.id === pinId)
-    if (!pinned) {
+    if (!pinned || (pinned.contractStatus ?? 'CONTRACTED') !== contractStatus) {
       return base
     }
     return dedupeCustomersById([pinned, ...base])
-  }, [activeListCustomerId, sortedCustomers, pinnedWorkspaceCustomer, customers, listIsNarrowed])
+  }, [activeListCustomerId, sortedCustomers, pinnedWorkspaceCustomer, customers, listIsNarrowed, contractStatus])
 
   const visibleListCount = useMemo(
     () => listCustomersToRender.length,
@@ -653,6 +656,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     onEnterExcelSelectMode,
   })
 
+  const listRequestRef = useRef(0)
   const loadCustomers = useCallback(async (options?: {
     silent?: boolean
     preserveExpandedCustomerId?: number | null
@@ -666,11 +670,12 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       setStatusText('기준 날짜를 선택해 주세요.')
       return
     }
+    const requestId = ++listRequestRef.current
     if (!options?.silent) {
       setIsLoading(true)
     }
     try {
-      const listOpts: Parameters<typeof listCustomers>[1] = { limit: CUSTOMER_LIST_FETCH_LIMIT }
+      const listOpts: Parameters<typeof listCustomers>[1] = { limit: CUSTOMER_LIST_FETCH_LIMIT, contractStatus }
       if (appliedConsultationFilter === 'none' || appliedConsultationFilter === 'has') {
         listOpts.consultationStatus = appliedConsultationFilter
       } else if (appliedConsultationFilter === 'no_since') {
@@ -687,6 +692,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
         listOpts.sort = appliedListSort
       }
       const { customers: rows, total } = await listCustomers(token, listOpts)
+      if (requestId !== listRequestRef.current) return
       const safeData = coerceCustomersStatePayload(rows)
       setCustomers(safeData)
       setCustomersTotalCount(total)
@@ -706,15 +712,16 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       }
       listRefreshPreserveCustomerIdRef.current = null
     } catch (error) {
-      setStatusText(error instanceof Error ? error.message : '목록을 불러오지 못했습니다.')
+      if (requestId === listRequestRef.current) setStatusText(error instanceof Error ? error.message : '목록을 불러오지 못했습니다.')
     } finally {
-      if (!options?.silent) {
+      if (requestId === listRequestRef.current) {
         setIsLoading(false)
       }
     }
   }, [
     token,
     user?.role,
+    contractStatus,
     appliedConsultationFilter,
     appliedConsultationCutoff,
     appliedConsultationKeyword,
@@ -1018,7 +1025,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       void (async () => {
         setAdvSearchLoading(true)
         try {
-          const rows = await searchCustomersAdvanced(token, { q, includeRelations: false, limit: 500 })
+          const rows = await searchCustomersAdvanced(token, { q, includeRelations: false, limit: 500, contractStatus })
           if (!cancelled) {
             setAdvSearchHits(coerceCustomersStatePayload(rows))
           }
@@ -1038,7 +1045,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       cancelled = true
       window.clearTimeout(handle)
     }
-  }, [deepSearch, keyword, token, user?.role])
+  }, [deepSearch, keyword, token, user?.role, contractStatus])
 
   useEffect(() => {
     if (editingId != null && expandedId !== editingId) {
@@ -1166,6 +1173,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
         renewalDate: renewalDateForApi,
         isFavorite: base.isFavorite === true,
         smsOptOut: activeEditForm.smsOptOut === true,
+        contractStatus: activeEditForm.contractStatus,
         inflowSource: activeEditForm.inflowSource.trim() || null,
         referrerName: resolveReferrerNameForSave(
           activeEditForm.inflowSource,
@@ -1744,7 +1752,11 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
             <CustomerPageHeaderActions
               isMobile={isMobile}
               setStatusText={setStatusText}
-              onCreateCustomer={() => setSearchParams(CUSTOMER_CREATE_MODE_QUERY, { replace: true })}
+              onCreateCustomer={() => {
+                const next = new URLSearchParams(CUSTOMER_CREATE_MODE_QUERY)
+                if (contractStatus === 'UNCONTRACTED') next.set('contractStatus', contractStatus)
+                setSearchParams(next, { replace: true })
+              }}
               onCustomerRegisterInviteCopyTouchStart={onCustomerRegisterInviteCopyTouchStart}
               onCustomerRegisterInviteCopyMouseDown={onCustomerRegisterInviteCopyMouseDown}
               onCustomerRegisterInviteCopyClick={onCustomerRegisterInviteCopyClick}
@@ -1926,6 +1938,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   const createBodyNode = (
     <section className="card" style={{ marginTop: 0 }}>
       <CustomerForm
+        initialContractStatus={contractStatus}
         onStatusMessage={setStatusText}
         onInternalSaveSuccess={() => {
           void loadCustomers()

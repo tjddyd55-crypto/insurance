@@ -1,3 +1,4 @@
+import { SmsContractStatusSelect } from '../SmsContractStatusSelect'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
 import AppDateInput from '../../../../components/common/AppDateInput'
@@ -319,6 +320,8 @@ function ScheduledFormPanel({
             ))}
           </select>
         </label>
+        <SmsContractStatusSelect value={form.contractStatus}
+          onChange={(contractStatus) => updateForm({ contractStatus })} />
 
         {selectedGroup ? (
           <div className="sms-scheduled-group-summary">

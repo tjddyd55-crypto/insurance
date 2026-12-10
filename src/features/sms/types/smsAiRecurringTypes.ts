@@ -9,6 +9,8 @@ export type AiRecurringScheduleType =
 export type AiRecurringSendMode = 'auto' | 'confirm'
 export type AiRecurringGenerationMode = 'keyword' | 'reference' | 'mixed'
 export type AiRecurringKeywordMode = 'rotate' | 'combine'
+import type { SmsCustomerContractScope } from './smsBulkRecipient.types'
+
 export type AiRecurringTargetType = 'manual_group' | 'ai_group' | 'all_sendable'
 
 export type AiRecurringConfig = {
@@ -29,6 +31,7 @@ export type AiRecurringConfig = {
   generationMode: AiRecurringGenerationMode
   referencePeriodDays: number | null
   targetType: AiRecurringTargetType
+  contractStatus?: SmsCustomerContractScope
   groupId: number | null
   senderNumberId: number
   occurrenceIndex: number

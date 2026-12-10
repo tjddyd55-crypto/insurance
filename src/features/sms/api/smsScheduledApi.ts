@@ -1,4 +1,5 @@
 import { apiRequest } from '../../../lib/apiClient'
+import type { SmsCustomerContractScope } from '../types/smsBulkRecipient.types'
 import type { SmsScheduleType } from '../types/smsScheduled.types'
 
 function requireSmsToken(token: string): string {
@@ -13,6 +14,7 @@ export type SmsScheduledMessageDto = {
   name: string
   description: string
   recipientGroupId: number
+  contractStatus?: SmsCustomerContractScope
   messageBody: string
   messageType: 'info' | 'ad'
   scheduleType: SmsScheduleType
@@ -37,6 +39,7 @@ export type CreateSmsScheduledMessageInput = {
   name: string
   description?: string
   recipientGroupId: string | number
+  contractStatus?: SmsCustomerContractScope
   messageBody: string
   messageType: 'info' | 'ad'
   scheduleType: SmsScheduleType
@@ -59,14 +62,17 @@ export async function fetchSmsScheduledMessages(token: string): Promise<SmsSched
 export async function createSmsScheduledMessage(
   token: string,
   input: CreateSmsScheduledMessageInput,
+  existingId?: string,
 ): Promise<SmsScheduledMessageDto> {
-  return apiRequest<SmsScheduledMessageDto>('/api/sms/scheduled', {
+  const path = existingId ? `/api/sms/scheduled/${Number(existingId)}` : '/api/sms/scheduled'
+  return apiRequest<SmsScheduledMessageDto>(path, {
     token: requireSmsToken(token),
-    method: 'POST',
+    method: existingId ? 'PATCH' : 'POST',
     body: JSON.stringify({
       name: input.name,
       description: input.description ?? '',
       recipientGroupId: Number(input.recipientGroupId),
+      contractStatus: input.contractStatus,
       messageBody: input.messageBody,
       messageType: input.messageType,
       scheduleType: input.scheduleType,

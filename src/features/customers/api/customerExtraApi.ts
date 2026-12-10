@@ -229,13 +229,14 @@ export async function deleteCustomerRelation(
 
 export async function searchCustomersAdvanced(
   token: string,
-  opts: { q: string; includeRelations?: boolean; limit?: number },
+  opts: { q: string; includeRelations?: boolean; limit?: number; contractStatus?: CustomerRecord['contractStatus'] },
 ): Promise<CustomerRecord[]> {
   if (!token?.trim()) {
     throw new ApiError('로그인이 필요합니다.', 401)
   }
   const q = new URLSearchParams()
   q.set('q', opts.q)
+  if (opts.contractStatus) q.set('contractStatus', opts.contractStatus)
   if (opts.limit != null) {
     q.set('limit', String(opts.limit))
   }

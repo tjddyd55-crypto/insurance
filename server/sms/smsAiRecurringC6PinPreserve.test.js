@@ -219,3 +219,12 @@ test('createAiRecurringRule ignores client nextOccurrenceBody', async () => {
 test('stripClientSuppliedNextOccurrenceBody is no-op for non-objects', () => {
   assert.equal(stripClientSuppliedNextOccurrenceBody(null), null)
 })
+test('legacy recurring rules stay contracted and explicit scope changes invalidate content pins', () => {
+  assert.equal(normalizeAiRecurringConfig(BASE_RECURRING).contractStatus, 'CONTRACTED')
+  for (const contractStatus of ['UNCONTRACTED', 'ALL']) {
+    const next = normalizeAiRecurringConfig({ ...BASE_RECURRING, contractStatus })
+    assert.equal(next.contractStatus, contractStatus)
+    assert.equal(mergeAiRecurringConfigPreservingPin({ ...BASE_RECURRING, ...PIN }, next).nextOccurrenceBody, undefined)
+  }
+  assert.throws(() => normalizeAiRecurringConfig({ ...BASE_RECURRING, contractStatus: 'unexpected' }), { status: 400 })
+})
