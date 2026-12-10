@@ -74,6 +74,8 @@ export function buildAiRecurringUserPrompt(input) {
     '치환 토큰은 {담당자명} {담당자연락처} {기준일} {D일} 만 사용하세요.',
     '',
     `발송 예정일: ${input.scheduledDateYmd}`,
+    input.sendTime ? `발송 예정 시각(한국): ${input.sendTime}` : null,
+    '안부 인사가 주제라면 보험 상담이나 상품 홍보를 임의로 덧붙이지 말고, 날짜와 시간에 맞는 가벼운 인사를 작성하세요. 실제 기상 관측 정보가 제공되지 않았다면 비, 눈, 기온, 미세먼지 등 현재 날씨를 단정하지 마세요.',
     input.seasonLabel && ['greeting', 'seasonal'].includes(input.style) ? `계절/시기: ${input.seasonLabel}` : null,
     `전체 작성 주제: ${(input.keywords ?? []).join(', ')}`,
     `이번 회차 강조 키워드: ${selected.join(', ') || primary || ''}`,

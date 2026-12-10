@@ -23,7 +23,7 @@ export function toggleAiRecurringWeekday(weekdays: number[], day: number): numbe
 }
 
 export function scheduleNeedsWeekdays(scheduleType: string): boolean {
-  return scheduleType === 'weekly' || scheduleType === 'biweekly' || scheduleType === 'every_n_weeks'
+  return scheduleType === 'weekly' || scheduleType === 'biweekly'
 }
 
 export function scheduleNeedsMonthDay(scheduleType: string): boolean {

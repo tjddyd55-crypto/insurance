@@ -9,7 +9,6 @@ type Props = {
 const TABS: { id: SmsAutomationSection; label: string }[] = [
   { id: 'classic', label: '생일·기념일 자동발송' },
   { id: 'ai_recurring', label: 'AI 정기 자동발송' },
-  { id: 'reference', label: 'AI 참고자료' },
 ]
 
 export default function SmsAutomationKindTabs({ section, onChange, variant }: Props) {

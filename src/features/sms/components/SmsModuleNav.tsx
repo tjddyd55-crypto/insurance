@@ -6,7 +6,7 @@ import {
 import '../../customers/components/workspace/CustomerWorkspacePageShell.css'
 import type { SmsModuleTab } from '../types/sms.types'
 
-export type SmsModuleNavActiveId = SmsModuleTab | 'automations'
+export type SmsModuleNavActiveId = SmsModuleTab | 'automations' | 'reference'
 
 type NavItem = {
   id: SmsModuleNavActiveId
@@ -21,11 +21,14 @@ const SMS_MODULE_NAV_ITEMS: NavItem[] = [
   { id: 'groups', label: '그룹발송', path: '/sms/groups' },
   { id: 'templates', label: '템플릿관리', path: '/sms/templates' },
   { id: 'history', label: '발송내역', path: '/sms/history' },
+  { id: 'reference', label: 'AI 참고자료', path: '/sms/automations?section=reference' },
 ]
 
 function isNavItemActive(locationPath: string, locationSearch: string, item: NavItem): boolean {
+  const isReference = new URLSearchParams(locationSearch).get('section') === 'reference'
+  if (item.id === 'reference') return locationPath === '/sms/automations' && isReference
   if (item.id === 'automations') {
-    return locationPath.startsWith('/sms/automations')
+    return locationPath.startsWith('/sms/automations') && !isReference
   }
   if (item.id === 'send') {
     return locationPath === '/sms/send' && !locationSearch.includes('mode=reserved')

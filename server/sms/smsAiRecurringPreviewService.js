@@ -158,6 +158,7 @@ export async function previewAiRecurringMessage(executor, scope, ruleId, options
       length: config.length,
       extraInstructions: config.extraInstructions,
       scheduledDateYmd: today,
+        sendTime: config.sendTime,
       occurrenceIndex: config.occurrenceIndex ?? 0,
       recentBodies: [],
       targetAggregateText,
