@@ -1,3 +1,4 @@
+import { isCustomerContractStatus } from '../customers/customerContractStatus.js'
 /**
  * 고객 목록 API — 상담 요약 JOIN·필터 (단일 진실 원천).
  */
@@ -339,6 +340,15 @@ export function buildCustomerListWhereExtras(query, ctx) {
   const whereFragments = []
   const params = []
   let nextIdx = ctx.paramStart
+
+  if (query.contractStatus !== undefined) {
+    if (isCustomerContractStatus(query.contractStatus)) {
+      whereFragments.push(`c.contract_status = $${nextIdx++}`)
+      params.push(query.contractStatus)
+    } else {
+      errors.push('고객 계약 구분이 올바르지 않습니다.')
+    }
+  }
 
   const consult = parseConsultationFilterQuery(query)
   if (consult.error) {
