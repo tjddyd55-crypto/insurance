@@ -9,6 +9,7 @@ import {
   type AddressSearchValue,
 } from '../../../components/form'
 import { resolveReferrerNameForSave } from '../config/customerInflowSource.config'
+import { CustomerContractStatusField } from './CustomerContractStatusField'
 import CustomerInflowSourceFields from './CustomerInflowSourceFields'
 import {
   CUSTOMER_INSURANCE_HISTORY_PLACEHOLDER,
@@ -152,6 +153,8 @@ export default function CustomerEditForm({
               }
             />
           </label>
+          <CustomerContractStatusField value={editForm.contractStatus ?? 'CONTRACTED'}
+            onChange={(contractStatus) => setEditForm((prev) => prev && ({ ...prev, contractStatus }))} />
           <CustomerSmsOptOutField
             checked={editForm.smsOptOut === true}
             onChange={(checked) =>

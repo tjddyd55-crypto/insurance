@@ -40,6 +40,7 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
       WHERE c.user_id = $1
         AND t.id = $2
         AND c.id = ANY($3::int[])
+        AND c.deleted_at IS NULL
       `,
       [scope.userId, scope.tenantId, input.customerIds],
     )
@@ -61,6 +62,7 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
     WHERE c.user_id = $1 AND t.id = $2
+      AND c.deleted_at IS NULL AND c.contract_status = 'CONTRACTED'
     ${searchSql}
     ORDER BY c.id ASC
     LIMIT 5000
@@ -223,7 +225,6 @@ export async function previewSmsCampaign(executor, scope, input) {
       skipCounts.duplicate_phone += 1
       continue
     }
-    seenPhones.add(phone)
     if (eligibility.skipReason === 'customer_sms_opt_out') {
       skipCounts.customer_sms_opt_out += 1
       continue
@@ -242,6 +243,7 @@ export async function previewSmsCampaign(executor, scope, input) {
       continue
     }
     const renderedBody = rendered.messageBody
+    seenPhones.add(phone)
     let sampleMessage = renderedBody
     if (messageType === 'ad') {
       const composed = composeAdvertisementSmsMessage({

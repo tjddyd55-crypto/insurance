@@ -29,6 +29,10 @@ import { SMS_AI_GROUP_CREATION_DESCRIPTION } from './aiSmsGroupConstants.js'
  * @param {{ text: string; env?: object }} input
  */
 export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
+  const contractStatus = input.contractStatus ?? 'CONTRACTED'
+  if (!['CONTRACTED', 'UNCONTRACTED', 'ALL'].includes(contractStatus)) {
+    return { ok: false, code: 'INVALID_CONTRACT_STATUS', status: 400, message: '고객 계약 구분이 올바르지 않습니다.' }
+  }
   const parsed = await parseAiSmsGroupNaturalLanguage({ text: input.text, env: input.env })
   if (!parsed.ok) {
     return {
@@ -69,6 +73,7 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
 
   const search = await searchSmsCustomersBySemanticQuery(pool, req, {
     customerQueryAst: compiled.searchAst,
+    contractStatus,
   })
   if (search.blocked) {
     return {
@@ -94,6 +99,8 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
   const appliedConditions = formatAiSmsGroupConditionLines(compiled.validatedAst, {
     ageBasisNote: body.ageBasisNote,
   })
+
+  appliedConditions.push({ CONTRACTED: '계약고객', UNCONTRACTED: '미계약고객', ALL: '계약·미계약 전체' }[contractStatus])
 
   if (matchedCustomerIds.length === 0) {
     return {
@@ -135,6 +142,7 @@ export async function previewSmsAiRecipientGroup(pool, req, input, scope) {
       version: 1,
       parsedAtYmd: todayYmd,
       customerQuery: storageCustomerQuery,
+      contractStatus,
       medicalFilter: compiled.medicalFilter ?? null,
       ageBasisNote: body.ageBasisNote ?? null,
     },

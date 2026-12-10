@@ -44,11 +44,13 @@ export async function searchSmsCustomersBySemanticQuery(pool, req, input = {}) {
   const plc = vis.params.length
   const lcUserPlace = `$${plc + 1}`
   const lcGaPlace = `$${plc + 2}`
-  const filterBuilt = buildCustomerListWhereExtras({}, {
+  const contractStatus = input.contractStatus ?? 'CONTRACTED'
+  const filterBuilt = buildCustomerListWhereExtras(contractStatus === 'ALL' ? {} : { contractStatus }, {
     userPlaceholder: lcUserPlace,
     gaPlaceholder: lcGaPlace,
     paramStart: plc + 3,
   })
+  if (filterBuilt.errors.length) return { customerIds: [], total: 0, blocked: true, reason: 'contract_status' }
   const structured = hasPredicate
     ? buildGenericCustomerQueryFilterSql(customerQueryAst, {
         userPlaceholder: lcUserPlace,

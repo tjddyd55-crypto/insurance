@@ -61,6 +61,7 @@ export function recordToEditForm(c: CustomerRecord): CustomerEditFormState {
     inflowSource: c.inflowSource ?? '',
     referrerName: c.referrerName ?? '',
     smsOptOut: c.smsOptOut === true,
+    contractStatus: c.contractStatus ?? 'CONTRACTED',
   }
 }
 

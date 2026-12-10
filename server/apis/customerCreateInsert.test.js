@@ -25,13 +25,14 @@ function extractAuthenticatedCustomerCreateInsert() {
 describe('POST /customers INSERT placeholders', () => {
   it('keeps INSERT column count aligned with VALUES placeholders', () => {
     const { columns, maxPlaceholder, placeholderNumbers } = extractAuthenticatedCustomerCreateInsert()
-    assert.equal(columns.length, 38)
-    assert.equal(maxPlaceholder, 38)
-    assert.equal(placeholderNumbers.length, 38)
+    assert.equal(columns.length, 39)
+    assert.equal(maxPlaceholder, 39)
+    assert.equal(placeholderNumbers.length, 39)
     assert.deepEqual(
       [...new Set(placeholderNumbers)].sort((a, b) => a - b),
-      Array.from({ length: 38 }, (_, i) => i + 1),
+      Array.from({ length: 39 }, (_, i) => i + 1),
     )
+    assert.ok(columns.includes('contract_status'))
     assert.ok(columns.includes('address_sido'))
     assert.ok(columns.includes('address_sigungu'))
     assert.ok(columns.includes('address_eupmyeondong'))

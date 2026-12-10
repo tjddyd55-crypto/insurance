@@ -1,8 +1,13 @@
+import type { CustomerContractStatus } from '../../customers/domain/types'
+
+export type SmsCustomerContractScope = CustomerContractStatus | 'ALL'
+
 export type SmsBulkGenderFilter = '' | 'all' | 'male' | 'female'
 
 export type SmsBulkRecipientFilters = {
   search: string
   gender: SmsBulkGenderFilter
+  contractStatus?: SmsCustomerContractScope
   sangnyeongDays: string
   insuranceAgeFrom: string
   insuranceAgeTo: string
@@ -11,6 +16,7 @@ export type SmsBulkRecipientFilters = {
 export const EMPTY_SMS_BULK_FILTERS: SmsBulkRecipientFilters = {
   search: '',
   gender: 'all',
+  contractStatus: 'CONTRACTED',
   sangnyeongDays: '',
   insuranceAgeFrom: '',
   insuranceAgeTo: '',
@@ -18,6 +24,7 @@ export const EMPTY_SMS_BULK_FILTERS: SmsBulkRecipientFilters = {
 
 export type SmsBulkSearchCustomer = {
   customerId: number
+  contractStatus?: CustomerContractStatus
   name: string
   gender: 'male' | 'female' | null
   genderLabel: string

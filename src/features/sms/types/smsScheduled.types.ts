@@ -1,3 +1,5 @@
+import type { SmsCustomerContractScope } from './smsBulkRecipient.types'
+
 export type SmsScheduleType = 'once' | 'daily' | 'weekly' | 'monthly'
 
 export type SmsScheduledRuleStatus = 'active' | 'inactive' | 'paused' | 'failed'
@@ -17,6 +19,7 @@ export type SmsScheduledRule = {
   sendTime: string
   weekdays?: number[]
   monthDay?: number
+  contractStatus?: SmsCustomerContractScope
   recipientGroupId: string
   templateId?: string
   messageBody: string
@@ -40,6 +43,7 @@ export type SmsScheduledFormState = {
   sendTime: string
   weekdays: number[]
   monthDay: number
+  contractStatus?: SmsCustomerContractScope
   recipientGroupId: string
   templateId: string
   messageBody: string

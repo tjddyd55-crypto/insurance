@@ -256,7 +256,10 @@ export function buildGaTenantDashboardMenu(
   ]
 
   const customerManagementLinks: GaTenantDashboardMenuEntry[] = [
-    { type: 'link', label: '고객리스트', path: '/customers' },
+    { type: 'link', label: isUserMenu ? '계약고객' : '고객리스트', path: '/customers' },
+    ...(isUserMenu
+      ? [{ type: 'link' as const, label: '미계약고객', path: '/customers?contractStatus=UNCONTRACTED' }]
+      : []),
     { type: 'link', label: '고객 지도', path: '/customers/map' },
     ...(!isUserMenu ? [{ type: 'link' as const, label: '카드 수납', path: '/premium-payments' }] : []),
   ]

@@ -1,3 +1,4 @@
+import { SmsContractStatusSelect } from '../SmsContractStatusSelect'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormButton from '../../../../components/form/FormButton'
@@ -79,6 +80,8 @@ function ReservedScheduleFields({
 }) {
   return (
     <div className="sms-send-schedule-fields">
+      <SmsContractStatusSelect value={form.contractStatus} disabled={disabled}
+        onChange={(contractStatus) => updateForm({ contractStatus })} />
       <label>
         예약명
         <FormInput
@@ -311,6 +314,7 @@ export default function SmsSendWorkspace({
   } = useSmsSendGroupSelection({
     token,
     groups: scheduledState.groups,
+    contractStatus: sendMode === 'reserved' ? scheduledState.form.contractStatus ?? 'CONTRACTED' : 'ALL',
     onCustomerIdsTextChange: syncCustomerIdsText,
   })
 

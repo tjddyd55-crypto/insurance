@@ -652,6 +652,7 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         insuranceAgeFrom: q.insuranceAgeFrom ?? q.insurance_age_from,
         insuranceAgeTo: q.insuranceAgeTo ?? q.insurance_age_to,
         includeBlocked: q.includeBlocked ?? q.include_blocked,
+        contractStatus: q.contractStatus,
       })
       res.json({ success: true, data })
     } catch (e) {
@@ -670,7 +671,7 @@ export function registerSmsModuleApi(apiRouter, ctx) {
       const result = await previewSmsAiRecipientGroup(
         pool,
         req,
-        { text, env: process.env },
+        { text, contractStatus: req.body?.contractStatus, env: process.env },
         scope,
       )
       if (!result.ok) {

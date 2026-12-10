@@ -225,6 +225,7 @@ async function loadScopedCustomers(executor, scope) {
     WHERE c.user_id = $1
       AND t.id = $2
       AND c.deleted_at IS NULL
+      AND c.contract_status = 'CONTRACTED'
     ORDER BY c.id ASC
     `,
     [scope.userId, scope.tenantId],
@@ -271,6 +272,7 @@ async function collectCarExpiryCandidates(executor, scope, targetDate) {
     WHERE c.user_id = $1
       AND t.id = $2
       AND c.deleted_at IS NULL
+      AND c.contract_status = 'CONTRACTED'
       AND cc.renewal_date = $3::date
     ORDER BY c.id ASC, cc.is_primary DESC, cc.id ASC
     `,
@@ -304,6 +306,7 @@ async function collectCarExpiryCandidates(executor, scope, targetDate) {
     WHERE c.user_id = $1
       AND t.id = $2
       AND c.deleted_at IS NULL
+      AND c.contract_status = 'CONTRACTED'
       AND c.renewal_date = $3::date
     ORDER BY c.id ASC
     `,
@@ -381,6 +384,7 @@ async function collectSpecialDateCandidates(executor, scope, targetDate, purpose
     WHERE c.user_id = $1
       AND t.id = $2
       AND c.deleted_at IS NULL
+      AND c.contract_status = 'CONTRACTED'
       AND sd.deleted_at IS NULL
       AND sd.user_id = $1
       AND EXTRACT(MONTH FROM sd.date_value) = EXTRACT(MONTH FROM $${params.length + 1}::date)

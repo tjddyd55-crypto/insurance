@@ -74,6 +74,8 @@ export function customerAccountNumberText(c: Pick<CustomerRecord, 'notes'>): str
   return normalizeCustomerNotesBag(c.notes).accountNumber.trim()
 }
 
+export type CustomerContractStatus = 'CONTRACTED' | 'UNCONTRACTED'
+
 export interface CustomerRecord {
   id: number
   userId: string
@@ -140,6 +142,7 @@ export interface CustomerRecord {
   isFavorite: boolean
   /** CRM 문자(단체/예약/자동) 수신거부 */
   smsOptOut: boolean
+  contractStatus?: CustomerContractStatus
   /** 업종별 확장 필드 (government / gym 등) — canonical fieldKey SSOT */
   crmExtension?: CustomerCrmExtension
   /** 사업자 정보 — null이면 미입력 */

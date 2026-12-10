@@ -1,3 +1,4 @@
+import { SmsContractStatusSelect } from '../SmsContractStatusSelect'
 import { useEffect, useRef } from 'react'
 import FormButton from '../../../../components/form/FormButton'
 import FormInput from '../../../../components/form/FormInput'
@@ -55,6 +56,7 @@ export default function SmsAiGroupPanel({ layout, aiState }: SmsAiGroupPanelProp
     <section className={`sms-ai-group-panel sms-ai-group-panel--${layout}`} aria-label="AI 그룹 만들기">
       <h3 className="sms-ai-group-panel__title">AI 그룹 만들기</h3>
       <p className="sms-module__muted sms-ai-group-panel__example">예: {EXAMPLE}</p>
+      <SmsContractStatusSelect value={aiState.contractStatus} disabled={busy} onChange={aiState.changeContractStatus} />
       <div className="sms-ai-group-panel__composer ai-secretary-composer">
         <textarea
           ref={textareaRef}

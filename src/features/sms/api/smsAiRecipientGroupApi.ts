@@ -1,3 +1,4 @@
+import type { SmsCustomerContractScope } from '../types/smsBulkRecipient.types'
 import { apiRequest } from '../../../lib/apiClient'
 import type { SmsBulkSearchCustomer } from '../types/smsBulkRecipient.types'
 
@@ -35,11 +36,12 @@ export type SmsAiGroupPreviewResult = {
 export async function previewSmsAiRecipientGroup(
   token: string,
   text: string,
+  contractStatus?: SmsCustomerContractScope,
 ): Promise<SmsAiGroupPreviewResult> {
   return apiRequest<SmsAiGroupPreviewResult>('/api/sms/recipient-groups/ai/preview', {
     token: requireSmsToken(token),
     method: 'POST',
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, contractStatus }),
   })
 }
 

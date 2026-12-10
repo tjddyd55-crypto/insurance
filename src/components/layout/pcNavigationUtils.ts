@@ -25,6 +25,10 @@ export function isActivePcNavigationPath(
   }
 
   const { pathname: menuPathname, searchParams: menuSearchParams } = splitMenuItemPath(itemPath)
+  if (menuPathname === '/customers' && parseSearchParams(search).get('contractStatus') === 'UNCONTRACTED') {
+    return menuSearchParams.get('contractStatus') === 'UNCONTRACTED' &&
+      (pathname === '/customers' || (pathname.startsWith('/customers/') && !pathname.startsWith('/customers/map')))
+  }
   if (menuSearchParams.toString()) {
     const currentParams = parseSearchParams(search)
     for (const [key, value] of menuSearchParams.entries()) {

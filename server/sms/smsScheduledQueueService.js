@@ -199,8 +199,18 @@ export async function queueOneScheduledMessage(executor, row, options = {}) {
   }
 
   const groupId = Number(row.recipient_group_id)
-  const { customers } = await loadSmsRecipientGroupMembers(executor, scope, groupId)
-  const sendable = customers.filter((member) => member.canSend)
+  const group = await loadSmsRecipientGroupMembers(executor, scope, groupId)
+  const contractStatus = row.contract_status ?? 'CONTRACTED'
+  const customers = group.customers.filter(
+    (customer) => contractStatus === 'ALL' || (customer.contractStatus ?? 'CONTRACTED') === contractStatus,
+  )
+  const seenPhones = new Set()
+  const sendable = customers.filter((member) => {
+    const phone = normalizeSmsPhone(member.phone)
+    if (!member.canSend || !phone || seenPhones.has(phone)) return false
+    seenPhones.add(phone)
+    return true
+  })
   const skippedCount = customers.length - sendable.length
 
   if (!sendable.length) {

@@ -119,7 +119,7 @@ export async function resolveAiSmsGroupMembers(executor, scope, groupRow, option
     }
   }
 
-  const searchResult = await searchAiSmsGroupCustomers(executor, auth.req, built.compiled, scope)
+  const searchResult = await searchAiSmsGroupCustomers(executor, auth.req, { ...built.compiled, contractStatus: aiQuery?.contractStatus }, scope)
   if (searchResult.blocked) {
     return {
       customers: [],

@@ -134,6 +134,7 @@ export function compileAiSmsGroupQuery(parsedCustomerQuery, options) {
 export async function searchAiSmsGroupCustomers(pool, authReq, compiled, scope) {
   const search = await searchSmsCustomersBySemanticQuery(pool, authReq, {
     customerQueryAst: compiled.searchAst,
+    contractStatus: compiled.contractStatus,
   })
   if (search.blocked) {
     return {
