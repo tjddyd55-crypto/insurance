@@ -1,7 +1,7 @@
 import type { InsuranceApplicationRecord } from '../../application/domain/types'
 import { ApiError, apiRequest } from '../../../lib/apiClient'
 import type { CustomerBusinessInfo } from '../domain/customerBusinessInfo'
-import type { CustomerNote, CustomerNotesBag, CustomerRecord } from '../domain/types'
+import type { CustomerContractStatus, CustomerNote, CustomerNotesBag, CustomerRecord } from '../domain/types'
 import {
   normalizeCustomerBusinessInfo,
   normalizeCustomerFireInsuranceLocations,
@@ -123,6 +123,7 @@ export function normalizeCustomerMutationResponse(raw: unknown): unknown {
 }
 
 export type ListCustomersOptions = {
+  contractStatus?: CustomerContractStatus
   limit?: number
   consultationFilter?: '' | 'none' | 'has' | 'no_since'
   consultationStatus?:
@@ -147,6 +148,7 @@ export type ListCustomersOptions = {
 }
 
 function appendListCustomersQuery(q: URLSearchParams, opts: ListCustomersOptions) {
+  if (opts.contractStatus) q.set('contractStatus', opts.contractStatus)
   if (opts.limit != null) {
     q.set('limit', String(opts.limit))
   }
@@ -370,6 +372,7 @@ export interface SaveCustomerPayload {
   cars?: CustomerCarFormItem[]
   isFavorite?: boolean
   smsOptOut?: boolean
+  contractStatus?: CustomerContractStatus
   /** 유입 경로 — 미지정·빈 문자열은 null 저장 */
   inflowSource?: string | null
   referrerName?: string | null

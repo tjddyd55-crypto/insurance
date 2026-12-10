@@ -5,7 +5,7 @@ import {
   previewSmsAiRecipientGroup,
   type SmsAiGroupPreviewResult,
 } from '../api/smsAiRecipientGroupApi'
-import type { SmsBulkSearchCustomer } from '../types/smsBulkRecipient.types'
+import type { SmsBulkSearchCustomer, SmsCustomerContractScope } from '../types/smsBulkRecipient.types'
 import {
   canCreateAiSmsGroup,
   partitionAiSmsGroupCustomers,
@@ -22,6 +22,7 @@ function randomIdempotencyKey() {
 export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number) => void }) {
   const { token } = useAuth()
   const [queryText, setQueryText] = useState('')
+  const [contractStatus, setContractStatus] = useState<SmsCustomerContractScope>('CONTRACTED')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<SmsAiGroupPreviewResult | null>(null)
@@ -69,7 +70,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     setBusy(true)
     setError(null)
     try {
-      const result = await previewSmsAiRecipientGroup(token, text)
+      const result = await previewSmsAiRecipientGroup(token, text, contractStatus)
       setPreview(result)
       setGroupName(result.suggestedGroupName)
       setExcludedIds(new Set())
@@ -84,7 +85,7 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
     } finally {
       setBusy(false)
     }
-  }, [queryText, token])
+  }, [contractStatus, queryText, token])
 
   const sendableIdSet = useMemo(
     () => new Set(partitioned.sendable.map((customer) => customer.customerId)),
@@ -156,6 +157,11 @@ export function useSmsAiGroupState(options?: { onGroupCreated?: (groupId: number
 
   return {
     queryText,
+    contractStatus,
+    changeContractStatus: (value: SmsCustomerContractScope) => {
+      setContractStatus(value)
+      resetPreview()
+    },
     setQueryText,
     busy,
     error,

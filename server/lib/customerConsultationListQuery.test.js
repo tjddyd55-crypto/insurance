@@ -184,3 +184,20 @@ test('normalizeContactResultForDb — 미지정 and valid', () => {
   assert.deepEqual(normalizeContactResultForDb('부재중'), { ok: true, value: '부재중' })
   assert.equal(normalizeContactResultForDb('없는값').ok, false)
 })
+
+test('customer contract filters are opt-in, strict, and compose with existing filters', () => {
+  const context = { userPlaceholder: '$5', gaPlaceholder: '$6', paramStart: 7 }
+  const existing = buildCustomerListWhereExtras({ inflowSource: '소개' }, context)
+  assert.deepEqual(existing.params, ['소개'])
+  assert.ok(existing.whereFragments.every((fragment) => !fragment.includes('contract_status')))
+
+  for (const contractStatus of ['CONTRACTED', 'UNCONTRACTED']) {
+    const filtered = buildCustomerListWhereExtras({ contractStatus, inflowSource: '소개' }, context)
+    assert.deepEqual(filtered.errors, [])
+    assert.deepEqual(filtered.params, [contractStatus, '소개'])
+    assert.ok(filtered.whereFragments.includes('c.contract_status = $7'))
+    assert.ok(filtered.whereFragments.includes('c.inflow_source = $8'))
+  }
+
+  assert.equal(buildCustomerListWhereExtras({ contractStatus: ['UNCONTRACTED'] }, context).errors.length, 1)
+})

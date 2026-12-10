@@ -13,6 +13,8 @@ function linkPaths(entries: ReturnType<typeof buildAppMenuForSession>): string[]
 const USER_WORK_LABELS = [
   '오늘의 TA',
   '고객리스트',
+  '계약고객',
+  '미계약고객',
   '원수사소식지',
   '신청서 작성',
   '팀원리스트',
@@ -82,7 +84,8 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
 
   it('USER 에게는 일반 CRM 메뉴를 유지하고 GA 관리 메뉴는 숨긴다', () => {
     const labels = linkLabels(buildAppMenuForSession('USER', 'TEST', 'Test GA'))
-    expect(labels).toContain('고객리스트')
+    expect(labels).toContain('계약고객')
+    expect(labels).toContain('미계약고객')
     expect(labels).toContain('서비스 연동')
     expect(labels).toContain('원수사소식지')
     expect(labels).not.toContain('신청서 작성')

@@ -1,3 +1,4 @@
+import { isCustomerContractStatus } from '../customers/customerContractStatus.js'
 import { deleteStorageFileBatch } from '../lib/storageBatchDelete.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
 import { createDriveImport } from '../integrations/google/googleDriveImport.js'
@@ -829,17 +830,27 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
         tenantDbId: req.user?.customerTenantDbId ?? null,
       })
 
+      const contractStatus = req.query.contractStatus
+      if (contractStatus !== undefined && !isCustomerContractStatus(contractStatus)) {
+        res.status(400).json({ message: '고객 계약 구분이 올바르지 않습니다.' })
+        return
+      }
+      const params = [...vw.params]
+      const contractClause = contractStatus === undefined
+        ? ''
+        : ` AND c.contract_status = $${params.push(contractStatus)}`
+
       if (!q) {
         const result = await safeQuery(
           pool,
           `
-          SELECT ${CUSTOMER_SELECT_LIST_NO_ALIAS}
+          SELECT ${CUSTOMER_SELECT_LIST_NO_ALIAS}, c.contract_status
           FROM customers c
-          WHERE ${vw.clause}
+          WHERE (${vw.clause}) AND c.deleted_at IS NULL${contractClause}
           ORDER BY c.created_at DESC
-          LIMIT $${vw.params.length + 1}
+          LIMIT $${params.length + 1}
           `,
-          [...vw.params, limit],
+          [...params, limit],
         )
         res.json(result.rows.map(mapCustomerRow))
         return
@@ -849,14 +860,14 @@ export function registerCustomerExtraApi(apiRouter, ctx) {
       const result = await safeQuery(
         pool,
         `
-        SELECT ${CUSTOMER_SELECT_LIST}
+        SELECT ${CUSTOMER_SELECT_LIST}, c.contract_status
         FROM customers c
-        WHERE ${vw.clause}
-          AND (c.name ILIKE $${vw.params.length + 1} ESCAPE '\\' OR c.phone ILIKE $${vw.params.length + 1} ESCAPE '\\')
+        WHERE (${vw.clause}) AND c.deleted_at IS NULL${contractClause}
+          AND (c.name ILIKE $${params.length + 1} ESCAPE '\\' OR c.phone ILIKE $${params.length + 1} ESCAPE '\\')
         ORDER BY c.created_at DESC
-        LIMIT $${vw.params.length + 2}
+        LIMIT $${params.length + 2}
         `,
-        [...vw.params, pattern, limit],
+        [...params, pattern, limit],
       )
       res.json(result.rows.map(mapCustomerRow))
     } catch (error) {

@@ -29,13 +29,14 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
     const r = await systemQuery(
       executor,
       `
-      SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date
+      SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date, c.sms_opt_out
       FROM customers c
       INNER JOIN users u ON u.id = c.user_id
       INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
       WHERE c.user_id = $1
         AND t.id = $2
         AND c.id = ANY($3::int[])
+        AND c.deleted_at IS NULL
       `,
       [scope.userId, scope.tenantId, input.customerIds],
     )
@@ -51,11 +52,12 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
   const r = await systemQuery(
     executor,
     `
-    SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date
+    SELECT c.id, c.name, c.phone, c.gender, c.ssn, c.insurance_age, c.next_age_date, c.birth_date, c.sms_opt_out
     FROM customers c
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
     WHERE c.user_id = $1 AND t.id = $2
+      AND c.deleted_at IS NULL AND c.contract_status = 'CONTRACTED'
     ${searchSql}
     ORDER BY c.id ASC
     LIMIT 5000
@@ -215,8 +217,7 @@ export async function previewSmsCampaign(executor, scope, input) {
       skipCounts.duplicate_phone += 1
       continue
     }
-    seenPhones.add(phone)
-    if (optOutSet.has(phone)) {
+    if (optOutSet.has(phone) || row.sms_opt_out === true) {
       skipCounts.opt_out += 1
       continue
     }
@@ -230,6 +231,7 @@ export async function previewSmsCampaign(executor, scope, input) {
       continue
     }
     const renderedBody = rendered.messageBody
+    seenPhones.add(phone)
     let sampleMessage = renderedBody
     if (messageType === 'ad') {
       const composed = composeAdvertisementSmsMessage({
@@ -347,7 +349,7 @@ export async function createSmsCampaign(executor, scope, input) {
       skipReason = 'invalid_phone'
     } else if (seenPhones.has(phone)) {
       skipReason = 'duplicate_phone'
-    } else if (optOutSet.has(phone)) {
+    } else if (optOutSet.has(phone) || row.sms_opt_out === true) {
       skipReason = 'opt_out'
     }
     const rendered = renderSmsTemplateDetailed(messageTemplate, {

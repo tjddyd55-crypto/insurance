@@ -253,3 +253,30 @@ test('resolveCustomerInsuranceMetrics uses rrn when available', () => {
   assert.ok(metrics.insuranceAge != null)
   assert.ok(metrics.maturityYmd)
 })
+
+test('existing audience defaults to contracted customers and explicit scopes select by status', async () => {
+  const rows = [
+    { ...sampleRows[0], contract_status: 'CONTRACTED' },
+    { ...sampleRows[1], contract_status: 'UNCONTRACTED' },
+    { ...sampleRows[3], contract_status: 'UNCONTRACTED', sms_opt_out: true },
+  ]
+  const scope = { tenantId: 1, userId: 'user-1' }
+  const executor = {
+    async query(sql, params) {
+      if (!sql.includes('FROM customers')) return { rows: [] }
+      assert.match(sql, /c\.user_id = \$1[\s\S]*t\.id = \$2/)
+      assert.match(sql, /c\.contract_status = \$4/)
+      return { rows: rows.filter((row) => params[3] === 'ALL' || row.contract_status === params[3]) }
+    },
+  }
+
+  for (const [contractStatus, expected] of [
+    [undefined, [1]],
+    ['UNCONTRACTED', [2]],
+    ['ALL', [1, 2]],
+  ]) {
+    const result = await searchSmsRecipientCustomers(executor, scope, { contractStatus })
+    assert.deepEqual(result.customers.map((row) => row.customerId), expected)
+  }
+  await assert.rejects(searchSmsRecipientCustomers(executor, scope, { contractStatus: ['ALL'] }), { status: 400 })
+})

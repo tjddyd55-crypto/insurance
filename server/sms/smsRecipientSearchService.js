@@ -89,6 +89,9 @@ function buildEligibility(row, optOutSet) {
   if (!isValidKoreanMobilePhone(phone)) {
     return { canSend: false, blockedReason: 'invalid_phone' }
   }
+  if (readCustomerSmsOptOut(row)) {
+    return { canSend: false, blockedReason: 'customer_sms_opt_out' }
+  }
   if (optOutSet.has(phone)) {
     return { canSend: false, blockedReason: 'opt_out' }
   }
@@ -122,6 +125,7 @@ function mapCustomerRow(row, optOutSet, today = new Date()) {
     canSend: eligibility.canSend,
     blockedReason: eligibility.blockedReason,
     smsOptOut: readCustomerSmsOptOut(row),
+    contractStatus: row.contract_status ?? 'CONTRACTED',
   }
 }
 
@@ -135,11 +139,19 @@ function mapCustomerRow(row, optOutSet, today = new Date()) {
  *   insuranceAgeFrom?: string | number;
  *   insuranceAgeTo?: string | number;
  *   includeBlocked?: boolean | string;
+ *   contractStatus?: string;
  * }} query
  */
 export async function searchSmsRecipientCustomers(executor, scope, query = {}) {
   const genderFilter =
     query.gender === 'male' || query.gender === 'female' ? query.gender : 'all'
+  const contractStatus = query.contractStatus ?? 'CONTRACTED'
+  if (!['CONTRACTED', 'UNCONTRACTED', 'ALL'].includes(contractStatus)) {
+    const err = new Error('sms_customer_contract_status_invalid')
+    err.status = 400
+    err.publicMessage = '고객 계약 구분이 올바르지 않습니다.'
+    throw err
+  }
   const includeBlocked = parseIncludeBlocked(query.includeBlocked)
   const today = new Date()
 
@@ -156,17 +168,18 @@ export async function searchSmsRecipientCustomers(executor, scope, query = {}) {
       c.next_age_date,
       c.birth_date,
       c.created_at,
-      c.sms_opt_out
+      c.sms_opt_out, c.contract_status
     FROM customers c
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id
     WHERE c.user_id = $1
       AND t.id = $2
       AND c.deleted_at IS NULL
+      AND ($4 = 'ALL' OR c.contract_status = $4)
     ORDER BY c.id ASC, c.created_at DESC
     LIMIT $3
     `,
-    [scope.userId, scope.tenantId, MAX_SEARCH_RESULTS],
+    [scope.userId, scope.tenantId, MAX_SEARCH_RESULTS, contractStatus],
   )
 
   const phones = r.rows.map((row) => normalizeSmsPhone(row.phone)).filter(Boolean)
@@ -231,7 +244,7 @@ export async function loadSmsRecipientCustomersByIds(executor, scope, customerId
       c.next_age_date,
       c.birth_date,
       c.created_at,
-      c.sms_opt_out
+      c.sms_opt_out, c.contract_status
     FROM customers c
     INNER JOIN users u ON u.id = c.user_id
     INNER JOIN tenants t ON t.legacy_ga_id = u.ga_id

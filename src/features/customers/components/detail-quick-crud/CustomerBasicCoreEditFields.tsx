@@ -1,3 +1,4 @@
+import { CustomerContractStatusField } from '../CustomerContractStatusField'
 import { useId, type Dispatch, type SetStateAction } from 'react'
 import { InsuranceInline } from '../../../../components/customer/CustomerForm'
 import {
@@ -116,6 +117,8 @@ export function CustomerBasicCoreEditFields({
             onChange={(value) => patch({ carrier: value })}
           />
         </label>
+        <CustomerContractStatusField value={draft.contractStatus ?? 'CONTRACTED'}
+          onChange={(contractStatus) => patch({ contractStatus })} disabled={disabled} />
         <CustomerSmsOptOutField
           checked={draft.smsOptOut === true}
           onChange={(checked) => patch({ smsOptOut: checked })}

@@ -25,6 +25,7 @@ function buildSearchQuery(filters: SmsBulkRecipientFilters): string {
   if (filters.insuranceAgeTo.trim()) {
     params.set('insuranceAgeTo', filters.insuranceAgeTo.trim())
   }
+  if (filters.contractStatus) params.set('contractStatus', filters.contractStatus)
   params.set('includeBlocked', 'false')
   const qs = params.toString()
   return qs ? `?${qs}` : ''

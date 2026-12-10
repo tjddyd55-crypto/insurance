@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchSmsRecipientGroupMembers } from '../api/smsRecipientGroupsApi'
-import type { SmsBulkSearchCustomer, SmsRecipientGroupSummary } from '../types/smsBulkRecipient.types'
+import type { SmsBulkSearchCustomer, SmsCustomerContractScope, SmsRecipientGroupSummary } from '../types/smsBulkRecipient.types'
 import {
   buildSmsSendCustomerIdsText,
   buildSmsSendGroupSummary,
@@ -11,10 +11,11 @@ import {
 type Params = {
   token: string | null | undefined
   groups: SmsRecipientGroupSummary[]
+  contractStatus?: SmsCustomerContractScope
   onCustomerIdsTextChange: (customerIdsText: string) => void
 }
 
-export function useSmsSendGroupSelection({ token, groups, onCustomerIdsTextChange }: Params) {
+export function useSmsSendGroupSelection({ token, groups, contractStatus = 'ALL', onCustomerIdsTextChange }: Params) {
   const [selectedGroupId, setSelectedGroupId] = useState('')
   const [groupSummary, setGroupSummary] = useState<SmsSendGroupSummary | null>(null)
   const [isLoadingGroupMembers, setIsLoadingGroupMembers] = useState(false)
@@ -31,10 +32,11 @@ export function useSmsSendGroupSelection({ token, groups, onCustomerIdsTextChang
   )
 
   const applyGroupMembers = useCallback((customers: SmsBulkSearchCustomer[]) => {
-    setGroupMembers(customers)
-    setGroupSummary(buildSmsSendGroupSummary(customers))
-    onCustomerIdsTextChangeRef.current(buildSmsSendCustomerIdsText(customers))
-  }, [])
+    const eligible = customers.filter((row) => contractStatus === 'ALL' || (row.contractStatus ?? 'CONTRACTED') === contractStatus)
+    setGroupMembers(eligible)
+    setGroupSummary(buildSmsSendGroupSummary(eligible))
+    onCustomerIdsTextChangeRef.current(buildSmsSendCustomerIdsText(eligible))
+  }, [contractStatus])
 
   const clearGroupSelectionState = useCallback(() => {
     setGroupMembers([])

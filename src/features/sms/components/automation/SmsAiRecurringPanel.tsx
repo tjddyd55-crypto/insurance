@@ -1,3 +1,4 @@
+import { SmsContractStatusSelect } from '../SmsContractStatusSelect'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import FormButton from '../../../../components/form/FormButton'
@@ -474,6 +475,8 @@ export default function SmsAiRecurringPanel({ state, variant }: Props) {
                     ]}
                   />
                 </label>
+                <SmsContractStatusSelect value={state.config.contractStatus}
+                  onChange={(contractStatus) => state.setConfig({ ...state.config, contractStatus })} />
                 {state.config.targetType !== 'all_sendable' ? (
                   <label className="sms-automation-rules__field">
                     <span className="sms-automation-rules__label">대상 그룹</span>

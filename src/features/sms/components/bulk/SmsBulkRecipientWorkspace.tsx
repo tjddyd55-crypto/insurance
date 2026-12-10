@@ -10,6 +10,7 @@ import SmsBulkGroupsPanel from './SmsBulkGroupsPanel'
 import SmsAiGroupPanel from './SmsAiGroupPanel'
 import { useSmsAiGroupState } from '../../hooks/useSmsAiGroupState'
 import { consumeAiGroupRecreatePrefillName } from '../../utils/smsAiGroupRecreatePrefill'
+import { SmsContractStatusSelect } from '../SmsContractStatusSelect'
 import SmsBulkPersonRow from './SmsBulkPersonRow'
 
 type SmsBulkRecipientWorkspaceProps = {
@@ -657,6 +658,12 @@ export default function SmsBulkRecipientWorkspace({
   const searchPanel = (
     <>
       <h2 className="sms-bulk-panel__title">1. 고객 찾기</h2>
+      <SmsContractStatusSelect value={bulkState.filters.contractStatus} disabled={panelBusy}
+        onChange={(contractStatus) => {
+          const next = { ...bulkState.filters, contractStatus }
+          bulkState.setFilters(next)
+          void bulkState.runSearch(next)
+        }} />
       <FilterFields bulkState={bulkState} disabled={panelBusy} layout={variant} />
       <SearchResultsPanel bulkState={bulkState} disabled={panelBusy} layout={variant} />
     </>
