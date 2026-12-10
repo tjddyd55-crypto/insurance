@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useAuth } from '../../auth/AuthProvider'
 import InsuranceClaimSubnav from './InsuranceClaimSubnav'
 
 type ClaimPageShellProps = {
@@ -7,6 +8,7 @@ type ClaimPageShellProps = {
   headerExtra?: ReactNode
   children: ReactNode
   className?: string
+  onTabNavigate?: (path: string) => void
 }
 
 export default function ClaimPageShell({
@@ -15,20 +17,27 @@ export default function ClaimPageShell({
   headerExtra,
   children,
   className,
+  onTabNavigate,
 }: ClaimPageShellProps) {
+  const { user } = useAuth()
   const rootClass = ['page', 'insurance-claim-page', 'insurance-claim-shell', className]
     .filter(Boolean)
     .join(' ')
 
-  return (
-    <main className={rootClass}>
-      <InsuranceClaimSubnav />
+  const body = <>
       {title || subtitle || headerExtra ? <header className="page-header insurance-claim-shell__header">
         {title ? <h1>{title}</h1> : null}
         {subtitle ? <p>{subtitle}</p> : null}
         {headerExtra}
       </header> : null}
       {children}
+    </>
+  return (
+    <main className={rootClass}>
+      <InsuranceClaimSubnav onNavigate={onTabNavigate} />
+      {user?.role === 'USER'
+        ? <div id="customer-workspace-page-panel" className="claim-index-paper sms-module__content" role="tabpanel">{body}</div>
+        : body}
     </main>
   )
 }

@@ -622,7 +622,6 @@ export default function InsuranceCompanyContactsViewPage({
                 <GeneralRequestCard
                   key={`${c.companyCode}:${c.id}`}
                   entry={c}
-                  onCopyFeedback={showCopyFeedback}
                   logoPath={resolveLogoPath('GENERAL', c.name)}
                 />
               ) : (
@@ -631,7 +630,6 @@ export default function InsuranceCompanyContactsViewPage({
                   variant="directory"
                   entry={c}
                   showEditButton={false}
-                  onCopyFeedback={showCopyFeedback}
                   changeSummary={isPersonalMode ? undefined : changeSummaries.get(String(c.id))}
                   logoPath={resolveLogoPath(activeTab, c.name)}
                 />

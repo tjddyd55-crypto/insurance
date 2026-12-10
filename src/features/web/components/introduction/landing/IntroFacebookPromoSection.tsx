@@ -1,29 +1,15 @@
-import { useCallback, useState } from 'react'
+import { copyTextToClipboard } from '../../../../../lib/clipboard'
+import { useCallback } from 'react'
 
 import {
-  FACEBOOK_INTRO_PROMO_COPY_FAILED,
-  FACEBOOK_INTRO_PROMO_COPY_SUCCESS,
   getPublicFacebookPromoCode,
 } from '../../../config/facebookIntroductionPromo'
 
 export function IntroFacebookPromoSection() {
   const promoCode = getPublicFacebookPromoCode()
-  const [copyMessage, setCopyMessage] = useState('')
 
   const handleCopy = useCallback(async () => {
-    if (!promoCode) {
-      setCopyMessage(FACEBOOK_INTRO_PROMO_COPY_FAILED)
-      return
-    }
-    try {
-      if (!navigator?.clipboard?.writeText) {
-        throw new Error('clipboard unavailable')
-      }
-      await navigator.clipboard.writeText(promoCode)
-      setCopyMessage(FACEBOOK_INTRO_PROMO_COPY_SUCCESS)
-    } catch {
-      setCopyMessage(FACEBOOK_INTRO_PROMO_COPY_FAILED)
-    }
+    if (promoCode) await copyTextToClipboard(promoCode)
   }, [promoCode])
 
   return (
@@ -49,11 +35,6 @@ export function IntroFacebookPromoSection() {
         <p className="intro-landing-promo__hint">
           회원가입 후 결제 화면에서 위 프로모션 코드를 입력해 주세요.
         </p>
-        {copyMessage ? (
-          <p className="intro-landing-promo__status" role="status" aria-live="polite">
-            {copyMessage}
-          </p>
-        ) : null}
       </div>
     </section>
   )

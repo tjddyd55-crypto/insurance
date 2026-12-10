@@ -399,9 +399,13 @@ export default function ClaimCaseWizardPage() {
   const customer = registeredCustomer?.id === customerId && registeredCustomer ? registeredCustomer : caseRecord?.commonData?.insured
   const birth = customer?.birthDate?.match(/^(\d{4})[-./]?(\d{2})[-./]?(\d{2})/)?.slice(1).join('.') || formatBirthYmdDotFromSsn(customer?.ssn)
   const customerInfo = [birth === '-' ? '' : birth, customer?.phone ? formatCustomerPhoneUi(customer.phone) : ''].filter(Boolean).join(' · ')
-  const openCustomerHistory = async () => {
-    if (!caseRecord?.customerId || !commonData) return
-    const url = `/insurance-claim/customers/${caseRecord.customerId}`
+  const navigateFromDraft = async (url: string) => {
+    if (companiesBusy || finalSaving || saveState === 'saving') return
+    if (!caseRecord || !commonData) { navigate(url); return }
+    if (signaturePending) {
+      setSaveError('입력한 서명을 먼저 저장해 주세요.')
+      return
+    }
     if (caseId == null) {
       if (selectedCompanyIds.length || JSON.stringify(commonData) !== JSON.stringify(caseRecord.commonData)) {
         await saveNewDraft(commonData, url)
@@ -461,10 +465,11 @@ export default function ClaimCaseWizardPage() {
       title={customer?.name || (loading ? '불러오는 중…' : '보험금 청구')}
       subtitle={customerInfo || undefined}
       headerExtra={caseRecord?.customerId ? (
-        <FormButton htmlType="button" variant="secondary" disabled={companiesBusy || saveState === 'saving'} onClick={() => void openCustomerHistory()}>
+        <FormButton htmlType="button" variant="secondary" disabled={companiesBusy || saveState === 'saving'} onClick={() => void navigateFromDraft(`/insurance-claim/customers/${caseRecord.customerId}`)}>
           고객 통합 이력
         </FormButton>
       ) : null}
+      onTabNavigate={path => void navigateFromDraft(path)}
       className="insurance-claim-single-page"
     >
       {confirmDialog}
