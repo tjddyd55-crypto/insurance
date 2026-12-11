@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import FormInput from '../../../components/form/FormInput'
 import { ConfirmDialog } from '../../../components/dialog/ConfirmDialog'
 import { PrintPortal } from './AccountPrintFlow'
-import { buildAccountPrintData, type AccountPrintData, type PrintOrientation } from './accountPrintLayout'
+import { buildAccountPrintData, type AccountPrintData, type PrintOrientation } from './accountPrintMetrics'
 import type { UserInsurerAccountRow } from '../api/userInsurerAccountsApi'
 
 export function useAccountPrintFlow(accounts: readonly UserInsurerAccountRow[]) {

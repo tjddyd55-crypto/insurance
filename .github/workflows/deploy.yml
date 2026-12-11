@@ -42,8 +42,8 @@ jobs:
           DESKTOP_VERSION=$(node -p "require('./package.json').version")
           echo "DESKTOP_VERSION=${DESKTOP_VERSION}" >> "$GITHUB_ENV"
 
-      - name: Build and publish Electron (Windows)
-        run: npm run build:desktop -- --publish always
+      - name: Build Electron installer on Windows
+        run: npm run build:desktop -- --publish ${{ github.ref_name == 'main' && 'always' || 'never' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Electron은 file:// 런타임이라 same-origin API가 없다. 빌드 타임에 prod 호스트를 번들에 박는다.

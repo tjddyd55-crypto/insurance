@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { AccountPrintLayout } from './AccountPrintLayout'
 import { getAccountPrintCss } from './accountPrintStyles'
-import type { AccountPrintData, PrintOrientation } from './accountPrintLayout'
+import type { AccountPrintData, PrintOrientation } from './accountPrintMetrics'
 import { fitAccountPrintSheet } from './fitAccountPrintSheet'
 
 export function PrintPortal({ data, orientation = data.orientation ?? 'landscape', onDone }: { data: AccountPrintData; orientation?: PrintOrientation; onDone: () => void }) {
