@@ -44,3 +44,15 @@ test('computeScheduledNextRunAt: daily returns future', () => {
   assert.ok(iso)
   assert.ok(Date.parse(iso) > Date.now())
 })
+
+test('monthly uses the last calendar day in Seoul and does not rerun after the scheduled minute', () => {
+  const input = { scheduleType: 'monthly', monthDay: 31, sendTime: '09:00' }
+  assert.equal(computeScheduledNextRunAt(input, new Date('2028-02-28T14:59:00Z')), '2028-02-29T00:00:00.000Z')
+  assert.equal(computeScheduledNextRunAt(input, new Date('2028-02-29T00:00:00Z')), '2028-03-31T00:00:00.000Z')
+  assert.equal(computeScheduledNextRunAt(input, new Date('2027-02-27T15:00:00Z')), '2027-02-28T00:00:00.000Z')
+})
+
+test('once rejects a date that JavaScript would normalize into a different month', () => {
+  const now = new Date('2027-01-01T00:00:00Z')
+  assert.equal(computeScheduledNextRunAt({ scheduleType: 'once', sendDate: '2027-02-29', sendTime: '09:00' }, now), null)
+})

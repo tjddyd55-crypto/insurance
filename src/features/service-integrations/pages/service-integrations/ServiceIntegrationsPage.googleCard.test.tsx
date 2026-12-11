@@ -1,12 +1,12 @@
+import { googleCallbackMessage } from '../../hooks/useServiceIntegrationsState'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import {
-  googleConnectErrorMessage,
   readServiceIntegrationConnectResult,
   type ServiceIntegrationCard,
 } from '../../api/serviceIntegrationsApi'
-import type { ServiceIntegrationsViewProps } from '../../hooks/useServiceIntegrationsState'
+import type { ServiceIntegrationsShellViewProps } from '../ServiceIntegrationsPage'
 import ServiceIntegrationsMobileView from './ServiceIntegrationsMobileView'
 import ServiceIntegrationsPCView from './ServiceIntegrationsPCView'
 
@@ -25,14 +25,23 @@ function googleCard(overrides: Partial<ServiceIntegrationCard>): ServiceIntegrat
     secretMasked: null,
     sender: '',
     accountLabel: '',
-    connectedAt: null,
     settingsPath: null,
     ...overrides,
   }
 }
 
 function render(card: ServiceIntegrationCard, mobile = false) {
-  const props: ServiceIntegrationsViewProps = {
+  const props: ServiceIntegrationsShellViewProps = {
+    aligo: {
+      loading: false, busy: false, error: null, authRequired: false, settingsLoaded: true,
+      moduleDisabled: false, notice: null, settings: null, optOuts: [], balanceText: null,
+      settingsForm: { aligoUserIdChange: '', apiKeyChange: '', defaultSenderChange: '', adDisplayNameChange: '', testReceiver: '', testMessage: '' },
+      optOutForm: { phone: '', reason: '' },
+      setSettingsForm: () => undefined, setOptOutForm: () => undefined,
+      handleSaveSettings: async () => undefined, handleDeleteSettings: async () => undefined,
+      handleTestSend: async () => undefined, handleFetchBalance: async () => undefined,
+      handleAddOptOut: async () => undefined, handleRemoveOptOut: async () => undefined, reload: async () => undefined,
+    },
     loading: false,
     error: '',
     notice: '',
@@ -53,66 +62,50 @@ describe('서비스 연동 Google 카드', () => {
     for (const mobile of [false, true]) {
       const html = render(googleCard({}), mobile)
       expect(html).toContain('미연동')
-      expect(html).toContain('Google 연결')
-      expect(html).toMatch(/disabled=""[^>]*>연결 해제|연결 해제/)
-      expect(html).not.toContain('계정</dt>')
+      expect(html).toContain('>연동<')
+      expect(html).toMatch(/disabled=""[^>]*>해제</)
+      expect(html).not.toContain('Google 계정</dt>')
     }
   })
 
-  it('연결됨: 카드 제목 Google, 연동됨, email, 사용 중 Calendar · Tasks, 다시 연결/연결 해제', () => {
-    const html = render(googleCard({
-      status: 'connected',
-      accountLabel: 'alice@example.com',
-      connectedAt: '2026-10-02T01:00:00.000Z',
-      lastSyncedAt: '2026-10-02T01:05:00.000Z',
-      needsReconsent: false,
-      products: {
-        calendar: { status: 'available', scopeGranted: true, readOnly: true },
-        tasks: { status: 'available', scopeGranted: true, needsReconsent: false, readOnly: true },
-      },
-    }))
+  const readOnlyGrants = {
+    calendarRead: true, tasksRead: true, writeEnabled: false,
+    calendarWrite: false, tasksWrite: false, driveEnabled: false, drive: false,
+  }
+
+  it('연동된 계정은 현재 읽기 권한과 계정 정보를 표시한다', () => {
+    const html = render(googleCard({ status: 'connected', accountLabel: 'alice@example.com', grants: readOnlyGrants }))
     expect(html).toContain('<h3>Google</h3>')
     expect(html).toContain('연동됨')
     expect(html).toContain('alice@example.com')
-    expect(html).toContain('사용 중')
-    expect(html).toContain('Google Calendar · Google Tasks (읽기 전용)')
-    expect(html).not.toContain('Google Tasks 읽기 권한이 없습니다')
-    expect(html).toContain('다시 연결')
-    expect(html).toContain('연결 해제')
-    expect(html).toContain('마지막 조회')
+    expect(html).toContain('Calendar 허용 · Tasks 허용')
+    expect(html).toContain('다시 연동')
+    expect(html).toContain('>해제<')
+    expect(html).toContain('마지막 동기화')
     expect(html).not.toContain('자격 증명')
   })
 
-  it('Tasks scope 없음(이전 Calendar 전용 동의): Calendar 만 사용 중 + 다시 연결 안내', () => {
+  it('Calendar에만 동의한 계정은 Tasks 미허용 상태를 표시한다', () => {
     for (const mobile of [false, true]) {
       const html = render(googleCard({
-        status: 'connected',
-        accountLabel: 'alice@example.com',
-        needsReconsent: true,
-        products: {
-          calendar: { status: 'available', scopeGranted: true, readOnly: true },
-          tasks: { status: 'scope_missing', scopeGranted: false, needsReconsent: true, readOnly: true },
-        },
+        status: 'connected', accountLabel: 'alice@example.com', grants: { ...readOnlyGrants, tasksRead: false },
       }), mobile)
       expect(html).toContain('연동됨')
-      expect(html).toContain('Google Calendar (읽기 전용)')
-      expect(html).not.toContain('Google Calendar · Google Tasks')
-      expect(html).toContain('Google Tasks 읽기 권한이 없습니다. 다시 연결하면 Google 할 일도 일정 관리에서 볼 수 있습니다.')
-      expect(html).toContain('다시 연결')
+      expect(html).toContain('Calendar 허용 · Tasks 미허용')
+      expect(html).toContain('다시 연동')
     }
   })
 
-  it('재연결 필요: 안내와 다시 연결', () => {
-    const html = render(googleCard({ status: 'needs_reauth', accountLabel: 'alice@example.com' }))
-    expect(html).toContain('재연결 필요')
-    expect(html).toContain('Google 연결이 만료되었거나 권한이 취소되었습니다. 다시 연결해 주세요.')
-    expect(html).toContain('다시 연결')
+  it('연동 오류 상태에서도 다시 연동할 수 있다', () => {
+    const html = render(googleCard({ status: 'error', accountLabel: 'alice@example.com' }))
+    expect(html).toContain('오류')
+    expect(html).toContain('다시 연동')
   })
 
   it('미설정: 연결 버튼 비활성', () => {
     const html = render(googleCard({ status: 'unconfigured', availability: 'unconfigured' }))
     expect(html).toContain('미설정')
-    expect(html).toMatch(/disabled=""[^>]*>Google 연결/)
+    expect(html).toMatch(/disabled=""[^>]*>연동</)
   })
 
   it('connect 응답의 이동 주소는 accounts.google.com 일 때만 따른다', () => {
@@ -123,20 +116,20 @@ describe('서비스 연동 Google 카드', () => {
   })
 
   it('callback 오류 reason 을 이해 가능한 문구로', () => {
-    expect(googleConnectErrorMessage('access_denied')).toContain('취소')
-    expect(googleConnectErrorMessage('session_mismatch')).toContain('다시 시도')
-    expect(googleConnectErrorMessage('scope_missing')).toContain('Calendar')
-    expect(googleConnectErrorMessage('???')).toContain('연결하지 못했습니다')
+    expect(googleCallbackMessage('error', 'access_denied').error).toContain('취소')
+    expect(googleCallbackMessage('drive_error', 'account_mismatch').error).toContain('다시 시도')
+    expect(googleCallbackMessage('write_connected', 'write_scope_partial').notice).toContain('Calendar')
+    expect(googleCallbackMessage('error', '???').error).toContain('연결에 실패했습니다')
   })
 
   it('검증 기간 허용 목록 밖(connectAllowed=false): Google 연동 준비 중 버튼 비활성, Google 연결 버튼 없음', () => {
     for (const mobile of [false, true]) {
       const html = render(googleCard({ connectAllowed: false }), mobile)
       expect(html).toMatch(/disabled=""[^>]*>Google 연동 준비 중</)
-      expect(html).not.toContain('>Google 연결<')
+      expect(html).not.toContain('>연동<')
     }
     const allowed = render(googleCard({ connectAllowed: true }))
-    expect(allowed).toContain('Google 연결')
+    expect(allowed).toContain('>연동<')
     expect(allowed).not.toContain('Google 연동 준비 중')
   })
 })

@@ -39,8 +39,8 @@ describe('customerBasicInlineEdit', () => {
       /\.customers-page--pc \.customer-detail-read--accordion \.customer-detail-accordion\s*\{[^}]*width:\s*100%/s,
     )
     expect(indexCss).toMatch(
-      /\.customer-basic-core-edit-fields\s*\{[^}]*max-width:\s*none/s,
+      /\.customer-basic-core-edit-fields--inline\s*\{[^}]*max-width:\s*none/s,
     )
-    expect(indexCss).not.toMatch(/\.customer-basic-core-edit-fields\s*\{[^}]*max-width:\s*720px/s)
+    expect(indexCss).not.toMatch(/\.customer-basic-core-edit-fields--inline\s*\{[^}]*max-width:\s*720px/s)
   })
 })

@@ -59,7 +59,7 @@ describe('customerQuickCrudValidation', () => {
         dateValue: '2026-01-01',
         memo: '',
       }),
-    ).toContain('알림일')
+    ).toContain('기념일')
     expect(
       getCustomerSpecialDateQuickCrudValidationError({
         purposeType: 'CELEBRATION',

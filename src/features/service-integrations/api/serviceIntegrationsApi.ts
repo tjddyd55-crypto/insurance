@@ -17,6 +17,7 @@ export type ServiceIntegrationCard = {
   sender: string
   accountLabel: string
   settingsPath: string | null
+  connectAllowed?: boolean
   /** t311: Google 카드 기능별 권한(쓰기·Drive 는 서버 플래그 ON 일 때만 enabled). */
   grants?: {
     calendarRead: boolean
@@ -64,12 +65,22 @@ export function readServiceIntegrationProviders(payload: unknown): ServiceIntegr
   return []
 }
 
+export function isGoogleAuthUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname === 'accounts.google.com'
+      && !url.username && !url.password && !url.port
+  } catch {
+    return false
+  }
+}
+
 export function readServiceIntegrationConnectResult(payload: unknown): { path?: string; url?: string } {
   if (!payload || typeof payload !== 'object') {
     return {}
   }
   const body = payload as { path?: unknown; url?: unknown; data?: unknown }
-  if (typeof body.url === 'string' && body.url.trim()) {
+  if (typeof body.url === 'string' && isGoogleAuthUrl(body.url.trim())) {
     return { url: body.url.trim() }
   }
   if (typeof body.path === 'string' && body.path.trim()) {
@@ -77,7 +88,7 @@ export function readServiceIntegrationConnectResult(payload: unknown): { path?: 
   }
   if (body.data && typeof body.data === 'object') {
     const nested = body.data as { path?: unknown; url?: unknown; action?: unknown }
-    if (typeof nested.url === 'string' && nested.url.trim()) {
+    if (typeof nested.url === 'string' && isGoogleAuthUrl(nested.url.trim())) {
       return { url: nested.url.trim() }
     }
     if (typeof nested.path === 'string' && nested.path.trim()) {
