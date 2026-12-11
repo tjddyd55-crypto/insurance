@@ -91,6 +91,7 @@ export default function ServiceIntegrationCards({
           <div className="service-integrations-page__grid">
             {group.items.map((provider) => {
               const unconfigured = provider.status === 'unconfigured'
+              const connectRestricted = provider.connectAllowed === false
               const connected = provider.status === 'connected' || provider.status === 'error'
               return (
                 <article key={provider.key} className="service-integrations-page__card">
@@ -155,10 +156,10 @@ export default function ServiceIntegrationCards({
                     <FormButton
                       htmlType="button"
                       variant="primary"
-                      disabled={unconfigured || Boolean(busyKey)}
+                      disabled={unconfigured || connectRestricted || Boolean(busyKey)}
                       onClick={() => onConnect(provider)}
                     >
-                      {connectLabel(provider, connected || Boolean(provider.key === 'google_drive' && provider.accountLabel))}
+                      {connectRestricted ? 'Google 연동 준비 중' : connectLabel(provider, connected || Boolean(provider.key === 'google_drive' && provider.accountLabel))}
                     </FormButton>
                     {provider.key === 'google_drive' ? null : <FormButton
                       htmlType="button"

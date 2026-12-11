@@ -1,3 +1,4 @@
+import { isGoogleAuthUrl } from '../api/serviceIntegrationsApi'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
@@ -30,7 +31,7 @@ function errorMessage(error: unknown): string {
   return '서비스 연동 정보를 불러오지 못했습니다.'
 }
 
-function googleCallbackMessage(google: string | null, reason: string | null): { notice?: string; error?: string } {
+export function googleCallbackMessage(google: string | null, reason: string | null): { notice?: string; error?: string } {
   if (google === 'connected') {
     if (reason === 'tasks_scope_missing') {
       return { notice: 'Google 계정이 연결되었습니다. Tasks 읽기 권한이 없어 할 일 일부가 표시되지 않을 수 있습니다.' }
@@ -64,15 +65,6 @@ export const GOOGLE_DRIVE_CARD_KEY = 'google_drive'
 /** 데스크톱 앱 Google 연동: 시스템 브라우저 동의 후 상태를 다시 읽는 간격·최대 시간(서버 state TTL 10분). */
 export const DESKTOP_OAUTH_POLL_MS = 4000
 export const DESKTOP_OAUTH_WATCH_MS = 10 * 60 * 1000
-
-function isGoogleAuthUrl(raw: string): boolean {
-  try {
-    const url = new URL(raw)
-    return url.protocol === 'https:' && url.hostname === 'accounts.google.com'
-  } catch {
-    return false
-  }
-}
 
 /** 데스크톱(Electron) 앱 안에서 실행 중인가. preload 가 electronAPI 를 노출한다. */
 export function isDesktopAppRuntime(): boolean {
@@ -198,6 +190,10 @@ export function useServiceIntegrationsState(): ServiceIntegrationsViewProps {
           return
         }
         if (result.url) {
+          if (!isGoogleAuthUrl(result.url)) {
+            setError('Google 연동 주소가 올바르지 않습니다.')
+            return
+          }
           window.location.assign(result.url)
           return
         }

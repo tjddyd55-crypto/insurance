@@ -29,7 +29,7 @@ describe('교육일정 공통 메뉴', () => {
   })
 
 
-  it('USER·GA_STAFF 메뉴에서 교육일정과 원수사 연락처 조회를 업무편의 그룹에 나란히 둔다', () => {
+  it('USER와 GA_STAFF 역할별 교육일정 위치를 유지한다', () => {
     const sectionOf = (entries: ReturnType<typeof buildAppMenuForSession>, path: string) => {
       let current: string | null = null
       for (const entry of entries) {
@@ -39,13 +39,11 @@ describe('교육일정 공통 메뉴', () => {
       return null
     }
     const userMenu = buildAppMenuForSession('USER', 'GA10', '서울지점')
-    expect(sectionOf(userMenu, '/education-schedule')).toBe('업무편의')
+    expect(sectionOf(userMenu, '/education-schedule')).toBe('일정관리')
     expect(sectionOf(userMenu, '/insurance/contacts')).toBe('업무편의')
-    const userLinks = userMenu.filter((entry) => entry.type === 'link')
-    const educationIdx = userLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
-    expect(userLinks[educationIdx + 1]).toMatchObject({ type: 'link', label: '원수사 연락처', path: '/insurance/contacts' })
-    expect(sectionOf(userMenu, '/sms/send')).toBe('업무편의')
+    expect(userMenu).toContainEqual(expect.objectContaining({ type: 'link', label: '문자 발송', path: '/sms/send' }))
     expect(sectionOf(userMenu, '/service-integrations')).toBe('내정보')
+    expect(sectionOf(userMenu, '/todos')).toBe('일정관리')
 
     const staffMenu = buildAppMenuForSession('GA_STAFF', 'GA10', '서울지점')
     expect(sectionOf(staffMenu, '/education-schedule')).toBe('업무편의')

@@ -19,6 +19,8 @@ function seoulOnceIso(sendDate, sendTime) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(sendDate ?? ''))) {
     return null
   }
+  const day = new Date(`${sendDate}T00:00:00Z`)
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== sendDate) return null
   const time = parseSendTime(sendTime)
   if (!time) {
     return null
@@ -29,7 +31,7 @@ function seoulOnceIso(sendDate, sendTime) {
   return Number.isNaN(candidate.getTime()) ? null : candidate.toISOString()
 }
 
-function seoulNowParts() {
+function seoulNowParts(now) {
   const fmt = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
     year: 'numeric',
@@ -39,19 +41,19 @@ function seoulNowParts() {
     minute: '2-digit',
     hour12: false,
   })
-  const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((p) => [p.type, p.value]))
+  const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]))
   return {
     year: Number(parts.year),
     month: Number(parts.month),
     day: Number(parts.day),
     hour: Number(parts.hour === '24' ? '0' : parts.hour),
     minute: Number(parts.minute),
-    weekday: new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(new Date()),
+    weekday: new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(now),
   }
 }
 
-function seoulWeekdayNumber() {
-  const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(new Date())
+function seoulWeekdayNumber(now) {
+  const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(now)
   const map = { Sun: 7, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
   return map[wd] ?? 1
 }
@@ -73,7 +75,7 @@ function buildSeoulIso(y, m, d, hour, minute) {
  * }} input
  * @returns {string | null}
  */
-export function computeScheduledNextRunAt(input) {
+export function computeScheduledNextRunAt(input, now = new Date()) {
   if (input.enabled === false) {
     return null
   }
@@ -82,8 +84,7 @@ export function computeScheduledNextRunAt(input) {
     return null
   }
   const { hour, minute } = time
-  const nowIso = new Date().toISOString()
-  const nowMs = Date.parse(nowIso)
+  const nowMs = now.getTime()
 
   if (input.scheduleType === 'once') {
     const iso = seoulOnceIso(input.sendDate, input.sendTime)
@@ -93,7 +94,7 @@ export function computeScheduledNextRunAt(input) {
     return Date.parse(iso) > nowMs ? iso : null
   }
 
-  const seoul = seoulNowParts()
+  const seoul = seoulNowParts(now)
 
   if (input.scheduleType === 'daily') {
     let iso = buildSeoulIso(seoul.year, seoul.month, seoul.day, hour, minute)
@@ -113,7 +114,7 @@ export function computeScheduledNextRunAt(input) {
     if (!weekdays.length) {
       return null
     }
-    const jsWeekday = seoulWeekdayNumber()
+    const jsWeekday = seoulWeekdayNumber(now)
     for (let offset = 0; offset <= 7; offset += 1) {
       const day = ((jsWeekday - 1 + offset) % 7) + 1
       if (!weekdays.includes(day)) {
@@ -131,14 +132,15 @@ export function computeScheduledNextRunAt(input) {
 
   if (input.scheduleType === 'monthly') {
     const day = Number(input.monthDay ?? 1)
-    if (!Number.isFinite(day) || day < 1 || day > 31) {
+    if (!Number.isInteger(day) || day < 1 || day > 31) {
       return null
     }
-    let iso = buildSeoulIso(seoul.year, seoul.month, day, hour, minute)
+    const lastDay = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate()
+    let iso = buildSeoulIso(seoul.year, seoul.month, Math.min(day, lastDay(seoul.year, seoul.month)), hour, minute)
     if (iso && Date.parse(iso) <= nowMs) {
       const nextMonth = seoul.month === 12 ? 1 : seoul.month + 1
       const nextYear = seoul.month === 12 ? seoul.year + 1 : seoul.year
-      iso = buildSeoulIso(nextYear, nextMonth, day, hour, minute)
+      iso = buildSeoulIso(nextYear, nextMonth, Math.min(day, lastDay(nextYear, nextMonth)), hour, minute)
     }
     return iso
   }

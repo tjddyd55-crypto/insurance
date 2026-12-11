@@ -50,6 +50,7 @@ import { assertSmsModuleFeatureEnabled, assertSmsRealSendAllowed } from './sms/s
 import {
   createScheduledMessage,
   deleteScheduledMessage,
+  listScheduledMessageRuns,
   listScheduledMessages,
   queueDueScheduledMessages,
   runScheduledMessageNow,
@@ -812,6 +813,25 @@ export function registerSmsModuleApi(apiRouter, ctx) {
     try {
       const scope = await resolveSmsAuthContext(pool, req)
       const data = await listScheduledMessages(pool, scope)
+      res.json({ success: true, data })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.get('/sms/scheduled/:id/runs', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const id = Number(req.params.id)
+      if (!Number.isSafeInteger(id) || id < 1) {
+        res.status(400).json({ success: false, message: '잘못된 예약 ID입니다.', code: 'sms_scheduled_invalid_id' })
+        return
+      }
+      const data = await listScheduledMessageRuns(pool, scope, id)
       res.json({ success: true, data })
     } catch (e) {
       if (e?.status) {

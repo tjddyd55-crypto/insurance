@@ -31,11 +31,11 @@ describe('resolveBillingCheckoutMode', () => {
 })
 
 describe('canApplyPromotionCodeOnCheckout', () => {
-  it('allows coupon entry for all checkout modes', () => {
+  it('allows coupon entry only when checkout requires payment', () => {
     expect(canApplyPromotionCodeOnCheckout('pending_payment')).toBe(true)
     expect(canApplyPromotionCodeOnCheckout('payment_required')).toBe(true)
-    expect(canApplyPromotionCodeOnCheckout('trialing')).toBe(true)
-    expect(canApplyPromotionCodeOnCheckout('active_paid')).toBe(true)
-    expect(canApplyPromotionCodeOnCheckout('legacy_entitled')).toBe(true)
+    expect(canApplyPromotionCodeOnCheckout('trialing')).toBe(false)
+    expect(canApplyPromotionCodeOnCheckout('active_paid')).toBe(false)
+    expect(canApplyPromotionCodeOnCheckout('legacy_entitled')).toBe(false)
   })
 })

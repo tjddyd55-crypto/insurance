@@ -2,6 +2,7 @@ import type { CustomerRecord } from '../domain/types'
 import { normalizeCustomerNotesBag } from '../domain/types'
 import { calculateInsuranceInfo, formatDateYmdInput, formatInsuranceUiDate } from './insuranceInfo'
 import {
+  formatCustomerPhoneUi,
   CUSTOMER_MEDICAL_QUESTION_HINT,
   CUSTOMER_MEDICAL_QUESTION_TEXT,
 } from './customerDisplayFormat'
@@ -13,7 +14,7 @@ export function buildKakaoCustomerCopyText(data: CustomerRecord | Partial<Custom
   const c = data as Partial<CustomerRecord>
   const name = String(c.name ?? '')
   const ssn = String(c.ssn ?? '')
-  const phone = String(c.phone ?? '')
+  const phone = formatCustomerPhoneUi(c.phone)
   const carrier = formatCustomerMobileCarrierDisplay(c.carrier)
   const address = String(c.address ?? '')
   const height = String(c.height ?? '').trim()
