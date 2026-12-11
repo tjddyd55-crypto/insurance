@@ -1,6 +1,6 @@
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { loadSmsRecipientGroupMembers } from './smsRecipientGroupService.js'
-import { computeScheduledNextRunAt, assertScheduledNextRunInFuture } from './smsScheduledNextRun.js'
+import { computeScheduledNextRunAt, assertScheduledNextRunInFuture, toScheduledDate } from './smsScheduledNextRun.js'
 import {
   lockScheduledMessageById,
   queueDueScheduledMessages,
@@ -8,15 +8,6 @@ import {
   recoverStaleProcessing,
 } from './smsScheduledQueueService.js'
 import { runSmsSendWorkerOnce } from './smsSendWorkerService.js'
-
-function toScheduledDate(value) {
-  if (value instanceof Date && Number.isFinite(value.getTime())) {
-    const month = String(value.getMonth() + 1).padStart(2, '0')
-    const day = String(value.getDate()).padStart(2, '0')
-    return `${value.getFullYear()}-${month}-${day}`
-  }
-  return value ? String(value).slice(0, 10) : null
-}
 
 function getScheduleBounds(scheduleType, input, row = {}) {
   if (scheduleType === 'once') return { startDate: null, endDate: null }
