@@ -143,9 +143,9 @@ export async function createScheduledMessage(executor, scope, input) {
     enabled,
   })
 
-  if (scheduleType === 'once') {
+  if (enabled && scheduleType === 'once') {
     assertScheduledNextRunInFuture(nextRunAt)
-  } else if (!nextRunAt) {
+  } else if (enabled && !nextRunAt) {
     const err = new Error('sms_schedule_invalid')
     err.status = 400
     err.publicMessage = '예약 주기 설정을 확인해 주세요.'
@@ -310,7 +310,7 @@ export async function updateScheduledMessage(executor, scope, id, input) {
     enabled,
   })
 
-  if (scheduleType === 'once') {
+  if (enabled && scheduleType === 'once') {
     assertScheduledNextRunInFuture(nextRunAt)
   } else if (enabled && !nextRunAt) {
     const err = new Error('sms_schedule_invalid')
