@@ -13,6 +13,8 @@ function rowScheduleInput(row) {
   return {
     scheduleType: String(row.schedule_type),
     sendDate: row.send_date ? String(row.send_date).slice(0, 10) : null,
+    startDate: row.start_date_text,
+    endDate: row.end_date_text,
     sendTime: String(row.send_time ?? '').slice(0, 5),
     weekdays: Array.isArray(row.weekdays) ? row.weekdays.map((value) => Number(value)) : [],
     monthDay: row.month_day != null ? Number(row.month_day) : null,
@@ -50,7 +52,7 @@ async function lockNextDueMessage(executor, batchSize = 50) {
       FOR UPDATE SKIP LOCKED
       LIMIT $1
     )
-    RETURNING *
+    RETURNING *, start_date::text AS start_date_text, end_date::text AS end_date_text
     `,
     [batchSize],
   )
@@ -68,7 +70,7 @@ export async function lockScheduledMessageById(executor, scope, id) {
       AND user_id = $3
       AND deleted_at IS NULL
       AND status IN ('active', 'paused')
-    RETURNING *
+    RETURNING *, start_date::text AS start_date_text, end_date::text AS end_date_text
     `,
     [id, scope.tenantId, scope.userId],
   )

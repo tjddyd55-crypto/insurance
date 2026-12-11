@@ -56,3 +56,12 @@ test('once rejects a date that JavaScript would normalize into a different month
   const now = new Date('2027-01-01T00:00:00Z')
   assert.equal(computeScheduledNextRunAt({ scheduleType: 'once', sendDate: '2027-02-29', sendTime: '09:00' }, now), null)
 })
+
+test('recurring reservations start and end on the selected Seoul dates', () => {
+  const schedule = { scheduleType: 'daily', sendTime: '00:00', startDate: '2028-02-29', endDate: '2028-02-29' }
+  const runAt = '2028-02-28T15:00:00.000Z'
+  assert.equal(computeScheduledNextRunAt(schedule, new Date('2028-02-21T10:00:00Z')), runAt)
+  assert.equal(computeScheduledNextRunAt(schedule, new Date(runAt)), null)
+  assert.equal(computeScheduledNextRunAt({ ...schedule, startDate: '2028-02-30' }, new Date('2028-02-21T10:00:00Z')), null)
+  assert.equal(computeScheduledNextRunAt({ ...schedule, scheduleType: 'weekly', weekdays: [3] }, new Date('2028-02-21T10:00:00Z')), null)
+})

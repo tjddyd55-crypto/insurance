@@ -254,7 +254,18 @@ function ScheduledFormPanel({
               onChange={(sendDate) => updateForm({ sendDate })}
             />
           </label>
-        ) : null}
+        ) : (
+          <>
+            <label>
+              반복 시작일 (선택)
+              <AppDateInput value={form.startDate ?? ''} disabled={disabled} onChange={(startDate) => updateForm({ startDate })} />
+            </label>
+            <label>
+              반복 종료일 (선택)
+              <AppDateInput value={form.endDate ?? ''} disabled={disabled} onChange={(endDate) => updateForm({ endDate })} />
+            </label>
+          </>
+        )}
 
         {form.scheduleType === 'weekly' ? (
           <div className="sms-scheduled-form__block">

@@ -19,6 +19,8 @@ export type SmsScheduledMessageDto = {
   messageType: 'info' | 'ad'
   scheduleType: SmsScheduleType
   sendDate: string | null
+  startDate?: string | null
+  endDate?: string | null
   sendTime: string
   timezone: string
   weekdays: number[]
@@ -44,6 +46,8 @@ export type CreateSmsScheduledMessageInput = {
   messageType: 'info' | 'ad'
   scheduleType: SmsScheduleType
   sendDate?: string
+  startDate?: string | null
+  endDate?: string | null
   sendTime: string
   timezone?: string
   weekdays?: number[]
@@ -77,6 +81,8 @@ export async function createSmsScheduledMessage(
       messageType: input.messageType,
       scheduleType: input.scheduleType,
       sendDate: input.sendDate,
+      startDate: input.startDate,
+      endDate: input.endDate,
       sendTime: input.sendTime,
       timezone: input.timezone ?? 'Asia/Seoul',
       weekdays: input.weekdays,
