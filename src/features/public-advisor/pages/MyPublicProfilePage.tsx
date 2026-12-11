@@ -1,5 +1,5 @@
 import { copyTextToClipboard } from '../../../lib/clipboard'
-import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { AddressSearchField, FormButton } from '../../../components/form'
 import { ApiError } from '../../../lib/apiClient'
@@ -401,7 +401,7 @@ export function MyPublicProfilePage() {
       try {
         await navigator.share({
           title: buildAdvisorOgTitle({
-            displayName: user.displayName,
+            displayName: user?.displayName ?? '',
             heroDisplayTitle,
             heroDisplayTitleVisible: heroTitleVisible,
           }),

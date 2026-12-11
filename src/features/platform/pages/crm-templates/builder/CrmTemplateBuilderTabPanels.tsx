@@ -234,7 +234,7 @@ export default function CrmTemplateBuilderTabPanels({
                         const inferred = inferNationalIdCoreFieldMode(presetDraft.formFields)
                         setNationalIdMode?.(inferred)
                         setStatus('active')
-                        setName((n) => (String(n).trim() ? n : preset.suggestedTemplateName))
+                        if (!name.trim()) setName(preset.suggestedTemplateName)
                         onClearValidationIssues?.()
                         setActiveTab('form')
                       }}
@@ -497,7 +497,6 @@ function FormFieldsTab({
   setDraft,
   previewDraft,
   previewTemplate,
-  industryCode,
   validationIssues,
   isNewTemplate,
   nationalIdMode,
@@ -1091,7 +1090,6 @@ function DetailTabsTab({
   setDraft,
   previewDraft,
   previewTemplate,
-  industryCode,
   formFieldPickList,
   fieldsOrder,
   validationIssues,

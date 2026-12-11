@@ -45,8 +45,6 @@ function fitMapToCustomers(
   provider: MapProviderName,
   map: unknown,
   customers: CustomerMapListItem[],
-  fallbackCenterLat: number,
-  fallbackCenterLng: number,
   fallbackZoom: number,
 ) {
   if (customers.length === 0) {
@@ -286,7 +284,7 @@ export default function CustomerMapCanvas({
       return
     }
     skipCenterSyncRef.current = true
-    fitMapToCustomers(provider, map, customers, centerLat, centerLng, zoom)
+    fitMapToCustomers(provider, map, customers, zoom)
     lastAutoFitKeyRef.current = autoFitKey
     window.setTimeout(() => {
       skipCenterSyncRef.current = false

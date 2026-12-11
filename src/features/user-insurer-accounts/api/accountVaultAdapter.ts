@@ -129,7 +129,7 @@ export function withVisibleAccountCategories(
   adapter: AccountVaultAdapter,
   visibleCategories: UserInsurerAccountCategory[],
 ): AccountVaultAdapter {
-  const allowed = new Set<UserInsurerAccountCategory>(visibleCategories)
+  const allowed = new Set<string>(visibleCategories)
 
   return {
     fetchAccounts: async () => {

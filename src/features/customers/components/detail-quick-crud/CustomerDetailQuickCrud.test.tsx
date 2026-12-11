@@ -16,7 +16,7 @@ const specialDatesSource = readFileSync(
   'utf8',
 )
 
-const baseCustomer = {
+const baseCustomer: import('../../domain/types').CustomerRecord = {
   id: 1,
   userId: 'test-agent',
   createdAt: '2026-01-01T00:00:00Z',
@@ -45,7 +45,7 @@ const baseCustomer = {
   inflowSource: null,
   referrerName: null,
   businessInfo: null,
-} as const
+}
 
 describe('CustomerDetailQuickCrud sections', () => {
   it('keeps six core accordion section ids without extra sections', () => {

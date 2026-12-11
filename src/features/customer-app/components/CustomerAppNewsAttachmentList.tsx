@@ -52,11 +52,9 @@ type Props = {
 
 function CustomerAppNewsImageAttachment({
   row,
-  appToken,
   onError,
 }: {
   row: CustomerAppNewsAttachment
-  appToken: string
   onError: () => void
 }) {
   const src = resolveAbsoluteApiUrl(resolveAttachmentOpenUrl(row))
@@ -180,7 +178,6 @@ export default function CustomerAppNewsAttachmentList({ attachments, appToken }:
               <figure key={row.id} className="customer-app-news-attachments__figure">
                 <CustomerAppNewsImageAttachment
                   row={row}
-                  appToken={appToken}
                   onError={() => markImageBroken(row.id)}
                 />
                 {row.fileName ? (

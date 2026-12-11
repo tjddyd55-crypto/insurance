@@ -1,6 +1,6 @@
 import type { NewsletterBoard } from '../types'
 
-type BoardScopeLike = Pick<NewsletterBoard, 'boardScope' | 'contentScope'>
+type BoardScopeLike = Pick<NewsletterBoard, 'boardScope'> & Partial<Pick<NewsletterBoard, 'contentScope'>>
 
 /** SYSTEM·GLOBAL — 모든 GA 사용자에게 노출 (원수사 SYSTEM은 고정 메뉴 + 향후 board row) */
 export function isSystemNewsletterBoard(board: BoardScopeLike & { boardScope?: string }): boolean {
