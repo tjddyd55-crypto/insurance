@@ -1,4 +1,4 @@
-import type { PrintOrientation } from './accountPrintLayout'
+import type { PrintOrientation } from './accountPrintMetrics'
 
 // Mounted only during this print flow; other printing flows keep their own @page rules.
 export const ACCOUNT_PRINT_CSS = `

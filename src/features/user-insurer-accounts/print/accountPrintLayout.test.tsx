@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AccountPrintLayout } from './AccountPrintLayout'
 import { getAccountPrintCss } from './accountPrintStyles'
-import { buildAccountPrintData, getAccountPrintPadding, createPrintDensity, getPrintNominalHeight, selectPrintDensity } from './accountPrintLayout'
+import { buildAccountPrintData, getAccountPrintPadding, createPrintDensity, getPrintNominalHeight, selectPrintDensity } from './accountPrintMetrics'
 import { fitAccountPrintSheet } from './fitAccountPrintSheet'
-import { PRINT_HEIGHT, PRINT_WIDTH } from './accountPrintLayout'
+import { PRINT_HEIGHT, PRINT_WIDTH } from './accountPrintMetrics'
 import type { UserInsurerAccountRow } from '../api/userInsurerAccountsApi'
 
 const row = (category: string, companyName: string, loginId = '', loginPassword = '') =>
