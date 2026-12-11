@@ -1,4 +1,4 @@
-import type { CustomerRecord } from '../api/customersApi'
+import type { CustomerRecord } from '../domain/types'
 
 /** 목록/심층검색 캐시에서 수정된 고객 한 건을 갱신한다. */
 export function mergeCustomerInList(

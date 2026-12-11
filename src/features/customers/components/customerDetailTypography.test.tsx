@@ -25,8 +25,8 @@ describe('customerDetailTypography', () => {
   })
 
   it('applies muted question and hint styles in health subsection', () => {
-    expect(medicalReadSource).toContain('customer-detail-read__field-question')
-    expect(medicalReadSource).toContain('customer-detail-read__hint')
+    expect(medicalReadSource).toContain('customer-detail-read__info-label')
+    expect(medicalReadSource).toContain('customer-detail-read__info-hint')
     expect(medicalReadSource).toContain('customer-detail-read__info-answer')
     expect(indexCss).toMatch(/\.customer-detail-read__field-question\s*\{[^}]*color:\s*var\(--text-sub\)/s)
     expect(indexCss).toMatch(/\.customer-detail-read__hint[\s\S]*font-size:\s*0\.8125rem/)

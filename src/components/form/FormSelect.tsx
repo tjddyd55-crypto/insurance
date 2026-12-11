@@ -8,7 +8,7 @@ export type FormSelectOption = {
 type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange' | 'children'> & {
   value?: string | null
   onChange?: ChangeEventHandler<HTMLSelectElement>
-  options?: FormSelectOption[]
+  options?: readonly FormSelectOption[]
 }
 
 const FormSelect = forwardRef<HTMLSelectElement, Props>(function FormSelect(

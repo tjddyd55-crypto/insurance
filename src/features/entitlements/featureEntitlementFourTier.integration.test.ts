@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   evaluateFeatureAccess,
-  FEATURE_KEYS,
 } from './featureEntitlementPolicy'
 import { resolveFeatureKeyFromPath } from './featureRoutePolicy'
 

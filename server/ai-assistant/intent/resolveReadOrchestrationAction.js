@@ -296,7 +296,7 @@ function extractLimitHint(text) {
 }
 
 function inferExplicitTodoDue(text) {
-  const t = String(text ?? '')
+  const t = String(text ?? '').replace(/(?:내일|오늘|이번\s*주|주간)\s*(?:말고|제외하고|빼고)/g, '')
   if (/내일/.test(t)) return 'tomorrow'
   if (/이번\s*주|주간/.test(t)) return 'week'
   if (/오늘/.test(t)) return 'today'

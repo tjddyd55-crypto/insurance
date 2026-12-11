@@ -70,8 +70,8 @@ export function resolveNewsletterHeroViewUrl(
   item: Pick<NewsletterItem, 'heroImageObjectKey' | 'heroImageUrl' | 'heroImageOpenUrl'>,
 ): string {
   const viaAttachment = resolveNewsletterAttachmentViewUrl({
-    objectKey: item.heroImageObjectKey,
-    url: item.heroImageUrl,
+    objectKey: item.heroImageObjectKey ?? undefined,
+    url: item.heroImageUrl ?? '',
   })
   if (viaAttachment) {
     return viaAttachment

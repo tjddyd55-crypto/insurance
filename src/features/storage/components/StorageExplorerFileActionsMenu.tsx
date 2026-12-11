@@ -75,7 +75,7 @@ export function StorageExplorerFileActionsMenu({
   useEffect(() => {
     if (!open) return undefined
 
-    const onDocumentMouseDown = (event: MouseEvent) => {
+    const onDocumentMouseDown = (event: globalThis.MouseEvent) => {
       const target = event.target as Node | null
       if (!target) return
       if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return
@@ -92,7 +92,7 @@ export function StorageExplorerFileActionsMenu({
       closeMenu()
     }
 
-    const listEl = triggerRef.current?.closest('.storage-explorer-files__list')
+    const listEl = triggerRef.current?.closest<HTMLElement>('.storage-explorer-files__list')
     document.addEventListener('mousedown', onDocumentMouseDown)
     document.addEventListener('keydown', onDocumentKeyDown)
     window.addEventListener('resize', onRepositionOrClose)

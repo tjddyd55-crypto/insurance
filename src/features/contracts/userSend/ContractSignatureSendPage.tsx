@@ -307,7 +307,7 @@ export default function ContractSignatureSendPage({
   const [sendError, setSendError] = useState<string | null>(null)
   const [lastCreated, setLastCreated] = useState<CreateSendSessionResult | null>(null)
   const [sessionDetail, setSessionDetail] = useState<SendSessionDetail | null>(null)
-  const [evidenceLoading, setEvidenceLoading] = useState(false)
+  const [, setEvidenceLoading] = useState(false)
   const [senderVals, setSenderVals] = useState<Record<string, string | boolean>>({})
   const [confirmationDrafts, setConfirmationDrafts] = useState<{ key: string; label: string }[]>([])
   const [attachmentDrafts, setAttachmentDrafts] = useState<SendAttachmentDraftRow[]>([])
@@ -363,7 +363,7 @@ export default function ContractSignatureSendPage({
     let cancelled = false
     void getCustomerById(t, scopedCustomerId)
       .then((c) => {
-        if (cancelled) {
+        if (cancelled || !c) {
           return
         }
         const hit = customerRecordToContractSendHit(c)

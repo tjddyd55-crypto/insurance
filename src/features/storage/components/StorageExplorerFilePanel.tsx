@@ -1,5 +1,5 @@
 import FormInput from '../../../components/form/FormInput'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
 import { StorageExplorerFileActionsMenu } from './StorageExplorerFileActionsMenu'
 import type { StorageFileDownloadLinkEntry, StorageFileRow, StorageFolderRow } from '../api/storageApi'

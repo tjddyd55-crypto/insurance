@@ -108,7 +108,8 @@ export function getMemoBoardDragMaxX(note, boardWidth) {
 }
 
 /**
- * @param {Array<{ id: string }>} notes
+ * @template {{ id: string }} T
+ * @param {T[]} notes
  * @param {Record<string, boolean>} hiddenNotes
  * @param {boolean} isMemoRoute
  * @param {Record<string, boolean>} [minimizedNotes]
@@ -127,7 +128,7 @@ export function getMemoBoardVisibleNotes(notes, hiddenNotes, isMemoRoute, minimi
 
 /**
  * @param {Array<MemoLayoutNote & { id?: string }>} notes
- * @param {{ viewportWidth?: number, padding?: number }} [options]
+ * @param {{ viewportWidth?: number, padding?: number, expandWidth?: boolean }} [options]
  * @returns {number}
  */
 export function getMemoBoardCanvasWidth(notes, options = {}) {
@@ -148,7 +149,7 @@ export function getMemoBoardCanvasWidth(notes, options = {}) {
 
 /**
  * @param {Array<MemoLayoutNote & { id?: string }>} notes
- * @param {{ routedPage?: boolean, viewportHeight?: number, viewportWidth?: number, minimizedNoteIds?: Set<string> | string[], padding?: number }} [options]
+ * @param {{ routedPage?: boolean, viewportHeight?: number, viewportWidth?: number, expandWidth?: boolean, minimizedNoteIds?: Set<string> | string[], padding?: number }} [options]
  * @returns {{ width: number, height: number | undefined }}
  */
 export function getMemoBoardCanvasSize(notes, options = {}) {

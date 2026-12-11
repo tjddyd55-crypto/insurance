@@ -1,100 +1,82 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 
-import { applyTossBillingAuthIssueResult } from './providers/tossBillingService.js'
+import { decryptPaymentSecret, encryptPaymentSecret } from '../billing/paymentSettingsCrypto.js'
+import { confirmTossBillingAuth } from './providers/tossBillingService.js'
 
-const dir = dirname(fileURLToPath(import.meta.url))
-
-test('billing auth issue network path is separated from credential save', () => {
-  const service = readFileSync(join(dir, 'providers/tossBillingService.js'), 'utf8')
-  assert.match(service, /export async function performTossBillingKeyIssueNetwork/)
-  assert.match(service, /export async function applyTossBillingAuthIssueResult/)
-  assert.match(service, /export async function confirmTossBillingAuth\(pool/)
-})
-
-test('auth-confirm API no longer wraps Toss issue call in BEGIN/COMMIT', () => {
-  const api = readFileSync(join(dir, '../registerInsuranceBillingApi.js'), 'utf8')
-  const block = api.slice(api.indexOf("apiRouter.post('/billing/payment-methods/auth-confirm'"))
-  const nextRoute = block.indexOf("apiRouter.post('/billing/payments/request'")
-  const handler = block.slice(0, nextRoute)
-  assert.equal(handler.includes("await client.query('BEGIN')"), false)
-  assert.match(handler, /confirmTossBillingAuth\(pool/)
-})
-
-test('applyTossBillingAuthIssueResult upserts credential idempotently per user', async () => {
-  const prev = process.env.PAYMENT_SETTINGS_SECRET_KEY
+function fixture(t, response) {
+  const previousKey = process.env.PAYMENT_SETTINGS_SECRET_KEY
   process.env.PAYMENT_SETTINGS_SECRET_KEY = '0'.repeat(64)
-  const queries = []
+  t.after(() => {
+    if (previousKey == null) delete process.env.PAYMENT_SETTINGS_SECRET_KEY
+    else process.env.PAYMENT_SETTINGS_SECRET_KEY = previousKey
+  })
+  const credentials = new Map()
+  const events = []
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(new URL(url).pathname, '/v1/billing/authorizations/issue')
+    assert.deepEqual(JSON.parse(request.body), { authKey: 'test-auth', customerKey: 'test-customer' })
+    return response()
+  })
   const client = {
     async query(sql, params) {
-      queries.push(String(sql))
-      if (String(sql).includes('INSERT INTO billing_payment_credentials')) {
-        return { rowCount: 1 }
+      if (/INSERT INTO payment_settings/.test(sql)) return { rows: [] }
+      if (/FROM payment_settings/.test(sql)) return {
+        rows: [{
+          provider: 'toss', mode: 'virtual', is_enabled: true,
+          secret_key_ciphertext: encryptPaymentSecret('test_sk_fixture'),
+        }],
       }
-      if (String(sql).includes('INSERT INTO billing_events')) {
-        return { rowCount: 1 }
+      if (/FROM billing_payment_credentials/.test(sql)) {
+        assert.deepEqual(params, ['test-user'])
+        return { rows: [{ provider_customer_key: 'test-customer' }] }
       }
-      return { rows: [], rowCount: 0 }
+      if (/INSERT INTO billing_payment_credentials/.test(sql)) {
+        credentials.set(params[0], decryptPaymentSecret(params[2]))
+        return { rows: [] }
+      }
+      if (/INSERT INTO billing_events/.test(sql)) {
+        events.push(params)
+        return { rows: [] }
+      }
+      throw new Error(`unexpected query: ${sql}`)
     },
   }
-
-  try {
-    const first = await applyTossBillingAuthIssueResult(client, {
-      userId: 'user-1',
-      customerKey: 'onefc_cust_1',
-      settingsMode: 'virtual',
-      issueRes: {
-        ok: true,
-        json: {
-          billingKey: 'toss_bk_1',
-          card: { issuerCode: '신한', number: '1234-****-****-5678' },
-        },
-      },
-    })
-    const second = await applyTossBillingAuthIssueResult(client, {
-      userId: 'user-1',
-      customerKey: 'onefc_cust_1',
-      settingsMode: 'virtual',
-      issueRes: {
-        ok: true,
-        json: {
-          billingKey: 'toss_bk_2',
-          card: { issuerCode: '신한', number: '1234-****-****-9999' },
-        },
-      },
-    })
-
-    assert.equal(first.hasBillingKey, true)
-    assert.equal(second.hasBillingKey, true)
-    assert.equal(
-      queries.filter((sql) => sql.includes('INSERT INTO billing_payment_credentials')).length,
-      2,
-    )
-    assert.match(queries.join('\n'), /ON CONFLICT \(user_id\) DO UPDATE/)
-  } finally {
-    if (prev == null) delete process.env.PAYMENT_SETTINGS_SECRET_KEY
-    else process.env.PAYMENT_SETTINGS_SECRET_KEY = prev
+  return {
+    fetch, credentials, events,
+    confirm: (customerKey = 'test-customer', authKey = 'test-auth') =>
+      confirmTossBillingAuth(client, { userId: 'test-user', customerKey, authKey }),
   }
+}
+
+test('auth confirmation saves the provider credential and replaces it on re-registration', async (t) => {
+  let issueCount = 0
+  const { confirm, credentials, events } = fixture(t, () => Response.json({
+    billingKey: `test-billing-${++issueCount}`,
+    card: { issuerCode: 'TEST', number: '1234-****-****-5678' },
+  }))
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    assert.deepEqual(await confirm(), {
+      ok: true, hasBillingKey: true, cardCompany: 'TEST', cardNumberMasked: '1234-****-****-5678',
+    })
+    assert.deepEqual([...credentials], [['test-user', `test-billing-${attempt}`]])
+  }
+  assert.equal(events.length, 2)
 })
 
-test('applyTossBillingAuthIssueResult rejects provider failure before credential write', async () => {
-  const client = {
-    async query() {
-      throw new Error('credential_write_should_not_run')
-    },
-  }
+test('auth confirmation rejects missing or mismatched identity before contacting Toss', async (t) => {
+  const { confirm, fetch, credentials } = fixture(t, () => assert.fail('unexpected provider call'))
+  await assert.rejects(() => confirm('test-customer', ''), /billing_auth_invalid/)
+  await assert.rejects(() => confirm('wrong-customer'), /billing_customer_key_mismatch/)
+  assert.equal(fetch.mock.callCount(), 0)
+  assert.equal(credentials.size, 0)
+})
 
-  await assert.rejects(
-    () =>
-      applyTossBillingAuthIssueResult(client, {
-        userId: 'user-1',
-        customerKey: 'onefc_cust_1',
-        settingsMode: 'virtual',
-        issueRes: { ok: false, status: 400, json: { code: 'INVALID_AUTH_KEY' } },
-      }),
-    /toss_/,
-  )
+test('auth confirmation does not persist a credential after provider rejection', async (t) => {
+  const { confirm, fetch, credentials, events } = fixture(t,
+    () => Response.json({ code: 'INVALID_AUTH_KEY' }, { status: 400 }))
+  await assert.rejects(confirm, /toss_/)
+  assert.equal(fetch.mock.callCount(), 1)
+  assert.equal(credentials.size, 0)
+  assert.equal(events.length, 0)
 })

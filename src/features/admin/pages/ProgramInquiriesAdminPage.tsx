@@ -244,14 +244,8 @@ export default function ProgramInquiriesAdminPage() {
               className="field__control"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as ProgramInquiryStatus | '')}
-            >
-              <option value="">전체</option>
-              {PROGRAM_INQUIRY_STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </FormSelect>
+              options={[{ value: '', label: '전체' }, ...PROGRAM_INQUIRY_STATUS_OPTIONS]}
+            />
           </label>
           <label className="field">
             <span className="field__label">문의 유형</span>
@@ -259,14 +253,8 @@ export default function ProgramInquiriesAdminPage() {
               className="field__control"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as ProgramInquiryType | '')}
-            >
-              <option value="">전체</option>
-              {PROGRAM_INQUIRY_TYPE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </FormSelect>
+              options={[{ value: '', label: '전체' }, ...PROGRAM_INQUIRY_TYPE_OPTIONS]}
+            />
           </label>
           <label className="field program-inquiries-admin__field--search">
             <span className="field__label">검색</span>
@@ -514,13 +502,8 @@ export default function ProgramInquiriesAdminPage() {
                 className="field__control"
                 value={draft.status}
                 onChange={(e) => setDraft((d) => (d ? { ...d, status: e.target.value } : d))}
-              >
-                {PROGRAM_INQUIRY_STATUS_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </FormSelect>
+                options={PROGRAM_INQUIRY_STATUS_OPTIONS}
+              />
             </label>
 
             <label className="field">

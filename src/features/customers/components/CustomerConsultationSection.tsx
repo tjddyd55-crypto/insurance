@@ -1,6 +1,6 @@
 import { type CSSProperties, type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../../components/dialog'
-import { FormInput, FormTextarea, FormButton } from '../../../components/form'
+import { FormTextarea, FormButton } from '../../../components/form'
 import AppDateInput from '../../../components/common/AppDateInput'
 import { Button } from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
@@ -120,7 +120,7 @@ export function CustomerConsultationSection({ customerId, token, onMutated }: Pr
       message: '작성 중인 내용이 있습니다. 닫을까요?',
       confirmLabel: '닫기',
       cancelLabel: '계속 작성',
-      tone: 'warning',
+      tone: 'default',
     })
     if (ok) {
       setConsultModalOpen(false)

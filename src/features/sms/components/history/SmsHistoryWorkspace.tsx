@@ -94,14 +94,14 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
                     <td>{item.status}</td>
                     <td>
                       <div className="sms-history-table__actions">
-                        <FormButton type="button" variant="secondary" disabled={busy} onClick={() => setDetailItem(item)}>
+                        <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => setDetailItem(item)}>
                           상세
                         </FormButton>
-                        <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleResend(item)}>
+                        <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => handleResend(item)}>
                           복사 후 재발송
                         </FormButton>
-                        <FormButton type="button" variant="secondary" disabled={busy || !item.failCount} onClick={() => setDetailItem(item)}>실패 건 재발송</FormButton>
-                        <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleCopyToSend(item)}>
+                        <FormButton htmlType="button" variant="secondary" disabled={busy || !item.failCount} onClick={() => setDetailItem(item)}>실패 건 재발송</FormButton>
+                        <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => handleCopyToSend(item)}>
                           복사
                         </FormButton>
                       </div>
@@ -174,16 +174,16 @@ export default function SmsHistoryWorkspace({ variant, module }: Props) {
           </div>
           <footer style={{ flexShrink: 0, padding: '0.75rem 1rem', borderTop: '1px solid var(--border-default)' }}>
           <div className="sms-template-dialog__actions">
-            <FormButton type="button" variant="secondary" onClick={() => setDetailItem(null)}>
+            <FormButton htmlType="button" variant="secondary" onClick={() => setDetailItem(null)}>
               닫기
             </FormButton>
             {detailItem ? (
               <>
-                <FormButton type="button" variant="secondary" disabled={busy} onClick={() => handleResend(detailItem)}>
+                <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => handleResend(detailItem)}>
                   본문 복사
                 </FormButton>
-                <FormButton type="button" disabled={busy || detailLoading || !selected.length} onClick={handleFailedRetry}>선택 실패 고객 재발송 ({selected.length}명)</FormButton>
-                <FormButton type="button" disabled={busy} onClick={() => handleCopyToSend(detailItem)}>
+                <FormButton htmlType="button" disabled={busy || detailLoading || !selected.length} onClick={handleFailedRetry}>선택 실패 고객 재발송 ({selected.length}명)</FormButton>
+                <FormButton htmlType="button" disabled={busy} onClick={() => handleCopyToSend(detailItem)}>
                   복사해서 발송
                 </FormButton>
               </>

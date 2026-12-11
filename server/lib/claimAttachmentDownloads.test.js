@@ -65,13 +65,20 @@ test('세 화면이 공통 bundle API · 고객 청구페이지 열기 · 상세
   const mobileView = readSrc('src/features/claim-requests/pages/claim-requests/ClaimRequestsClaimsMobileView.tsx')
   const api = readSrc('src/features/claim-requests/api/claimRequestsApi.ts')
 
-  assert.match(inbox, /ClaimRequestAttachmentActions/)
-  assert.match(customerDetail, /ClaimRequestAttachmentActions/)
+  assert.match(inbox, /<ClaimRequestDetailBody/)
+  assert.match(customerDetail, /<ClaimRequestDetail/)
+  const detail = readSrc('src/features/claim-requests/pages/claim-requests/sections/ClaimRequestDetailSection.tsx')
+  assert.match(detail, /<ClaimRequestAttachmentActions/)
 
   for (const src of [inbox, customerDetail, mobileContainer]) {
     assert.match(src, /downloadClaimRequestFilesPdf/)
     assert.match(src, /downloadClaimRequestFilesZip/)
-    assert.match(src, /ensureCustomerClaimPageUrl|openCustomerClaimPageUrl/)
+  }
+
+  assert.match(inbox, /onOpenCustomerClaimPage=\{handleOpenInternalCustomerClaim\}/)
+  for (const src of [customerDetail, mobileContainer]) {
+    assert.match(src, /ensureCustomerClaimPageUrl/)
+    assert.match(src, /openCustomerClaimPageUrl/)
   }
 
   assert.match(mobileView, /ClaimRequestDetailBody/)

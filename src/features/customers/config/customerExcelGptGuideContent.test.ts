@@ -16,7 +16,7 @@ describe('customerExcelGptGuideContent', () => {
   })
 
   it('prompt is a single plain-text string without HTML', () => {
-    expect(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT).toContain('다음 작업을 수행해줘.')
+    expect(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT).toContain('다음 작업을 처음부터 끝까지 한 번에 수행해줘.')
     expect(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT).not.toMatch(/<[^>]+>/)
     expect(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT).toContain('[병력사항 매핑 규칙]')
     expect(CUSTOMER_EXCEL_GPT_GUIDE_PROMPT).toContain('[메모 처리 규칙]')

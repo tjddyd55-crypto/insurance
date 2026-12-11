@@ -70,7 +70,7 @@ export function useNotes() {
         .getAll(token)
         .then((rows) => {
           if (!cancelled) {
-            const apiData = rows.map((r) => ({
+            const apiData: Note[] = rows.map((r) => ({
               ...r,
               x: Number.isFinite(Number(r.x)) ? Number(r.x) : MEMO_DEFAULT_X,
               y: Number.isFinite(Number(r.y)) ? Number(r.y) : MEMO_DEFAULT_Y,

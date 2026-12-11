@@ -65,14 +65,14 @@ describe('account A4 print', () => {
   it.each(['landscape', 'portrait'] as const)('fits wrapped height and overflowing width for %s', orientation => {
     for (const [width, height] of [[PRINT_WIDTH[orientation], PRINT_HEIGHT[orientation] * 2], [PRINT_WIDTH[orientation] * 2, 100]]) {
       const sheet = { querySelectorAll: () => [],
-      dataset: { printRows: '19' }, style: { setProperty() {} }, offsetWidth: width, scrollWidth: width, offsetHeight: height, scrollHeight: height }
+      dataset: { printRows: '19' }, style: { transform: '', setProperty() {} }, offsetWidth: width, scrollWidth: width, offsetHeight: height, scrollHeight: height }
       const root = { querySelector: () => sheet } as unknown as HTMLElement
       fitAccountPrintSheet(root, orientation)
-      const scale = Number((sheet.style as { transform: string }).transform.match(/scale\((.*)\)/)?.[1])
+      const scale = Number(sheet.style.transform.match(/scale\((.*)\)/)?.[1])
       expect(width * scale).toBeLessThanOrEqual(PRINT_WIDTH[orientation])
       expect(height * scale).toBeLessThanOrEqual(PRINT_HEIGHT[orientation])
       fitAccountPrintSheet(root, orientation)
-      expect((sheet.style as { transform: string }).transform).toBe(`scale(${scale})`)
+      expect(sheet.style.transform).toBe(`scale(${scale})`)
     }
   })
   it('reflows in half-pixel steps before scaling and resets on repeat fits', () => {

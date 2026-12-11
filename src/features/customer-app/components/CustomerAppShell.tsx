@@ -52,7 +52,7 @@ const CLOSE_GUIDE_DELAY_MS = 900
 export default function CustomerAppShell({ children, title = '고객 앱', showClaimCta = true }: Props) {
   const navigate = useNavigate()
   const session = useCustomerAppSession()
-  const closeGuideTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  const closeGuideTimerRef = useRef<number | null>(null)
   const [closeGuideVisible, setCloseGuideVisible] = useState(false)
   const [header, setHeader] = useState<HeaderInfo>(() =>
     session

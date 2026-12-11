@@ -3,7 +3,7 @@ export type NewsAttachmentLike = {
   url: string
   openUrl?: string
   sortOrder: number
-  mimeType?: string
+  mimeType?: string | null
 }
 
 function isImageAttachment(row: NewsAttachmentLike): boolean {

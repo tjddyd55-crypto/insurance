@@ -19,7 +19,7 @@ export function ElectronTitleBar() {
   const location = useLocation()
   const { user, isAuthenticated } = useAuth()
   const api = typeof window !== 'undefined' ? window.electronAPI : undefined
-  const active = Boolean(api?.minimize && api?.maximize && api?.close)
+  const active = typeof api?.minimize === 'function' && typeof api?.maximize === 'function' && typeof api?.close === 'function'
 
   const tenantChrome = shouldShowGaTenantChrome(isAuthenticated, user?.gaId, location.pathname)
   const hideBackForInviteRegister = location.pathname.startsWith('/customer/register')

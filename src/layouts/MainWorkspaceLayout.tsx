@@ -200,7 +200,6 @@ function MainWorkspaceLayoutInner({
 
   const [memoRatio, setMemoRatio] = useState(0.4)
   const [isMemoOpen, setIsMemoOpen] = useState(true)
-  const [isFullscreen, setIsFullscreen] = useState(false)
   const [isListOpen, setIsListOpen] = useState(true)
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null)
   const [leftDrawerOpen, setLeftDrawerOpen] = useState(false)
@@ -309,42 +308,12 @@ function MainWorkspaceLayoutInner({
     resizingRef.current = true
   }, [])
 
-  const onToggleMinimize = useCallback(() => {
-    setIsMemoOpen(true)
-    setIsMinimized((prev) => {
-      const next = !prev
-      if (next) {
-        setIsFullscreen(false)
-      }
-      return next
-    })
-  }, [setIsMinimized])
-
-  const onToggleFullscreen = useCallback(() => {
-    setIsFullscreen((v) => {
-      const next = !v
-      if (next) {
-        setIsMemoOpen(true)
-      }
-      return next
-    })
-  }, [])
-
-  useEffect(() => {
-    if (isFullscreen) {
-      setIsMinimized(false)
-    }
-  }, [isFullscreen, setIsMinimized])
-
-  const showResize = isMemoOpen && !isFullscreen && !isNarrow && !isMinimized
+  const showResize = isMemoOpen && !isNarrow && !isMinimized
 
   let leftStyle: CSSProperties = { minWidth: 0 }
   let rightStyle: CSSProperties = { minWidth: 0 }
 
-  if (isFullscreen) {
-    leftStyle = { display: 'none' }
-    rightStyle = { flex: '1 1 100%', width: '100%', minWidth: 0 }
-  } else if (!isMemoOpen || isMinimized) {
+  if (!isMemoOpen || isMinimized) {
     leftStyle = { flex: '1 1 100%', width: '100%', minWidth: 0 }
     rightStyle = { display: 'none' }
   } else if (isNarrow) {
@@ -374,7 +343,7 @@ function MainWorkspaceLayoutInner({
     }
   }
 
-  const listVisible = isListOpen && (isFullscreen || isMemoOpen)
+  const listVisible = isListOpen && isMemoOpen
 
   const onSelectNoteFromList = useCallback((id: string) => {
     setSelectedNoteId(id)

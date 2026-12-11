@@ -1,6 +1,6 @@
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { loadSmsRecipientGroupMembers } from './smsRecipientGroupService.js'
-import { computeScheduledNextRunAt, assertScheduledNextRunInFuture } from './smsScheduledNextRun.js'
+import { computeScheduledNextRunAt, assertScheduledNextRunInFuture, toScheduledDate } from './smsScheduledNextRun.js'
 import {
   lockScheduledMessageById,
   queueDueScheduledMessages,
@@ -8,6 +8,23 @@ import {
   recoverStaleProcessing,
 } from './smsScheduledQueueService.js'
 import { runSmsSendWorkerOnce } from './smsSendWorkerService.js'
+
+function getScheduleBounds(scheduleType, input, row = {}) {
+  if (scheduleType === 'once') return { startDate: null, endDate: null }
+  const startDate = String(input.startDate === undefined ? toScheduledDate(row.start_date) ?? '' : input.startDate ?? '').trim() || null
+  const endDate = String(input.endDate === undefined ? toScheduledDate(row.end_date) ?? '' : input.endDate ?? '').trim() || null
+  const validDate = (date) => {
+    const value = date && new Date(`${date}T00:00:00Z`)
+    return !value || (Number.isFinite(value.getTime()) && value.toISOString().slice(0, 10) === date)
+  }
+  if (!validDate(startDate) || !validDate(endDate) || (startDate && endDate && startDate > endDate)) {
+    const err = new Error('sms_schedule_invalid_bounds')
+    err.status = 400
+    err.publicMessage = '예약 시작일과 종료일을 확인해 주세요.'
+    throw err
+  }
+  return { startDate, endDate }
+}
 
 function mapRowToApi(row) {
   const weekdays = Array.isArray(row.weekdays) ? row.weekdays.map((value) => Number(value)) : []
@@ -20,7 +37,9 @@ function mapRowToApi(row) {
     messageBody: String(row.message_body ?? ''),
     messageType: row.message_type === 'ad' ? 'ad' : 'info',
     scheduleType: String(row.schedule_type),
-    sendDate: row.send_date ? String(row.send_date).slice(0, 10) : null,
+    sendDate: toScheduledDate(row.send_date),
+    startDate: toScheduledDate(row.start_date),
+    endDate: toScheduledDate(row.end_date),
     sendTime: String(row.send_time ?? '').slice(0, 5),
     timezone: String(row.timezone ?? 'Asia/Seoul'),
     weekdays,
@@ -125,7 +144,9 @@ export async function createScheduledMessage(executor, scope, input) {
   const enabled = input.enabled !== false
   const timezone = String(input.timezone ?? 'Asia/Seoul').trim() || 'Asia/Seoul'
 
+  const bounds = getScheduleBounds(scheduleType, input)
   const nextRunAt = computeScheduledNextRunAt({
+    ...bounds,
     scheduleType,
     sendDate,
     sendTime,
@@ -134,9 +155,9 @@ export async function createScheduledMessage(executor, scope, input) {
     enabled,
   })
 
-  if (scheduleType === 'once') {
+  if (enabled && scheduleType === 'once') {
     assertScheduledNextRunInFuture(nextRunAt)
-  } else if (!nextRunAt) {
+  } else if (enabled && !nextRunAt) {
     const err = new Error('sms_schedule_invalid')
     err.status = 400
     err.publicMessage = '예약 주기 설정을 확인해 주세요.'
@@ -155,9 +176,9 @@ export async function createScheduledMessage(executor, scope, input) {
     INSERT INTO sms_scheduled_messages (
       tenant_id, user_id, name, description, recipient_group_id, message_body, message_type,
       schedule_type, send_date, send_time, timezone, weekdays, month_day, template_id,
-      next_run_at, status, contract_status
+      next_run_at, status, contract_status, start_date, end_date
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
     RETURNING *
     `,
     [
@@ -178,6 +199,8 @@ export async function createScheduledMessage(executor, scope, input) {
       nextRunAt,
       status,
       requireContractScope(input.contractStatus ?? 'CONTRACTED'),
+      bounds.startDate,
+      bounds.endDate,
     ],
   )
   const row = ins.rows[0]
@@ -272,7 +295,7 @@ export async function updateScheduledMessage(executor, scope, id, input) {
   const sendTime = input.sendTime != null ? String(input.sendTime).trim() : String(row.send_time ?? '09:00').trim()
   const sendDate =
     scheduleType === 'once'
-      ? String(input.sendDate ?? row.send_date ?? '').trim()
+      ? String(input.sendDate ?? toScheduledDate(row.send_date) ?? '').trim()
       : null
   const weekdays =
     scheduleType === 'weekly' && Array.isArray(input.weekdays)
@@ -292,7 +315,9 @@ export async function updateScheduledMessage(executor, scope, id, input) {
   const timezone =
     input.timezone != null ? String(input.timezone).trim() || 'Asia/Seoul' : String(row.timezone ?? 'Asia/Seoul')
 
+  const bounds = getScheduleBounds(scheduleType, input, row)
   const nextRunAt = computeScheduledNextRunAt({
+    ...bounds,
     scheduleType,
     sendDate,
     sendTime,
@@ -301,7 +326,7 @@ export async function updateScheduledMessage(executor, scope, id, input) {
     enabled,
   })
 
-  if (scheduleType === 'once') {
+  if (enabled && scheduleType === 'once') {
     assertScheduledNextRunInFuture(nextRunAt)
   } else if (enabled && !nextRunAt) {
     const err = new Error('sms_schedule_invalid')
@@ -340,6 +365,8 @@ export async function updateScheduledMessage(executor, scope, id, input) {
         status = $16,
         contract_status = $17,
         recipient_group_id = $18,
+        start_date = $19,
+        end_date = $20,
         updated_at = NOW()
     WHERE id = $1 AND tenant_id = $2 AND user_id = $3 AND deleted_at IS NULL
       AND status <> 'processing'
@@ -364,6 +391,8 @@ export async function updateScheduledMessage(executor, scope, id, input) {
       status,
       requireContractScope(input.contractStatus ?? row.contract_status ?? 'CONTRACTED'),
       groupId,
+      bounds.startDate,
+      bounds.endDate,
     ],
   )
   if (!upd.rows[0]) {
@@ -417,3 +446,29 @@ export async function runScheduledMessageNow(executor, scope, id) {
 }
 
 export { queueDueScheduledMessages, runDueScheduledMessages } from './smsScheduledQueueService.js'
+
+/** Return recent job totals only for a rule owned by the authenticated user. */
+export async function listScheduledMessageRuns(executor, scope, ruleId) {
+  const result = await systemQuery(executor, `
+    SELECT r.id, r.scheduled_run_at, r.status, r.total_count, r.queued_count,
+           r.sent_count, r.failed_count, r.skipped_count, r.campaign_id
+    FROM sms_scheduled_runs r
+    INNER JOIN sms_scheduled_messages s
+      ON s.id = r.scheduled_message_id AND s.tenant_id = r.tenant_id AND s.user_id = r.user_id
+    WHERE r.tenant_id = $1 AND r.user_id = $2 AND r.scheduled_message_id = $3
+      AND s.deleted_at IS NULL
+    ORDER BY r.scheduled_run_at DESC, r.id DESC
+    LIMIT 50
+  `, [scope.tenantId, scope.userId, ruleId])
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    scheduledAt: new Date(row.scheduled_run_at).toISOString(),
+    status: row.status,
+    totalCount: Number(row.total_count),
+    queuedCount: Number(row.queued_count),
+    sentCount: Number(row.sent_count),
+    failedCount: Number(row.failed_count),
+    skippedCount: Number(row.skipped_count),
+    campaignId: row.campaign_id == null ? null : Number(row.campaign_id),
+  }))
+}

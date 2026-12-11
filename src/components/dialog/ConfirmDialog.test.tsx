@@ -17,7 +17,7 @@ vi.mock('../ui/Button', () => ({
     onClick,
     disabled,
   }: {
-    children: unknown
+    children: import('react').ReactNode
     onClick?: () => void
     disabled?: boolean
   }) =>

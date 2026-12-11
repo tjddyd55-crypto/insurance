@@ -6,7 +6,7 @@ type Props = {
 
 export default function PCTitleBar({ onBack }: Props) {
   const api = typeof window !== 'undefined' ? window.electronAPI : undefined
-  const active = Boolean(api?.minimize && api?.maximize && api?.close)
+  const active = typeof api?.minimize === 'function' && typeof api?.maximize === 'function' && typeof api?.close === 'function'
 
   return (
     <div className="title-bar pc-title-bar" aria-label="PC 프로그램 타이틀 바">

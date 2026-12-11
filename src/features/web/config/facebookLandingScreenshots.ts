@@ -20,7 +20,7 @@ export type FacebookLandingScreenshot = {
 const FB_SCREENSHOT_BASE = '/introduction/facebook/screenshots'
 
 /** 운영 introduction 마케팅 자료(마스킹된 예시 데이터)에서 추출한 실 UI 캡처. */
-export const FACEBOOK_LANDING_SCREENSHOTS: FacebookLandingScreenshot[] = [
+export const FACEBOOK_LANDING_SCREENSHOTS = ([
   {
     id: 'customers',
     title: '고객정보',
@@ -81,4 +81,4 @@ export const FACEBOOK_LANDING_SCREENSHOTS: FacebookLandingScreenshot[] = [
     width: 390,
     height: 844,
   },
-].sort((a, b) => a.order - b.order)
+] satisfies FacebookLandingScreenshot[]).sort((a, b) => a.order - b.order)

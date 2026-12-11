@@ -44,7 +44,7 @@ describe('CustomerExcelGptGuideModal', () => {
     expect(html).toContain('기존 고객 엑셀과 샘플 엑셀을 GPT에 업로드')
     expect(html).toContain('지시문 복사')
     expect(html).toContain('사용 전 확인해 주세요')
-    expect(html).toContain('다음 작업을 수행해줘.')
+    expect(html).toContain('다음 작업을 처음부터 끝까지 한 번에 수행해줘.')
     expect(html).toContain('[병력사항 매핑 규칙]')
     expect(html).toContain('[메모 처리 규칙]')
     // 복사 대상 본문이 모달 안에 포함 (제목과 별개 상수)

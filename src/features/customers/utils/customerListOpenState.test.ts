@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CustomerRecord } from '../api/customersApi'
+import type { CustomerRecord } from '../domain/types'
 import {
   mergeCustomerInList,
   resolveCustomerCardKeepOpenId,

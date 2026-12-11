@@ -26,6 +26,7 @@ import { canUseInsuranceClaimUserRoutes } from '../../auth/roleGuards'
 import { deleteCustomer, getCustomerById, listCustomers, updateCustomer } from '../api/customersApi'
 import { listCustomerCars } from '../api/customerCarsApi'
 import { listCustomerSpecialDates } from '../api/customerSpecialDatesApi'
+import type { CustomerConsultationRow } from '../api/customerExtraApi'
 import type { CustomerRecord } from '../domain/types'
 import {
   buildCrmExtensionPayloadForSave,
@@ -38,7 +39,6 @@ import { buildLegacyMedicalColumnValue } from '../utils/customerMedicalHistory'
 import { normalizeCustomerCarrierForSave } from '../config/customerMobileCarrier.config'
 import {
   CustomerForm,
-  InsuranceInline,
   drivingText,
 } from '../../../components/customer/CustomerForm'
 import useIsMobile from '../../../hooks/useIsMobile'
@@ -46,9 +46,8 @@ import { useDebounce } from '../../../hooks/useDebounce'
 import { ExitConfirmDialog } from '../../../components/ExitConfirmDialog'
 import { MSG_CUSTOMER_CREATE_EXIT } from '../../../navigation/backNavigationPolicy'
 import { searchCustomersAdvanced } from '../api/customerExtraApi'
-import { capturedAddressRegionPayload, formatAddressForSave, FormButton, FormTextarea } from '../../../components/form'
+import { capturedAddressRegionPayload, formatAddressForSave, FormButton } from '../../../components/form'
 import { useGaSettings } from '../../ga-settings/useGaSettings'
-import { CustomerRelationsStrip } from '../components/CustomerRelationsStrip'
 import CustomerMobileModals from '../components/CustomerMobileModals'
 import CustomerPageHeaderActions from '../components/CustomerPageHeaderActions'
 import CustomerRegistrationLinkShareModal from '../components/CustomerRegistrationLinkShareModal'
@@ -139,7 +138,6 @@ import { parseClaimWorkspaceExpandCustomerId } from '../utils/customerClaimWorks
 import { parseNotificationExpandCustomerId } from '../../notification/utils/notificationCustomerNavigation'
 import {
   openCustomerSignatureWorkspace,
-  parseSignatureWorkspaceExpandCustomerId,
 } from '../utils/customerSignatureWorkspaceNavigation'
 import CustomersPageMobileView from './customers/CustomersPageMobileView'
 import CustomersPagePCView from './customers/CustomersPagePCView'
@@ -186,7 +184,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     message: string
     tone: 'success' | 'error'
   } | null>(null)
-  const mobileCopyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mobileCopyFeedbackTimerRef = useRef<number | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const tab = searchParams.get('mode') === 'create' ? 'create' : 'list'
   const selectedCustomerIdFromQuery = useMemo(

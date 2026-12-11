@@ -16,8 +16,13 @@ const specialDatesSource = readFileSync(
   'utf8',
 )
 
-const baseCustomer = {
+const baseCustomer: import('../../domain/types').CustomerRecord = {
   id: 1,
+  userId: 'test-agent',
+  createdAt: '2026-01-01T00:00:00Z',
+  insuranceAge: null,
+  nextAgeDate: null,
+  driving: '',
   name: '홍길동',
   ssn: '',
   phone: '',
@@ -34,13 +39,13 @@ const baseCustomer = {
   carModel: '',
   carYear: '',
   renewalDate: '',
-  notes: { items: [] },
+  notes: { items: [], insuranceHistory: '', accountNumber: '', treatmentHistoryNote: '', medicationHistoryNote: '' },
   isFavorite: false,
   smsOptOut: false,
   inflowSource: null,
   referrerName: null,
   businessInfo: null,
-} as const
+}
 
 describe('CustomerDetailQuickCrud sections', () => {
   it('keeps six core accordion section ids without extra sections', () => {

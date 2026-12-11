@@ -6,13 +6,15 @@ import { loadSmsRecipientGroupMembers, touchSmsRecipientGroupLastSent } from './
 import { isSmsModuleEnabled } from './smsModuleConfig.js'
 import { getSmsSettings } from './smsSettingsService.js'
 import { renderSmsTemplateDetailed } from './smsMessageUtils.js'
-import { computeScheduledNextRunAt } from './smsScheduledNextRun.js'
+import { computeScheduledNextRunAt, toScheduledDate } from './smsScheduledNextRun.js'
 import { normalizeSmsPhone } from './smsPhone.js'
 
 function rowScheduleInput(row) {
   return {
     scheduleType: String(row.schedule_type),
-    sendDate: row.send_date ? String(row.send_date).slice(0, 10) : null,
+    sendDate: toScheduledDate(row.send_date),
+    startDate: toScheduledDate(row.start_date),
+    endDate: toScheduledDate(row.end_date),
     sendTime: String(row.send_time ?? '').slice(0, 5),
     weekdays: Array.isArray(row.weekdays) ? row.weekdays.map((value) => Number(value)) : [],
     monthDay: row.month_day != null ? Number(row.month_day) : null,

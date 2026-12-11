@@ -87,16 +87,17 @@ describe('formatRelationGroupMemberMetaLine', () => {
     )
   })
 
-  it('source uses formatRelationGroupMemberMetaLine and not phone in member meta', () => {
+  it('member row uses the shared meta component without rendering phone', () => {
     const dir = dirname(fileURLToPath(import.meta.url))
     const src = readFileSync(
       join(dir, '../../src/features/customers/components/CustomerRelationGroupsSection.tsx'),
       'utf8',
     )
-    assert.match(src, /formatRelationGroupMemberMetaLine/)
-    const metaBlock = src.slice(src.indexOf('customer-relation-group-member__meta'))
-    const rowMeta = metaBlock.slice(0, 200)
-    assert.equal(rowMeta.includes('formatCustomerPhoneUi'), false)
+    assert.match(src, /<RelationGroupMemberMetaLine/)
+    const meta = readFileSync(join(dir, '../../src/features/customers/components/RelationGroupMemberMetaLine.tsx'), 'utf8')
+    assert.match(meta, /formatCustomerBirthDateDot/)
+    assert.match(meta, /<CustomerGenderText/)
+    assert.doesNotMatch(meta, /phone/i)
   })
 })
 

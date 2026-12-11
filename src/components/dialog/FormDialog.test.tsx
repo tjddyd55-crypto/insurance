@@ -26,8 +26,8 @@ describe('FormDialog', () => {
           open: true,
           title: '입력',
           onClose: vi.fn(),
+          children: '본문',
         },
-        '본문',
       ),
     )
 

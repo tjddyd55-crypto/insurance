@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isApplyPromotionExtensionSuccess } from './billingApplyPromotion'
+import { isApplyPromotionTrialingSuccess } from './billingApplyPromotion'
 
-describe('isApplyPromotionExtensionSuccess', () => {
+describe('isApplyPromotionTrialingSuccess', () => {
   it('accepts trialing extension success', () => {
     expect(
-      isApplyPromotionExtensionSuccess({
+      isApplyPromotionTrialingSuccess({
         ok: true,
         status: 'trialing',
         trialEndsAt: '2027-03-20',
@@ -12,23 +12,23 @@ describe('isApplyPromotionExtensionSuccess', () => {
     ).toBe(true)
   })
 
-  it('accepts active_paid extension success', () => {
+  it('does not accept active_paid as a trial coupon response', () => {
     expect(
-      isApplyPromotionExtensionSuccess({
+      isApplyPromotionTrialingSuccess({
         success: true,
         subscription: {
           status: 'active_paid',
           trialEndsAt: '2027-01-21',
         },
       }),
-    ).toBe(true)
+    ).toBe(false)
   })
 
   it('rejects missing entitlement end', () => {
     expect(
-      isApplyPromotionExtensionSuccess({
+      isApplyPromotionTrialingSuccess({
         ok: true,
-        status: 'active_paid',
+        status: 'trialing',
       }),
     ).toBe(false)
   })

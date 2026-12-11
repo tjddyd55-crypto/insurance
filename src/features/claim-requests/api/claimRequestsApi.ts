@@ -221,7 +221,7 @@ async function getClaimBundleDirectDownloadUrl(
   customerId: number,
   kind: 'zip' | 'pdf',
 ): Promise<string> {
-  const response = await apiRequest<{ success: true; data: { downloadUrl: string } }>(
+  const response = await apiRequest<{ downloadUrl: string }>(
     `/api/agent/customer-claim-requests/${requestId}/bundle-download-url`,
     {
       method: 'POST',
@@ -229,7 +229,7 @@ async function getClaimBundleDirectDownloadUrl(
       body: JSON.stringify({ customerId, kind }),
     },
   )
-  const url = String((response as { downloadUrl?: string }).downloadUrl ?? '').trim()
+  const url = String((response).downloadUrl ?? '').trim()
   if (!url) {
     throw new ApiError('다운로드 URL을 받지 못했습니다.', 502)
   }
@@ -362,20 +362,20 @@ export interface AgentCustomerNewsItem {
 }
 
 export async function createCustomerAppLink(token: string, customerId: number): Promise<CustomerAppLinkInfo> {
-  const response = await apiRequest<{ success: true; data: CustomerAppLinkInfo }>('/api/agent/customer-app-links', {
+  const response = await apiRequest<CustomerAppLinkInfo>('/api/agent/customer-app-links', {
     method: 'POST',
     token,
     body: JSON.stringify({ customerId }),
   })
-  return response as CustomerAppLinkInfo
+  return response
 }
 
 export async function getCustomerAppLink(token: string, customerId: number): Promise<CustomerAppLinkInfo | null> {
-  const response = await apiRequest<{ success: true; data: CustomerAppLinkInfo | null }>(
+  const response = await apiRequest<CustomerAppLinkInfo | null>(
     `/api/agent/customers/${customerId}/customer-app-link`,
     { token },
   )
-  return response as CustomerAppLinkInfo | null
+  return response
 }
 
 export type CustomerAppAlimtalkSendResult = {
@@ -399,7 +399,7 @@ export async function sendCustomerAppLinkAlimtalk(
     body.receiver = String(receiver).trim()
   }
   try {
-    const response = await apiRequest<{ success: true; data: CustomerAppAlimtalkSendResult }>(
+    const response = await apiRequest<CustomerAppAlimtalkSendResult>(
       `/api/agent/customers/${customerId}/customer-app/alimtalk`,
       {
         method: 'POST',
@@ -407,7 +407,7 @@ export async function sendCustomerAppLinkAlimtalk(
         body: JSON.stringify(body),
       },
     )
-    return response as CustomerAppAlimtalkSendResult
+    return response
   } catch (error) {
     if (error instanceof ApiError && error.data && typeof error.data === 'object') {
       const status = String((error.data as { status?: string }).status ?? '').trim()
@@ -440,19 +440,16 @@ export async function listClaimRequests(
     search.set('pageSize', String(params.pageSize))
   }
   const query = search.toString()
-  const response = await apiRequest<{
-    success: true
-    data: { rows: ClaimRequestListItem[]; total: number; page: number; pageSize: number }
-  }>(`/api/agent/customer-claim-requests${query ? `?${query}` : ''}`, { token })
-  return response as { rows: ClaimRequestListItem[]; total: number; page: number; pageSize: number }
+  const response = await apiRequest<{ rows: ClaimRequestListItem[]; total: number; page: number; pageSize: number }>(`/api/agent/customer-claim-requests${query ? `?${query}` : ''}`, { token })
+  return response
 }
 
 export async function getClaimRequestDetail(token: string, requestId: number): Promise<ClaimRequestDetail> {
-  const response = await apiRequest<{ success: true; data: ClaimRequestDetail }>(
+  const response = await apiRequest<ClaimRequestDetail>(
     `/api/agent/customer-claim-requests/${requestId}`,
     { token },
   )
-  return response as ClaimRequestDetail
+  return response
 }
 
 export async function updateClaimRequestStatus(
@@ -460,21 +457,18 @@ export async function updateClaimRequestStatus(
   requestId: number,
   payload: { status: ClaimRequestStatus; memo?: string },
 ): Promise<{ requestId: number; status: ClaimRequestStatus; fromStatus: ClaimRequestStatus; memo: string }> {
-  const response = await apiRequest<{
-    success: true
-    data: { requestId: number; status: ClaimRequestStatus; fromStatus: ClaimRequestStatus; memo: string }
-  }>(`/api/agent/customer-claim-requests/${requestId}/status`, {
+  const response = await apiRequest<{ requestId: number; status: ClaimRequestStatus; fromStatus: ClaimRequestStatus; memo: string }>(`/api/agent/customer-claim-requests/${requestId}/status`, {
     method: 'PATCH',
     token,
     body: JSON.stringify(payload),
   })
-  return response as { requestId: number; status: ClaimRequestStatus; fromStatus: ClaimRequestStatus; memo: string }
+  return response
 }
 
 export async function createCustomerNews(
   token: string,
   payload: {
-    title: string
+    title?: string
     content: string
     scope?: 'all' | 'personal'
     targetCustomerId?: number | null
@@ -491,19 +485,19 @@ export async function createCustomerNews(
     }>
   },
 ): Promise<{ id: string }> {
-  const response = await apiRequest<{ success: true; data: { id: string } }>('/api/agent/customer-news', {
+  const response = await apiRequest<{ id: string }>('/api/agent/customer-news', {
     method: 'POST',
     token,
     body: JSON.stringify(payload),
   })
-  return response as { id: string }
+  return response
 }
 
 export async function updateCustomerNews(
   token: string,
   newsId: string,
   payload: {
-    title: string
+    title?: string
     content: string
     sendPush?: boolean
     attachments?: Array<{
@@ -521,7 +515,7 @@ export async function updateCustomerNews(
   if (!id) {
     throw new ApiError('소식지 ID가 필요합니다.', 400)
   }
-  const response = await apiRequest<{ success: true; data: { id: string } }>(
+  const response = await apiRequest<{ id: string }>(
     `/api/agent/customer-news/${encodeURIComponent(id)}`,
     {
       method: 'PATCH',
@@ -529,7 +523,7 @@ export async function updateCustomerNews(
       body: JSON.stringify(payload),
     },
   )
-  return response as { id: string }
+  return response
 }
 
 export async function deleteCustomerNews(
@@ -546,22 +540,22 @@ export async function deleteCustomerNews(
     search.set('targetCustomerId', String(params.targetCustomerId))
   }
   const query = search.toString()
-  const response = await apiRequest<{ success: true; data: { id: string } }>(
+  const response = await apiRequest<{ id: string }>(
     `/api/agent/customer-news/${encodeURIComponent(id)}${query ? `?${query}` : ''}`,
     {
       method: 'DELETE',
       token,
     },
   )
-  return response as { id: string }
+  return response
 }
 
 export async function listLinkedCustomers(token: string): Promise<LinkedCustomerItem[]> {
-  const response = await apiRequest<{ success: true; data: LinkedCustomerItem[] }>(
+  const response = await apiRequest<LinkedCustomerItem[]>(
     '/api/agent/customer-app-linked-customers',
     { token },
   )
-  return response as LinkedCustomerItem[]
+  return response
 }
 
 export async function listAgentCustomerNews(
@@ -575,9 +569,9 @@ export async function listAgentCustomerNews(
   if (params.targetCustomerId && Number.isInteger(params.targetCustomerId) && params.targetCustomerId > 0) {
     search.set('targetCustomerId', String(params.targetCustomerId))
   }
-  const response = await apiRequest<{ success: true; data: AgentCustomerNewsItem[] }>(
+  const response = await apiRequest<AgentCustomerNewsItem[]>(
     `/api/agent/customer-news${search.toString() ? `?${search.toString()}` : ''}`,
     { token },
   )
-  return response as AgentCustomerNewsItem[]
+  return response
 }

@@ -62,9 +62,11 @@ declare global {
     daum?: {
       Postcode: DaumPostcodeConstructor
     }
-    kakao?: {
-      Postcode?: DaumPostcodeConstructor
-    }
+    kakao?: InsuranceKakaoBrowserSdk
+  }
+
+  interface InsuranceKakaoBrowserSdk {
+    Postcode?: DaumPostcodeConstructor
   }
 }
 

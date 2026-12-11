@@ -5,7 +5,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, CompositionEvent, Dispatch, FormEvent, ClipboardEvent, SetStateAction } from 'react'
-import { FormButton, FormInput, FormSelect, FormTextarea } from '../../../components/form'
+import { FormButton, FormInput, FormTextarea } from '../../../components/form'
 import { PDF_APPLICANT_DEFAULT_FONT_PT, PDF_APPLICANT_FONT_MAX_PT, PDF_APPLICANT_FONT_MIN_PT } from '../lib/pdfApplicantConstants'
 import {
   clampApplicantFontSizePt,
@@ -118,12 +118,10 @@ export function PdfApplicantFormPanel(props: PdfApplicantFormPanelProps) {
     focusedFieldKey,
     submitLabel = '결과보기',
     workspaceCustomerId = null,
-    workspaceCustomerLabel = null,
     attributionCustomer = null,
     appliedCustomer = null,
     customerStatusMessage = '',
     selectedCustomer = null,
-    effectiveCustomerId = null,
     loadCustomerButtonLabel = '고객 데이터 불러오기',
     customerLoadHint = null,
     loadingCustomerData = false,
@@ -177,7 +175,7 @@ export function PdfApplicantFormPanel(props: PdfApplicantFormPanelProps) {
   ): {
     value: string
     onCompositionStart: () => void
-    onCompositionEnd: (e: CompositionEvent<HTMLElement>) => void
+    onCompositionEnd: (e: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => void
     onPaste: (e: ClipboardEvent<HTMLElement>) => void
     onChange: (next: string) => void
   } => ({
@@ -185,7 +183,7 @@ export function PdfApplicantFormPanel(props: PdfApplicantFormPanelProps) {
     onCompositionStart: () => {
       composingKeyRef.current = field.fieldKey
     },
-    onCompositionEnd: (e: CompositionEvent<HTMLElement>) => {
+    onCompositionEnd: (e: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       composingKeyRef.current = null
       const fs = effectiveApplicantFontSizePt(field, fontOverrides)
       const merged = truncateApplicantTextToFit(field, fs, e.currentTarget.value)

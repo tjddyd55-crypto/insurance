@@ -346,7 +346,7 @@ export async function updateAdminBillingPlan(
     allowsReferralDiscount?: boolean
     referralDiscountStartCount?: number
     referralDiscountUnitSupplyAmount?: number
-    description?: string
+    description?: string | null
     isActive?: boolean
   },
 ): Promise<{ plan: BillingPlanAdminRow }> {

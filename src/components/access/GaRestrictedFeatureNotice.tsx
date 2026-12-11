@@ -48,7 +48,7 @@ export default function GaRestrictedFeatureNotice({
         <p className="ga-required-notice-page__text">{copy.body}</p>
         <p className="ga-required-notice-page__text">{copy.helper}</p>
         <div className="ga-required-notice-page__actions">
-          <FormButton type="button" variant="primary" onClick={handleConfirm}>
+          <FormButton htmlType="button" variant="primary" onClick={handleConfirm}>
             확인
           </FormButton>
         </div>

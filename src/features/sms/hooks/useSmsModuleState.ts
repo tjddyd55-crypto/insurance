@@ -510,7 +510,7 @@ export function useSmsModuleState(initialTab: SmsModuleTab = 'send') {
     return created
   }, [runBusy, templateForm, reloadCore, token])
 
-  const handleCreateTemplateFromForm = useCallback(async () => {
+  const handleCreateTemplateFromForm = useCallback(async (): Promise<SmsTemplate | null> => {
     const title = templateForm.title.trim()
     const message = templateForm.message.trim()
     if (!title || !message) {

@@ -28,7 +28,7 @@ function hasProgrammaticScrollPortY(el: HTMLElement): boolean {
 }
 
 /** 실제 오버플로우 중이거나 이미 스크롤된 요소 (width 분기 없음) */
-export function isActuallyScrollable(el: Element | null): el is HTMLElement {
+export function isActuallyScrollable(el: Element | null): boolean {
   if (!(el instanceof HTMLElement)) {
     return false
   }
@@ -39,7 +39,7 @@ export function isActuallyScrollable(el: Element | null): el is HTMLElement {
 }
 
 /** @deprecated 이름 호환 — isActuallyScrollable 과 동일 */
-export function isCustomerListScrollableElement(el: Element | null): el is HTMLElement {
+export function isCustomerListScrollableElement(el: Element | null): boolean {
   return isActuallyScrollable(el)
 }
 
@@ -136,11 +136,8 @@ export function resolveCustomerListScrollToTopTarget(anchor: HTMLElement): Custo
     return { container, top: 0 }
   }
 
-  const listStart: HTMLElement =
-    leftPanel ??
-    (anchor.closest('.customers-page') instanceof HTMLElement
-      ? (anchor.closest('.customers-page') as HTMLElement)
-      : anchor)
+  const page = anchor.closest('.customers-page')
+  const listStart = leftPanel instanceof HTMLElement ? leftPanel : page instanceof HTMLElement ? page : anchor
 
   const containerRect = container.getBoundingClientRect()
   const startRect = listStart.getBoundingClientRect()

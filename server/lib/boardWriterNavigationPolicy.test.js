@@ -44,9 +44,11 @@ test('LOSS_ADJUSTER writer menu keeps only view and upload links', () => {
   assert.doesNotMatch(block, /보험사 설계사이트/)
 })
 
-test('GA_STAFF menu still includes insurer sites for general staff accounts', () => {
+test('GA_STAFF menu keeps staff-permitted insurer contacts and shared accounts', () => {
   const block = extractMenuBlock('GA_STAFF_MENU')
-  assert.match(block, /insurer-sites/)
+  assert.match(block, /\/insurance\/contacts/)
+  assert.match(block, /\/insurance\/account-credentials\/shared/)
+  assert.doesNotMatch(block, /insurer-sites/)
 })
 
 test('board writer navigation exposes only view and upload routes', () => {

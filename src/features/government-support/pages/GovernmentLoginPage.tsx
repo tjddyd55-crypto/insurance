@@ -42,16 +42,16 @@ export default function GovernmentLoginPage() {
       <h1 className="government-page__title">정부지원 CRM 로그인</h1>
       <p className="government-page__muted">government-support 전용 진입점입니다.</p>
       <form onSubmit={onSubmit} style={{ marginTop: '1.5rem', display: 'grid', gap: '0.75rem' }}>
-        <FormInput label="아이디" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+        <FormInput aria-label="아이디" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
         <FormInput
-          label="비밀번호"
+          aria-label="비밀번호"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
         />
         {error ? <p style={{ color: '#ef4444', margin: 0 }}>{error}</p> : null}
-        <FormButton type="submit" disabled={submitting}>
+        <FormButton htmlType="submit" disabled={submitting}>
           로그인
         </FormButton>
       </form>

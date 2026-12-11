@@ -280,7 +280,7 @@ export default function IndustryDetailPCView({
         </section>
       ) : null}
 
-      <IndustryTenantsListSection variant="pc" {...tenantSectionProps} />
+      <IndustryTenantsListSection {...tenantSectionProps} />
       <IndustryTenantAdminManageSection
         variant="pc"
         industryRowPresent={Boolean(industryRow)}

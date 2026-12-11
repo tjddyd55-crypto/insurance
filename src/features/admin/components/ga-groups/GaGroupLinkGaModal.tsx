@@ -98,10 +98,10 @@ export function GaGroupLinkGaModal({
       disableClose={busy}
       footer={
         <div className="ga-group-link-modal__footer">
-          <FormButton type="button" variant="secondary" disabled={busy} onClick={onClose}>
+          <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={onClose}>
             취소
           </FormButton>
-          <FormButton type="button" disabled={busy || selected.size === 0} onClick={() => void submit()}>
+          <FormButton htmlType="button" disabled={busy || selected.size === 0} onClick={() => void submit()}>
             선택 GA 연결 ({selected.size})
           </FormButton>
         </div>
@@ -153,7 +153,7 @@ export function GaGroupLinkGaModal({
           {rows.length > PAGE_SIZE ?
             <div className="ga-group-link-modal__pager">
               <FormButton
-                type="button"
+                htmlType="button"
                 variant="secondary"
                 disabled={page <= 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
@@ -164,7 +164,7 @@ export function GaGroupLinkGaModal({
                 {page + 1} / {pageCount}
               </span>
               <FormButton
-                type="button"
+                htmlType="button"
                 variant="secondary"
                 disabled={page >= pageCount - 1}
                 onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}

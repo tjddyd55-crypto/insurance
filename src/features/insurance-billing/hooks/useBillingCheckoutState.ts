@@ -102,9 +102,7 @@ export function useBillingCheckoutState(): BillingCheckoutViewProps & {
     Boolean(checkoutConfig.clientKey)
   const hasBillingKey = Boolean(checkoutConfig?.hasBillingKey)
   const isActiveEntitled =
-    checkoutMode === 'legacy_entitled' ||
-    checkoutMode === 'active_paid' ||
-    checkoutMode === 'trialing'
+    ['legacy_entitled', 'active_paid', 'trialing'].includes(checkoutMode)
   const canRunTestCharge = resolveCanRunTestCharge(checkoutConfig, hasBillingKey)
   const planCode = summary?.plan?.code ?? 'insurance_basic'
 

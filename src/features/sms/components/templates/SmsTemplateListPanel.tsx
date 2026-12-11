@@ -72,7 +72,7 @@ export default function SmsTemplateListPanel({
                     </div>
                     <div className="sms-template-card__actions">
                       <FormButton
-                        type="button"
+                        htmlType="button"
                         variant="secondary"
                         disabled={busy}
                         onClick={() => onLoad(template)}
@@ -80,7 +80,7 @@ export default function SmsTemplateListPanel({
                         불러오기
                       </FormButton>
                       <FormButton
-                        type="button"
+                        htmlType="button"
                         variant="secondary"
                         disabled={busy}
                         onClick={() => void handleDelete(template)}

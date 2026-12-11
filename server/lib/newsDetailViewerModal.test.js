@@ -16,7 +16,9 @@ describe('news detail viewer modal', () => {
   it('does not close on backdrop click', () => {
     const src = fs.readFileSync(modalPath, 'utf8')
     assert.match(src, /news-detail-viewer-backdrop/)
-    assert.doesNotMatch(src, /news-detail-viewer-backdrop[\s\S]*onClick=\{onClose\}/)
+    const backdrop = src.match(/<div className="news-detail-viewer-backdrop"[^>]*>/)?.[0]
+    assert.ok(backdrop)
+    assert.doesNotMatch(backdrop, /onClick|onPointerDown|onMouseDown/)
     assert.doesNotMatch(src, /onClick=\{closeDetailModal\}/)
     assert.match(src, /useBodyScrollLock/)
   })
@@ -30,12 +32,12 @@ describe('news detail viewer modal', () => {
 
   it('keeps a single scroll container in CSS', () => {
     const css = fs.readFileSync(cssPath, 'utf8')
-    assert.match(css, /\.news-detail-viewer-scroll[\s\S]*overflow:\s*auto/)
-    assert.match(css, /\.news-detail-viewer-panel[\s\S]*overflow:\s*hidden/)
-    assert.match(css, /\.news-detail-viewer-backdrop[\s\S]*overflow:\s*hidden/)
-    assert.match(css, /\.news-detail-viewer-panel[\s\S]*height:\s*90vh/)
-    assert.doesNotMatch(css, /\.news-detail-viewer-panel[\s\S]*height:\s*auto/)
-    assert.doesNotMatch(css, /\.news-detail-viewer-panel[\s\S]*fit-content/)
+    assert.match(css, /\.news-detail-viewer-scroll\s*\{[^}]*\boverflow:\s*auto/)
+    assert.match(css, /\.news-detail-viewer-panel\s*\{[^}]*\boverflow:\s*hidden/)
+    assert.match(css, /\.news-detail-viewer-backdrop\s*\{[^}]*\boverflow:\s*hidden/)
+    assert.match(css, /\.news-detail-viewer-panel\s*\{[^}]*[;{]\s*height:\s*90vh/)
+    assert.doesNotMatch(css, /\.news-detail-viewer-panel\s*\{[^}]*[;{]\s*height:\s*auto/)
+    assert.doesNotMatch(css, /\.news-detail-viewer-panel\s*\{[^}]*fit-content/)
   })
 
   it('is adopted by insurer and customer news list views', () => {
@@ -90,7 +92,7 @@ describe('news detail viewer modal', () => {
     assert.match(fs.readFileSync(boardDetailPath, 'utf8'), /NewsDetailViewerModal/)
 
     const css = fs.readFileSync(cssPath, 'utf8')
-    assert.match(css, /\.news-detail-mobile-scroll--zoomed[\s\S]*overflow:\s*auto/)
+    assert.match(css, /\.news-detail-mobile-scroll--zoomed\s*\{[^}]*\boverflow:\s*auto/)
     assert.match(css, /\.news-detail-mobile-scroll--zoomed[\s\S]*touch-action:\s*none/)
     assert.match(css, /\.news-detail-viewer-scroll--zoomed[\s\S]*touch-action:\s*none/)
   })

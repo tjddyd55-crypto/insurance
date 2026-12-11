@@ -35,34 +35,37 @@ declare global {
         Position: { TOP_RIGHT: unknown }
         Event: {
           addListener: (target: unknown, event: string, handler: () => void) => void
+          trigger: (target: unknown, event: string) => void
         }
       }
     }
-    kakao?: {
-      maps: {
-        load: (callback: () => void) => void
-        Map: new (
-          element: HTMLElement,
-          options: Record<string, unknown>,
-        ) => {
-          setCenter: (latlng: unknown) => void
-          setLevel: (level: number) => void
-          getCenter: () => { getLat: () => number; getLng: () => number }
-          getLevel: () => number
-          panTo: (latlng: unknown) => void
-          setBounds: (bounds: unknown) => void
-        }
-        LatLngBounds: new () => { extend: (latlng: unknown) => void }
-        LatLng: new (lat: number, lng: number) => unknown
-        Marker: new (options: Record<string, unknown>) => {
-          setMap: (map: unknown | null) => void
-        }
-        event: {
-          addListener: (target: unknown, event: string, handler: () => void) => void
-        }
-      }
-    }
+    kakao?: InsuranceKakaoBrowserSdk
     [key: string]: unknown
+  }
+
+  interface InsuranceKakaoBrowserSdk {
+    maps?: {
+      load: (callback: () => void) => void
+      Map: new (
+        element: HTMLElement,
+        options: Record<string, unknown>,
+      ) => {
+        setCenter: (latlng: unknown) => void
+        setLevel: (level: number) => void
+        getCenter: () => { getLat: () => number; getLng: () => number }
+        getLevel: () => number
+        panTo: (latlng: unknown) => void
+        setBounds: (bounds: unknown) => void
+      }
+      LatLngBounds: new () => { extend: (latlng: unknown) => void }
+      LatLng: new (lat: number, lng: number) => unknown
+      Marker: new (options: Record<string, unknown>) => {
+        setMap: (map: unknown | null) => void
+      }
+      event: {
+        addListener: (target: unknown, event: string, handler: () => void) => void
+      }
+    }
   }
 }
 
@@ -340,7 +343,7 @@ function loadKakaoSdk(clientKey: string): Promise<void> {
     return waitForGlobal(() => Boolean(window.kakao?.maps), SDK_READY_TIMEOUT_MS, 'sdk_global_missing').then(
       () =>
         new Promise<void>((resolve, reject) => {
-          window.kakao?.maps.load(() => resolve())
+          window.kakao?.maps?.load(() => resolve())
           window.setTimeout(() => reject(new MapSdkError('sdk_global_missing')), SDK_READY_TIMEOUT_MS)
         }),
     )
@@ -354,7 +357,7 @@ function loadKakaoSdk(clientKey: string): Promise<void> {
       throw new MapSdkError('sdk_global_missing')
     }
     await new Promise<void>((resolve, reject) => {
-      window.kakao?.maps.load(() => resolve())
+      window.kakao?.maps?.load(() => resolve())
       window.setTimeout(() => reject(new MapSdkError('sdk_global_missing')), SDK_READY_TIMEOUT_MS)
     })
   })

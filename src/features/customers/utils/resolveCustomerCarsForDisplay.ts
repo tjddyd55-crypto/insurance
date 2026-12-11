@@ -67,7 +67,7 @@ export function hasAnyLegacyCarValue(car: LegacyCarSlice): boolean {
   })
 }
 
-function sliceFromPartial(partial: Partial<LegacyCarSlice>): LegacyCarSlice {
+function sliceFromPartial(partial: Partial<Record<keyof LegacyCarSlice, unknown>>): LegacyCarSlice {
   return {
     carNumber: trimStr(partial.carNumber),
     carModel: trimStr(partial.carModel),
@@ -165,7 +165,7 @@ function sliceFromUnknownObject(raw: unknown): LegacyCarSlice | null {
 }
 
 function extractCarsFromEmbeddedArray(customer: CustomerRecord): LegacyCarSlice[] {
-  const raw = (customer as Record<string, unknown>).cars
+  const raw = 'cars' in customer ? customer.cars : undefined
   if (!Array.isArray(raw)) {
     return []
   }
@@ -240,7 +240,7 @@ function extractCarsFromCrmExtension(customer: CustomerRecord): LegacyCarSlice[]
 
 /** 고객 행·확장 필드·임베디드 배열에서 레거시 차량 슬라이스를 추출한다. */
 export function extractLegacyCustomerCars(customer: CustomerRecord): LegacyCarSlice[] {
-  const bag = customer as Record<string, unknown>
+  const bag: Record<string, unknown> = { ...customer }
   const cars: LegacyCarSlice[] = []
 
   for (const slice of extractCarsFromEmbeddedArray(customer)) {
@@ -377,7 +377,7 @@ export function resolveCustomerCarsForPicker(
 const CAR_WORD_RE = /car|vehicle|차량|자동차|renewal/i
 
 export function listCustomerKeysWithCarWords(customer: CustomerRecord): string[] {
-  const bag = customer as Record<string, unknown>
+  const bag: Record<string, unknown> = { ...customer }
   const keys = new Set<string>()
 
   for (const key of Object.keys(bag)) {
@@ -400,7 +400,7 @@ export function listCustomerKeysWithCarWords(customer: CustomerRecord): string[]
 
 export function collectCustomerRawCarFields(customer: CustomerRecord): Record<string, string> {
   const out: Record<string, string> = {}
-  const bag = customer as Record<string, unknown>
+  const bag: Record<string, unknown> = { ...customer }
 
   for (const key of listCustomerKeysWithCarWords(customer)) {
     if (key.startsWith('crmExtension.fields.')) {

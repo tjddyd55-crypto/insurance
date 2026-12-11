@@ -13,7 +13,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { fetchMe, refreshUserSession, type AuthUser, type UserRole } from './authApi'
 import {
   normalizeSubscriptionFromApi,
-  type SubscriptionSnapshot,
 } from '../subscription/policy'
 import type { TenantCrmConfig } from '../customer-templates/customerTemplate.types'
 import { clearCustomerWorkspaceClientState } from '../customers/utils/customerWorkspaceAuthReset'
