@@ -75,7 +75,7 @@ export function StorageExplorerFileActionsMenu({
   useEffect(() => {
     if (!open) return undefined
 
-    const onDocumentMouseDown = (event: MouseEvent) => {
+    const onDocumentMouseDown = (event: globalThis.MouseEvent) => {
       const target = event.target as Node | null
       if (!target) return
       if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return

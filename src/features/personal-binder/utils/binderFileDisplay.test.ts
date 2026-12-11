@@ -9,15 +9,17 @@ import {
 
 describe('splitBinderFileDisplayName', () => {
   it('splits extension from display name', () => {
-    const result = splitBinderFileDisplayName({
+    const material = {
       id: '1',
       title: '상담자료.final.pdf',
       displayName: 'stale.pdf',
       originalFileName: 'x.pdf',
+      fileSize: 125,
       mimeType: 'application/pdf',
       pageCount: 3,
-      fileId: 'f',
-    })
+      fileId: 1,
+    }
+    const result = splitBinderFileDisplayName(material)
     expect(result.baseName).toBe('상담자료.final')
     expect(result.extension).toBe('PDF')
   })
@@ -26,9 +28,11 @@ describe('splitBinderFileDisplayName', () => {
     const result = splitBinderFileDisplayName({
       id: '1',
       title: 'doc',
+      originalFileName: 'doc',
+      fileSize: 125,
       mimeType: 'application/pdf',
       pageCount: 1,
-      fileId: 'f',
+      fileId: 1,
     })
     expect(result.extension).toBe('PDF')
   })

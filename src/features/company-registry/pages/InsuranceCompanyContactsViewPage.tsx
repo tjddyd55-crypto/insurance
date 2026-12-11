@@ -21,7 +21,6 @@ import {
 import { resolveTabCategory } from '../domain/categoryUtils'
 import {
   INSURANCE_TYPE_ORDER,
-  isInsuranceCategory,
   type InsuranceCategory,
 } from '../domain/insuranceConstants'
 import { CompanyCard } from '../components/CompanyCard'
@@ -67,14 +66,6 @@ export type InsuranceContactsOwnershipMode = 'ga' | 'personal'
 
 type InsuranceCompanyContactsViewPageProps = {
   ownershipMode?: InsuranceContactsOwnershipMode
-}
-
-function categoryForCompanyRow(row: CompanyDirectoryEntry, fallbackTab: InsuranceCategory): InsuranceCategory {
-  const n = resolveTabCategory(row.category, row.name)
-  if (n && isInsuranceCategory(n)) {
-    return n
-  }
-  return fallbackTab
 }
 
 function cloneDrafts(cards: ContactCompanyCardDraft[]): ContactCompanyCardDraft[] {

@@ -69,7 +69,7 @@ export function InsurerManagerNewsDetailPage({
         const row =
           detailScope === 'ga'
             ? await getNewsletterDetail(gaCode ?? '', newsletterId, token, { channel })
-            : await getNewsletterDetailForInsurerManager(token ?? undefined, gaCode ?? '', companyId ?? 0, newsletterId, { channel })
+            : token ? await getNewsletterDetailForInsurerManager(token, gaCode, companyId ?? 0, newsletterId, { channel }) : null
         if (!cancelled) {
           setDetail(row)
           if (!row) {

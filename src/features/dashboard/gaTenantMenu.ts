@@ -9,9 +9,7 @@
 import { isAllowedForExpiredFrontend } from '../subscription/expiredAllowlist'
 import { canAccessContractSignatureAdminConsole } from '../contracts/testConsole/contractSignatureTestConsoleFlags'
 import {
-  canUseInsuranceClaimAdminRoutes,
   canUseNewsletterBoardAdminRoutes,
-  canUsePdfTemplateAdminRoutes,
 } from '../auth/roleGuards'
 import { applyEntitlementMenuBadges } from '../entitlements/applyEntitlementMenuBadges'
 import { isGaMemberUser, type FeatureAccessContext } from '../entitlements/featureEntitlementPolicy'
@@ -485,40 +483,6 @@ const INSURANCE_CLAIM_APP_INBOX_MENU: GaTenantMenuItem = {
 const INSURANCE_CLAIM_COMPANY_ADMIN_MENU: GaTenantMenuItem = {
   label: '보험청구 설정',
   path: '/admin/claim/insurance-companies',
-}
-
-function buildGaTenantAdminMenuEntries(role: string | undefined): GaTenantDashboardMenuEntry[] {
-  const entries: GaTenantDashboardMenuEntry[] = []
-  const documentItems: GaTenantMenuItem[] = []
-
-  if (canUseInsuranceClaimAdminRoutes(role)) {
-    entries.push({ type: 'section', label: '보험청구 설정' })
-    entries.push({
-      type: 'link',
-      label: INSURANCE_CLAIM_COMPANY_ADMIN_MENU.label,
-      path: INSURANCE_CLAIM_COMPANY_ADMIN_MENU.path,
-    })
-  }
-
-  if (canUsePdfTemplateAdminRoutes(role)) {
-    documentItems.push(PDF_TEMPLATE_ADMIN_MENU)
-  }
-  const signatureAdmin = contractSignatureAdminMenuIfEnabled(role)
-  if (signatureAdmin) {
-    documentItems.push(signatureAdmin)
-  }
-  if (documentItems.length > 0) {
-    entries.push({ type: 'section', label: '전자문서 / 서명 관리' })
-    entries.push(...itemsToEntries(documentItems))
-  }
-
-  if (canUseNewsletterBoardAdminRoutes(role)) {
-    const newsletterLabel = role === 'SUPER_ADMIN' ? '소식지 관리' : 'GA전용 소식지 관리'
-    entries.push({ type: 'section', label: '공지 / 운영 관리' })
-    entries.push({ type: 'link', label: newsletterLabel, path: '/admin/newsletter-boards' })
-  }
-
-  return entries
 }
 
 /** GA_ADMIN 전용 — 관리 메뉴만 (CRM 업무 섹션 없음) */

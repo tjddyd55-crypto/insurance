@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useBlocker } from 'react-router'
+import { useBlocker, type BlockerFunction } from 'react-router'
 import * as XLSX from 'xlsx'
 import { FormButton, FormInput } from '../../../components/form'
 import { StatusMessage } from '../../../components/feedback'
@@ -114,7 +114,7 @@ export function UserGaExcelManagePanel({ token }: Props) {
   }, [hasUnsavedDraft])
 
   const navigationBlocker = useBlocker(
-    useCallback(
+    useCallback<BlockerFunction>(
       ({ currentLocation, nextLocation }) => {
         if (!hasUnsavedDraft) {
           return false

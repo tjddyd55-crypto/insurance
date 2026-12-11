@@ -89,7 +89,6 @@ function makePayload(
     carYear: '',
     renewalDate: '',
     medical: '',
-    insuranceHistory: '',
     notes: [],
   }
 }

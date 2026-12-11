@@ -96,7 +96,7 @@ function truncateOneLine(s: string, maxLen: number): string {
  */
 export function buildGovernmentCustomerStatusSummary(
   customer: CustomerRecord,
-  template: CustomerIndustryTemplate,
+  _template: CustomerIndustryTemplate,
 ): GovernmentCustomerStatusSummary {
   const statusRaw = raw(customer, 'gov.status')
   const statusNorm = normalizeStatus(statusRaw)
