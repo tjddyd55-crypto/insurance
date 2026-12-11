@@ -97,7 +97,7 @@ function ScheduledListPanel({
     <section className="sms-scheduled-panel sms-scheduled-panel--list">
       <div className="sms-scheduled-panel__header">
         <h2 className="sms-scheduled-panel__title">예약문자</h2>
-        <FormButton type="button" disabled={disabled} onClick={startCreate}>
+        <FormButton htmlType="button" disabled={disabled} onClick={startCreate}>
           + 새 예약문자
         </FormButton>
       </div>
@@ -131,7 +131,7 @@ function ScheduledListPanel({
           <p className="sms-module__muted">
             자주 보내는 안내 문자를 예약해 두면 정해진 시간에 자동으로 발송할 수 있습니다.
           </p>
-          <FormButton type="button" disabled={disabled} onClick={startCreate}>
+          <FormButton htmlType="button" disabled={disabled} onClick={startCreate}>
             + 새 예약문자 만들기
           </FormButton>
         </div>
@@ -379,21 +379,21 @@ function ScheduledFormPanel({
         ) : null}
 
         <div className="sms-scheduled-form__actions">
-          <FormButton type="button" variant="secondary" disabled={disabled} onClick={cancelEdit}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={cancelEdit}>
             취소
           </FormButton>
-          <FormButton type="button" variant="secondary" disabled={disabled} onClick={refreshPreview}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={refreshPreview}>
             미리보기 갱신
           </FormButton>
-          <FormButton type="button" disabled={disabled || !canSave} onClick={saveRule}>
+          <FormButton htmlType="button" disabled={disabled || !canSave} onClick={() => void saveRule()}>
             저장
           </FormButton>
           {selectedRule ? (
             <>
-              <FormButton type="button" variant="secondary" disabled={disabled} onClick={disableRule}>
+              <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={disableRule}>
                 비활성화
               </FormButton>
-              <FormButton type="button" variant="secondary" disabled={disabled} onClick={() => void deleteRule()}>
+              <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={() => void deleteRule()}>
                 삭제
               </FormButton>
             </>
@@ -475,7 +475,11 @@ function ScheduledPreviewPanel({
 
       <section className="sms-scheduled-preview-block">
         <h3 className="sms-scheduled-preview-block__title">최근 실행 이력</h3>
-        {state.runHistory.length === 0 ? (
+        {state.historyLoading ? (
+          <p className="sms-module__muted">실행 이력을 불러오는 중…</p>
+        ) : state.historyError ? (
+          <p role="alert">{state.historyError}</p>
+        ) : state.runHistory.length === 0 ? (
           <p className="sms-module__muted">
             {realSendEnabled
               ? '아직 실행 이력이 없습니다.'
@@ -485,9 +489,10 @@ function ScheduledPreviewPanel({
           <ul className="sms-scheduled-history-list">
             {state.runHistory.map((row) => (
               <li key={row.id}>
-                {new Date(row.ranAt).toLocaleString('ko-KR', { hour12: false })}
+                {new Date(row.ranAt).toLocaleString('ko-KR', { hour12: false, timeZone: 'Asia/Seoul' })}
+                {' · '}{({ pending: '대기', queued: '대기', processing: '처리 중', completed: '완료', partial_failed: '일부 실패', failed: '실패' })[row.status]}
                 <br />
-                대상 {row.targetCount}명 · 성공 {row.successCount} · 제외 {row.skippedCount}
+                대상 {row.targetCount}명 · 성공 {row.successCount} · 실패 {row.failCount} · 제외 {row.skippedCount}
               </li>
             ))}
           </ul>
@@ -566,7 +571,7 @@ export default function SmsScheduledWorkspace({
 
       {showEditor && mobilePanel === 'settings' ? (
         <div className="sms-scheduled-mobile-save-bar">
-          <FormButton type="button" disabled={disabled || !canSave} onClick={saveRule}>
+          <FormButton htmlType="button" disabled={disabled || !canSave} onClick={() => void saveRule()}>
             저장
           </FormButton>
         </div>

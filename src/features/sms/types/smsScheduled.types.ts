@@ -61,7 +61,7 @@ export type SmsScheduledRunHistoryItem = {
   successCount: number
   failCount: number
   skippedCount: number
-  status: 'completed' | 'failed' | 'skipped'
+  status: 'pending' | 'queued' | 'processing' | 'completed' | 'partial_failed' | 'failed'
 }
 
 export const EMPTY_SMS_SCHEDULED_FORM: SmsScheduledFormState = {
