@@ -43,8 +43,9 @@ describe('admin AI tools API', () => {
   it('registers GET /admin/ai-tools with SUPER_ADMIN guards', () => {
     const routes = []
     const apiRouter = {
+      patch() {},
       get(path, ...handlers) {
-        routes.push({ path, handlers })
+        if (path === '/admin/ai-tools') routes.push({ path, handlers })
       },
     }
     const { requireAuth, requireSuperAdmin } = createMockGuards()
@@ -58,8 +59,9 @@ describe('admin AI tools API', () => {
   it('SUPER_ADMIN → 200 and registry payload', async () => {
     let handler
     const apiRouter = {
-      get(_path, _auth, _super, h) {
-        handler = h
+      patch() {},
+      get(path, _auth, _super, h) {
+        if (path === '/admin/ai-tools') handler = h
       },
     }
     const { requireAuth, requireSuperAdmin } = createMockGuards()
@@ -81,8 +83,9 @@ describe('admin AI tools API', () => {
   it('GA_ADMIN → 403', async () => {
     let handler
     const apiRouter = {
-      get(_path, _auth, _super, h) {
-        handler = h
+      patch() {},
+      get(path, _auth, _super, h) {
+        if (path === '/admin/ai-tools') handler = h
       },
     }
     const { requireAuth, requireSuperAdmin } = createMockGuards()

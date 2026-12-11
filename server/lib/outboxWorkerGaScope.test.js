@@ -29,7 +29,9 @@ describe('outbox GA scope contracts', () => {
     assert.match(index, /claimAlimtalkTickRunning/)
     assert.match(index, /registrationAlimtalkTickRunning/)
     assert.match(index, /lastClaimAlimtalkTickError/)
-    assert.doesNotMatch(index, /processPendingPushOutbox/)
+    assert.match(index, /if \(pushTickRunning\.current\) return/)
+    assert.match(index, /msg !== lastPushTickError/)
+    assert.match(index, /void processPendingPushOutbox\(pool\)[\s\S]*?\.finally\(\(\) => \{\s*pushTickRunning\.current = false/)
   })
 
   it('customer registration alimtalk worker is ga-scoped', () => {

@@ -23,13 +23,13 @@ describe('initDb insurance_contacts owner invariant', () => {
       /WHERE g\.code = 'YJASSET' AND c\.ga_id IS NULL\s*`\)/,
       'must not assign YJASSET ga_id to every row with ga_id IS NULL',
     )
-    assert.match(block, /(?:COALESCE\(c\.owner_scope, 'GA'\)|c\.owner_scope) = 'GA'/)
+    assert.match(block, /UPDATE insurance_contacts c[^`]+AND c\.owner_scope = 'GA'\s+AND c\.ga_id IS NULL\s+AND c\.user_id IS NULL/)
     assert.match(block, /c\.user_id IS NULL/)
   })
 
   it('null ga_id check applies only to GA-scoped rows without user_id', () => {
     const block = insuranceContactsBlock()
-    assert.match(block, /(?:COALESCE\(owner_scope, 'GA'\)|owner_scope) = 'GA'/)
+    assert.match(block, /SELECT COUNT\(\*\) AS c\s+FROM insurance_contacts\s+WHERE owner_scope = 'GA'\s+AND ga_id IS NULL\s+AND user_id IS NULL/)
     assert.match(block, /user_id IS NULL/)
   })
 

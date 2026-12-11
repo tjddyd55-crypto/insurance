@@ -48,10 +48,10 @@ test('legacy link uses createCustomerRelation(token, customerId, relatedCustomer
 
 test('strip header labels use 개별 연결 (not 기존 연결)', () => {
   assert.match(strip, /개별 연결/)
-  assert.match(strip, /가족 그룹 만들기/)
+  assert.match(strip, /<CustomerRelationGroupsSection/)
+  assert.match(groups, /가족 그룹 만들기/)
   assert.equal(strip.includes('기존 연결'), false)
-  assert.match(strip, /customer-relations-strip__action-btn/)
-  assert.match(strip, /ui-button--sm/)
+  assert.match(groups, /<FormButton\s+htmlType="button"\s+variant="secondary"\s+size="sm"\s+onClick=\{\(\) => setCreateOpen\(true\)\}\s*>\s*\+ 가족 그룹 만들기/)
 })
 
 test('legacy section title is 개별 연결', () => {
@@ -62,7 +62,7 @@ test('legacy section title is 개별 연결', () => {
 
 test('groups create success reloads groups only before closing modal', () => {
   assert.match(groups, /await loadGroups\(\)/)
-  assert.match(groups, /onCreateOpenChange\(false\)/)
+  assert.match(groups, /await loadGroups\(\)\s+setNotice\([^\n]+\)\s+setCreateOpen\(false\)/)
   assert.equal(groups.includes('loadCustomers'), false)
   assert.equal(groups.includes('window.location'), false)
   assert.equal(groups.includes('CUSTOMERS_LIST_REFRESH'), false)

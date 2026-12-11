@@ -26,9 +26,11 @@ test('external customer navigate helper splits PC and mobile', () => {
   assert.match(src, /buildCustomerListPath\(next\)/)
 })
 
-test('PC customer selection resets to consultations', () => {
+test('PC customer selection preserves the current workspace tab', () => {
   const src = readFileSync(join(repoRoot, 'src/features/customers/pages/CustomersPage.tsx'), 'utf8')
-  assert.match(src, /tab: PC_DEFAULT_CUSTOMER_WORKSPACE_TAB/)
+  assert.match(src, /buildPcCustomerSwitchTarget\(\{/)
+  const switchSource = readFileSync(join(repoRoot, 'src/features/customers/utils/customerWorkspaceCustomerSwitch.ts'), 'utf8')
+  assert.match(switchSource, /const tab = resolveCustomerWorkspaceTab\(params\.pathname\)/)
 })
 
 test('customer workspace default tab is consultations', () => {
