@@ -5,6 +5,7 @@ import {
   createSmsScheduledMessage,
   deleteSmsScheduledMessage,
   fetchSmsScheduledMessages,
+  fetchSmsScheduledRuns,
   type SmsScheduledMessageDto,
 } from '../api/smsScheduledApi'
 import { fetchSmsRecipientGroupMembers, fetchSmsRecipientGroups } from '../api/smsRecipientGroupsApi'
@@ -202,7 +203,29 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
   )
   const canSave = validation.canSave && !saveBusy
   const showEditor = isCreating || selectedRuleId != null
-  const runHistory: SmsScheduledRunHistoryItem[] = []
+  const [history, setHistory] = useState<{
+    ruleId: string
+    token: string
+    rows: SmsScheduledRunHistoryItem[]
+    error?: string
+  } | null>(null)
+  const selectedHistory = history && history.ruleId === selectedRuleId && history.token === token ? history : null
+  useEffect(() => {
+    if (!token || !selectedRuleId) {
+      setHistory(null)
+      return
+    }
+    let current = true
+    void fetchSmsScheduledRuns(token, selectedRuleId)
+      .then((rows) => { if (current) setHistory({ ruleId: selectedRuleId, token, rows }) })
+      .catch((cause: unknown) => {
+        if (current) setHistory({
+          ruleId: selectedRuleId, token, rows: [],
+          error: cause instanceof Error ? cause.message : '예약 실행 이력을 불러오지 못했습니다.',
+        })
+      })
+    return () => { current = false }
+  }, [selectedRuleId, token, previewRefreshKey])
 
   const scheduleSummaryNextRun = useMemo(
     () => formatNextRunAtLabel(computeNextRunAtPreview(form)),
@@ -476,7 +499,9 @@ export function useSmsScheduledState(templates: SmsTemplate[]) {
     selectedGroup,
     memberSummary,
     previewSample,
-    runHistory,
+    runHistory: selectedHistory?.rows ?? [],
+    historyLoading: Boolean(selectedRuleId && token && !selectedHistory),
+    historyError: selectedHistory?.error,
     scheduleSummaryNextRun,
     startCreate,
     selectRule,

@@ -90,5 +90,5 @@ export function formatNextRunAtLabel(iso: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return '다음 실행 예정 없음'
   }
-  return date.toLocaleString('ko-KR', { hour12: false })
+  return date.toLocaleString('ko-KR', { hour12: false, timeZone: 'Asia/Seoul' })
 }

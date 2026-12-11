@@ -1,6 +1,6 @@
 import { apiRequest } from '../../../lib/apiClient'
 import type { SmsCustomerContractScope } from '../types/smsBulkRecipient.types'
-import type { SmsScheduleType } from '../types/smsScheduled.types'
+import type { SmsScheduledRunHistoryItem, SmsScheduleType } from '../types/smsScheduled.types'
 
 function requireSmsToken(token: string): string {
   if (!token?.trim()) {
@@ -98,4 +98,26 @@ export async function deleteSmsScheduledMessage(token: string, id: string | numb
     token: requireSmsToken(token),
     method: 'DELETE',
   })
+}
+
+
+export async function fetchSmsScheduledRuns(token: string, id: string): Promise<SmsScheduledRunHistoryItem[]> {
+  const rows = await apiRequest<Array<{
+    id: string
+    scheduledAt: string
+    status: SmsScheduledRunHistoryItem['status']
+    totalCount: number
+    sentCount: number
+    failedCount: number
+    skippedCount: number
+  }>>(`/api/sms/scheduled/${Number(id)}/runs`, { token: requireSmsToken(token) })
+  return rows.map((row) => ({
+    id: row.id,
+    ranAt: row.scheduledAt,
+    targetCount: row.totalCount,
+    successCount: row.sentCount,
+    failCount: row.failedCount,
+    skippedCount: row.skippedCount,
+    status: row.status,
+  }))
 }
