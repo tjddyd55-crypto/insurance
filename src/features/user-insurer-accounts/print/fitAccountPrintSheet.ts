@@ -1,4 +1,4 @@
-import { createPrintDensity, getAccountPrintVariables, MIN_PRINT_FONT, PRINT_FIT_RESERVE, PRINT_FONT_STEP, PRINT_HEIGHT, PRINT_WIDTH, selectPrintDensity, type PrintOrientation } from './accountPrintLayout'
+import { createPrintDensity, getAccountPrintVariables, MIN_PRINT_FONT, PRINT_FIT_RESERVE, PRINT_FONT_STEP, PRINT_HEIGHT, PRINT_WIDTH, selectPrintDensity, type PrintOrientation } from './accountPrintMetrics'
 
 const PRINT_FIT_TOLERANCE = 2 // CSS pixels; layout dimensions are integer-rounded.
 

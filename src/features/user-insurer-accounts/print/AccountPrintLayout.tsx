@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { getAccountPrintVariables, selectPrintDensity, type AccountPrintData } from './accountPrintLayout'
+import { getAccountPrintVariables, selectPrintDensity, type AccountPrintData } from './accountPrintMetrics'
 
 /** Pure layout: fake rows can be rendered without auth, API, or application shell. */
 export function AccountPrintLayout({ life, nonlife, orientation = 'landscape' }: AccountPrintData) {
