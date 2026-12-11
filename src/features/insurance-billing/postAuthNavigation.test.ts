@@ -23,6 +23,9 @@ const user: AuthUser = {
   gaId: 1,
   gaCode: 'GENERAL',
   gaName: '공용',
+  companyId: null,
+  displayName: 'Test user',
+  teamId: null,
 }
 
 describe('resolvePostAuthNavigationPath', () => {
