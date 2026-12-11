@@ -1,3 +1,4 @@
+import { importDeviceContacts } from './customers/importDeviceContacts.js'
 import bcrypt from 'bcryptjs'
 import cors from 'cors'
 import express from 'express'
@@ -6622,6 +6623,38 @@ apiRouter.post('/forms/:id/renew', requireAuth, async (req, res) => {
     res.status(201).json({ success: true, data: mapFormRow(insert.rows[0]) })
   } catch (error) {
     handleDbError(error, req, res)
+  }
+})
+
+apiRouter.post('/customers/import-device-contacts', requireAuth, async (req, res) => {
+  try {
+    const userId = requireInsuranceFormUserId(req, res)
+    if (!userId) return
+    if (req.user?.role !== 'USER' || (req.user?.customerAccess ?? 'own') === 'none') {
+      res.status(403).json({ message: '고객 등록 권한이 없습니다.' })
+      return
+    }
+    const gaId = parseGaId(req.user?.gaId)
+    if (gaId == null) {
+      res.status(400).json({ message: 'GA 컨텍스트가 없습니다.' })
+      return
+    }
+    const contacts = req.body?.contacts
+    if (!Array.isArray(contacts) || contacts.length < 1 || contacts.length > 100) {
+      res.status(400).json({ message: '연락처는 한 번에 1~100건을 선택해 주세요.' })
+      return
+    }
+    const tenant = await resolveTenantByAuthenticatedLegacyGaId(pool, { legacyGaId: gaId, authUser: req.user })
+    if (!tenant.ok) {
+      res.status(tenant.status).json({ message: tenant.message })
+      return
+    }
+    const results = await importDeviceContacts(pool, { userId, gaId, tenantId: tenant.tenantId }, contacts)
+    res.json({ results })
+  } catch (error) {
+    // Contact payloads contain phone numbers. Do not route them to request-body logging.
+    console.error('[device-contact-import] request failed', { code: error?.code })
+    res.status(500).json({ message: '연락처를 등록하지 못했습니다.' })
   }
 })
 
