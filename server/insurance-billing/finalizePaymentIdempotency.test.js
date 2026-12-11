@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { finalizeInsurancePaymentAsPaid } from './subscriptionLifecycle.js'
 
-test('finalizeInsurancePaymentAsPaid returns idempotent result when already paid', async () => {
+test('finalizeInsurancePaymentAsPaid rejects an already-paid row without rewriting payment or subscription', async () => {
   const paymentRow = {
     id: 42,
     user_id: 'user-1',
@@ -22,19 +22,18 @@ test('finalizeInsurancePaymentAsPaid returns idempotent result when already paid
       if (String(sql).includes('FROM billing_payments') && String(sql).includes('FOR UPDATE')) {
         return { rows: [paymentRow], rowCount: 1 }
       }
-      if (String(sql).includes('FROM billing_subscriptions')) {
-        return { rows: [{ status: 'active_paid' }], rowCount: 1 }
-      }
       throw new Error(`unexpected query: ${sql}`)
     },
   }
 
-  const result = await finalizeInsurancePaymentAsPaid(client, { paymentId: 42, source: 'toss' })
-  assert.equal(result.paymentId, 42)
-  assert.equal(result.alreadyPaid, true)
-  assert.equal(result.subscriptionStatus, 'active_paid')
-  assert.equal(result.totalAmount, 9900)
-  assert.equal(queries.some((q) => String(q.sql).includes('UPDATE billing_payments')), false)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(
+      () => finalizeInsurancePaymentAsPaid(client, { paymentId: 42, source: 'toss' }),
+      { message: 'payment_not_pending' },
+    )
+  }
+  assert.equal(queries.length, 2)
+  assert.ok(queries.every(({ sql, params }) => /^\s*SELECT\b/i.test(sql) && params[0] === 42))
 })
 
 test('finalizeInsurancePaymentAsPaid still rejects non-paid non-pending status', async () => {

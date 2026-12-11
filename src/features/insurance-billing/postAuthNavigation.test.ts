@@ -17,7 +17,7 @@ vi.mock('../billing/storeReviewBillingAccess', () => ({
 import { fetchCheckoutSummary } from './api/insuranceBillingApi'
 
 const user: AuthUser = {
-  id: 1,
+  id: '1',
   username: 'tester',
   role: 'USER',
   gaId: 1,
