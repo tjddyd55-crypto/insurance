@@ -30,7 +30,7 @@ export async function updateAiImprovementStatus(
   const result = await apiRequest<{ item: AiImprovementItem }>(`/api/admin/ai-improvements/${id}/status`, {
     method: 'PATCH',
     token,
-    body: { status },
+    body: JSON.stringify({ status }),
   })
   return result.item
 }

@@ -29,7 +29,6 @@ type Props = {
  */
 export function LegacyCustomerRelationsSection({
   customerId,
-  customerName,
   token,
   onOpenCustomer,
   focusedCustomerId,
@@ -183,7 +182,7 @@ export function LegacyCustomerRelationsSection({
       message: '검색어가 입력되어 있습니다. 닫을까요?',
       confirmLabel: '닫기',
       cancelLabel: '계속',
-      tone: 'warning',
+      tone: 'default',
     })
     if (ok) setAddOpen(false)
   }, [confirm, linking, searchQ])

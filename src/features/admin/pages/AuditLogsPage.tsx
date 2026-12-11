@@ -82,13 +82,8 @@ export default function AuditLogsPage() {
               className="field__control"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value as AuditLogActionFilter)}
-            >
-              {AUDIT_LOG_ACTION_FILTER_OPTIONS.map((option) => (
-                <option key={option.value || 'all'} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </FormSelect>
+              options={AUDIT_LOG_ACTION_FILTER_OPTIONS}
+            />
           </label>
           <label className="field audit-logs-page__field">
             <span className="field__label">사용자</span>

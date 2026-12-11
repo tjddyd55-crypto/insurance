@@ -17,6 +17,7 @@ function entry(
     incallNumber: '',
     visitInfo: '',
     contacts: [],
+    general: null,
     ...partial,
   }
 }
@@ -64,6 +65,7 @@ describe('directory companyCode matching for seeded insurers', () => {
         name: '푸본현대생명',
         customerCenter: '1577-3311',
         contacts: [],
+    general: null,
       }),
     ]
     const result = loadCompanyData(rows, 'LIFE', 'INS_SEED_011', { type: '', companyCode: '' })

@@ -2,7 +2,7 @@ import type { SmsCustomerContractScope } from '../types/smsBulkRecipient.types'
 import { apiRequest } from '../../../lib/apiClient'
 import type { SmsBulkSearchCustomer } from '../types/smsBulkRecipient.types'
 
-function requireSmsToken(token: string): string {
+function requireSmsToken(token: string | null): string {
   if (!token?.trim()) {
     throw new Error('로그인이 필요합니다.')
   }
@@ -34,7 +34,7 @@ export type SmsAiGroupPreviewResult = {
 }
 
 export async function previewSmsAiRecipientGroup(
-  token: string,
+  token: string | null,
   text: string,
   contractStatus?: SmsCustomerContractScope,
 ): Promise<SmsAiGroupPreviewResult> {
@@ -46,7 +46,7 @@ export async function previewSmsAiRecipientGroup(
 }
 
 export async function createSmsAiRecipientGroup(
-  token: string,
+  token: string | null,
   input: {
     name: string
     description?: string

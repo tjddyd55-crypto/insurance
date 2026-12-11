@@ -1,5 +1,5 @@
 import type { CustomerEditFormState } from '../../../../customers/types/customerEditForm'
-import type { CustomerRecord } from '../../../../customers/domain/types'
+import { normalizeCustomerNotesBag, type CustomerRecord } from '../../../../customers/domain/types'
 
 /** 미리보기용 최소 고객 레코드 — 목록/상세 요약 문자열 생성 */
 export function mockCustomerRecordFromPreviewBinder(v: CustomerEditFormState): CustomerRecord {
@@ -15,7 +15,7 @@ export function mockCustomerRecordFromPreviewBinder(v: CustomerEditFormState): C
     nextAgeDate: null,
     isDriver: v.isDriver,
     carType: v.carType ?? '',
-    notes: { items: [], insuranceHistory: '' },
+    notes: normalizeCustomerNotesBag(null),
     phone: v.phone ?? '',
     phoneNumber: v.phone ?? '',
     carrier: v.carrier ?? '',
@@ -24,13 +24,14 @@ export function mockCustomerRecordFromPreviewBinder(v: CustomerEditFormState): C
     weight: v.weight ?? '',
     job: v.job ?? '',
     driving: '',
-    medical: v.medical ?? '',
+    medical: '',
     carNumber: '',
     carModel: '',
     carYear: '',
     renewalDate: '',
     lastConsultDate: null,
     isFavorite: false,
+    smsOptOut: false,
     crmExtension: {
       v: 1,
       fields:

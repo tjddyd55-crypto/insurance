@@ -113,7 +113,7 @@ export function CustomerBasicInfoSection({
       message: '변경사항이 저장되지 않습니다. 취소할까요?',
       confirmLabel: '취소',
       cancelLabel: '계속 수정',
-      tone: 'warning',
+      tone: 'default',
     })
     if (ok) {
       exitEditing()

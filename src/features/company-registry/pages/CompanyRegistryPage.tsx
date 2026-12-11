@@ -124,8 +124,8 @@ export default function CompanyRegistryPage() {
   const [isDeleting, setIsDeleting] = useState(false)
   /** 목록만 갱신됐을 때 사용자가 이미 칸을 수정 중이면 폼을 덮어쓰지 않음 */
   const pendingLocalEditRef = useRef(false)
-  const statusClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const saveFeedbackClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const statusClearTimerRef = useRef<number | null>(null)
+  const saveFeedbackClearTimerRef = useRef<number | null>(null)
   const inputDiagnosticUntilRef = useRef(0)
   const inputDiagnosticFocusLoggedRef = useRef(false)
 

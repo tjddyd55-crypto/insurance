@@ -7,7 +7,6 @@ import { FormButton, FormInput, FormTextarea } from '../../../components/form'
 import Modal from '../../../components/ui/Modal'
 import PCOnlySection from '../../../components/PCOnlySection'
 import {
-  claimRequestStatusBadgeClass,
   claimRequestStatusLabel,
 } from '../utils/claimRequestStatusUi'
 import useIsMobile from '../../../hooks/useIsMobile'
@@ -66,10 +65,6 @@ function formatDateTime(iso: string | null): string {
 
 function statusLabel(status: ClaimRequestStatus): string {
   return claimRequestStatusLabel(status)
-}
-
-function statusBadgeClass(status: ClaimRequestStatus): string {
-  return claimRequestStatusBadgeClass(status)
 }
 
 function parsePositiveInt(raw: string | null): number | null {

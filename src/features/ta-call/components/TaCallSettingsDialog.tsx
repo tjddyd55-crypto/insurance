@@ -171,10 +171,10 @@ export default function TaCallSettingsDialog({
         </p>
       </div>
       <div className="ta-call-settings-dialog__footer">
-        <FormButton type="button" variant="secondary" disabled={busy} onClick={handleEscape}>
+        <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={handleEscape}>
           취소
         </FormButton>
-        <FormButton type="button" variant="primary" disabled={busy} onClick={onSave}>
+        <FormButton htmlType="button" variant="primary" disabled={busy} onClick={onSave}>
           저장
         </FormButton>
       </div>

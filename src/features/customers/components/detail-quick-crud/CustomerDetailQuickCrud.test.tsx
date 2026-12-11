@@ -18,6 +18,11 @@ const specialDatesSource = readFileSync(
 
 const baseCustomer = {
   id: 1,
+  userId: 'test-agent',
+  createdAt: '2026-01-01T00:00:00Z',
+  insuranceAge: null,
+  nextAgeDate: null,
+  driving: '',
   name: '홍길동',
   ssn: '',
   phone: '',
@@ -34,7 +39,7 @@ const baseCustomer = {
   carModel: '',
   carYear: '',
   renewalDate: '',
-  notes: { items: [] },
+  notes: { items: [], insuranceHistory: '', accountNumber: '', treatmentHistoryNote: '', medicationHistoryNote: '' },
   isFavorite: false,
   smsOptOut: false,
   inflowSource: null,

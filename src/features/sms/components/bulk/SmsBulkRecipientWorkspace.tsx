@@ -55,7 +55,7 @@ function FilterFields({
             />
           </div>
           <FormButton
-            type="button"
+            htmlType="button"
             className="sms-bulk-search-button"
             disabled={disabled}
             onClick={() => void bulkState.runSearch()}
@@ -63,7 +63,7 @@ function FilterFields({
             검색
           </FormButton>
           <FormButton
-            type="button"
+            htmlType="button"
             variant="secondary"
             className="sms-bulk-reset-button"
             disabled={disabled}
@@ -193,11 +193,11 @@ function FilterFields({
         </div>
       </label>
       <div className="sms-bulk-filters__actions">
-        <FormButton type="button" disabled={disabled} onClick={() => void bulkState.runSearch()}>
+        <FormButton htmlType="button" disabled={disabled} onClick={() => void bulkState.runSearch()}>
           검색
         </FormButton>
         <FormButton
-          type="button"
+          htmlType="button"
           variant="secondary"
           disabled={disabled}
           onClick={() => void bulkState.resetFilters()}
@@ -241,13 +241,13 @@ function SearchResultsPanel({
           </span>
         </div>
         <div className="sms-bulk-search__actions">
-          <FormButton type="button" variant="secondary" disabled={disabled} onClick={selectAllSearchResults}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={selectAllSearchResults}>
             전체 선택
           </FormButton>
-          <FormButton type="button" variant="secondary" disabled={disabled} onClick={clearSearchSelection}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={clearSearchSelection}>
             선택 해제
           </FormButton>
-          <FormButton type="button" disabled={disabled || selectedSearchIds.size === 0} onClick={addSelectedToRecipients}>
+          <FormButton htmlType="button" disabled={disabled || selectedSearchIds.size === 0} onClick={addSelectedToRecipients}>
             발송 대상에 추가
           </FormButton>
         </div>
@@ -350,21 +350,21 @@ function SelectedRecipientsPanel({
           </button>
         </div>
         <div className="sms-bulk-selected__actions">
-          <FormButton type="button" variant="secondary" disabled={disabled || visibleRecipients.length === 0} onClick={selectAllVisibleCart}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled || visibleRecipients.length === 0} onClick={selectAllVisibleCart}>
             전체 선택
           </FormButton>
-          <FormButton type="button" variant="secondary" disabled={disabled || selectedCartIds.size === 0} onClick={clearCartSelection}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled || selectedCartIds.size === 0} onClick={clearCartSelection}>
             선택 해제
           </FormButton>
           <FormButton
-            type="button"
+            htmlType="button"
             variant="secondary"
             disabled={disabled || selectedCartIds.size === 0}
             onClick={removeSelectedRecipients}
           >
             선택 제거
           </FormButton>
-          <FormButton type="button" variant="secondary" disabled={disabled || summary.total === 0} onClick={clearRecipients}>
+          <FormButton htmlType="button" variant="secondary" disabled={disabled || summary.total === 0} onClick={clearRecipients}>
             전체 비우기
           </FormButton>
 
@@ -391,11 +391,11 @@ function SelectedRecipientsPanel({
         )}
       </div>
       <div className="sms-bulk-selected__footer">
-        <FormButton type="button" disabled={disabled || summary.total === 0} onClick={() => setGroupSaveModalOpen(true)}>이 대상을 그룹으로 저장</FormButton>
-        <FormButton type="button" variant="secondary" disabled={disabled} onClick={onOpenGroups}>저장된 그룹 불러오기</FormButton>
+        <FormButton htmlType="button" disabled={disabled || summary.total === 0} onClick={() => setGroupSaveModalOpen(true)}>이 대상을 그룹으로 저장</FormButton>
+        <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={onOpenGroups}>저장된 그룹 불러오기</FormButton>
       {!groupsOnly ? (
         <FormButton
-          type="button"
+          htmlType="button"
           disabled={disabled || sendableCustomerIds.length === 0 || !onProceedToCompose}
           onClick={() => onProceedToCompose?.(sendableCustomerIds)}
         >
@@ -440,10 +440,10 @@ function GroupSaveModal({
           <FormInput value={name} disabled={busy} onChange={(e) => setName(e.target.value)} />
         </label>
         <div className="sms-bulk-modal__actions">
-          <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void requestClose()}>
+          <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void requestClose()}>
             취소
           </FormButton>
-          <FormButton type="button" disabled={busy || !name.trim()} onClick={() => void onSave({ name, description })}>
+          <FormButton htmlType="button" disabled={busy || !name.trim()} onClick={() => void onSave({ name, description })}>
             저장
           </FormButton>
         </div>
@@ -526,11 +526,11 @@ function NewGroupModal({
           </label>
         </fieldset>
         <div className="sms-bulk-modal__actions">
-          <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void requestClose()}>
+          <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void requestClose()}>
             취소
           </FormButton>
           <FormButton
-            type="button"
+            htmlType="button"
             disabled={busy || !name.trim() || (mode === 'from_cart' && cartCount === 0)}
             onClick={() => void onSave({ name, description, mode })}
           >
@@ -589,10 +589,10 @@ function GroupEditModal({
           />
         </label>
         <div className="sms-bulk-modal__actions">
-          <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void requestClose()}>
+          <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void requestClose()}>
             취소
           </FormButton>
-          <FormButton type="button" disabled={busy || !name.trim()} onClick={() => void onSave({ name, description })}>
+          <FormButton htmlType="button" disabled={busy || !name.trim()} onClick={() => void onSave({ name, description })}>
             저장
           </FormButton>
         </div>
@@ -754,7 +754,7 @@ export default function SmsBulkRecipientWorkspace({
         if (document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length === 1) setGroupsOpen(false)
       }} ariaLabel="저장된 그룹 불러오기" panelClassName="sms-bulk-group-modal-panel">
         <div className={`sms-bulk-group-modal sms-bulk-workspace--${variant}`}>
-          <header><h2>저장된 그룹 불러오기</h2><FormButton type="button" variant="secondary" aria-label="닫기" onClick={() => setGroupsOpen(false)}>×</FormButton></header>
+          <header><h2>저장된 그룹 불러오기</h2><FormButton htmlType="button" variant="secondary" aria-label="닫기" onClick={() => setGroupsOpen(false)}>×</FormButton></header>
           <div className="sms-bulk-group-modal__body">{groupsPanel}</div>
         </div>
       </Modal>

@@ -92,7 +92,7 @@ export function StorageExplorerFileActionsMenu({
       closeMenu()
     }
 
-    const listEl = triggerRef.current?.closest('.storage-explorer-files__list')
+    const listEl = triggerRef.current?.closest<HTMLElement>('.storage-explorer-files__list')
     document.addEventListener('mousedown', onDocumentMouseDown)
     document.addEventListener('keydown', onDocumentKeyDown)
     window.addEventListener('resize', onRepositionOrClose)

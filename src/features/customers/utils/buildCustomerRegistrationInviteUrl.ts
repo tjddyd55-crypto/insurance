@@ -11,7 +11,7 @@
  * }} input
  * @returns {string} 완성 URL 또는 빈 문자열
  */
-export function buildCustomerRegistrationInviteUrl(input) {
+export function buildCustomerRegistrationInviteUrl(input: { origin: string; refUsername: string; gaCode: string }) {
   const origin = String(input?.origin ?? '')
     .trim()
     .replace(/\/$/, '')
@@ -29,7 +29,7 @@ export function buildCustomerRegistrationInviteUrl(input) {
  * SMS 본문 (고객등록 링크 포함).
  * @param {string} registrationUrl
  */
-export function buildCustomerRegistrationSmsMessage(registrationUrl) {
+export function buildCustomerRegistrationSmsMessage(registrationUrl: string) {
   const url = String(registrationUrl ?? '').trim()
   return [
     '안녕하세요.',

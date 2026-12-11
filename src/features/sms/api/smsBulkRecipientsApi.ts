@@ -1,7 +1,7 @@
 import { apiRequest } from '../../../lib/apiClient'
 import type { SmsBulkRecipientFilters, SmsBulkSearchCustomer } from '../types/smsBulkRecipient.types'
 
-function requireSmsToken(token: string): string {
+function requireSmsToken(token: string | null): string {
   if (!token?.trim()) {
     throw new Error('로그인이 필요합니다.')
   }
@@ -49,7 +49,7 @@ export function dedupeSmsSearchCustomersByCustomerId(
 }
 
 export async function searchSmsBulkRecipients(
-  token: string,
+  token: string | null,
   filters: SmsBulkRecipientFilters,
 ): Promise<{ customers: SmsBulkSearchCustomer[]; totalCount: number }> {
   const raw = await apiRequest<{ customers: SmsBulkSearchCustomer[]; totalCount: number }>(

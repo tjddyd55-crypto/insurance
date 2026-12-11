@@ -13,7 +13,7 @@ describe('resolvePcMenuGroupBadgeLabels', () => {
       ],
       FREE_GENERAL,
     )
-    expect(resolvePcMenuGroupBadgeLabels(items)).toEqual(['유료'])
+    expect(resolvePcMenuGroupBadgeLabels(items.filter((entry) => entry.type === 'link'))).toEqual(['유료'])
   })
 
   it('shows paid and GA badges when every child is blocked by both axes', () => {
@@ -24,7 +24,7 @@ describe('resolvePcMenuGroupBadgeLabels', () => {
       ],
       FREE_GENERAL,
     )
-    expect(resolvePcMenuGroupBadgeLabels(items)).toEqual(['유료', 'GA 전용'])
+    expect(resolvePcMenuGroupBadgeLabels(items.filter((entry) => entry.type === 'link'))).toEqual(['유료', 'GA 전용'])
   })
 
   it('ignores disabled dev placeholders when resolving application group badges', () => {
@@ -42,7 +42,7 @@ describe('resolvePcMenuGroupBadgeLabels', () => {
       ],
       FREE_GENERAL,
     )
-    expect(resolvePcMenuGroupBadgeLabels(items)).toEqual(['유료', 'GA 전용'])
+    expect(resolvePcMenuGroupBadgeLabels(items.filter((entry) => entry.type === 'link'))).toEqual(['유료', 'GA 전용'])
   })
 
   it('shows paid group badge when every eligible customer submenu is gated', () => {
@@ -56,7 +56,7 @@ describe('resolvePcMenuGroupBadgeLabels', () => {
       ],
       FREE_GENERAL,
     )
-    expect(resolvePcMenuGroupBadgeLabels(items)).toEqual(['유료'])
+    expect(resolvePcMenuGroupBadgeLabels(items.filter((entry) => entry.type === 'link'))).toEqual(['유료'])
   })
 
   it('hides group badge for mixed free and gated children', () => {
@@ -72,6 +72,6 @@ describe('resolvePcMenuGroupBadgeLabels', () => {
       FREE_GENERAL,
       [{ path: '/portal/boards/shared-news', boardScope: 'global' }],
     )
-    expect(resolvePcMenuGroupBadgeLabels(items)).toBeNull()
+    expect(resolvePcMenuGroupBadgeLabels(items.filter((entry) => entry.type === 'link'))).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
-import type { TodoDto } from '../domain/todoTypes'
-import type { TodoRelatedFilter, TodoQuickFilter } from '../hooks/useTodosWorkspaceState'
-import type { TodosViewMode } from '../storage/todosUiStorage'
+import type { TodoDto } from '../../domain/todoTypes'
+import type { TodoRelatedFilter, TodoQuickFilter } from '../../hooks/useTodosWorkspaceState'
+import type { TodosViewMode } from '../../storage/todosUiStorage'
 
 export type TodosWorkspaceViewProps = {
   token: string

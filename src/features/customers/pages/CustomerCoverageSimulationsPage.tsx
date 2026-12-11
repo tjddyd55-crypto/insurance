@@ -73,7 +73,7 @@ function CustomerCoverageSimulationsWorkspace() {
       return
     }
     void getCustomerById(token, resolved)
-      .then((row) => setCustomerName(row.name))
+      .then((row) => setCustomerName(row?.name ?? null))
       .catch(() => setCustomerName(null))
   }, [resolved, token])
 

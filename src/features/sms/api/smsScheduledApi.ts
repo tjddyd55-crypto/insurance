@@ -2,7 +2,7 @@ import { apiRequest } from '../../../lib/apiClient'
 import type { SmsCustomerContractScope } from '../types/smsBulkRecipient.types'
 import type { SmsScheduledRunHistoryItem, SmsScheduleType } from '../types/smsScheduled.types'
 
-function requireSmsToken(token: string): string {
+function requireSmsToken(token: string | null): string {
   if (!token?.trim()) {
     throw new Error('로그인이 필요합니다.')
   }
@@ -56,7 +56,7 @@ export type CreateSmsScheduledMessageInput = {
   enabled?: boolean
 }
 
-export async function fetchSmsScheduledMessages(token: string): Promise<SmsScheduledMessageDto[]> {
+export async function fetchSmsScheduledMessages(token: string | null): Promise<SmsScheduledMessageDto[]> {
   const raw = await apiRequest<SmsScheduledMessageDto[]>('/api/sms/scheduled', {
     token: requireSmsToken(token),
   })
@@ -64,7 +64,7 @@ export async function fetchSmsScheduledMessages(token: string): Promise<SmsSched
 }
 
 export async function createSmsScheduledMessage(
-  token: string,
+  token: string | null,
   input: CreateSmsScheduledMessageInput,
   existingId?: string,
 ): Promise<SmsScheduledMessageDto> {
@@ -93,7 +93,7 @@ export async function createSmsScheduledMessage(
   })
 }
 
-export async function deleteSmsScheduledMessage(token: string, id: string | number): Promise<void> {
+export async function deleteSmsScheduledMessage(token: string | null, id: string | number): Promise<void> {
   await apiRequest(`/api/sms/scheduled/${Number(id)}`, {
     token: requireSmsToken(token),
     method: 'DELETE',
@@ -101,7 +101,7 @@ export async function deleteSmsScheduledMessage(token: string, id: string | numb
 }
 
 
-export async function fetchSmsScheduledRuns(token: string, id: string): Promise<SmsScheduledRunHistoryItem[]> {
+export async function fetchSmsScheduledRuns(token: string | null, id: string): Promise<SmsScheduledRunHistoryItem[]> {
   const rows = await apiRequest<Array<{
     id: string
     scheduledAt: string

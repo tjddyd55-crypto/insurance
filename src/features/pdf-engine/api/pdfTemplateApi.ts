@@ -7,8 +7,8 @@
 
 import { ApiError, apiRequest, resolveApiUrl } from '../../../lib/apiClient'
 import { logger } from '../../../lib/logger'
+import type { PdfFieldSavePayload } from '../lib/resolvePdfFieldValue'
 import type {
-  PdfFieldSavePayload,
   PdfFieldSpec,
   PdfSourceFileMetadata,
   PdfTemplateDetail,

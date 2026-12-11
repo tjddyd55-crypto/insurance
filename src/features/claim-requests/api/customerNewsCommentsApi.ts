@@ -31,7 +31,7 @@ export async function listCustomerNewsComments(
   if (!id) {
     return []
   }
-  const response = await apiRequest<{ success: true; data: CustomerNewsCommentItem[] }>(
+  const response = await apiRequest<CustomerNewsCommentItem[]>(
     `/api/agent/customer-news/${id}/comments`,
     { token },
   )
@@ -44,7 +44,7 @@ export async function createCustomerNewsComment(
   content: string,
 ): Promise<CustomerNewsCommentItem> {
   const id = encodeURIComponent(String(newsId ?? '').trim())
-  const response = await apiRequest<{ success: true; data: CustomerNewsCommentItem }>(
+  const response = await apiRequest<CustomerNewsCommentItem>(
     `/api/agent/customer-news/${id}/comments`,
     {
       method: 'POST',
@@ -52,5 +52,5 @@ export async function createCustomerNewsComment(
       body: JSON.stringify({ content }),
     },
   )
-  return normalizeComment(response as CustomerNewsCommentItem)
+  return normalizeComment(response)
 }

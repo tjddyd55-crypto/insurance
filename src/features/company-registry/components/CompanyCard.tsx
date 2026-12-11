@@ -196,7 +196,7 @@ export function CompanyCard(props: CompanyCardProps) {
                       </FormButton>
                     ) : null}
                   </div>
-                </div>{props.inlineEdit?.contact(p.id)}</Fragment>
+                </div>{p.id != null ? props.inlineEdit?.contact(p.id) : null}</Fragment>
               )
             })}{props.inlineEdit?.appended}
           </div>
@@ -310,7 +310,7 @@ export function CompanyCard(props: CompanyCardProps) {
             }
             const position = hasAfter ? a.position : b.position
             const name = hasAfter ? a.name : b.name
-            const phoneRaw = hasAfter ? a.phone : b.phone
+            const phoneRaw = asTrimmedText(hasAfter ? a.phone : b.phone)
             const posCh = isHistoryContactFieldChanged('position', b, a, { isNew: pair.isNew })
             const nameCh = isHistoryContactFieldChanged('name', b, a, { isNew: pair.isNew })
             const phoneCh = isHistoryContactFieldChanged('phone', b, a, { isNew: pair.isNew })

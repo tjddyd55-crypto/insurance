@@ -68,7 +68,6 @@ function buildMenuGroups(entries: GaTenantDashboardMenuEntry[]): MenuGroup[] {
 
 export default function PCTopNavigation({
   showNotification = false,
-  notificationBoundaryRef,
   onLogout,
 }: Props) {
   const navigate = useNavigate()

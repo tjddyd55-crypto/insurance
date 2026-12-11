@@ -37,7 +37,7 @@ function clearStaleInviteSessionCookie(): void {
   })
 }
 
-function createFormItem(localId: string): CustomerInputFormItem {
+function createFormItem(localId: string): CustomerInputFormItem<CustomerFormState> {
   return { localId, values: createEmptyCustomerForm() }
 }
 
@@ -54,11 +54,11 @@ export default function CustomerInputPage({ inviteRegistrationFlow = false }: Pr
 
   const [notice, setNotice] = useState('')
   const nextFormIdRef = useRef(INITIAL_CUSTOMER_FORM_ID_SEQ)
-  const createNextFormItem = useCallback((): CustomerInputFormItem => {
+  const createNextFormItem = useCallback((): CustomerInputFormItem<CustomerFormState> => {
     nextFormIdRef.current += 1
     return createFormItem(`customer-form-${nextFormIdRef.current}`)
   }, [])
-  const [forms, setForms] = useState<CustomerInputFormItem[]>(() => [
+  const [forms, setForms] = useState<CustomerInputFormItem<CustomerFormState>[]>(() => [
     createFormItem(INITIAL_CUSTOMER_FORM_LOCAL_ID),
   ])
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})

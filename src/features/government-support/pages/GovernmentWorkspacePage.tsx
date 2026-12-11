@@ -76,10 +76,10 @@ export default function GovernmentWorkspacePage() {
           ) : null}
         </div>
         <div>
-          <FormButton type="button" variant="secondary" onClick={() => void ws.addProfile()}>
+          <FormButton htmlType="button" variant="secondary" onClick={() => void ws.addProfile()}>
             + 고객/사업장
           </FormButton>
-          <FormButton type="button" variant="secondary" onClick={() => logout()} style={{ marginLeft: '0.5rem' }}>
+          <FormButton htmlType="button" variant="secondary" onClick={() => logout()} style={{ marginLeft: '0.5rem' }}>
             로그아웃
           </FormButton>
         </div>
@@ -202,7 +202,7 @@ export default function GovernmentWorkspacePage() {
 
             {ws.tab === 'loans' ? (
               <div>
-                <FormButton type="button" onClick={() => void ws.addPriorLoan()}>
+                <FormButton htmlType="button" onClick={() => void ws.addPriorLoan()}>
                   + 기대출 추가
                 </FormButton>
                 <ul style={{ marginTop: '1rem', padding: 0, listStyle: 'none' }}>
@@ -228,7 +228,7 @@ export default function GovernmentWorkspacePage() {
                         value={loan.memo}
                         onChange={(v) => void ws.updatePriorLoan(loan.id, { memo: v })}
                       />
-                      <FormButton type="button" variant="secondary" onClick={() => void ws.removePriorLoan(loan.id)}>
+                      <FormButton htmlType="button" variant="secondary" onClick={() => void ws.removePriorLoan(loan.id)}>
                         삭제
                       </FormButton>
                     </li>
@@ -239,7 +239,7 @@ export default function GovernmentWorkspacePage() {
 
             {ws.tab === 'application' ? (
               <div>
-                <FormButton type="button" onClick={() => void ws.addApplicationCase()}>
+                <FormButton htmlType="button" onClick={() => void ws.addApplicationCase()}>
                   + 신청/청약 건
                 </FormButton>
                 {ws.cases.map((c) => (

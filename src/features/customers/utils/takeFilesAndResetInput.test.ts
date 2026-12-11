@@ -14,18 +14,18 @@ function makeLiveFileInput(files: File[]): HTMLInputElement {
       yield* live.current
     },
   } as FileList
+  let value = files.length ? `C:\\fakepath\\${files[0]?.name ?? ''}` : ''
   return {
     files: fileList,
     get value() {
-      return this._value
+      return value
     },
     set value(next: string) {
-      this._value = next
+      value = next
       if (next === '') {
         live.current = []
       }
     },
-    _value: files.length ? `C:\\fakepath\\${files[0]?.name ?? ''}` : '',
   } as unknown as HTMLInputElement
 }
 

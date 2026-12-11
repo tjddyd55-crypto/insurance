@@ -54,7 +54,7 @@ export function InsurerManagerNewsDetailPage({
   const [collectionNotice, setCollectionNotice] = useState('')
 
   useEffect(() => {
-    if (!canFetch) {
+    if (!canFetch || !newsletterId) {
       setLoading(false)
       setDetail(null)
       setFetchError(newsletterId ? '소식지를 불러올 수 없습니다.' : '잘못된 경로입니다.')
@@ -68,8 +68,8 @@ export function InsurerManagerNewsDetailPage({
       try {
         const row =
           detailScope === 'ga'
-            ? await getNewsletterDetail(gaCode, newsletterId, token, { channel })
-            : await getNewsletterDetailForInsurerManager(token, gaCode, companyId ?? 0, newsletterId, { channel })
+            ? await getNewsletterDetail(gaCode ?? '', newsletterId, token, { channel })
+            : await getNewsletterDetailForInsurerManager(token ?? undefined, gaCode ?? '', companyId ?? 0, newsletterId, { channel })
         if (!cancelled) {
           setDetail(row)
           if (!row) {

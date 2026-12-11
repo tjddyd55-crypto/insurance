@@ -355,7 +355,7 @@ export default function ClaimInboxPage() {
   return (
     <main className="claim-inbox content-wrapper">
       <StatusMessage message={error} tone="error" />
-      <StatusMessage message={statusNotice} tone="success" />
+      <StatusMessage message={statusNotice} tone="default" />
 
       <section className="claim-inbox__hero">
         <div>

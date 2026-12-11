@@ -11,7 +11,7 @@ import type {
   SmsTemplate,
 } from '../types/sms.types'
 
-function requireSmsToken(token: string): string {
+function requireSmsToken(token: string | null): string {
   if (!token?.trim()) {
     throw new ApiError('로그인이 필요합니다. 다시 로그인해 주세요.', 401)
   }
@@ -26,13 +26,13 @@ function asRecord(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
 }
 
-export async function fetchSmsSettings(token: string): Promise<SmsSettings> {
+export async function fetchSmsSettings(token: string | null): Promise<SmsSettings> {
   const raw = await apiRequest<SmsSettings>('/api/sms/settings', { token: requireSmsToken(token) })
   return normalizeSmsSettings(raw)
 }
 
 export async function saveSmsSettings(
-  token: string,
+  token: string | null,
   input: {
     aligoUserId: string
     apiKey?: string
@@ -53,7 +53,7 @@ export async function saveSmsSettings(
   return normalizeSmsSettings(raw)
 }
 
-export async function deleteSmsSettings(token: string): Promise<SmsSettings> {
+export async function deleteSmsSettings(token: string | null): Promise<SmsSettings> {
   const raw = await apiRequest<SmsSettings>('/api/sms/settings/aligo', {
     token: requireSmsToken(token),
     method: 'DELETE',
@@ -61,13 +61,13 @@ export async function deleteSmsSettings(token: string): Promise<SmsSettings> {
   return normalizeSmsSettings(raw)
 }
 
-export async function fetchSmsSenders(token: string): Promise<SmsSender[]> {
+export async function fetchSmsSenders(token: string | null): Promise<SmsSender[]> {
   const raw = await apiRequest<SmsSender[]>('/api/sms/senders', { token: requireSmsToken(token) })
   return asArray<SmsSender>(raw)
 }
 
 export async function createSmsSender(
-  token: string,
+  token: string | null,
   input: {
     senderNumber: string
     label?: string
@@ -87,7 +87,7 @@ export async function createSmsSender(
 }
 
 export async function testSmsSend(
-  token: string,
+  token: string | null,
   input: {
     senderNumber: string
     receiver: string
@@ -118,7 +118,7 @@ export async function testSmsSend(
   }
 }
 
-export async function fetchSmsBalance(token: string): Promise<{
+export async function fetchSmsBalance(token: string | null): Promise<{
   success: boolean
   balanceText?: string
   errorMessage?: string
@@ -136,7 +136,7 @@ export async function fetchSmsBalance(token: string): Promise<{
 }
 
 export async function sendSingleSms(
-  token: string,
+  token: string | null,
   input: {
     senderNumber: string
     receiver: string
@@ -172,7 +172,7 @@ export async function sendSingleSms(
 }
 
 export async function previewSmsCampaign(
-  token: string,
+  token: string | null,
   input: {
     senderNumber: string
     message: string
@@ -198,7 +198,7 @@ export async function previewSmsCampaign(
 }
 
 export async function createSmsCampaign(
-  token: string,
+  token: string | null,
   input: {
     title?: string
     senderNumber: string
@@ -238,7 +238,7 @@ export async function createSmsCampaign(
 }
 
 export async function sendSmsCampaign(
-  token: string,
+  token: string | null,
   campaignId: number,
   previewConfirmed = false,
 ): Promise<SmsCampaignSummary> {
@@ -254,7 +254,7 @@ export async function sendSmsCampaign(
 }
 
 export async function cancelSmsCampaign(
-  token: string,
+  token: string | null,
   campaignId: number,
 ): Promise<{ id: number; status: string }> {
   const raw = asRecord(
@@ -269,31 +269,31 @@ export async function cancelSmsCampaign(
   }
 }
 
-export async function fetchSmsCampaigns(token: string): Promise<SmsCampaignSummary[]> {
+export async function fetchSmsCampaigns(token: string | null): Promise<SmsCampaignSummary[]> {
   const raw = await apiRequest<SmsCampaignSummary[]>('/api/sms/campaigns', { token: requireSmsToken(token) })
   return asArray<SmsCampaignSummary>(raw)
 }
 
-export async function fetchSmsCampaignProgress(token: string, id: number): Promise<SmsCampaignProgress> {
+export async function fetchSmsCampaignProgress(token: string | null, id: number): Promise<SmsCampaignProgress> {
   return apiRequest<SmsCampaignProgress>(`/api/sms/campaigns/${id}/progress`, { token: requireSmsToken(token) })
 }
 
-export async function fetchSmsCampaignRecipients(token: string, id: number): Promise<SmsCampaignRecipient[]> {
+export async function fetchSmsCampaignRecipients(token: string | null, id: number): Promise<SmsCampaignRecipient[]> {
   return asArray<SmsCampaignRecipient>(await apiRequest<SmsCampaignRecipient[]>(`/api/sms/campaigns/${id}/recipients`, { token: requireSmsToken(token) }))
 }
 
-export async function fetchSmsHistory(token: string): Promise<SmsCampaignSummary[]> {
+export async function fetchSmsHistory(token: string | null): Promise<SmsCampaignSummary[]> {
   const raw = await apiRequest<SmsCampaignSummary[]>('/api/sms/history', { token: requireSmsToken(token) })
   return asArray<SmsCampaignSummary>(raw)
 }
 
-export async function fetchSmsTemplates(token: string): Promise<SmsTemplate[]> {
+export async function fetchSmsTemplates(token: string | null): Promise<SmsTemplate[]> {
   const raw = await apiRequest<SmsTemplate[]>('/api/sms/templates', { token: requireSmsToken(token) })
   return asArray<SmsTemplate>(raw)
 }
 
 export async function createSmsTemplate(
-  token: string,
+  token: string | null,
   input: {
     title: string
     message: string
@@ -312,12 +312,12 @@ export async function createSmsTemplate(
   return raw as SmsTemplate
 }
 
-export async function deleteSmsTemplate(token: string, id: number): Promise<void> {
+export async function deleteSmsTemplate(token: string | null, id: number): Promise<void> {
   await apiRequest(`/api/sms/templates/${id}`, { token: requireSmsToken(token), method: 'DELETE' })
 }
 
 export async function updateSmsTemplate(
-  token: string,
+  token: string | null,
   id: number,
   input: {
     title: string
@@ -337,12 +337,12 @@ export async function updateSmsTemplate(
   return raw as SmsTemplate
 }
 
-export async function fetchSmsOptOuts(token: string): Promise<SmsOptOut[]> {
+export async function fetchSmsOptOuts(token: string | null): Promise<SmsOptOut[]> {
   const raw = await apiRequest<SmsOptOut[]>('/api/sms/opt-outs', { token: requireSmsToken(token) })
   return asArray<SmsOptOut>(raw)
 }
 
-export async function addSmsOptOut(token: string, input: { phone: string; reason?: string }): Promise<void> {
+export async function addSmsOptOut(token: string | null, input: { phone: string; reason?: string }): Promise<void> {
   await apiRequest('/api/sms/opt-outs', {
     token: requireSmsToken(token),
     method: 'POST',
@@ -350,7 +350,7 @@ export async function addSmsOptOut(token: string, input: { phone: string; reason
   })
 }
 
-export async function removeSmsOptOut(token: string, id: number): Promise<void> {
+export async function removeSmsOptOut(token: string | null, id: number): Promise<void> {
   await apiRequest(`/api/sms/opt-outs/${id}`, { token: requireSmsToken(token), method: 'DELETE' })
 }
 

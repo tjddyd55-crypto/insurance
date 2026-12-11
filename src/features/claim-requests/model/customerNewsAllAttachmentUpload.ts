@@ -43,7 +43,6 @@ export function validateCustomerNewsAllImage(file: File): string | null {
 }
 
 export function createLocalCustomerNewsImageAttachment(file: File): AllNewsAttachmentDraft {
-  const mimeType = file.type || 'application/octet-stream'
   const previewUrl = URL.createObjectURL(file)
   return {
     localId: `${Date.now()}-${Math.random().toString(36).slice(2)}`,

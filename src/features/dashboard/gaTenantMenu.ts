@@ -20,11 +20,7 @@ import {
   isInsuranceBillingEnforceAccessClient,
   isInsuranceBillingEnabledClient,
 } from '../insurance-billing/insuranceBillingConfig'
-import {
-  buildDynamicNewsletterBoardMenuEntries,
-  buildLossAdjusterPortalMenuEntry,
-  partitionNewsletterBoardsForMenu,
-} from '../insurer-news/utils/newsletterBoardMenuLinks'
+import { buildDynamicNewsletterBoardMenuEntries, buildLossAdjusterPortalMenuEntry, partitionNewsletterBoardsForMenu } from '../insurer-news/utils/newsletterBoardMenuLinks'
 import type { DynamicNewsletterBoardMenuItem } from '../insurer-news/utils/newsletterBoardMenuLinks'
 import { isBillingUiVisibleForUser } from '../billing/storeReviewBillingAccess'
 import { isAiFeatureVisible } from '../ai-secretary/config/aiSecretaryUserUiGate'

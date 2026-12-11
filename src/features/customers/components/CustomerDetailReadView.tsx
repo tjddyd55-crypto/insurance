@@ -1,10 +1,10 @@
+import GovernmentDetailStatusSummaryCard from './GovernmentDetailStatusSummaryCard'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { CustomerRecord } from '../domain/types'
 import {
   CUSTOMER_DETAIL_CORE_SECTIONS,
   type CustomerDetailCoreSectionId,
 } from '../config/customerDetailCoreSectionOrder'
-import { normalizeCustomerNotesBag } from '../domain/types'
 import { CustomerBusinessQuickSection } from './detail-quick-crud/CustomerBusinessQuickSection'
 import { CustomerCarsQuickSection } from './detail-quick-crud/CustomerCarsQuickSection'
 import { CustomerFireInsuranceQuickSection } from './detail-quick-crud/CustomerFireInsuranceQuickSection'

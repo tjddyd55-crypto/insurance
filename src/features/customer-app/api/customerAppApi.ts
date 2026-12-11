@@ -154,11 +154,11 @@ async function connectCustomerAppInternal(payload: {
   if (payload.requester) {
     body.requester = payload.requester
   }
-  const response = await apiRequest<{ success: true; data: CustomerAppConnectResponse }>('/api/customer-app/connect', {
+  const response = await apiRequest<CustomerAppConnectResponse>('/api/customer-app/connect', {
     method: 'POST',
     body: JSON.stringify(body),
   })
-  return response as CustomerAppConnectResponse
+  return response
 }
 
 async function reconnectCustomerSession(): Promise<string | null> {
@@ -253,33 +253,33 @@ export async function getCustomerAppConnectPrefill(linkCode: string): Promise<Cu
   if (!code) {
     return null
   }
-  const response = await apiRequest<{ success: true; data: CustomerAppConnectPrefill | null }>(
+  const response = await apiRequest<CustomerAppConnectPrefill | null>(
     `/api/customer-app/connect/${encodeURIComponent(code)}/prefill`,
   )
-  return response as CustomerAppConnectPrefill | null
+  return response
 }
 
 export async function getCustomerAppMe(appToken: string): Promise<CustomerAppMe> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppMe }>(
+  const response = await customerAppApiRequest<CustomerAppMe>(
     '/api/customer-app/me',
     appToken,
   )
-  return response as CustomerAppMe
+  return response
 }
 
 export async function getCustomerAppProfile(appToken: string): Promise<CustomerAppProfile | null> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppProfile | null }>(
+  const response = await customerAppApiRequest<CustomerAppProfile | null>(
     '/api/customer-app/profile',
     appToken,
   )
-  return response as CustomerAppProfile | null
+  return response
 }
 
 export async function saveCustomerAppProfile(
   appToken: string,
   payload: { name: string; birthDate: string; phone: string },
 ): Promise<CustomerAppProfile> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppProfile }>(
+  const response = await customerAppApiRequest<CustomerAppProfile>(
     '/api/customer-app/profile',
     appToken,
     {
@@ -287,14 +287,14 @@ export async function saveCustomerAppProfile(
       body: JSON.stringify(payload),
     },
   )
-  return response as CustomerAppProfile
+  return response
 }
 
 export async function requestClaimFilePresign(
   appToken: string,
   payload: { fileName: string; contentType: string; fileSize: number },
 ): Promise<CustomerAppClaimFilePresign> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppClaimFilePresign }>(
+  const response = await customerAppApiRequest<CustomerAppClaimFilePresign>(
     '/api/customer-app/claim-files/presign',
     appToken,
     {
@@ -302,7 +302,7 @@ export async function requestClaimFilePresign(
       body: JSON.stringify(payload),
     },
   )
-  return response as CustomerAppClaimFilePresign
+  return response
 }
 
 export async function createCustomerClaimRequest(
@@ -323,14 +323,11 @@ export async function createCustomerClaimRequest(
     }>
   },
 ): Promise<{ requestId: number; status: string; submittedAt: string | null; fileCount: number }> {
-  const response = await customerAppApiRequest<{
-    success: true
-    data: { requestId: number; status: string; submittedAt: string | null; fileCount: number }
-  }>('/api/customer-app/claim-requests', appToken, {
+  const response = await customerAppApiRequest<{ requestId: number; status: string; submittedAt: string | null; fileCount: number }>('/api/customer-app/claim-requests', appToken, {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  return response as { requestId: number; status: string; submittedAt: string | null; fileCount: number }
+  return response
 }
 
 export async function uploadCustomerClaimFileProxy(
@@ -363,22 +360,22 @@ export async function uploadCustomerClaimFileProxy(
 }
 
 export async function listCustomerClaimRequests(appToken: string): Promise<CustomerAppClaimRequestListItem[]> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppClaimRequestListItem[] }>(
+  const response = await customerAppApiRequest<CustomerAppClaimRequestListItem[]>(
     '/api/customer-app/claim-requests',
     appToken,
   )
-  return response as CustomerAppClaimRequestListItem[]
+  return response
 }
 
 export async function getCustomerClaimRequestDetail(
   appToken: string,
   requestId: number,
 ): Promise<CustomerAppClaimRequestDetail> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppClaimRequestDetail }>(
+  const response = await customerAppApiRequest<CustomerAppClaimRequestDetail>(
     `/api/customer-app/claim-requests/${requestId}`,
     appToken,
   )
-  return response as CustomerAppClaimRequestDetail
+  return response
 }
 
 export async function listCustomerNewsByScope(
@@ -386,11 +383,11 @@ export async function listCustomerNewsByScope(
   scope: 'all' | 'personal',
 ): Promise<CustomerAppNewsListItem[]> {
   const search = new URLSearchParams({ scope })
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppNewsListItem[] }>(
+  const response = await customerAppApiRequest<CustomerAppNewsListItem[]>(
     `/api/customer-app/news?${search.toString()}`,
     appToken,
   )
-  return response as CustomerAppNewsListItem[]
+  return response
 }
 
 export async function listCustomerNews(appToken: string): Promise<CustomerAppNewsListItem[]> {
@@ -398,11 +395,11 @@ export async function listCustomerNews(appToken: string): Promise<CustomerAppNew
 }
 
 export async function getCustomerNewsDetail(appToken: string, newsId: string): Promise<CustomerAppNewsDetail> {
-  const response = await customerAppApiRequest<{ success: true; data: CustomerAppNewsDetail }>(
+  const response = await customerAppApiRequest<CustomerAppNewsDetail>(
     `/api/customer-app/news/${newsId}`,
     appToken,
   )
-  return response as CustomerAppNewsDetail
+  return response
 }
 
 export async function markCustomerNewsRead(appToken: string, newsId: string): Promise<void> {

@@ -169,7 +169,7 @@ export function formatAdminUserSubscriptionListLabel(row: {
   const summary: BillingManageSummary = {
     status,
     subscriptionStatus: status,
-    trialEndsAt: status === 'trialing' || status === 'trial' ? row.subscription_until : null,
+    trialEndsAt: status === 'trialing' || status === 'trial' ? row.subscription_until ?? null : null,
     nextBillingAt:
       status === 'active_paid' || status === 'paid' ? row.subscription_until : null,
     currentPeriodEnd: row.subscription_until,

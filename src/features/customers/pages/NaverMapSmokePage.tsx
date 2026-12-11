@@ -1,3 +1,4 @@
+import { getMapProviderClientKey } from '../config/customerMap.config'
 import { useEffect, useRef, useState } from 'react'
 import { formatNaverMapAuthFailureMessage, NAVER_MAP_WEB_SERVICE_URLS } from '../config/naverMapSetupGuide'
 import {

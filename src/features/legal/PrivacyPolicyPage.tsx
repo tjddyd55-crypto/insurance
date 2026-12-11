@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { BusinessInfoFooter } from '../web/components/BusinessInfoFooter'
-import LegalInternalLink from './LegalInternalLink'
 import LegalPageShell from './LegalPageShell'
 import { privacySiteConfig as C } from './privacySiteConfig'
 

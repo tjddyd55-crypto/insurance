@@ -236,7 +236,7 @@ function TemplateSelectionSection({
             템플릿
           </span>
           <FormButton
-            type="button"
+            htmlType="button"
             variant="secondary"
             className="sms-send-template-field__manage-btn"
             disabled={busy}
@@ -494,11 +494,11 @@ export default function SmsSendWorkspace({
               </p>
             ) : null}
             <div className="sms-module__actions-row">
-              <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void handlePreviewBulk()}>
+              <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void handlePreviewBulk()}>
                 발송 미리보기
               </FormButton>
               <FormButton
-                type="button"
+                htmlType="button"
                 disabled={busy || !previewAcknowledged || !realSendEnabledFlag}
                 onClick={() => setConfirmSend(true)}
               >
@@ -524,7 +524,7 @@ export default function SmsSendWorkspace({
             )}
             <div className="sms-module__actions-row">
               <FormButton
-                type="button"
+                htmlType="button"
                 disabled={busy || !scheduleSaveValidation.canSave}
                 onClick={handleSaveReserved}
               >
@@ -617,7 +617,7 @@ export default function SmsSendWorkspace({
         </p>
       )}
       <div className="sms-module__actions-row">
-        <FormButton type="button" disabled={busy || !scheduleSaveValidation.canSave} onClick={handleSaveReserved}>
+        <FormButton htmlType="button" disabled={busy || !scheduleSaveValidation.canSave} onClick={handleSaveReserved}>
           예약 저장
         </FormButton>
       </div>
@@ -675,7 +675,7 @@ export default function SmsSendWorkspace({
           <aside className="sms-send-workspace__reserved-list sms-workspace-card">{reservedListNode}</aside>
         ) : sendMode !== 'reserved' ? (
           <aside className="sms-send-workspace__left sms-workspace-card">
-            {module.retryTarget ? <div><p>실패 고객 재발송: {module.retryTarget.customerIds.length}명</p><FormButton type="button" variant="secondary" onClick={() => { module.setRetryTarget(null); setBulkForm(prev => ({...prev, customerIdsText:''})) }}>재발송 대상 해제</FormButton></div> : <GroupSelectionSection
+            {module.retryTarget ? <div><p>실패 고객 재발송: {module.retryTarget.customerIds.length}명</p><FormButton htmlType="button" variant="secondary" onClick={() => { module.setRetryTarget(null); setBulkForm(prev => ({...prev, customerIdsText:''})) }}>재발송 대상 해제</FormButton></div> : <GroupSelectionSection
               selectedGroupId={selectedGroupId}
               groups={scheduledState.groups}
               selectedGroup={selectedGroup}
@@ -705,7 +705,7 @@ export default function SmsSendWorkspace({
         {phonePreviewAside}
       </div>
 
-      <FormDialog open={confirmSend} onClose={() => setConfirmSend(false)} title="문자 발송 확인" footer={<><FormButton variant="secondary" type="button" onClick={() => setConfirmSend(false)}>취소</FormButton><FormButton type="button" disabled={busy || !previewAcknowledged || !realSendEnabledFlag || !preview?.sendableCount} onClick={() => { setConfirmSend(false); void handleCreateBulk(false) }}>발송하기</FormButton></>}>
+      <FormDialog open={confirmSend} onClose={() => setConfirmSend(false)} title="문자 발송 확인" footer={<><FormButton variant="secondary" htmlType="button" onClick={() => setConfirmSend(false)}>취소</FormButton><FormButton htmlType="button" disabled={busy || !previewAcknowledged || !realSendEnabledFlag || !preview?.sendableCount} onClick={() => { setConfirmSend(false); void handleCreateBulk(false) }}>발송하기</FormButton></>}>
         <p>발송 가능 {preview?.sendableCount ?? 0}명 · 제외 {preview?.skippedCount ?? 0}명</p>
         <p>발신번호: {bulkForm.senderNumber}</p><p>문자 유형: {preview?.transportCounts ? `SMS ${preview.transportCounts.SMS}건 / LMS ${preview.transportCounts.LMS}건` : preview?.messageTypeDetected}</p><pre style={{whiteSpace:'pre-wrap'}}>{bulkForm.message}</pre><p>발송 후에는 취소할 수 없습니다.</p>
       </FormDialog>

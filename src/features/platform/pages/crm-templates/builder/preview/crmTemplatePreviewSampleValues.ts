@@ -1,3 +1,4 @@
+import { emptyCustomerBusinessInfoForm } from '../../../../../customers/domain/customerBusinessInfo'
 import type { CrmDraftFormField, CrmDraftListColumn, CrmTemplateDraft } from '../crmTemplateBuilder.types'
 import type { CustomerIndustryTemplate } from '../../../../../customer-templates/customerTemplate.types'
 import type { CustomerRecord } from '../../../../../customers/domain/types'
@@ -23,7 +24,16 @@ const DEFAULT_BINDER: CustomerEditFormState = {
   weight: '70',
   isDriver: false,
   carType: '',
-  medical: '',
+  treatmentHistoryNote: '',
+  medicationHistoryNote: '',
+  accountNumber: '',
+  businessInfo: emptyCustomerBusinessInfoForm(),
+  fireInsuranceLocations: [],
+  specialDates: [],
+  customFields: [],
+  inflowSource: '',
+  referrerName: '',
+  smsOptOut: false,
   insuranceHistory: '',
   cars: [],
   crmExtensionFields: {},

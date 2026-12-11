@@ -179,7 +179,6 @@ export default function CustomerMapShell({
         </div>
         <FormButton
           htmlType="button"
-          type="button"
           variant="secondary"
           className="customers-map-page__unmapped-close"
           onClick={onToggleUnmappedList}
@@ -204,7 +203,6 @@ export default function CustomerMapShell({
                 </p>
                 <FormButton
                   htmlType="button"
-                  type="button"
                   variant={showUnmappedList ? 'primary' : 'secondary'}
                   onClick={onToggleUnmappedList}
                 >
@@ -275,7 +273,6 @@ export default function CustomerMapShell({
           <div className="customer-map-mobile-toolbar" role="toolbar" aria-label="고객 지도 도구">
             <FormButton
               htmlType="button"
-              type="button"
               variant="secondary"
               className="customer-map-mobile-toolbar-btn"
               onClick={onCurrentLocation}
@@ -284,7 +281,6 @@ export default function CustomerMapShell({
             </FormButton>
             <FormButton
               htmlType="button"
-              type="button"
               variant={showUnmappedList ? 'primary' : 'secondary'}
               className="customer-map-mobile-toolbar-btn"
               aria-expanded={showUnmappedList}
@@ -294,7 +290,6 @@ export default function CustomerMapShell({
             </FormButton>
             <FormButton
               htmlType="button"
-              type="button"
               variant={showFilterPanel ? 'primary' : 'secondary'}
               className="customer-map-mobile-toolbar-btn"
               aria-expanded={showFilterPanel}
@@ -304,7 +299,6 @@ export default function CustomerMapShell({
             </FormButton>
             <FormButton
               htmlType="button"
-              type="button"
               variant={showSearchPanel ? 'primary' : 'secondary'}
               className="customer-map-mobile-toolbar-btn"
               aria-expanded={showSearchPanel}
@@ -319,7 +313,6 @@ export default function CustomerMapShell({
             {radiusFilterControls}
             <FormButton
               htmlType="button"
-              type="button"
               variant="secondary"
               className="customer-map-mobile-panel-close"
               onClick={() => setShowFilterPanel(false)}
@@ -340,7 +333,6 @@ export default function CustomerMapShell({
             />
             <FormButton
               htmlType="button"
-              type="button"
               variant="secondary"
               className="customer-map-mobile-panel-close"
               onClick={() => setShowSearchPanel(false)}

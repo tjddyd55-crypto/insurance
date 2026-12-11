@@ -10,7 +10,7 @@ import {
 import { normalizeCustomerFireInsuranceLocationsForSave } from './customerFireInsuranceLocationFormUtils'
 
 export function customerFireInsuranceLocationRecordToFormItem(
-  r: CustomerFireInsuranceLocationRecord,
+  r: Pick<CustomerFireInsuranceLocationRecord, 'id' | 'address' | 'memo'>,
 ): CustomerFireInsuranceLocationFormItem {
   return {
     id: r.id,

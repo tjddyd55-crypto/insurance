@@ -13,7 +13,6 @@ import {
   EMPTY_SMS_BULK_FILTERS,
   type SmsBulkRecipientFilters,
   type SmsBulkSearchCustomer,
-  type SmsRecipientGroupSummary,
   type SmsSelectedRecipient,
 } from '../types/smsBulkRecipient.types'
 import {

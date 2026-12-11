@@ -225,7 +225,6 @@ export function IndustryTenantCrmTemplateSection({
           </div>
           <div className="platform-admin-page__form-actions">
             <FormButton
-              type="button"
               variant="primary"
               htmlType="button"
               onClick={() => void applyPatch(draftId)}
@@ -236,7 +235,6 @@ export function IndustryTenantCrmTemplateSection({
               저장
             </FormButton>
             <FormButton
-              type="button"
               variant="secondary"
               htmlType="button"
               onClick={() => {
@@ -255,7 +253,6 @@ export function IndustryTenantCrmTemplateSection({
       {!allowDynamic && savedId != null ? (
         <div className="platform-admin-page__form-actions">
           <FormButton
-            type="button"
             variant="secondary"
             htmlType="button"
             onClick={() => void applyPatch(null)}

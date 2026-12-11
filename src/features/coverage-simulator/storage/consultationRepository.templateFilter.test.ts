@@ -9,19 +9,19 @@ import { saveScenarioTemplate } from './templateRepository'
 const userKey = COVERAGE_SIMULATOR_PREVIEW_PC_USER_KEY
 
 function stubLocalStorage() {
+  const store: Record<string, string> = {}
   vi.stubGlobal('localStorage', {
-    store: {} as Record<string, string>,
     getItem(k: string) {
-      return this.store[k] ?? null
+      return store[k] ?? null
     },
     setItem(k: string, v: string) {
-      this.store[k] = v
+      store[k] = v
     },
     removeItem(k: string) {
-      delete this.store[k]
+      delete store[k]
     },
     clear() {
-      this.store = {}
+      for (const key of Object.keys(store)) delete store[key]
     },
   })
 }

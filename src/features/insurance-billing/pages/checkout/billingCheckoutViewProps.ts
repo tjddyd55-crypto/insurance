@@ -1,5 +1,5 @@
-import type { BillingCheckoutConfig, CheckoutQuote, CheckoutSummary } from '../api/insuranceBillingApi'
-import type { BillingCheckoutMode } from '../billingCheckoutViewState'
+import type { BillingCheckoutConfig, CheckoutQuote, CheckoutSummary } from '../../api/insuranceBillingApi'
+import type { BillingCheckoutMode } from '../../billingCheckoutViewState'
 
 export type BillingCheckoutViewProps = {
   loading: boolean

@@ -392,14 +392,14 @@ export async function sendSignupPhoneCode(
     | { industryCode: string; registrationCode: string; phoneNumber: string },
 ) {
   const body: Record<string, string> = { phone_number: payload.phoneNumber }
-  if ('inviteCode' in payload) {
+  if ('industryCode' in payload) {
+    body.industry_code = payload.industryCode.trim().toLowerCase()
+    body.registration_code = payload.registrationCode.trim().toUpperCase().replace(/\s+/g, '')
+  } else {
     const invite = payload.inviteCode?.trim()
     if (invite) {
       body.invite_code = invite
     }
-  } else {
-    body.industry_code = payload.industryCode.trim().toLowerCase()
-    body.registration_code = payload.registrationCode.trim().toUpperCase().replace(/\s+/g, '')
   }
   return apiRequest<{ ok?: boolean; message?: string; debugCode?: string }>(
     '/api/auth/send-signup-phone-code',
@@ -419,14 +419,14 @@ export async function verifySignupPhoneCode(
     phone_number: payload.phoneNumber,
     code: payload.code.trim(),
   }
-  if ('inviteCode' in payload) {
+  if ('industryCode' in payload) {
+    body.industry_code = payload.industryCode.trim().toLowerCase()
+    body.registration_code = payload.registrationCode.trim().toUpperCase().replace(/\s+/g, '')
+  } else {
     const invite = payload.inviteCode?.trim()
     if (invite) {
       body.invite_code = invite
     }
-  } else {
-    body.industry_code = payload.industryCode.trim().toLowerCase()
-    body.registration_code = payload.registrationCode.trim().toUpperCase().replace(/\s+/g, '')
   }
   return apiRequest<{
     ok?: boolean

@@ -77,7 +77,7 @@ function ToolDetailPanel({
           <h2 id="ai-tool-detail-title" style={{ margin: 0, fontSize: 18 }}>
             {tool.name}
           </h2>
-          <FormButton type="button" variant="secondary" className="button button--secondary" onClick={onClose}>
+          <FormButton htmlType="button" variant="secondary" className="button button--secondary" onClick={onClose}>
             닫기
           </FormButton>
         </div>
@@ -296,7 +296,7 @@ export default function AiAssistantToolRegistryPage() {
             />
           </label>
           <FormButton
-            type="button"
+            htmlType="button"
             variant="secondary"
             className="button button--secondary"
             disabled={loading}

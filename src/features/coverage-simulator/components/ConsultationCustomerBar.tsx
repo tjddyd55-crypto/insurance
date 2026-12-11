@@ -110,7 +110,7 @@ export function ConsultationCustomerBar({ draft, onChange }: Props) {
       <CustomerPickerSheet
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        onPicked={(item) => onChange(customerDraftFromSelection(item))}
+        onSelect={(item) => onChange(customerDraftFromSelection(item))}
       />
     </>
   )

@@ -14,7 +14,6 @@ type AndroidBridge = {
   closeWindow?: () => void
 }
 
-type WebKitHandlers = Record<string, { postMessage?: (message: unknown) => void } | undefined>
 
 export function closeCustomerApp(): void {
   const w = window as Window & {
@@ -53,16 +52,20 @@ export function closeCustomerApp(): void {
   }
 
   try {
-    const raw = window.webkit?.messageHandlers as WebKitHandlers | undefined
-    const closeAppHandler = raw?.closeApp
-    if (closeAppHandler && typeof closeAppHandler.postMessage === 'function') {
-      closeAppHandler.postMessage({})
-      return
-    }
-    const closeWindowHandler = raw?.closeWindow
-    if (closeWindowHandler && typeof closeWindowHandler.postMessage === 'function') {
-      closeWindowHandler.postMessage({})
-      return
+    const webKit = window.webkit
+    const handlers = webKit && typeof webKit === 'object' && 'messageHandlers' in webKit ? webKit.messageHandlers : null
+    if (handlers && typeof handlers === 'object') {
+      for (const name of ['closeApp', 'closeWindow'] as const) {
+        const handler = name === 'closeApp' && 'closeApp' in handlers
+          ? handlers.closeApp
+          : name === 'closeWindow' && 'closeWindow' in handlers
+            ? handlers.closeWindow
+            : null
+        if (handler && typeof handler === 'object' && 'postMessage' in handler && typeof handler.postMessage === 'function') {
+          handler.postMessage({})
+          return
+        }
+      }
     }
   } catch {
     // fall through

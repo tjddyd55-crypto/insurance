@@ -275,7 +275,7 @@ export function MemoWorkspaceProvider({ children, routedPage = false }: MemoWork
       const canvasEl = workspaceEl.parentElement
       const canvasAreaEl = canvasEl?.parentElement
       const targets = [canvasAreaEl, canvasEl, workspaceEl].filter(
-        (el): el is Element => el instanceof Element,
+        (el): el is HTMLElement => el instanceof HTMLElement,
       )
       const seen = new Set<Element>()
       for (const el of targets) {
