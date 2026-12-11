@@ -38,14 +38,14 @@ test('reference period is hard filter not only bonus score', () => {
   assert.equal(rows.length, 0)
 })
 
-test('reference select keeps the newest row per insurer, product and topic', () => {
+test('reference select keeps one row per insurer+product (newest)', () => {
   const rows = selectReferenceMaterialsForGeneration(
     [
       {
         id: 1,
         insurer: 'A',
         product: 'p',
-        topic: '건강관리',
+        topic: 'old',
         keywords: ['건강'],
         summary: 'old',
         normalizedText: 'old',
@@ -57,7 +57,7 @@ test('reference select keeps the newest row per insurer, product and topic', () 
         id: 2,
         insurer: 'A',
         product: 'p',
-        topic: '건강관리',
+        topic: 'new',
         keywords: ['건강'],
         summary: 'new',
         normalizedText: 'new',
@@ -65,20 +65,11 @@ test('reference select keeps the newest row per insurer, product and topic', () 
         effectiveFrom: '2026-06-01',
         updatedAt: '2026-05-15T00:00:00.000Z',
       },
-      {
-        id: 3,
-        insurer: 'A',
-        product: 'p',
-        topic: '건강검진',
-        keywords: ['건강'],
-        summary: '별도 주제',
-        status: 'available',
-        effectiveFrom: '2026-05-01',
-      },
     ],
     { keywords: ['건강'], periodDays: null, nowYmd: '2026-06-02' },
   )
-  assert.deepEqual(rows.map((row) => row.id).sort((a, b) => a - b), [2, 3])
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].id, 2)
 })
 
 test('snippet prefers summary and customerUsableInfo over raw normalized text', () => {
