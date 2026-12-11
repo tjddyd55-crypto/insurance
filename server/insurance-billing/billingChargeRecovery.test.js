@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { applyTossBillingChargeResult } from './providers/tossBillingService.js'
+import { executeTossBillingCharge } from './providers/tossBillingService.js'
+import { validateTossPaymentAgainstExpected } from './providers/toss/tossPaymentValidation.js'
 import { finalizeInsurancePaymentAsPaid } from './subscriptionLifecycle.js'
 
 function makePaymentRow(overrides = {}) {
@@ -22,10 +23,11 @@ function makePaymentRow(overrides = {}) {
 }
 
 function makeMockClient(paymentRow) {
-  const subscriptionStatus = 'active_paid'
+  const subscription = { periodEnd: null }
   const queries = []
   return {
     queries,
+    subscription,
     async query(sql, params) {
       queries.push({ sql: String(sql), params })
       const text = String(sql)
@@ -40,89 +42,71 @@ function makeMockClient(paymentRow) {
         paymentRow.provider_payment_key = params?.[1] ?? null
         return { rowCount: 1 }
       }
-      if (text.includes('FROM billing_subscriptions')) {
-        return { rows: [{ status: subscriptionStatus }], rowCount: 1 }
-      }
       if (text.includes('UPDATE billing_subscriptions')) {
+        subscription.periodEnd = params[4]
         return { rowCount: 1 }
       }
-      if (text.includes('INSERT INTO billing_events')) {
-        return { rowCount: 1 }
-      }
-      if (text.includes('SELECT id') && text.includes('provider_payment_key')) {
+      if (text.includes('INSERT INTO billing_events') || text.includes('UPDATE billing_referrals')) {
         return { rows: [], rowCount: 0 }
       }
-      if (text.includes('FROM billing_referrals')) {
-        return { rows: [], rowCount: 0 }
-      }
-      if (text.includes('FROM billing_plans')) {
-        return {
-          rows: [{ monthly_total: 9900, yearly_total: 99000, monthly_price: 9000, yearly_price: 90000 }],
-          rowCount: 1,
-        }
-      }
-      return { rows: [], rowCount: 0 }
+      throw new Error(`unexpected query: ${sql}`)
     },
   }
 }
 
-test('Scenario A: toss success applies paid finalize once', async () => {
+test('Toss approval stores the provider key and advances the subscription once', async (t) => {
   const payment = makePaymentRow()
   const client = makeMockClient(payment)
-  const result = await applyTossBillingChargeResult(client, {
-    chargeRes: {
-      ok: true,
-      status: 200,
-      json: {
-        status: 'DONE',
-        orderId: payment.order_id,
-        totalAmount: payment.total_amount,
-        paymentKey: 'provider-pay-1',
-      },
-    },
-    paymentId: payment.id,
-    userId: payment.user_id,
-    orderId: payment.order_id,
-    totalAmount: payment.total_amount,
-    source: 'toss',
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(new URL(url).pathname, '/v1/billing/test-billing-key')
+    assert.equal(request.method, 'POST')
+    const body = JSON.parse(request.body)
+    assert.equal(body.orderId, payment.order_id)
+    assert.equal(body.amount, payment.total_amount)
+    return Response.json({
+      status: 'DONE',
+      orderId: payment.order_id,
+      totalAmount: payment.total_amount,
+      paymentKey: 'provider-pay-1',
+    })
+  })
+  const result = await executeTossBillingCharge(client, {
+    paymentId: payment.id, userId: payment.user_id, orderId: payment.order_id,
+    totalAmount: payment.total_amount, billingKey: 'test-billing-key', customerKey: 'test-customer',
+    secretKey: 'test_sk_fixture', periodAnchor: '2026-12-11T00:00:00Z',
   })
   assert.equal(result.subscriptionStatus, 'active_paid')
   assert.equal(payment.status, 'paid')
+  assert.equal(payment.provider_payment_key, 'provider-pay-1')
+  assert.ok(client.subscription.periodEnd)
+  const savedPeriod = client.subscription.periodEnd
+  await assert.rejects(() => finalizeInsurancePaymentAsPaid(client, {
+    paymentId: payment.id, source: 'toss', periodAnchor: '2027-01-11T00:00:00Z',
+  }), { message: 'payment_not_pending' })
+  assert.equal(client.subscription.periodEnd, savedPeriod)
+  assert.equal(client.queries.filter(({ sql }) => sql.includes('UPDATE billing_subscriptions')).length, 1)
+  assert.equal(fetch.mock.callCount(), 1)
 })
 
-test('Scenario F: amount mismatch blocks finalize', async () => {
-  const payment = makePaymentRow()
-  const client = makeMockClient(payment)
-  await assert.rejects(
-    () =>
-      applyTossBillingChargeResult(client, {
-        chargeRes: {
-          ok: true,
-          status: 200,
-          json: {
-            status: 'DONE',
-            orderId: payment.order_id,
-            totalAmount: 100,
-            paymentKey: 'provider-pay-1',
-          },
-        },
-        paymentId: payment.id,
-        userId: payment.user_id,
-        orderId: payment.order_id,
-        totalAmount: payment.total_amount,
-      }),
-    /toss_payment_amount_mismatch/,
-  )
-  assert.equal(payment.status, 'pending')
+test('standalone Toss payment validator rejects an amount mismatch', () => {
+  const result = validateTossPaymentAgainstExpected({
+    status: 'DONE', orderId: 'test-order', totalAmount: 100, paymentKey: 'test-payment',
+  }, { orderId: 'test-order', totalAmount: 9900 })
+  assert.equal(result.ok, false)
+  assert.equal(result.reason, 'amount_mismatch')
 })
 
-test('Scenario G: concurrent finalize on paid row is idempotent', async () => {
+test('repeated concurrent attempts against an already-paid row perform only reads', async () => {
   const payment = makePaymentRow({ status: 'paid' })
   const client = makeMockClient(payment)
-  const [a, b] = await Promise.all([
+  const attempts = await Promise.allSettled([
     finalizeInsurancePaymentAsPaid(client, { paymentId: payment.id, source: 'toss' }),
     finalizeInsurancePaymentAsPaid(client, { paymentId: payment.id, source: 'toss' }),
   ])
-  assert.equal(a.alreadyPaid, true)
-  assert.equal(b.alreadyPaid, true)
+  assert.deepEqual(attempts.map((attempt) => [attempt.status, attempt.reason?.message]), [
+    ['rejected', 'payment_not_pending'],
+    ['rejected', 'payment_not_pending'],
+  ])
+  assert.equal(client.queries.length, 2)
+  assert.ok(client.queries.every(({ sql }) => /^\s*SELECT\b/i.test(sql)))
 })

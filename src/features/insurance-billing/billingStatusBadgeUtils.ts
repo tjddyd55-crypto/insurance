@@ -1,7 +1,10 @@
 import type { CheckoutSummary } from './api/insuranceBillingApi'
 import { evaluateActiveBillingEntitlementClient } from './insuranceBillingEntitlement'
 
-export type BillingManageSummary = CheckoutSummary
+export type BillingManageSummary = Partial<Pick<CheckoutSummary,
+  'status' | 'subscriptionStatus' | 'isEntitled' | 'entitlementReason'
+  | 'trialEndsAt' | 'currentPeriodEnd' | 'nextBillingAt'
+>>
 
 export type BillingStatusBadgeVariant =
   | 'pending'
