@@ -1,3 +1,4 @@
+import { computeScheduledNextRunAt } from '@insurance-shared/smsScheduledNextRun.js'
 import { SMS_SCHEDULE_WEEKDAY_OPTIONS } from '../config/smsScheduled.config'
 import type { SmsScheduledFormState, SmsScheduledRule } from '../types/smsScheduled.types'
 
@@ -76,80 +77,9 @@ export function buildScheduleListCardMeta(rule: SmsScheduledRule): string {
 }
 
 export function computeNextRunAtPreview(
-  input: Pick<
-    SmsScheduledFormState,
-    'scheduleType' | 'sendDate' | 'sendTime' | 'weekdays' | 'monthDay' | 'enabled'
-  >,
+  input: Pick<SmsScheduledFormState, 'scheduleType' | 'sendDate' | 'startDate' | 'endDate' | 'sendTime' | 'weekdays' | 'monthDay' | 'enabled'>,
 ): string | null {
-  if (!input.enabled || !input.sendTime) {
-    return null
-  }
-  const [hourText, minuteText] = input.sendTime.split(':')
-  const hour = Number(hourText)
-  const minute = Number(minuteText)
-  if (!Number.isFinite(hour) || !Number.isFinite(minute)) {
-    return null
-  }
-
-  const now = new Date()
-
-  if (input.scheduleType === 'once') {
-    if (!input.sendDate) {
-      return null
-    }
-    const candidate = new Date(`${input.sendDate}T${input.sendTime}:00`)
-    return Number.isNaN(candidate.getTime()) || candidate.getTime() <= now.getTime() ? null : candidate.toISOString()
-  }
-
-  if (input.scheduleType === 'daily') {
-    const candidate = new Date(now)
-    candidate.setHours(hour, minute, 0, 0)
-    if (candidate.getTime() <= now.getTime()) {
-      candidate.setDate(candidate.getDate() + 1)
-    }
-    return candidate.toISOString()
-  }
-
-  if (input.scheduleType === 'weekly') {
-    if (!input.weekdays?.length) {
-      return null
-    }
-    const jsWeekday = now.getDay() === 0 ? 7 : now.getDay()
-    const sorted = [...input.weekdays].sort((a, b) => a - b)
-    for (let offset = 0; offset <= 7; offset += 1) {
-      const day = ((jsWeekday - 1 + offset) % 7) + 1
-      if (!sorted.includes(day)) {
-        continue
-      }
-      const candidate = new Date(now)
-      candidate.setDate(candidate.getDate() + offset)
-      candidate.setHours(hour, minute, 0, 0)
-      if (candidate.getTime() > now.getTime()) {
-        return candidate.toISOString()
-      }
-    }
-    return null
-  }
-
-  if (input.scheduleType === 'monthly') {
-    const day = input.monthDay ?? 1
-    const candidate = new Date(now.getFullYear(), now.getMonth(), day, hour, minute, 0, 0)
-    if (candidate.getDate() !== day) {
-      candidate.setDate(0)
-      candidate.setHours(hour, minute, 0, 0)
-    }
-    if (candidate.getTime() <= now.getTime()) {
-      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, day, hour, minute, 0, 0)
-      if (nextMonth.getDate() !== day) {
-        nextMonth.setDate(0)
-        nextMonth.setHours(hour, minute, 0, 0)
-      }
-      return nextMonth.toISOString()
-    }
-    return candidate.toISOString()
-  }
-
-  return null
+  return computeScheduledNextRunAt(input)
 }
 
 export function formatNextRunAtLabel(iso: string | null | undefined): string {

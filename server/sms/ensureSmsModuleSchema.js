@@ -311,7 +311,9 @@ export async function ensureSmsModuleSchema(executor) {
   await executor.query(`
     ALTER TABLE sms_scheduled_messages
     ADD COLUMN IF NOT EXISTS contract_status TEXT NOT NULL DEFAULT 'CONTRACTED'
-      CHECK (contract_status IN ('CONTRACTED', 'UNCONTRACTED', 'ALL'))
+      CHECK (contract_status IN ('CONTRACTED', 'UNCONTRACTED', 'ALL')),
+    ADD COLUMN IF NOT EXISTS start_date DATE,
+    ADD COLUMN IF NOT EXISTS end_date DATE
   `)
   await executor.query(`
     CREATE INDEX IF NOT EXISTS idx_sms_scheduled_messages_due

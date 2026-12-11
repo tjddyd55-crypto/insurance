@@ -16,6 +16,8 @@ export type SmsScheduledRule = {
   enabled: boolean
   scheduleType: SmsScheduleType
   sendDate?: string
+  startDate?: string
+  endDate?: string
   sendTime: string
   weekdays?: number[]
   monthDay?: number
@@ -40,6 +42,8 @@ export type SmsScheduledFormState = {
   enabled: boolean
   scheduleType: SmsScheduleType
   sendDate: string
+  startDate?: string
+  endDate?: string
   sendTime: string
   weekdays: number[]
   monthDay: number
