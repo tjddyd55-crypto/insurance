@@ -147,6 +147,9 @@ test('syncDueUserNotifications creates one notification per special date id', as
   const tracker = createInsertTracker()
   const pool = {}
   const safeQuery = createSafeQueryMock(async (sql, params) => {
+    if (sql.includes('user_notification_settings')) {
+      return { rows: [{ special_date_enabled: true, special_date_days_before: 7 }] }
+    }
     const handled = handleSyncLookups(sql, params, {
       specialDates: () => ({
         rows: [
@@ -379,11 +382,11 @@ test('createClaimRequestReceivedNotification stores claim_request_received type'
 
   assert.equal(params[2], USER_NOTIFICATION_TYPES.CLAIM_REQUEST_RECEIVED)
   assert.equal(params[8], 777)
-  assert.match(params[4], /새 보험청구 문의/)
+  assert.equal(params[4], '김영지 고객이 청구 내용을 등록했습니다.')
   assert.match(insertSql, /DO NOTHING/)
 })
 
-test('createClaimRequestReceivedNotification skips when claimRequest disabled', async () => {
+test('createClaimRequestReceivedNotification keeps the in-app history even when claim push is disabled', async () => {
   const tracker = createInsertTracker()
   const pool = {}
   const safeQuery = createSafeQueryMock(async (sql, params) => {
@@ -417,6 +420,6 @@ test('createClaimRequestReceivedNotification skips when claimRequest disabled', 
     claimRequestId: 901,
   })
 
-  assert.equal(id, null)
-  assert.equal(tracker.inserts.length, 0)
+  assert.equal(id, 1)
+  assert.equal(tracker.inserts.length, 1)
 })

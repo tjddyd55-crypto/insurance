@@ -152,7 +152,8 @@ describe('Google Tasks 읽기 전용 (같은 USER 연결, tasks.readonly)', () =
     assert.equal(hasTasksReadScope(CALENDAR_ONLY_SCOPE), false)
   })
 
-  it('목록·할 일 pagination 을 끝까지 따르고 정규화한다 (원본 필드 없음)', async () => {
+  it('목록·할 일 pagination 을 끝까지 따르고 정규화한다 (원본 필드 없음)', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-20T03:00:00Z') })
     await connect('user-a', 'gA')
     const response = await api('user-a', 'GET', '/backend/api/service-integrations/google/tasks?start=2026-10-01&end=2026-10-31')
     assert.equal(response.status, 200)

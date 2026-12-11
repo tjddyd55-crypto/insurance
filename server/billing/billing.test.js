@@ -259,7 +259,7 @@ test('updatePaymentSettings blocks secret storage without encryption key', async
       },
     }
     await assert.rejects(
-      () => updatePaymentSettings(executor, { secretKey: 'should-not-store' }, 'admin'),
+      () => updatePaymentSettings(executor, { secretKey: 'test_sk_should_not_store' }, 'admin'),
       (e) => e?.message === 'payment_secret_storage_unavailable',
     )
   } finally {

@@ -21,7 +21,7 @@ test('sms settings uses AligoSetupGuide with IP copy and external links', () => 
   assert.match(integrationPanelSrc, /AligoSetupGuide/)
   assert.match(integrationPanelSrc, /outboundServerIps/)
   assert.doesNotMatch(integrationPanelSrc, /function GuideBox/)
-  assert.match(guideSrc, /navigator\.clipboard/)
+  assert.match(guideSrc, /copyTextToClipboard\(value\)/)
   assert.match(guideSrc, /rel="noopener noreferrer"/)
   assert.match(guideSrc, /ALIGO_SETUP_CHECKLIST/)
   assert.match(guideSrc, /자주 발생하는 오류/)
