@@ -46,7 +46,7 @@ export default function SmsAutomationMobileView({ classicState, aiState }: SmsAu
             <AlertBox error={classicState.error} notice={classicState.notice} />
 
             <div className="sms-automation-rules-page__mobile-actions">
-              <FormButton type="button" onClick={classicState.startCreate}>
+              <FormButton htmlType="button" onClick={classicState.startCreate}>
                 새 규칙
               </FormButton>
             </div>

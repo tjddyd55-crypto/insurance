@@ -83,7 +83,7 @@ export function SmsReservedRulesList({
                     </button>
                     <div className="sms-send-reserved-card__actions">
                       <FormButton
-                        type="button"
+                        htmlType="button"
                         variant="secondary"
                         disabled={disabled}
                         onClick={() => onEdit(rule.id)}
@@ -91,7 +91,7 @@ export function SmsReservedRulesList({
                         수정
                       </FormButton>
                       <FormButton
-                        type="button"
+                        htmlType="button"
                         variant="secondary"
                         disabled={disabled}
                         onClick={() => onCopy(rule)}
@@ -99,7 +99,7 @@ export function SmsReservedRulesList({
                         복사
                       </FormButton>
                       <FormButton
-                        type="button"
+                        htmlType="button"
                         variant="secondary"
                         disabled={disabled}
                         onClick={() => void handleDelete(rule)}

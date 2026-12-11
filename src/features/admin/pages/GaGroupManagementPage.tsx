@@ -362,7 +362,7 @@ export default function GaGroupManagementPage() {
   }
 
   if (user?.role !== 'SUPER_ADMIN') {
-    return <StatusMessage tone="error">슈퍼관리자만 접근할 수 있습니다.</StatusMessage>
+    return <StatusMessage tone="error" message="슈퍼관리자만 접근할 수 있습니다." />
   }
 
   const landingPath = selected ? buildGaGroupLandingPath(selected.slug) : ''
@@ -380,7 +380,7 @@ export default function GaGroupManagementPage() {
           <p>그룹별 랜딩·전용 가입 페이지와 GA 연결을 관리합니다.</p>
         </header>
 
-        {loadError ? <StatusMessage tone="error">{loadError}</StatusMessage> : null}
+        {loadError ? <StatusMessage tone="error" message={loadError} /> : null}
         {isLoading ? <LoadingState message="목록 불러오는 중…" /> : null}
 
         <div className="ga-group-admin__layout">
@@ -393,10 +393,10 @@ export default function GaGroupManagementPage() {
                   placeholder="그룹명·슬러그"
                 />
               </FieldWrapper>
-              <FormButton type="button" onClick={() => setCreateOpen(true)}>그룹 생성</FormButton>
+              <FormButton htmlType="button" onClick={() => setCreateOpen(true)}>그룹 생성</FormButton>
             </div>
             {filteredRows.length === 0 && !isLoading ?
-              <EmptyState title="그룹 없음" description="검색 결과가 없거나 그룹이 없습니다." />
+              <EmptyState message="검색 결과가 없거나 그룹이 없습니다." />
             : null}
             <ul className="ga-group-admin__list">
               {filteredRows.map((row) => (
@@ -419,7 +419,7 @@ export default function GaGroupManagementPage() {
 
           <section className="ga-group-admin__detail">
             {!selected ?
-              <EmptyState title="그룹 선택" description="왼쪽 목록에서 그룹을 선택하세요." />
+              <EmptyState message="왼쪽 목록에서 그룹을 선택하세요." />
             : <>
                 <div className="ga-group-admin__detail-head">
                   {selected.logoUrl ?
@@ -449,14 +449,14 @@ export default function GaGroupManagementPage() {
                 {detailTab === 'settings' ?
                   <div className="ga-group-admin__form">
                     <div className="ga-group-admin__actions">
-                      <FormButton type="button" variant="secondary" onClick={() => copyText(landingUrl)}>
+                      <FormButton htmlType="button" variant="secondary" onClick={() => copyText(landingUrl)}>
                         랜딩 링크 복사
                       </FormButton>
-                      <FormButton type="button" variant="secondary" onClick={() => copyText(signupUrl)}>
+                      <FormButton htmlType="button" variant="secondary" onClick={() => copyText(signupUrl)}>
                         가입 링크 복사
                       </FormButton>
                       <FormButton
-                        type="button"
+                        htmlType="button"
                         variant="secondary"
                         onClick={() => window.open(landingPath, '_blank')}
                       >
@@ -480,7 +480,7 @@ export default function GaGroupManagementPage() {
                     </label>
                     <FieldWrapper label="로고">
                       <StatusMessage message={logoError} tone="error" className="m-0 mb-2" />
-                      <StatusMessage message={logoNotice} tone="success" className="m-0 mb-2" />
+                      <StatusMessage message={logoNotice} tone="default" className="m-0 mb-2" />
                       <FileUploader
                         accept="image/png,image/jpeg,image/webp,image/gif"
                         multiple={false}
@@ -491,7 +491,7 @@ export default function GaGroupManagementPage() {
                         hintLines={['PNG · JPEG · WebP · GIF', '실패 시 기존 로고는 유지됩니다.']}
                       />
                     </FieldWrapper>
-                    <FormButton type="button" disabled={saveBusy} onClick={() => void saveGroup()}>
+                    <FormButton htmlType="button" disabled={saveBusy} onClick={() => void saveGroup()}>
                       저장
                     </FormButton>
                   </div>
@@ -509,12 +509,12 @@ export default function GaGroupManagementPage() {
                         }}
                         placeholder="연결 GA 검색"
                       />
-                      <FormButton type="button" onClick={() => setLinkModalOpen(true)}>GA 연결</FormButton>
+                      <FormButton htmlType="button" onClick={() => setLinkModalOpen(true)}>GA 연결</FormButton>
                     </div>
                     {membersLoading ?
                       <LoadingState message="연결 GA 불러오는 중…" />
                     : filteredMembers.length === 0 ?
-                      <EmptyState title="연결된 GA 없음" description="GA 연결 버튼으로 지점을 추가하세요." />
+                      <EmptyState message="GA 연결 버튼으로 지점을 추가하세요." />
                     : <>
                         <div className="admin-data-table-wrap">
                           <table className="admin-data-table" style={{ minWidth: 480 }}>
@@ -532,7 +532,7 @@ export default function GaGroupManagementPage() {
                                   <td>{m.code}</td>
                                   <td className="admin-table-cell--actions">
                                     <FormButton
-                                      type="button"
+                                      htmlType="button"
                                       variant="secondary"
                                       onClick={() => void unlinkMember(m.id)}
                                     >
@@ -547,7 +547,7 @@ export default function GaGroupManagementPage() {
                         {filteredMembers.length > MEMBERS_PAGE_SIZE ?
                           <div className="ga-group-admin__pager">
                             <FormButton
-                              type="button"
+                              htmlType="button"
                               variant="secondary"
                               disabled={memberPage <= 0}
                               onClick={() => setMemberPage((p) => Math.max(0, p - 1))}
@@ -558,7 +558,7 @@ export default function GaGroupManagementPage() {
                               {memberPage + 1} / {memberPageCount} ({filteredMembers.length}건)
                             </span>
                             <FormButton
-                              type="button"
+                              htmlType="button"
                               variant="secondary"
                               disabled={memberPage >= memberPageCount - 1}
                               onClick={() => setMemberPage((p) => Math.min(memberPageCount - 1, p + 1))}
@@ -578,7 +578,7 @@ export default function GaGroupManagementPage() {
                       열: 지점명(필수), GA 코드(선택). 코드가 비어 있으면 신규 GA를 생성합니다.
                     </p>
                     <div className="ga-group-admin__actions">
-                      <FormButton type="button" variant="secondary" onClick={() => downloadGaGroupExcelSample()}>
+                      <FormButton htmlType="button" variant="secondary" onClick={() => downloadGaGroupExcelSample()}>
                         샘플 다운로드
                       </FormButton>
                     </div>
@@ -617,7 +617,7 @@ export default function GaGroupManagementPage() {
                             </div>
                           ))}
                         </div>
-                        <FormButton type="button" disabled={excelBusy} onClick={() => void commitExcel()}>
+                        <FormButton htmlType="button" disabled={excelBusy} onClick={() => void commitExcel()}>
                           등록 실행
                         </FormButton>
                       </>

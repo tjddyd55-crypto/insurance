@@ -17,7 +17,7 @@ export default function SmsLegacyAiGroupNotice({
       <p className="sms-module__muted">{SMS_LEGACY_AI_GROUP_NOTICE}</p>
       {onRecreateConditions ? (
         <FormButton
-          type="button"
+          htmlType="button"
           variant="secondary"
           disabled={disabled}
           onClick={onRecreateConditions}

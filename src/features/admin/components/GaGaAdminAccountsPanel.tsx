@@ -283,11 +283,7 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
               />
             </FieldWrapper>
             <FieldWrapper label="상태">
-              <FormSelect value={editStatus} onChange={(e) => setEditStatus(e.target.value as EntityStatus)}>
-                {STATUS_SELECT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </FormSelect>
+              <FormSelect value={editStatus} onChange={(e) => setEditStatus(e.target.value as EntityStatus)} options={STATUS_SELECT_OPTIONS} />
             </FieldWrapper>
             {editErr ? <StatusMessage tone="error" message={editErr} /> : null}
           </form>

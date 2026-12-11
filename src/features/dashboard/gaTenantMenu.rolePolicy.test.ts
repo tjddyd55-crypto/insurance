@@ -58,7 +58,7 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
         {
           label: '보드',
           slug: 'board-x',
-          boardScope: 'GA_ONLY',
+          boardScope: 'ga',
         },
       ],
     })

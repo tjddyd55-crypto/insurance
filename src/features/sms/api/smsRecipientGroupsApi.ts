@@ -11,7 +11,7 @@ export type SmsRecipientGroupApiRow = SmsRecipientGroupSummary & {
   membersRefreshedAt?: string | null
 }
 
-function requireSmsToken(token: string): string {
+function requireSmsToken(token: string | null): string {
   if (!token?.trim()) {
     throw new Error('로그인이 필요합니다.')
   }
@@ -19,7 +19,7 @@ function requireSmsToken(token: string): string {
 }
 
 export async function fetchSmsRecipientGroups(
-  token: string,
+  token: string | null,
   options?: { type?: 'manual' | 'ai' },
 ): Promise<SmsRecipientGroupApiRow[]> {
   const qs = options?.type ? `?type=${encodeURIComponent(options.type)}` : ''
@@ -30,7 +30,7 @@ export async function fetchSmsRecipientGroups(
 }
 
 export async function createSmsRecipientGroup(
-  token: string,
+  token: string | null,
   input: { name: string; description?: string; customerIds: number[] },
 ): Promise<SmsRecipientGroupSummary> {
   return apiRequest<SmsRecipientGroupSummary>('/api/sms/recipient-groups', {
@@ -45,7 +45,7 @@ export async function createSmsRecipientGroup(
 }
 
 export async function updateSmsRecipientGroup(
-  token: string,
+  token: string | null,
   groupId: number,
   input: { name?: string; description?: string; customerIds?: number[] },
 ): Promise<SmsRecipientGroupSummary> {
@@ -56,7 +56,7 @@ export async function updateSmsRecipientGroup(
   })
 }
 
-export async function deleteSmsRecipientGroup(token: string, groupId: number): Promise<void> {
+export async function deleteSmsRecipientGroup(token: string | null, groupId: number): Promise<void> {
   await apiRequest(`/api/sms/recipient-groups/${groupId}`, {
     token: requireSmsToken(token),
     method: 'DELETE',
@@ -64,7 +64,7 @@ export async function deleteSmsRecipientGroup(token: string, groupId: number): P
 }
 
 export async function fetchSmsRecipientGroupMembers(
-  token: string,
+  token: string | null,
   groupId: number,
 ): Promise<{
   customerIds: number[]

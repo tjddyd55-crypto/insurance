@@ -3,7 +3,7 @@ import { InsurerSiteLogoMark } from '../../insurer-sites/components/InsurerSiteL
 import type { NewsletterItem } from '../types'
 import { formatInsurerNewsDateLabel } from '../utils/formatInsurerNewsDate'
 import FormButton from '../../../components/form/FormButton'
-import { resolveInsurerNewsListCardImageUrl, insurerNewsListItemHasImageSource } from '../utils/resolveInsurerNewsImageUrl'
+import { resolveInsurerNewsListCardImageUrl } from '../utils/resolveInsurerNewsImageUrl'
 import { normalizeInsurerNewsText } from '../utils/insurerNewsText'
 import { resolveNewsletterPostAuthorLabel } from '../utils/resolveNewsletterPostAuthorLabel'
 

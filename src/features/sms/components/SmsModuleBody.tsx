@@ -52,26 +52,8 @@ export default function SmsModuleBody(props: Props) {
     moduleDisabled,
     notice,
     settings,
-    verifiedSenders,
-    templates,
     history,
-    preview,
-    sendForm,
-    setSendForm,
-    bulkForm,
-    setBulkForm,
-    templateForm,
-    setTemplateForm,
-    handleSendSingle,
-    previewAcknowledged,
-    handlePreviewBulk,
-    handleCreateBulk,
-    handleLoadTemplateToSend,
     prepareResendFromHistory,
-    handleSaveTemplate,
-    handleSaveTemplateFromComposer,
-    handleDeleteTemplate,
-    handleUpdateTemplate,
     navigateToSend,
   } = props
 
@@ -122,7 +104,7 @@ export default function SmsModuleBody(props: Props) {
                 variant={variant}
                 module={props}
                 bulkState={bulkRecipientState}
-                adDisplayName={resolvedAdDisplayName}
+                adDisplayName={resolvedAdDisplayName ?? ''}
               />
             }
           />
@@ -136,7 +118,7 @@ export default function SmsModuleBody(props: Props) {
             module={props}
             initialSendMode="immediate"
             lockSendMode
-            adDisplayName={resolvedAdDisplayName}
+            adDisplayName={resolvedAdDisplayName ?? ''}
           />
         </section>
       ) : null}
@@ -148,7 +130,7 @@ export default function SmsModuleBody(props: Props) {
             module={props}
             initialSendMode="reserved"
             lockSendMode
-            adDisplayName={resolvedAdDisplayName}
+            adDisplayName={resolvedAdDisplayName ?? ''}
           />
         </section>
       ) : null}
@@ -170,7 +152,7 @@ export default function SmsModuleBody(props: Props) {
 
       {!loading && !moduleDisabled && !authRequired && tab === 'templates' ? (
         <section className="sms-module__panel sms-module__panel--templates">
-          <SmsTemplatesWorkspace variant={variant} module={props} adDisplayName={resolvedAdDisplayName} />
+          <SmsTemplatesWorkspace variant={variant} module={props} adDisplayName={resolvedAdDisplayName ?? ''} />
         </section>
       ) : null}
         </div>

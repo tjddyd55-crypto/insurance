@@ -154,7 +154,7 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
         <section className="sms-workspace-card sms-templates-workspace__form">
           <div className="sms-templates-workspace__form-head">
             <h3 className="sms-workspace-card__title">템플릿 작성</h3>
-            <FormButton type="button" variant="secondary" disabled={busy} onClick={handleNewDraft}>
+            <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={handleNewDraft}>
               새 템플릿 작성
             </FormButton>
           </div>
@@ -209,18 +209,18 @@ export default function SmsTemplatesWorkspace({ variant, module, adDisplayName }
           <div className="sms-module__actions sms-module__actions--compose-footer sms-templates-workspace__form-actions">
             <div className="sms-module__actions-row">
               {loadedId == null ? (
-                <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleNewSave()}>
+                <FormButton htmlType="button" disabled={busy || !canSave} onClick={() => void handleNewSave()}>
                   새 템플릿 저장
                 </FormButton>
               ) : (
                 <>
-                  <FormButton type="button" disabled={busy || !canSave} onClick={() => void handleUpdateLoaded()}>
+                  <FormButton htmlType="button" disabled={busy || !canSave} onClick={() => void handleUpdateLoaded()}>
                     수정 저장
                   </FormButton>
-                  <FormButton type="button" variant="secondary" disabled={busy || !canSave} onClick={() => void handleSaveAsNew()}>
+                  <FormButton htmlType="button" variant="secondary" disabled={busy || !canSave} onClick={() => void handleSaveAsNew()}>
                     새 템플릿으로 저장
                   </FormButton>
-                  <FormButton type="button" variant="secondary" disabled={busy} onClick={handleClearLoad}>
+                  <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={handleClearLoad}>
                     불러오기 해제
                   </FormButton>
                 </>

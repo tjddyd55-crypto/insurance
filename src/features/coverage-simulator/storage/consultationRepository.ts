@@ -1,5 +1,5 @@
 import { normalizeConsultation, resolveCustomerNameSnapshot } from '../domain/normalizeConsultation'
-import type { ConsultationCustomerFilter, CoverageScenario, DiseaseType, SavedScenarioSummary } from '../domain/types'
+import type { CoverageScenario, DiseaseType, SavedScenarioSummary } from '../domain/types'
 import { isPreviewUserKey } from './previewStorageKeys'
 import {
   deleteLocalConsultation,

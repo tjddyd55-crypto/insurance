@@ -63,7 +63,12 @@ describe('templateOperations', () => {
     expect(consultation.templateId).toBe(template.id)
     expect(consultation.templateNameSnapshot).toBe(template.name)
     expect(consultation.items[0].id).not.toBe(template.items[0].id)
-    expect(consultation.items[0].currentAmount).toBe(template.items[0].currentAmount)
+    const original = template.items[0]
+    const copy = consultation.items[0]
+    if (original.type !== 'coverage' || copy.type !== 'coverage') {
+      throw new Error('Expected coverage items in both fixtures')
+    }
+    expect(copy.currentAmount).toBe(original.currentAmount)
   })
 
   it('template update does not mutate consultation copy', () => {

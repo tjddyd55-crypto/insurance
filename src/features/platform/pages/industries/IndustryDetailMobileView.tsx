@@ -265,7 +265,7 @@ export default function IndustryDetailMobileView({
         </section>
       ) : null}
 
-      <IndustryTenantsListSection variant="mobile" {...tenantSectionProps} />
+      <IndustryTenantsListSection {...tenantSectionProps} />
       <IndustryTenantAdminManageSection
         variant="mobile"
         industryRowPresent={Boolean(industryRow)}

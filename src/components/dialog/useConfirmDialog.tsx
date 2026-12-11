@@ -127,7 +127,6 @@ export function useConfirmDialog() {
         onClose={() => closePrompt(null)}
         closeOnBackdrop={false}
         closeOnEsc={false}
-        showCloseButton={false}
         footer={
           <>
             <FormButton variant="secondary" onClick={() => closePrompt(null)}>

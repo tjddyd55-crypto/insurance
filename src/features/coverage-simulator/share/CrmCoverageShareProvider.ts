@@ -12,7 +12,11 @@ import type { CoverageShareProvider } from './CoverageShareProvider'
 export class CrmCoverageShareProvider implements CoverageShareProvider {
   readonly mode = 'crm' as const
 
-  constructor(private readonly token: string) {}
+  private readonly token: string
+
+  constructor(token: string) {
+    this.token = token
+  }
 
   async ensureAccess(): Promise<boolean> {
     if (!this.token) return false

@@ -142,7 +142,7 @@ export function useCoverageShareFlow({
         return null
       }
       if (!saveResult.ok) {
-        showToast(saveResult.toast)
+        showToast('toast' in saveResult ? saveResult.toast : '제목을 입력한 후 저장해 주세요.')
         return null
       }
     }
@@ -217,7 +217,7 @@ export function useCoverageShareFlow({
       return created.shareUrl
     } catch (error) {
       setCreateError(
-        provider.mode === 'preview-dev'
+        provider?.mode === 'preview-dev'
           ? 'DEV 공유 링크를 생성하지 못했습니다. 다시 시도해 주세요.'
           : mapCoverageShareCreateError(error),
       )
@@ -276,7 +276,7 @@ export function useCoverageShareFlow({
     await copyTextToClipboard(created.shareUrl)
     } catch (error) {
       const message =
-        provider.mode === 'preview-dev'
+        provider?.mode === 'preview-dev'
           ? 'DEV 공유 링크를 생성하지 못했습니다. 다시 시도해 주세요.'
           : mapCoverageShareCreateError(error)
       setCreateError(message)

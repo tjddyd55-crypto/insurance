@@ -1,4 +1,3 @@
-import type { FormSelectOption } from '../../../components/form/FormSelect'
 import type { SmsAutomationTriggerType } from '../types/smsAutomationRuleTypes'
 import type { SmsVariableOption } from '../types/smsVariable.types'
 

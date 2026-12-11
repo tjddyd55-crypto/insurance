@@ -1,3 +1,4 @@
+import { getCustomerListMetrics } from './customerListMetrics'
 import type { CustomerIndustryTemplate } from '../../customer-templates/customerTemplate.types'
 import { getListColumnDefinition } from '../../customer-templates'
 import type { CustomerRecord } from '../domain/types'

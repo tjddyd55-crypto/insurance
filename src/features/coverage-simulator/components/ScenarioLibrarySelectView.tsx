@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 
 import { useConfirmDialog } from '../../../components/dialog'
 import { CustomerContextBar } from './CustomerContextBar'
-import { useCoverageSimulatorCustomer } from '../context/CoverageSimulatorCustomerContext'
 import { useCoverageSimulatorScope } from '../CoverageSimulatorScope'
 import { cloneUserTemplate, createEmptyUserTemplate } from '../domain/templateOperations'
 import {
@@ -22,7 +21,6 @@ export function ScenarioLibrarySelectView({ layoutMode }: Props) {
   const navigate = useNavigate()
   const { confirm, prompt, confirmDialog } = useConfirmDialog()
   const { basePath, userKey } = useCoverageSimulatorScope()
-  const { draft: customerDraft } = useCoverageSimulatorCustomer()
   const isPc = layoutMode === 'preview-pc' || layoutMode === 'crm'
   const [menuTemplateId, setMenuTemplateId] = useState<string | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)

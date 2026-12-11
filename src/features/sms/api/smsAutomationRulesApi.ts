@@ -7,7 +7,7 @@ import type {
   SmsAutomationRunResult,
 } from '../types/smsAutomationRuleTypes'
 
-function requireSmsToken(token: string): string {
+function requireSmsToken(token: string | null): string {
   if (!token?.trim()) {
     throw new Error('로그인이 필요합니다.')
   }
@@ -35,7 +35,7 @@ export function formatSmsAutomationRunError(error: unknown, fallback: string): s
   return fallback
 }
 
-export async function fetchSmsAutomationRules(token: string): Promise<SmsAutomationRule[]> {
+export async function fetchSmsAutomationRules(token: string | null): Promise<SmsAutomationRule[]> {
   const raw = await apiRequest<SmsAutomationRule[]>('/api/sms/automation-rules', {
     token: requireSmsToken(token),
   })
@@ -43,7 +43,7 @@ export async function fetchSmsAutomationRules(token: string): Promise<SmsAutomat
 }
 
 export async function createSmsAutomationRule(
-  token: string,
+  token: string | null,
   input: SmsAutomationRuleInput,
 ): Promise<SmsAutomationRule> {
   return apiRequest<SmsAutomationRule>('/api/sms/automation-rules', {
@@ -54,7 +54,7 @@ export async function createSmsAutomationRule(
 }
 
 export async function updateSmsAutomationRule(
-  token: string,
+  token: string | null,
   ruleId: number,
   input: Partial<SmsAutomationRuleInput>,
 ): Promise<SmsAutomationRule> {
@@ -65,7 +65,7 @@ export async function updateSmsAutomationRule(
   })
 }
 
-export async function deleteSmsAutomationRule(token: string, ruleId: number): Promise<void> {
+export async function deleteSmsAutomationRule(token: string | null, ruleId: number): Promise<void> {
   await apiRequest<unknown>(`/api/sms/automation-rules/${ruleId}`, {
     token: requireSmsToken(token),
     method: 'DELETE',
@@ -73,7 +73,7 @@ export async function deleteSmsAutomationRule(token: string, ruleId: number): Pr
 }
 
 export async function previewSmsAutomationRule(
-  token: string,
+  token: string | null,
   ruleId: number,
   baseDate?: string,
 ): Promise<SmsAutomationRulePreview> {
@@ -85,7 +85,7 @@ export async function previewSmsAutomationRule(
 }
 
 export async function runSmsAutomationRule(
-  token: string,
+  token: string | null,
   ruleId: number,
   options?: { baseDate?: string; realSend?: boolean },
 ): Promise<SmsAutomationRunResult> {
@@ -100,7 +100,7 @@ export async function runSmsAutomationRule(
 }
 
 export async function fetchSmsAutomationRunDetail(
-  token: string,
+  token: string | null,
   runId: number,
 ): Promise<SmsAutomationRunDetail> {
   return apiRequest<SmsAutomationRunDetail>(`/api/sms/automation-runs/${runId}`, {

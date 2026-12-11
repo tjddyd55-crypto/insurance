@@ -48,10 +48,10 @@ export default function GovernmentAdminAgenciesPage() {
       </p>
       <h1 className="government-page__title">정부지원 대행사</h1>
       <div className="government-form-grid" style={{ maxWidth: 480, marginTop: '1rem' }}>
-        <FormInput label="대행사명" value={name} onChange={(e) => setName(e.target.value)} />
-        <FormInput label="agencyCode (가입 코드)" value={agencyCode} onChange={(e) => setAgencyCode(e.target.value)} />
+        <FormInput aria-label="대행사명" value={name} onChange={(e) => setName(e.target.value)} />
+        <FormInput aria-label="agencyCode (가입 코드)" value={agencyCode} onChange={(e) => setAgencyCode(e.target.value)} />
       </div>
-      <FormButton type="button" onClick={() => void onCreate()} style={{ marginTop: '0.75rem' }}>
+      <FormButton htmlType="button" onClick={() => void onCreate()} style={{ marginTop: '0.75rem' }}>
         등록
       </FormButton>
       {msg ? <p style={{ color: '#60a5fa' }}>{msg}</p> : null}

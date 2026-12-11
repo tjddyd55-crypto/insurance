@@ -1,3 +1,4 @@
+import { emptyCustomerBusinessInfoForm } from '../../../customers/domain/customerBusinessInfo'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../auth/AuthProvider'
@@ -50,7 +51,16 @@ function buildPreviewBinder(): CustomerEditFormState {
     job: '',
     isDriver: null,
     carType: '',
-    medical: '',
+    treatmentHistoryNote: '',
+    medicationHistoryNote: '',
+    accountNumber: '',
+    businessInfo: emptyCustomerBusinessInfoForm(),
+    fireInsuranceLocations: [],
+    specialDates: [],
+    customFields: [],
+    inflowSource: '',
+    referrerName: '',
+    smsOptOut: false,
     insuranceHistory: '',
     cars: [],
     crmExtensionFields: {},

@@ -163,12 +163,12 @@ export function SmsAligoIntegrationPanel({
             </div>
           </div>
           <div className="sms-module__actions">
-            <FormButton type="button" disabled={busy || moduleDisabled} onClick={() => void handleSaveSettings()}>
+            <FormButton htmlType="button" disabled={busy || moduleDisabled} onClick={() => void handleSaveSettings()}>
               알리고 연동 설정 저장
             </FormButton>
             {settings?.configured ? (
               <FormButton
-                type="button"
+                htmlType="button"
                 variant="secondary"
                 disabled={busy || moduleDisabled}
                 onClick={() => void handleDeleteSettings()}
@@ -195,10 +195,10 @@ export function SmsAligoIntegrationPanel({
             </label>
           </div>
           <div className="sms-module__actions">
-            <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void handleTestSend()}>
+            <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void handleTestSend()}>
               테스트 발송
             </FormButton>
-            <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void handleFetchBalance()}>
+            <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void handleFetchBalance()}>
               잔액 조회
             </FormButton>
             <a
@@ -235,7 +235,7 @@ export function SmsAligoIntegrationPanel({
                 />
               </label>
             </div>
-            <FormButton type="button" disabled={busy} onClick={() => void handleAddOptOut()}>
+            <FormButton htmlType="button" disabled={busy} onClick={() => void handleAddOptOut()}>
               수신거부 등록
             </FormButton>
             <ul className="sms-module__list">
@@ -245,7 +245,7 @@ export function SmsAligoIntegrationPanel({
                     {o.phoneMasked} {o.reason ? `· ${o.reason}` : ''}
                   </span>
                   <FormButton
-                    type="button"
+                    htmlType="button"
                     variant="secondary"
                     disabled={busy}
                     onClick={() => void handleRemoveOptOut(o.id)}

@@ -3,7 +3,7 @@ import { useConfirmDialog } from '../../../../components/dialog'
 import { FormButton, FormInput, FormSelect, FormTextarea } from '../../../../components/form'
 import { useMediaQuery } from '../../../../hooks/useMediaQuery'
 import { ApiError } from '../../../../lib/apiClient'
-import type { ContractTemplateDetail, ContractTemplateListItem } from '../contractSignatureTestConsoleClient'
+import type { ContractTemplateDetail, ContractTemplateListItem, ContractTemplateMode } from '../contractSignatureTestConsoleClient'
 import {
   createConfirmationOnlyContractTemplate,
   deleteContractTemplate,

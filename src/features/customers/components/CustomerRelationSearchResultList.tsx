@@ -8,16 +8,24 @@ export type CustomerRelationSearchHitStatus = {
   selected?: boolean
 }
 
-export type CustomerRelationSearchResultListProps = {
-  hits: CustomerRecord[]
+type CustomerSearchHit = {
+  id: number | string
+  name: string
+  phone?: string | null
+  birthDate?: string | Date | null
+  ssn?: string | null
+}
+
+export type CustomerRelationSearchResultListProps<T extends CustomerSearchHit = CustomerRecord> = {
+  hits: T[]
   busy?: boolean
   /** 검색어가 비어 있을 때 안내 (null 이면 결과 영역 숨김) */
   idleHint?: string | null
   emptyText?: string
-  resolveStatus: (hit: CustomerRecord) => CustomerRelationSearchHitStatus
-  onSelect: (hit: CustomerRecord) => void
+  resolveStatus: (hit: T) => CustomerRelationSearchHitStatus
+  onSelect: (hit: T) => void
   /** aria-label 접미사 — 예: "선택" / "연결" */
-  phoneDisplay?: (hit: CustomerRecord) => string
+  phoneDisplay?: (hit: T) => string
   actionLabel?: string
 }
 
@@ -39,7 +47,7 @@ export function formatCustomerSearchBirthLabel(birthDate?: string | Date | null,
  * PC: 이름/생년월일/연락처 테이블 · Mobile: compact 카드 행.
  * 두 마크업을 같이 두고 CSS 로 플랫폼만 전환한다 (portal 에서도 동작).
  */
-export function CustomerRelationSearchResultList({
+export function CustomerRelationSearchResultList<T extends CustomerSearchHit>({
   hits,
   busy = false,
   idleHint = null,
@@ -48,7 +56,7 @@ export function CustomerRelationSearchResultList({
   onSelect,
   actionLabel = '선택',
   phoneDisplay = (hit) => formatCustomerPhoneUi(hit.phone),
-}: CustomerRelationSearchResultListProps) {
+}: CustomerRelationSearchResultListProps<T>) {
   if (idleHint) {
     return (
       <div className="customer-relations-modal__results">

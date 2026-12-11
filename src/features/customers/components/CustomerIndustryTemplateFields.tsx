@@ -1,3 +1,5 @@
+import type { JSX } from 'react'
+import type { IndustryTemplateFormBinder } from './customerIndustryTemplateForm.types'
 import type { CustomerIndustryTemplate, CustomerTemplateFormField } from '../../customer-templates/customerTemplate.types'
 import { resolveCanonicalFieldKey } from '../../customer-templates'
 import type { CustomerNote } from '../domain/types'

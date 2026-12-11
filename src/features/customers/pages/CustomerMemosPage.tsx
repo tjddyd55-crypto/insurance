@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { TodoEditorDialog, type TodoCreatePrefill } from '../../todos/components/TodoEditorDialog'
 import { firstLineTodoTitle } from '../../todos/utils/todoCopy'
 import { suggestDueDateFromText } from '../../todos/utils/suggestDueDateFromText'
-import { getCustomerById, type UpdateCustomerBody } from '../api/customersApi'
+import { getCustomerById } from '../api/customersApi'
 import { CustomerInlineNotesSection } from '../components/CustomerInlineNotesSection'
 import type { CustomerNotesBag, CustomerRecord } from '../domain/types'
 
@@ -137,8 +137,7 @@ export default function CustomerMemosPage() {
             if (!prev || prev.id !== customerIdFromNotes) {
               return prev
             }
-            const nextNotes = newMemo as unknown as UpdateCustomerBody['notes']
-            return { ...prev, notes: nextNotes }
+            return { ...prev, notes: newMemo }
           })
         }}
         onStatusMessage={setStatusText}

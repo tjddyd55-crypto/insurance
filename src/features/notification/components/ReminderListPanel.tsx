@@ -1,6 +1,6 @@
 import { FormButton, FormInput, FormSelect } from '../../../components/form'
 import { FormDialog } from '../../../components/dialog'
-import { REMINDER_TYPE_LABEL, type ReminderEvent } from '../api/reminderApi'
+import { REMINDER_TYPE_LABEL } from '../api/reminderApi'
 import type { NotificationHubViewProps } from '../hooks/useNotificationHubState'
 
 const TYPE_OPTIONS = [

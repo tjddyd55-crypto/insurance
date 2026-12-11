@@ -102,7 +102,7 @@ export default function TeamMembersPage() {
     const confirmed = await confirm({
       title: '팀장 위임',
       message: `${label}에게 팀장을 위임하시겠습니까?`,
-      tone: 'warning',
+      tone: 'default',
     })
     if (!confirmed) {
       return
@@ -188,7 +188,7 @@ export default function TeamMembersPage() {
       </p>
 
       <StatusMessage message={error} tone="error" className="mt-2" />
-      <StatusMessage message={info} tone="success" className="mt-2" />
+      <StatusMessage message={info} tone="default" className="mt-2" />
 
       {pageLoading ? (
         <LoadingState className="mt-3 text-left text-sm text-[var(--text-secondary)]" />

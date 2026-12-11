@@ -19,7 +19,7 @@ function monthCells(month: string): Array<{ date: string; inMonth: boolean }> {
 }
 
 function formatHeading(date: string, count: number): string {
-  const [year, month, day] = date.split('-')
+  const [, month, day] = date.split('-')
   return `${Number(month)}월 ${Number(day)}일 · ${count}건`
 }
 

@@ -88,7 +88,7 @@ function findClaimDetailCard(titleEl: HTMLElement, page: Element): HTMLElement |
   let current: HTMLElement | null = titleEl
   let depth = 0
   while (current && current !== page && depth < 6) {
-    const parent = current.parentElement
+    const parent: HTMLElement | null = current.parentElement
     if (!parent || parent === page) {
       return current
     }

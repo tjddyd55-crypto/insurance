@@ -1,6 +1,6 @@
 import Modal from '../../../../components/ui/Modal'
 import { StatusMessage } from '../../../../components/feedback'
-import { FormInput, FormTextarea } from '../../../../components/form'
+import { FormTextarea } from '../../../../components/form'
 import CustomerConsultationContactResultField from '../CustomerConsultationContactResultField'
 import CustomerConsultationDateInput from '../CustomerConsultationDateInput'
 import { CustomerWorkspaceMobileScope } from '../CustomerWorkspaceActionButtons'

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../../components/dialog'
-import { FormTextarea, FormButton } from '../../../components/form'
+import { FormTextarea } from '../../../components/form'
 import { Button } from '../../../components/ui/Button'
 import Modal from '../../../components/ui/Modal'
 import {
@@ -101,7 +101,7 @@ export const CustomerInlineNotesSection = memo(function CustomerInlineNotesSecti
       message: '작성 중인 내용이 있습니다. 닫을까요?',
       confirmLabel: '닫기',
       cancelLabel: '계속 작성',
-      tone: 'warning',
+      tone: 'default',
     })
     if (ok) {
       closeMemoModal()
@@ -135,6 +135,7 @@ export const CustomerInlineNotesSection = memo(function CustomerInlineNotesSecti
     onStatusMessage('')
     try {
       const notesBag: CustomerNotesBag = {
+        ...normalizeCustomerNotesBag(customer.notes),
         items: nextItems,
         insuranceHistory: insuranceHistory.trim(),
       }

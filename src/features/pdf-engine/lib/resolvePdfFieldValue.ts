@@ -78,7 +78,14 @@ export function pdfFieldSpecsForSavePayload(fields: PdfFieldSpec[]): PdfFieldSav
 }
 
 export function normalizePdfFieldDataMapping(
-  raw: (Partial<PdfFieldDataMapping> & Record<string, unknown>) | string | null | undefined,
+  raw: (Partial<PdfFieldDataMapping> & {
+    data_source_type?: unknown
+    customer_field_key?: unknown
+    customer_field_label?: unknown
+    fallback_text?: unknown
+    transform_type?: unknown
+    use_secondary_customer?: unknown
+  }) | string | null | undefined,
 ): PdfFieldDataMapping {
   if (raw == null || raw === '') {
     return { ...DEFAULT_PDF_FIELD_DATA_MAPPING }
@@ -214,7 +221,7 @@ export function resolvePdfFieldValue(input: {
     secondary,
     mapping.useSecondaryCustomer,
   )
-  const fromCustomer = customerForMapping
+  const fromCustomer = customerForMapping && isCustomerPdfFieldKey(mapping.customerFieldKey)
     ? pickCustomerPdfFieldValue(customerForMapping, mapping.customerFieldKey)
     : ''
   const resolved = fromCustomer || mapping.fallbackText || ''

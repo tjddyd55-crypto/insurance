@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
   type TouchEvent as ReactTouchEvent,
 } from 'react'
 import { exportSignatureCanvasToPngBlob } from '../utils/signaturePng'
@@ -138,7 +137,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     img.src = backup
   }, [applyBlankCanvas])
 
-  const toLocalPoint = useCallback((event: PointerEvent | ReactPointerEvent<HTMLCanvasElement>): Point => {
+  const toLocalPoint = useCallback((event: Pick<MouseEvent, 'clientX' | 'clientY'>): Point => {
     const canvas = canvasRef.current
     if (!canvas) {
       return { x: 0, y: 0 }

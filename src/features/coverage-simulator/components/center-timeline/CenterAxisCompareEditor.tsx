@@ -60,9 +60,6 @@ function CenterAxisCompareEditorBody({ editor, variant }: Props) {
     totals,
     sortedItems,
     persist,
-    requestSaveConsultation,
-    isSaving,
-    isDirty,
     formMode,
     closeForm,
     openAddForm,
@@ -155,6 +152,11 @@ function CenterAxisCompareEditorBody({ editor, variant }: Props) {
   }, [closeForm, formMode, scenario])
 
   const isTemplateEarly = isTemplateEditorMode(editor)
+  const isSaving = !isTemplateEarly && editor.isSaving
+  const isDirty = isTemplateEarly ? () => false : editor.isDirty
+  const requestSaveConsultation = isTemplateEarly
+    ? async () => ({ ok: false as const, toast: '상담 작성 화면에서 저장해 주세요.' })
+    : editor.requestSaveConsultation
   const shareFlow = useCoverageShareFlow({
     scenario: isTemplateEarly ? null : scenario,
     isTemplate: isTemplateEarly,
@@ -211,7 +213,7 @@ function CenterAxisCompareEditorBody({ editor, variant }: Props) {
       setTitleDialogOpen(true)
       return
     }
-    if (!result.ok && result.toast) showToast(result.toast)
+    if (!result.ok && 'toast' in result) showToast(result.toast)
   }
 
   const handleTitleConfirm = async (title: string) => {
@@ -222,7 +224,7 @@ function CenterAxisCompareEditorBody({ editor, variant }: Props) {
     }
     setTitleDialogOpen(false)
     setTitleValidationError(null)
-    if (!result.ok && result.toast) showToast(result.toast)
+    if (!result.ok && 'toast' in result) showToast(result.toast)
   }
 
   const editorHeaderTitle = isTemplate ? scenario.title : diseaseTypeTitle(scenario.diseaseType)

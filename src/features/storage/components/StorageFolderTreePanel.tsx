@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { MouseEvent } from 'react'
 import type { StorageFileRow, StorageFolderRow } from '../api/storageApi'
 import {
