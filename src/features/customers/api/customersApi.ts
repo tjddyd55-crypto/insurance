@@ -18,6 +18,7 @@ export type ListCustomersResult = {
   customers: CustomerRecord[]
   /** 삭제 제외, 동일 user·GA 스코프의 DB 전체 건수 */
   total: number
+  nextOffset?: number
 }
 
 export type AssertCustomerDataOptions = {
@@ -125,6 +126,7 @@ export function normalizeCustomerMutationResponse(raw: unknown): unknown {
 export type ListCustomersOptions = {
   contractStatus?: CustomerContractStatus
   limit?: number
+  offset?: number
   consultationFilter?: '' | 'none' | 'has' | 'no_since'
   consultationStatus?:
     | 'all'
@@ -148,6 +150,7 @@ export type ListCustomersOptions = {
 }
 
 function appendListCustomersQuery(q: URLSearchParams, opts: ListCustomersOptions) {
+  if (opts.offset != null) q.set('offset', String(opts.offset))
   if (opts.contractStatus) q.set('contractStatus', opts.contractStatus)
   if (opts.limit != null) {
     q.set('limit', String(opts.limit))
@@ -223,6 +226,7 @@ export async function listCustomers(
 
   let rawRows: unknown[]
   let totalFromBody: number | undefined
+  let nextOffset: number | undefined
 
   if (Array.isArray(body)) {
     rawRows = body
@@ -235,6 +239,8 @@ export async function listCustomers(
       throw new ApiError('customers 응답 구조 오류: data가 배열이 아닙니다.', 500)
     }
     rawRows = data
+    const next = (body as { nextOffset?: unknown }).nextOffset
+    nextOffset = typeof next === 'number' && Number.isSafeInteger(next) ? next : undefined
     const t = (body as { total?: unknown }).total
     totalFromBody = typeof t === 'number' && Number.isFinite(t) ? t : undefined
   }
@@ -268,7 +274,7 @@ export async function listCustomers(
       ? totalFromBody
       : deduped.length
 
-  return { customers: deduped, total }
+  return { customers: deduped, total, ...(nextOffset === undefined ? {} : { nextOffset }) }
 }
 
 export async function listCustomerForms(

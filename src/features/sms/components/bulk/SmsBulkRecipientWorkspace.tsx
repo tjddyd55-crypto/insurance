@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useAuth } from '../../../auth/AuthProvider'
+import { fetchSmsDeviceContactLabels } from '../../api/smsBulkRecipientsApi'
 import { createPortal } from 'react-dom'
 import { useConfirmDialog } from '../../../../components/dialog'
 import FormButton from '../../../../components/form/FormButton'
@@ -610,6 +612,18 @@ export default function SmsBulkRecipientWorkspace({
   composer,
   onProceedToCompose,
 }: SmsBulkRecipientWorkspaceProps) {
+  const { token } = useAuth()
+  const [contactLabels, setContactLabels] = useState<string[]>([])
+  useEffect(() => {
+    let active = true
+    setContactLabels([])
+    if (token) {
+      void fetchSmsDeviceContactLabels(token).then(labels => {
+        if (active) setContactLabels(labels)
+      }).catch(() => undefined)
+    }
+    return () => { active = false }
+  }, [token])
   const [groupManaging, setGroupManaging] = useState(false)
   const [groupsOpen, setGroupsOpen] = useState(false)
   const [composeMobile, setComposeMobile] = useState(false)
@@ -664,6 +678,27 @@ export default function SmsBulkRecipientWorkspace({
           bulkState.setFilters(next)
           void bulkState.runSearch(next)
         }} />
+      {contactLabels.length ? (
+        <details>
+          <summary>연락처 그룹</summary>
+          {contactLabels.map(label => (
+            <label key={label}>
+              <input type="checkbox" disabled={panelBusy}
+                checked={bulkState.filters.deviceContactLabels?.includes(label) ?? false}
+                onChange={event => {
+                  const current = bulkState.filters.deviceContactLabels ?? []
+                  const deviceContactLabels = event.currentTarget.checked
+                    ? [...current, label]
+                    : current.filter(group => group !== label)
+                  const next = { ...bulkState.filters, deviceContactLabels }
+                  bulkState.setFilters(next)
+                  void bulkState.runSearch(next)
+                }} />
+              {label}
+            </label>
+          ))}
+        </details>
+      ) : null}
       <FilterFields bulkState={bulkState} disabled={panelBusy} layout={variant} />
       <SearchResultsPanel bulkState={bulkState} disabled={panelBusy} layout={variant} />
     </>

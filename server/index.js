@@ -6596,7 +6596,7 @@ apiRouter.post('/forms/:id/renew', requireAuth, async (req, res) => {
   }
 })
 
-apiRouter.post('/customers/import-device-contacts', requireAuth, async (req, res) => {
+apiRouter.post(['/customers/import-device-contacts', '/customers/import-device-contact-groups'], requireAuth, async (req, res) => {
   try {
     const userId = requireInsuranceFormUserId(req, res)
     if (!userId) return
@@ -8000,6 +8000,14 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
 
     const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 2000)
 
+    const requestedOffset = Number(req.query.offset ?? 0)
+    const useOffset = req.query.contractStatus === 'UNCONTRACTED' && req.query.offset !== undefined
+    if (useOffset && (!Number.isSafeInteger(requestedOffset) || requestedOffset < 0 || requestedOffset > 2147483647)) {
+      res.status(400).json({ message: '고객 목록 위치가 올바르지 않습니다.' })
+      return
+    }
+    const offset = useOffset ? requestedOffset : 0
+
     const accessEarly = req.user?.customerAccess ?? 'own'
     if (accessEarly === 'none') {
       res.json({ data: [], total: 0 })
@@ -8031,7 +8039,8 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
       filterBuilt.whereFragments.length > 0 ? ` AND ${filterBuilt.whereFragments.join(' AND ')}` : ''
     const filterParams = filterBuilt.params
     const limitPlace = `$${plc + 3 + filterParams.length}`
-    const listParams = [...vis.params, userId, gaId, ...filterParams, limit]
+    const offsetPlace = `$${plc + 4 + filterParams.length}`
+    const listParams = [...vis.params, userId, gaId, ...filterParams, limit, ...(useOffset ? [offset] : [])]
     const countParams = [...vis.params, userId, gaId, ...filterParams]
     const summaryJoin = `${buildCustomerConsultationSummaryJoin(lcUserPlace, lcGaPlace)}${buildCustomerFollowUpSummaryJoin(lcUserPlace, lcGaPlace)}`
     const orderBy = filterBuilt.orderBy
@@ -8049,6 +8058,13 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
           c.inflow_source,
           c.referrer_name,
           c.sms_opt_out, c.contract_status,
+          CASE WHEN c.contract_status = 'UNCONTRACTED' THEN ARRAY(
+            SELECT DISTINCT cf.label
+            FROM customer_custom_fields cf
+            WHERE cf.customer_id = c.id AND cf.user_id = ${lcUserPlace}
+              AND cf.ga_id = ${lcGaPlace} AND cf.deleted_at IS NULL AND cf.value = '휴대폰 연락처'
+            ORDER BY cf.label
+          ) ELSE ARRAY[]::text[] END AS device_contact_labels,
           lc.last_consult_date,
           lc.consultation_count,
           lcm.last_consultation_body,
@@ -8060,7 +8076,7 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
         ${summaryJoin}
         WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
         ORDER BY ${orderBy}
-        LIMIT ${limitPlace}::integer
+        LIMIT ${limitPlace}::integer ${useOffset ? `OFFSET ${offsetPlace}::integer` : ''}
         `,
         listParams,
       ),
@@ -8078,9 +8094,35 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
 
     const total = Number(countResult.rows[0]?.c ?? 0) || 0
     res.json({
-      data: result.rows.map(mapCustomerRow),
+      data: result.rows.map(row => ({ ...mapCustomerRow(row), deviceContactLabels: row.device_contact_labels ?? [] })),
       total,
+      ...(useOffset && result.rows.length && offset + result.rows.length < total ? { nextOffset: offset + result.rows.length } : {}),
     })
+  } catch (error) {
+    handleDbError(error, req, res)
+  }
+})
+
+apiRouter.get('/customers/device-contact-index', requireAuth, async (req, res) => {
+  try {
+    const userId = requireInsuranceFormUserId(req, res)
+    if (!userId) return
+    const gaId = parseGaId(req.user?.gaId)
+    if (gaId == null || req.user?.role !== 'USER' || (req.user?.customerAccess ?? 'own') === 'none') {
+      res.status(403).json({ message: '고객 조회 권한이 없습니다.' })
+      return
+    }
+    const vis = resolveCustomerVisibilitySqlForSelect(req, userId, gaId)
+    if (vis.blocked) {
+      res.status(403).json({ message: '고객 조회 권한이 없습니다.' })
+      return
+    }
+    const result = await safeQuery(pool, `
+      SELECT c.id, c.name, c.phone
+      FROM customers c
+      WHERE (${vis.clause}) AND c.deleted_at IS NULL AND NULLIF(BTRIM(c.phone), '') IS NOT NULL
+    `, vis.params)
+    res.set('Cache-Control', 'no-store').json({ customers: result.rows })
   } catch (error) {
     handleDbError(error, req, res)
   }

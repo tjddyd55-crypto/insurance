@@ -18,6 +18,20 @@ import { loadOptOutPhoneSet } from './smsScope.js'
 
 const MAX_SEARCH_RESULTS = 5000
 
+export async function listSmsDeviceContactLabels(executor, { userId, tenantId }) {
+  const result = await systemQuery(executor, `
+    SELECT DISTINCT cf.label
+    FROM customer_custom_fields cf
+    JOIN customers c ON c.id = cf.customer_id AND c.user_id = cf.user_id
+    JOIN users u ON u.id = c.user_id AND u.ga_id = cf.ga_id
+    JOIN tenants t ON t.legacy_ga_id = u.ga_id AND t.id = $2
+    WHERE c.user_id = $1 AND c.deleted_at IS NULL AND cf.deleted_at IS NULL
+      AND cf.value = '휴대폰 연락처'
+    ORDER BY cf.label
+  `, [userId, tenantId])
+  return result.rows.map(row => row.label)
+}
+
 function parseOptionalInt(value) {
   return parseOptionalFilterInt(value)
 }
@@ -148,6 +162,21 @@ export async function searchSmsRecipientCustomers(executor, scope, query = {}) {
     err.publicMessage = '고객 계약 구분이 올바르지 않습니다.'
     throw err
   }
+  const rawLabels = query.deviceContactLabel
+  const inputLabels = Array.isArray(rawLabels) ? rawLabels : rawLabels == null ? [] : [rawLabels]
+  if (inputLabels.some(label => typeof label !== 'string' || !label.trim() || label.trim().length > 100)) {
+    const err = new Error('sms_customer_contact_label_invalid')
+    err.status = 400
+    err.publicMessage = '연락처 그룹이 올바르지 않습니다.'
+    throw err
+  }
+  const labels = [...new Set(inputLabels.map(label => label.trim()))]
+  const labelWhere = labels.length ? `
+    AND EXISTS (
+      SELECT 1 FROM customer_custom_fields cf
+      WHERE cf.customer_id = c.id AND cf.user_id = c.user_id AND cf.ga_id = u.ga_id
+        AND cf.deleted_at IS NULL AND cf.value = '휴대폰 연락처' AND cf.label = ANY($5::text[])
+    )` : ''
   const includeBlocked = parseIncludeBlocked(query.includeBlocked)
   const today = new Date()
 
@@ -172,10 +201,11 @@ export async function searchSmsRecipientCustomers(executor, scope, query = {}) {
       AND t.id = $2
       AND c.deleted_at IS NULL
       AND ($4 = 'ALL' OR c.contract_status = $4)
+      ${labelWhere}
     ORDER BY c.id ASC, c.created_at DESC
     LIMIT $3
     `,
-    [scope.userId, scope.tenantId, MAX_SEARCH_RESULTS, contractStatus],
+    [scope.userId, scope.tenantId, MAX_SEARCH_RESULTS, contractStatus, ...(labels.length ? [labels] : [])],
   )
 
   const phones = r.rows.map((row) => normalizeSmsPhone(row.phone)).filter(Boolean)
