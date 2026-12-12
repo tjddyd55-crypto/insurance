@@ -9,6 +9,7 @@ import { FormButton } from '../../../components/form'
 
 export type CustomerPageHeaderActionsProps = {
   isMobile: boolean
+  showRegistrationActions?: boolean
   setStatusText: Dispatch<SetStateAction<string>>
   onCreateCustomer: () => void
   onCustomerRegisterInviteCopyTouchStart: (e: TouchEvent<HTMLDivElement>) => void
@@ -20,6 +21,7 @@ export type CustomerPageHeaderActionsProps = {
 
 function CustomerPageHeaderActions({
   isMobile,
+  showRegistrationActions = true,
   setStatusText,
   onCreateCustomer,
   onCustomerRegisterInviteCopyTouchStart,
@@ -30,28 +32,30 @@ function CustomerPageHeaderActions({
 }: CustomerPageHeaderActionsProps) {
   return (
     <div className="customers-page__action-row">
-      <FormButton
-        htmlType="button"
-        variant="secondary"
-        className="customers-page__action-btn customers-page__action-btn--neutral"
-        onClick={onCreateCustomer}
-      >
-        고객 등록
-      </FormButton>
-      <div
-        role="button"
-        tabIndex={0}
-        className="customers-page__action-btn customers-page__action-btn--neutral customers-page__invite-copy-btn"
-        style={{ touchAction: 'manipulation' }}
-        aria-label="고객등록 발송"
-        title="고객등록 발송"
-        onTouchStart={onCustomerRegisterInviteCopyTouchStart}
-        onMouseDown={onCustomerRegisterInviteCopyMouseDown}
-        onClick={onCustomerRegisterInviteCopyClick}
-        onKeyDown={onCustomerRegisterInviteCopyKeyDown}
-      >
-        고객등록 발송
-      </div>
+      {showRegistrationActions ? (<>
+        <FormButton
+          htmlType="button"
+          variant="secondary"
+          className="customers-page__action-btn customers-page__action-btn--neutral"
+          onClick={onCreateCustomer}
+        >
+          고객 등록
+        </FormButton>
+        <div
+          role="button"
+          tabIndex={0}
+          className="customers-page__action-btn customers-page__action-btn--neutral customers-page__invite-copy-btn"
+          style={{ touchAction: 'manipulation' }}
+          aria-label="고객등록 발송"
+          title="고객등록 발송"
+          onTouchStart={onCustomerRegisterInviteCopyTouchStart}
+          onMouseDown={onCustomerRegisterInviteCopyMouseDown}
+          onClick={onCustomerRegisterInviteCopyClick}
+          onKeyDown={onCustomerRegisterInviteCopyKeyDown}
+        >
+          고객등록 발송
+        </div>
+      </>) : null}
       <FormButton
         htmlType="button"
         variant="secondary"

@@ -7,6 +7,7 @@ export type SmsBulkGenderFilter = '' | 'all' | 'male' | 'female'
 export type SmsBulkRecipientFilters = {
   search: string
   gender: SmsBulkGenderFilter
+  deviceContactLabels?: string[]
   contractStatus?: SmsCustomerContractScope
   sangnyeongDays: string
   insuranceAgeFrom: string

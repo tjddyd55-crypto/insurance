@@ -156,6 +156,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   const location = useLocation()
   const isMobile = useIsMobile()
   const [searchParams, setSearchParams] = useSearchParams()
+  const [deviceContactGroups, setDeviceContactGroups] = useState<(string | null)[]>([])
   const contractStatus = searchParams.get('contractStatus') === 'UNCONTRACTED' ? 'UNCONTRACTED' : 'CONTRACTED'
   /**
    * 고객등록 → 목록: 반드시 replace. setSearchParams({}) / blocker.proceed() 사용 금지(히스토리 중복·이중 POP).
@@ -405,15 +406,30 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     )
   }, [customers, keyword, advSearchHits])
 
+  const deviceContactGroupCounts = useMemo(() => {
+    const counts = new Map<string | null, number>()
+    for (const customer of customers) {
+      if (customer.contractStatus !== 'UNCONTRACTED') continue
+      const labels = customer.deviceContactLabels?.length ? customer.deviceContactLabels : [null]
+      for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1)
+    }
+    return counts
+  }, [customers])
+
   const filteredCustomers = useMemo(() => {
     let list = keywordFilteredCustomers.filter((c) =>
       (c.contractStatus ?? 'CONTRACTED') === contractStatus && customerPassesAdvancedFilters(c, advancedFilters),
     )
+    if (contractStatus === 'UNCONTRACTED' && deviceContactGroups.length) {
+      list = list.filter((c) => c.deviceContactLabels?.length
+        ? c.deviceContactLabels.some((label) => deviceContactGroups.includes(label))
+        : deviceContactGroups.includes(null))
+    }
     if (favoriteOnly) {
       list = list.filter((c) => c.isFavorite)
     }
     return list
-  }, [keywordFilteredCustomers, advancedFilters, favoriteOnly, contractStatus])
+  }, [keywordFilteredCustomers, advancedFilters, favoriteOnly, contractStatus, deviceContactGroups])
 
   const advancedFiltersActive = useMemo(() => {
     const f = advancedFilters
@@ -689,9 +705,23 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       if (appliedListSort && sortType === null) {
         listOpts.sort = appliedListSort
       }
-      const { customers: rows, total } = await listCustomers(token, listOpts)
+      const first = await listCustomers(token, {
+        ...listOpts,
+        offset: contractStatus === 'UNCONTRACTED' ? 0 : undefined,
+      })
+      const rows = [...first.customers]
+      let total = first.total
+      let offset = 0
+      let nextOffset = first.nextOffset
+      while (nextOffset !== undefined && nextOffset > offset && requestId === listRequestRef.current) {
+        offset = nextOffset
+        const page = await listCustomers(token, { ...listOpts, offset })
+        rows.push(...page.customers)
+        total = page.total
+        nextOffset = page.nextOffset
+      }
       if (requestId !== listRequestRef.current) return
-      const safeData = coerceCustomersStatePayload(rows)
+      const safeData = coerceCustomersStatePayload(dedupeCustomersById(rows))
       setCustomers(safeData)
       setCustomersTotalCount(total)
       const preserveId =
@@ -1749,6 +1779,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
           {!isSelectMode ? (
             <CustomerPageHeaderActions
               isMobile={isMobile}
+              showRegistrationActions={contractStatus === 'CONTRACTED'}
               setStatusText={setStatusText}
               onCreateCustomer={() => {
                 const next = new URLSearchParams(CUSTOMER_CREATE_MODE_QUERY)
@@ -1761,6 +1792,26 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
               onCustomerRegisterInviteCopyKeyDown={onCustomerRegisterInviteCopyKeyDown}
               enterExcelSelectMode={enterExcelSelectMode}
             />
+          ) : null}
+          {contractStatus === 'UNCONTRACTED' && deviceContactGroupCounts.size ? (
+            <details>
+              <summary>연락처 그룹 {deviceContactGroups.length ? `(${deviceContactGroups.length})` : ''}</summary>
+              <div className="customers-page__action-row">
+                <FormButton htmlType="button" variant="secondary" onClick={() => setDeviceContactGroups([])}>전체</FormButton>
+                {[...deviceContactGroupCounts].map(([label, count]) => (
+                  <label key={label === null ? 'ungrouped' : `group-${label}`}>
+                    <input type="checkbox" checked={deviceContactGroups.includes(label)}
+                      onChange={(e) => {
+                        const checked = e.currentTarget.checked
+                        setDeviceContactGroups((previous) => checked
+                          ? [...previous, label]
+                          : previous.filter((group) => group !== label))
+                      }} />
+                    {label ?? '그룹 미지정'} {count.toLocaleString()}명
+                  </label>
+                ))}
+              </div>
+            </details>
           ) : null}
           <CustomerFilterControls
             variant="searchRow"

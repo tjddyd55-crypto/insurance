@@ -26,6 +26,7 @@ function buildSearchQuery(filters: SmsBulkRecipientFilters): string {
     params.set('insuranceAgeTo', filters.insuranceAgeTo.trim())
   }
   if (filters.contractStatus) params.set('contractStatus', filters.contractStatus)
+  for (const label of filters.deviceContactLabels ?? []) params.append('deviceContactLabel', label)
   params.set('includeBlocked', 'false')
   const qs = params.toString()
   return qs ? `?${qs}` : ''
@@ -62,4 +63,11 @@ export async function searchSmsBulkRecipients(
     customers,
     totalCount: customers.length,
   }
+}
+
+export async function fetchSmsDeviceContactLabels(token: string | null): Promise<string[]> {
+  const result = await apiRequest<{ labels: string[] }>('/api/sms/recipients/device-contact-labels', {
+    token: requireSmsToken(token),
+  })
+  return result.labels
 }

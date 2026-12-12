@@ -10,7 +10,7 @@ import * as groupApi from '../api/smsRecipientGroupsApi'
 import { searchSmsBulkRecipients } from '../api/smsBulkRecipientsApi'
 
 vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ token: 'test-only' }) }))
-vi.mock('../api/smsBulkRecipientsApi', () => ({ searchSmsBulkRecipients: vi.fn() }))
+vi.mock('../api/smsBulkRecipientsApi', () => ({ searchSmsBulkRecipients: vi.fn(), fetchSmsDeviceContactLabels: vi.fn().mockResolvedValue([]) }))
 vi.mock('../api/smsRecipientGroupsApi', () => ({
   fetchSmsRecipientGroupMembers: vi.fn(),
   fetchSmsRecipientGroups: vi.fn(),

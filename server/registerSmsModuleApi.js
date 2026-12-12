@@ -42,7 +42,7 @@ import {
   loadSmsRecipientGroupMembers,
   updateSmsRecipientGroup,
 } from './sms/smsRecipientGroupService.js'
-import { searchSmsRecipientCustomers } from './sms/smsRecipientSearchService.js'
+import { listSmsDeviceContactLabels, searchSmsRecipientCustomers } from './sms/smsRecipientSearchService.js'
 import {
   createSmsAiRecipientGroup,
   previewSmsAiRecipientGroup,
@@ -660,6 +660,20 @@ export function registerSmsModuleApi(apiRouter, ctx) {
     }
   })
 
+  apiRouter.get('/sms/recipients/device-contact-labels', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
+    try {
+      const scope = await resolveSmsAuthContext(pool, req)
+      const labels = await listSmsDeviceContactLabels(pool, scope)
+      res.set('Cache-Control', 'no-store').json({ success: true, data: { labels } })
+    } catch (e) {
+      if (e?.status) {
+        smsApiError(res, e)
+        return
+      }
+      handleDbError(e, req, res)
+    }
+  })
+
   apiRouter.get('/sms/recipients/customers', requireAuth, ensureSmsModuleEnabled, async (req, res) => {
     try {
       const scope = await resolveSmsAuthContext(pool, req)
@@ -672,6 +686,7 @@ export function registerSmsModuleApi(apiRouter, ctx) {
         insuranceAgeTo: q.insuranceAgeTo ?? q.insurance_age_to,
         includeBlocked: q.includeBlocked ?? q.include_blocked,
         contractStatus: q.contractStatus,
+        deviceContactLabel: q.deviceContactLabel,
       })
       res.json({ success: true, data })
     } catch (e) {
