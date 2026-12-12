@@ -358,6 +358,9 @@ const CustomerListCard = memo(function CustomerListCard({
                     </span>
                   ) : null}
                 </div>
+                {c.contractStatus === 'UNCONTRACTED' && c.deviceContactLabels?.length ? (
+                  <div className="text-sm text-[var(--text-secondary)]">{c.deviceContactLabels.join(' · ')}</div>
+                ) : null}
                 <div className="text-sm text-[var(--text-secondary)] customer-card-summary-meta mt-0.5">
                   {crmIsInsuranceLayout ? (
                     <>
