@@ -1,3 +1,4 @@
+import { editableCaseSql } from './claimEditPolicy.js'
 import { resolveEffectiveRequestData } from './claimCaseService.js'
 import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
 import { listByCaseId, markRequestGeneratedWithMeta } from './repository/insuranceClaimRequestRepo.js'
@@ -91,10 +92,21 @@ export async function generateCaseRequests(input) {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+    const currentCase = await client.query(`
+      SELECT k.id FROM insurance_claim_cases k
+      WHERE k.id = $1 AND k.ga_id = $2 AND k.deleted_at IS NULL
+        AND k.common_data = CAST($3 AS jsonb) AND k.attachments = CAST($4 AS jsonb)
+        AND (${editableCaseSql})
+      FOR UPDATE
+    `, [caseRow.id, gaId, JSON.stringify(caseRow.commonData ?? {}), JSON.stringify(caseRow.attachments ?? [])])
+    if (!currentCase.rows.length) {
+      await client.query('ROLLBACK')
+      return { ok: false, httpStatus: 409, message: '청구 정보 또는 첨부자료가 변경되었습니다. 최신 내용으로 다시 생성해 주세요.' }
+    }
     for (const { request, metadata } of prepared) {
       const saved = await markRequestGeneratedWithMeta(
         client, gaId, request.id, metadata, metadata.signedContentHash, scope,
-        ['generated', 'downloaded'].includes(request.status) ? request.generatedDocumentMetadata : null,
+        ['generated', 'downloaded'].includes(request.status) ? request.generatedDocumentMetadata : null, request,
       )
       if (!saved) {
         await client.query('ROLLBACK')

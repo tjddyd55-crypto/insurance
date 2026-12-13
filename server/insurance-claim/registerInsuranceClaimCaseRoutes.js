@@ -247,8 +247,8 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         if (!check.ok) return res.status(400).json({ message: check.message })
         patch.attachments = req.body.attachments
       }
-      const updated = await updateCaseDraft(pool, req.insuranceClaimGaId, caseId, patch, parseCaseScope(req))
-      res.json({ case: updated })
+      const updated = await updateCaseDraft(pool, req.insuranceClaimGaId, caseId, patch, parseCaseScope(req), current)
+      res.json({ case: await enrichCaseRequestsWithPdfStale(pool, updated) })
     } catch (error) {
       if (error?.code === 'CLAIM_CASE_LOCKED') return res.status(409).json({ message: error.message })
       handleDbError(error, req, res)
@@ -313,6 +313,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       if (caseId == null) return res.status(400).json({ message: '잘못된 청구 건 ID입니다.' })
       const current = await getCaseScoped(pool, req, caseId)
       if (!current) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      if (!current.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
       const rawIds = req.body?.companyIds ?? req.body?.company_ids ?? []
       if (!Array.isArray(rawIds)) return res.status(400).json({ message: '보험회사 목록 형식이 올바르지 않습니다.' })
       const companyIds = [...new Set(rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null))]
@@ -381,6 +382,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       }
       const current = await getCaseScoped(pool, req, caseId)
       if (!current) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      if (!current.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
       const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
       const scope = buildClaimRequestScopeWhere(req)
       const request = await getClaimRequestById(pool, req.insuranceClaimGaId, requestId, scope)
@@ -508,6 +510,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         if (caseId == null) return res.status(400).json({ message: '잘못된 청구 건 ID입니다.' })
         const current = await getCaseScoped(pool, req, caseId)
         if (!current) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        if (!current.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
         const files = Array.isArray(req.files) ? req.files : []
         if (files.length === 0) return res.status(400).json({ message: '파일을 선택해 주세요.' })
         const userId = resolveClaimStorageUserId(req, current)
@@ -553,7 +556,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         }
         const updated = await appendCaseAttachments(pool, req.insuranceClaimGaId, caseId, accepted, parseCaseScope(req))
         res.status(accepted.length > 0 ? 201 : 409).json({
-          case: updated,
+          case: await enrichCaseRequestsWithPdfStale(pool, updated),
           duplicates,
           added: accepted.length,
         })
@@ -570,6 +573,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       if (caseId == null) return res.status(400).json({ message: '잘못된 청구 건 ID입니다.' })
       const current = await getCaseScoped(pool, req, caseId)
       if (!current) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      if (!current.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
       if (current.customerId == null) {
         return res.status(400).json({ message: '고객이 연결된 청구 건만 고객앱 파일을 불러올 수 있습니다.' })
       }
@@ -606,8 +610,9 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const updated = added.length > 0
         ? await appendCaseAttachments(pool, req.insuranceClaimGaId, caseId, added, parseCaseScope(req))
         : current
-      res.json({ case: updated, added: added.length, skipped })
+      res.json({ case: await enrichCaseRequestsWithPdfStale(pool, updated), added: added.length, skipped })
     } catch (error) {
+      if (error?.code === 'CLAIM_CASE_LOCKED') return res.status(409).json({ message: error.message })
       handleDbError(error, req, res)
     }
   })
