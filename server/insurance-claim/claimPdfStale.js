@@ -44,6 +44,13 @@ export function isRequestPdfStalePure({ request, caseAttachments, currentContent
 
   if (meta.attachmentFingerprint && meta.attachmentFingerprint !== claimPdfAttachmentFingerprint(caseAttachments)) return true
   if (meta.signatureFingerprint && request.pdfSignatureFingerprint && meta.signatureFingerprint !== request.pdfSignatureFingerprint) return true
+  if (!meta.signatureFingerprint && request.pdfLatestSignatureMs > (Date.parse(meta.generatedAt) || 0)) return true
+  if (!meta.attachmentFingerprint) {
+    const oldOrder = meta.attachmentsSnapshot?.map(item => String(item.id)) ?? meta.attachmentIds?.map(String)
+    const currentOrder = (caseAttachments ?? []).map(item => String(item.id))
+    if (oldOrder && (oldOrder.length !== currentOrder.length || oldOrder.some((id, index) => id !== currentOrder[index]))) return true
+    if ((caseAttachments ?? []).some(item => Number(item.rotation ?? 0) !== 0)) return true
+  }
   if (Array.isArray(meta.attachmentIds)) {
     return !attachmentIdSetsEqual(meta.attachmentIds, caseAttachments)
   }
@@ -81,6 +88,7 @@ export async function enrichCaseRequestsWithPdfStale(pool, caseRow) {
     requests.push({
       ...request,
       pdfSignatureFingerprint: undefined,
+      pdfLatestSignatureMs: undefined,
       pdfStale: isRequestPdfStalePure({
         request,
         caseAttachments: attachments,

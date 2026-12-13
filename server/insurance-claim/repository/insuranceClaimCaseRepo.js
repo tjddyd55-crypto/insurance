@@ -111,6 +111,7 @@ export async function getCaseById(pool, gaId, caseId, scope) {
       paymentData: r.payment_data,
       generatedDocumentMetadata: r.generated_document_metadata ?? {},
       pdfSignatureFingerprint: claimPdfSignatureFingerprint(r.signature_data),
+      pdfLatestSignatureMs: Math.max(0, ...Object.values(r.signature_data ?? {}).map(entry => Date.parse(entry?.signedAt) || 0)),
       downloadLog: Array.isArray(r.download_log) ? r.download_log : [],
       faxNumber: r.fax_number ?? null,
       faxNumberSource: r.fax_number_source ?? null,
