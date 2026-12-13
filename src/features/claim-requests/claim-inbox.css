@@ -170,6 +170,26 @@
   gap: 8px;
 }
 
+.claim-inbox .claim-request-list-card--stacked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  justify-content: stretch;
+  text-align: start;
+}
+
+.claim-inbox .claim-request-list-card--stacked .claim-request-list-card__meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.claim-inbox .claim-request-list-card--stacked .claim-request-list-card__body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
 .claim-inbox__list-item {
   width: 100%;
   display: block;

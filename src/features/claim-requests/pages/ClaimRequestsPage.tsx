@@ -794,15 +794,17 @@ export default function ClaimRequestsPage() {
             <div className="customer-claim-panel__card">
               {loading ? <p>불러오는 중…</p> : null}
               <table aria-label="고객앱 접수 청구">
-                <thead><tr><th scope="col">접수일 / 요청 내용</th><th scope="col">첨부</th><th scope="col">상태</th><th scope="col">작업</th></tr></thead>
+                <thead><tr><th scope="col">접수일 / 요청 내용</th><th scope="col">첨부</th><th scope="col">상태</th></tr></thead>
                 <tbody>{orderedRows.map((item) => (
                   <tr key={item.id} data-selected={item.id === selectedId}>
-                    <td><strong>{formatKstDateDisplay(item.submittedAt)} · {item.title || item.memo || '청구 요청'}</strong>
-                      <small>고객앱 접수 · 요청 #{item.id}</small></td>
+                    <td>
+                      <button type="button" className="customer-claim-panel__row-select" aria-pressed={item.id === selectedId} onClick={() => handleSelectClaim(item.id)}>
+                        <strong>{formatKstDateDisplay(item.submittedAt)} · {item.title || item.memo || '청구 요청'}</strong>
+                        <small>고객앱 접수 · 요청 #{item.id}</small>
+                      </button>
+                    </td>
                     <td>첨부 {item.fileCount}개</td>
                     <td><span className="customer-claim-panel__badge" data-positive={item.status === 'done'}>{statusLabel(item.status)}</span></td>
-                    <td><FormButton size="sm" variant="secondary" aria-pressed={item.id === selectedId}
-                      onClick={() => handleSelectClaim(item.id)}>상세 보기</FormButton></td>
                   </tr>
                 ))}</tbody>
               </table>
