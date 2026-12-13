@@ -354,7 +354,7 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
   )
 
   return (
-    <Container className="claim-inbox content-wrapper">
+    <Container className={embedded ? "claim-inbox" : "claim-inbox content-wrapper"}>
       <StatusMessage message={error} tone="error" />
       <StatusMessage message={statusNotice} tone="default" />
 
