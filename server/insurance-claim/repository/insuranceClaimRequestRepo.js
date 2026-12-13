@@ -1,3 +1,4 @@
+import { editableCaseSql, editableRequestSql, isClaimRequestEditable } from '../claimEditPolicy.js'
 const CLAIM_STATUSES = new Set([
   'draft', 'signature_pending', 'ready', 'generated', 'downloaded',
   'fax_ready', 'fax_sent', 'failed', 'cancelled',
@@ -120,14 +121,15 @@ export async function getById(pool, gaId, id, scope) {
 export async function list(pool, gaId, scope) {
   const { sql, params } = scopedWhere(scope, gaId)
   const { rows } = await pool.query(
-    `SELECT r.*, c.company_name AS insurance_company_name, owner.name AS customer_name
+    `SELECT r.*, c.company_name AS insurance_company_name, owner.name AS customer_name, (k.id IS NOT NULL AND (${editableCaseSql})) AS case_editable
      FROM insurance_claim_requests r
      JOIN insurance_companies c ON c.id = r.insurance_company_id
+     LEFT JOIN insurance_claim_cases k ON k.id = r.case_id AND k.ga_id = r.ga_id AND k.deleted_at IS NULL
      LEFT JOIN customers owner ON owner.id = r.customer_id AND owner.ga_id = r.ga_id AND owner.deleted_at IS NULL
      WHERE ${sql} ORDER BY r.updated_at DESC NULLS LAST, r.id DESC`,
     params,
   )
-  return rows.map((row) => ({ ...rowToDto(row), customerName: row.customer_name ?? null }))
+  return rows.map((row) => ({ ...rowToDto(row), customerName: row.customer_name ?? null, caseEditable: row.case_editable === true }))
 }
 
 export async function listByCustomerId(pool, gaId, customerId, scope) {
@@ -178,7 +180,7 @@ export async function markGenerated(pool, gaId, id, metadata, scope) {
   return markRequestGeneratedWithMeta(pool, gaId, id, metadata, null, scope)
 }
 
-export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, signedContentHash, scope, previousMetadata = null) {
+export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, signedContentHash, scope, previousMetadata = null, expectedInput = null) {
   const p = scope.params.length
   const idPh = `$${p + 1}`
   const metaPh = `$${p + 2}`
@@ -190,12 +192,16 @@ export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, sig
       : [...scope.params, id, json(metadata, {}), gaId]
   const stateSql = previousMetadata === null
     ? "r.status IN ('draft', 'signature_pending', 'ready')"
-    : `r.status IN ('generated', 'downloaded') AND r.generated_document_metadata = CAST($${params.length + 1} AS jsonb)`
+    : `r.status IN ('generated', 'downloaded') AND r.fax_status IS DISTINCT FROM 'sent' AND r.generated_document_metadata = CAST($${params.length + 1} AS jsonb)`
   if (previousMetadata !== null) params.push(json(previousMetadata, {}))
+  const bindingSql = expectedInput === null ? '' : `
+       AND COALESCE(r.signature_data, '{}'::jsonb) = CAST($${params.length + 1} AS jsonb)
+       AND COALESCE(r.company_overrides, '{}'::jsonb) = CAST($${params.length + 2} AS jsonb)`
+  if (expectedInput !== null) params.push(json(expectedInput.signatureData, {}), json(expectedInput.companyOverrides, {}))
   const { rows } = await pool.query(
     `UPDATE insurance_claim_requests r SET status = 'generated', generated_document_metadata = CAST(${metaPh} AS jsonb)${hashSql}, updated_at = NOW()
      WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL
-       AND ${stateSql} AND (${scope.clause})
+       AND ${stateSql} ${bindingSql} AND (${scope.clause})
      RETURNING *`,
     params,
   )
@@ -269,7 +275,7 @@ export async function listByCaseId(pool, gaId, caseId, scope) {
 export async function updateRequestOverrides(pool, gaId, requestId, overrides, scope) {
   const current = await getById(pool, gaId, requestId, scope)
   if (!current) return null
-  if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
+  if (!isClaimRequestEditable(current)) {
     const error = new Error('작성 중인 청구만 보험회사별 수정을 저장할 수 있습니다.')
     error.code = 'CLAIM_REQUEST_LOCKED'
     throw error
@@ -304,7 +310,7 @@ export async function softDeleteDraftRequestsForCompanies(pool, gaId, caseId, co
   const { rows } = await pool.query(
     `UPDATE insurance_claim_requests r SET deleted_at = NOW(), updated_at = NOW()
      WHERE r.case_id = ${casePh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL
-       AND r.status NOT IN ('generated', 'downloaded', 'fax_ready', 'fax_sent')
+       AND (${editableRequestSql})
        AND r.insurance_company_id = ANY(${companiesPh}::int[]) AND (${scope.clause})
      RETURNING r.id, r.insurance_company_id, r.status`,
     [...scope.params, caseId, companyIds, gaId],
@@ -338,7 +344,7 @@ export async function listLegacyByCustomerWithoutCase(pool, gaId, customerId, sc
 export async function updateRequestSignatureData(pool, gaId, requestId, signatureData, signedContentHash, scope, { merge = false } = {}) {
   const current = await getById(pool, gaId, requestId, scope)
   if (!current) return null
-  if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
+  if (!isClaimRequestEditable(current)) {
     const error = new Error('작성 중인 청구만 서명을 변경할 수 있습니다.')
     error.code = 'CLAIM_REQUEST_LOCKED'
     throw error
@@ -355,7 +361,11 @@ export async function updateRequestSignatureData(pool, gaId, requestId, signatur
        status = CASE WHEN r.status = 'draft' THEN 'signature_pending' ELSE r.status END,
        updated_at = NOW()
      WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
-       AND r.status IN ('draft', 'signature_pending', 'ready')
+       AND (${editableRequestSql})
+       AND (r.case_id IS NULL OR EXISTS (
+         SELECT 1 FROM insurance_claim_cases k WHERE k.id = r.case_id AND k.ga_id = r.ga_id
+           AND k.deleted_at IS NULL AND (${editableCaseSql})
+       ))
      RETURNING *`,
     [...scope.params, requestId, gaId, json(signatureData, {}), signedContentHash ?? null],
   )

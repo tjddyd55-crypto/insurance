@@ -1,3 +1,4 @@
+import { editableCaseSql, isClaimCaseEditable } from '../claimEditPolicy.js'
 import { claimPdfSignatureFingerprint } from '../claimPdfInputFingerprint.js'
 /** @typedef {{ clause: string, params: unknown[] }} ClaimCaseScope */
 
@@ -22,6 +23,7 @@ function rowToCaseDto(row, requests = []) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     requests,
+    editable: isClaimCaseEditable({ status: row.status, requests }),
     appSubmittedAt: row.app_submitted_at ?? null,
   }
 }
@@ -170,11 +172,11 @@ export async function listCasesByCustomer(pool, gaId, customerId, scope) {
   return out
 }
 
-export async function updateCaseDraft(pool, gaId, caseId, patch, scope) {
-  const current = await getCaseById(pool, gaId, caseId, scope)
+export async function updateCaseDraft(pool, gaId, caseId, patch, scope, expectedCase) {
+  const current = expectedCase ?? await getCaseById(pool, gaId, caseId, scope)
   if (!current) return null
-  if (current.status === 'generated') {
-    const error = new Error('PDF가 생성된 청구 건은 수정할 수 없습니다.')
+  if (!current.editable) {
+    const error = new Error('제출 또는 확정된 청구 건은 수정할 수 없습니다.')
     error.code = 'CLAIM_CASE_LOCKED'
     throw error
   }
@@ -190,10 +192,17 @@ export async function updateCaseDraft(pool, gaId, caseId, patch, scope) {
        attachments = CAST($${start + 1} AS jsonb),
        updated_at = NOW()
      WHERE k.id = ${idPh} AND k.ga_id = ${gaPh} AND k.deleted_at IS NULL
-       AND k.status <> 'generated' AND (${scope.clause})
+       AND (${editableCaseSql}) AND (${scope.clause})
+       AND k.common_data = CAST($${start + 2} AS jsonb)
+       AND k.attachments = CAST($${start + 3} AS jsonb)
      RETURNING *`,
-    [...scope.params, caseId, gaId, json(commonData, {}), json(attachments, [])],
+    [...scope.params, caseId, gaId, json(commonData, {}), json(attachments, []), json(current.commonData, {}), json(current.attachments, [])],
   )
+  if (!rows.length) {
+    const error = new Error('청구 상태가 변경되어 저장하지 못했습니다.')
+    error.code = 'CLAIM_CASE_LOCKED'
+    throw error
+  }
   return getCaseById(pool, gaId, caseId, scope)
 }
 
@@ -238,13 +247,8 @@ export async function findActiveCaseByCustomerClaimRequestId(pool, gaId, custome
 export async function appendCaseAttachments(pool, gaId, caseId, newItems, scope) {
   const current = await getCaseById(pool, gaId, caseId, scope)
   if (!current) return null
-  if (current.status === 'generated') {
-    const error = new Error('PDF가 생성된 청구 건은 첨부를 추가할 수 없습니다.')
-    error.code = 'CLAIM_CASE_LOCKED'
-    throw error
-  }
   const merged = [...(current.attachments ?? []), ...newItems]
-  return updateCaseDraft(pool, gaId, caseId, { attachments: merged }, scope)
+  return updateCaseDraft(pool, gaId, caseId, { attachments: merged }, scope, current)
 }
 
 export async function setCaseAttachments(pool, gaId, caseId, attachments, scope) {

@@ -518,7 +518,7 @@ export default function ClaimCaseWizardPage() {
                   templateFields={templateFields}
                   templateFieldKeys={templateFieldKeys}
                   templateLoading={templateLoading}
-                  disabled={caseRecord.status === 'generated' || finalSaving || (caseId == null && saveState === 'saving')}
+                  disabled={caseRecord.editable === false || finalSaving || (caseId == null && saveState === 'saving')}
                   saveState={saveState}
                   saveError={saveError}
                   overflowFieldKey={null}
@@ -548,7 +548,7 @@ export default function ClaimCaseWizardPage() {
                     caseId={caseId}
                     caseRecord={caseRecord}
                     commonData={commonData}
-                    disabled={dirty || finalSaving || companiesBusy || caseRecord.status === 'generated' || (caseRecord.requests?.length ?? 0) !== selectedCompanyIds.length ||
+                    disabled={dirty || finalSaving || companiesBusy || caseRecord.editable === false || (caseRecord.requests?.length ?? 0) !== selectedCompanyIds.length ||
                       selectedCompanyIds.some(id => !caseRecord.requests?.some(request => request.insuranceCompanyId === id))}
                   />
                 ) : null}
@@ -592,7 +592,7 @@ export default function ClaimCaseWizardPage() {
                   />
                 ) : null}
               </div>
-              {caseRecord.status !== 'generated' ? (
+              {caseRecord.editable !== false ? (
                 <footer className="claim-case-step__save-row">
                   {saveError ? <p role="alert">{saveError}</p> : null}
                   {signaturePending ? <FormButton htmlType="button" variant="secondary" disabled={dirty || finalSaving}
