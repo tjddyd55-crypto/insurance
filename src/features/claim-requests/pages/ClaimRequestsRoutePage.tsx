@@ -1,5 +1,5 @@
 import { useAuth } from '../../auth/AuthProvider'
-import InsuranceClaimSubnav from '../../insurance-claim/components/InsuranceClaimSubnav'
+import ClaimPageShell from '../../insurance-claim/components/ClaimPageShell'
 import { useParams, useSearchParams } from 'react-router-dom'
 import useIsMobile from '../../../hooks/useIsMobile'
 import ClaimRequestsAllNewsMobileStandalone from './claim-requests/ClaimRequestsAllNewsMobileStandalone'
@@ -25,12 +25,9 @@ export default function ClaimRequestsRoutePage() {
 
   if (isInboxTab) {
     return user?.role === 'USER' ? (
-      <div className="claim-inbox-index">
-        <InsuranceClaimSubnav />
-        <div id="customer-workspace-page-panel" className="claim-index-paper sms-module__content" role="tabpanel">
-          <ClaimInboxPage />
-        </div>
-      </div>
+      <ClaimPageShell>
+        <ClaimInboxPage embedded />
+      </ClaimPageShell>
     ) : <ClaimInboxPage />
   }
 

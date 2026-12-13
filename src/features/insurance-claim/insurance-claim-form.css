@@ -9,14 +9,14 @@
   color: var(--claim-text);
 }
 
-.app-main-content .page.insurance-claim-page,
-.app-main-content .page.insurance-claim-form-page,
-.app-main-content .page.insurance-claim-history-page,
-.app-main-content .page.insurance-claim-shell,
-.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-page,
-.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-form-page,
-.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-history-page,
-.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-shell {
+.app-main-content .page.insurance-claim-page:not(:where(.sms-module-page)),
+.app-main-content .page.insurance-claim-form-page:not(:where(.sms-module-page)),
+.app-main-content .page.insurance-claim-history-page:not(:where(.sms-module-page)),
+.app-main-content .page.insurance-claim-shell:not(:where(.sms-module-page)),
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-page:not(:where(.sms-module-page)),
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-form-page:not(:where(.sms-module-page)),
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-history-page:not(:where(.sms-module-page)),
+.workspace-main.workspace-main--app .app-main-content .page.insurance-claim-shell:not(:where(.sms-module-page)) {
   width: min(1000px, calc(100vw - 32px));
   max-width: min(1000px, calc(100vw - 32px));
   margin-left: auto;
@@ -803,13 +803,13 @@
 }
 
 @media (max-width: 768px) {
-  .app-main-content .page.insurance-claim-page,
-  .app-main-content .page.insurance-claim-form-page,
-  .app-main-content .page.insurance-claim-history-page,
-  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-page,
-  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-form-page,
-  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-history-page,
-  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-shell {
+  .app-main-content .page.insurance-claim-page:not(:where(.sms-module-page)),
+  .app-main-content .page.insurance-claim-form-page:not(:where(.sms-module-page)),
+  .app-main-content .page.insurance-claim-history-page:not(:where(.sms-module-page)),
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-page:not(:where(.sms-module-page)),
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-form-page:not(:where(.sms-module-page)),
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-history-page:not(:where(.sms-module-page)),
+  .workspace-main.workspace-main--app .app-main-content .page.insurance-claim-shell:not(:where(.sms-module-page)) {
     width: auto;
     max-width: none;
     padding: 18px 0 40px;
