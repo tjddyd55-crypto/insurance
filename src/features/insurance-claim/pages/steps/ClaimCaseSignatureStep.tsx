@@ -24,7 +24,6 @@ type Person = {
 }
 
 export type ClaimCaseSignatureHandle = {
-  review: () => void
   save: () => Promise<void>
 }
 
@@ -113,16 +112,6 @@ export default forwardRef<ClaimCaseSignatureHandle, {
   useEffect(() => { onPendingChange?.(pendingPeople.length > 0) }, [onPendingChange, pendingPeople.length])
 
   useImperativeHandle(ref, () => ({
-    review() {
-      if (caseId == null) return
-      const targets = new Map(pendingPeople.flatMap(person => person.targets
-        .filter(target => rewrites[person.key] || target.state !== 'signed')
-        .map(target => [target.id, target] as const)))
-      setViewer([...targets.values()].flatMap(target => [
-        { title: `${target.company} 청구서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'claim') },
-        { title: `${target.company} 개인정보 동의서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'consent') },
-      ]))
-    },
     async save() {
       if (!pendingPeople.length || caseId == null) return
       const { requests } = await getClaimCaseSignatureStatus(token, caseId)
@@ -153,6 +142,14 @@ export default forwardRef<ClaimCaseSignatureHandle, {
       await refresh()
     },
   }))
+
+  const reviewDocuments = (targets: ConsentTarget[]) => {
+    if (caseId == null) return
+    setViewer(targets.flatMap(target => [
+      { title: `${target.company} 청구서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'claim') },
+      { title: `${target.company} 개인정보 동의서`, kind: 'pdf', fetchBlob: buildClaimCaseUnsignedPreviewFetcher(token, caseId, target.id, 'consent') },
+    ]))
+  }
 
   return (
     <section className="claim-case-step claim-case-step--signature" id="claim-section-signature">
@@ -185,6 +182,8 @@ export default forwardRef<ClaimCaseSignatureHandle, {
                 updatePending(canvasKey(person), false)
                 setRewrites(previous => ({ ...previous, [person.key]: true }))
               }}>재작성</FormButton>
+              <FormButton htmlType="button" size="sm" variant="secondary" disabled={locked}
+                onClick={() => reviewDocuments(person.targets)}>청구서·동의서 열람</FormButton>
             </div>
             {links[person.key] ? (
               <div className="claim-signature-remote__url">

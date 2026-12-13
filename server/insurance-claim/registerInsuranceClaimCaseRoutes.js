@@ -17,6 +17,7 @@ import {
   createCase,
   findActiveCaseByCustomerClaimRequestId,
   getCaseById,
+  initializeUntouchedCustomerAppAttachments,
   listCasesByCustomer,
   listUnassignedCompanyClaimDrafts,
   setCaseAttachments,
@@ -139,6 +140,27 @@ function customerAppAttachment(row) {
   }
 }
 
+async function loadCustomerAppAttachments(pool, gaId, userId, customerId, appRequestId) {
+  const { rows: files } = await pool.query(
+    `SELECT f.id, f.request_id, f.storage_key, f.file_name, f.content_type, f.file_size
+       FROM customer_claim_request_files f
+       JOIN customer_claim_requests r ON r.id = f.request_id AND r.customer_id = f.customer_id
+       JOIN customers c ON c.id = f.customer_id
+      WHERE f.request_id = $1 AND f.customer_id = $2 AND c.ga_id = $3
+        AND c.deleted_at IS NULL AND COALESCE(c.owner_user_id, c.user_id) = $4
+      ORDER BY f.sort_order ASC, f.id ASC`,
+    [appRequestId, customerId, gaId, userId],
+  )
+  const failed = files.filter(file => !String(file.storage_key ?? '').trim())
+  if (failed.length) {
+    const names = failed.map(file => file.file_name || `파일 #${file.id}`)
+    const error = new Error(`원본을 연결할 수 없는 파일 ${names.length}개(${names.join(', ')})가 있어 첨부를 등록하지 않았습니다.`)
+    error.httpStatus = 422
+    throw error
+  }
+  return files.map(customerAppAttachment)
+}
+
 /**
  * @param {import('express').Router} apiRouter
  * @param {{ pool: import('pg').Pool, claimRequestMw: unknown[], resolveClaimActorUserId: (req: object) => string|null, resolveClaimStorageUserId: (req: object, row: object|null) => string, handleDbError: Function }} deps
@@ -200,28 +222,23 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         }
         const existing = await findActiveCaseByCustomerClaimRequestId(pool, gaId, customerClaimRequestId)
         if (existing) {
-          const full = await getCaseById(pool, gaId, existing.id, parseCaseScope(req))
+          const scope = parseCaseScope(req)
+          let full = await getCaseById(pool, gaId, existing.id, scope)
           if (!full || full.customerId !== customerId) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+          // Legacy cases have no intake marker. A previously edited case may have intentionally removed its files.
+          const createdAt = new Date(full.createdAt).getTime()
+          if (full.status === 'draft' && full.editable && full.attachments.length === 0 &&
+              !full.commonData.claimData?.claimType && createdAt === new Date(full.updatedAt).getTime()) {
+            const intakeFiles = await loadCustomerAppAttachments(pool, gaId, userId, customerId, customerClaimRequestId)
+            if (intakeFiles.length) {
+              await initializeUntouchedCustomerAppAttachments(pool, gaId, full.id, intakeFiles, scope)
+              full = await getCaseById(pool, gaId, full.id, scope)
+              if (!full) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+            }
+          }
           return res.status(200).json({ case: full, existing: true })
         }
-        const { rows: files } = await pool.query(
-          `SELECT f.id, f.request_id, f.storage_key, f.file_name, f.content_type, f.file_size
-             FROM customer_claim_request_files f
-             JOIN customer_claim_requests r ON r.id = f.request_id AND r.customer_id = f.customer_id
-             JOIN customers c ON c.id = f.customer_id
-            WHERE f.request_id = $1 AND f.customer_id = $2 AND c.ga_id = $3
-              AND c.deleted_at IS NULL AND COALESCE(c.owner_user_id, c.user_id) = $4
-            ORDER BY f.sort_order ASC, f.id ASC`,
-          [customerClaimRequestId, customerId, gaId, userId],
-        )
-        const failed = files.filter(file => !String(file.storage_key ?? '').trim())
-        if (failed.length) {
-          const names = failed.map(file => file.file_name || `파일 #${file.id}`)
-          return res.status(422).json({
-            message: `원본을 연결할 수 없는 파일 ${names.length}개(${names.join(', ')})가 있어 청구와 첨부를 생성하지 않았습니다.`,
-          })
-        }
-        attachments = files.map(customerAppAttachment)
+        attachments = await loadCustomerAppAttachments(pool, gaId, userId, customerId, customerClaimRequestId)
       }
 
       const commonData = buildInitialCommonData({

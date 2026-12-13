@@ -125,7 +125,8 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     expect(container.querySelector('input[type="checkbox"]')).toBeNull()
     await act(async () => pad.click())
     expect(postSignatureMock).not.toHaveBeenCalled()
-    await act(async () => signature.current!.review())
+    const review = [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '청구서·동의서 열람')!
+    await act(async () => review.click())
     expect(unsignedPreviewFetcherMock).toHaveBeenCalledWith('tok', 1, 100, 'consent')
     await act(async () => signature.current!.save())
     expect(postSignatureMock.mock.calls.map(call => [call[2], call[5]])).toEqual([

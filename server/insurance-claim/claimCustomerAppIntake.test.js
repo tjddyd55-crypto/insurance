@@ -24,6 +24,14 @@ test('customer-app intake seeds the owned request attachments once and rejects u
       assert.match(sql, /r\.customer_id = f\.customer_id/)
       return { rows: params[0] === 75 ? sources : [{ ...sources[0], storage_key: null }] }
     }
+    if (sql.includes('k.updated_at = k.created_at')) {
+      assert.match(sql, /k\.attachments = '\[\]'::jsonb/)
+      if (record.updated_at === record.created_at && !record.attachments.length) {
+        record.attachments = JSON.parse(params.at(-1))
+        record.updated_at = '2026-12-13T12:01:00Z'
+      }
+      return { rows: [] }
+    }
     if (sql.includes('INSERT INTO insurance_claim_cases')) {
       inserts++
       record = {
@@ -78,6 +86,14 @@ test('customer-app intake seeds the owned request attachments once and rejects u
     const broken = await submit(42, 76)
     assert.equal(broken.status, 422)
     assert.match((await broken.json()).message, /receipt\.jpg/)
+    record.common_data.claimData = {}
+    record.attachments = []
+    record.created_at = record.updated_at = '2026-12-13T12:00:00Z'
+    const legacy = await submit(42, 75)
+    assert.deepEqual((await legacy.json()).case.attachments.map(file => file.customerFileId), [11, 12])
+    record.attachments = []
+    const intentionallyEmpty = await submit(42, 75)
+    assert.deepEqual((await intentionallyEmpty.json()).case.attachments, [])
     assert.equal(inserts, 1)
     assert.equal(sources.length, 2)
   } finally {
