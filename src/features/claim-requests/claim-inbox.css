@@ -3,9 +3,12 @@
   flex-direction: column;
   gap: 14px;
   width: 100%;
+  color: var(--text-primary, #111827);
+}
+
+.claim-inbox.content-wrapper {
   max-width: 1180px;
   margin: 0 auto;
-  color: var(--text-primary, #111827);
 }
 
 .claim-inbox__hero,
