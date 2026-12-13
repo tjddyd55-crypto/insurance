@@ -441,6 +441,9 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
   apiRouter.get('/insurance-claim/requests/:id/download', ...claimRequestMw, async (req, res) => {
     try {
       const request = await getClaimRequestScoped(pool, req, parsePositiveInt(req.params.id))
+      if (request?.caseId) {
+        return res.redirect(307, `/api/insurance-claim/cases/${request.caseId}/requests/${request.id}/documents/full`)
+      }
       const { files, skipped } = await buildInsuranceClaimDownloadFiles(pool, req.insuranceClaimGaId, request ?? {})
       if (!request || files.length === 0) {
         return res.status(404).json({ message: '생성된 청구 문서가 없습니다.' })
