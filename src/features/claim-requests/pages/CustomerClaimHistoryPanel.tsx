@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { FormButton, FormSelect } from '../../../components/form'
 import { StatusMessage } from '../../../components/feedback'
 import { formatKstDateDisplay, formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
-import { listCustomerClaimCases, type ClaimCaseRecord } from '../../insurance-claim/api/claimCasesApi'
+import { getClaimCase, listCustomerClaimCases, type ClaimCaseRecord } from '../../insurance-claim/api/claimCasesApi'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../../insurance-claim/components/ClaimDocumentViewer'
 import { caseStatusLabel, claimTypeLabel } from '../../insurance-claim/utils/claimCaseHelpers'
 import {
@@ -98,6 +98,28 @@ export default function CustomerClaimHistoryPanel({
   const rows = history.rows.filter((row) => !status || row.status === status)
     .sort((a, b) => (ascending ? 1 : -1) * (a.createdAt.localeCompare(b.createdAt) || a.id - b.id))
   const selected = rows.find((row) => row.key === selectedKey) ?? rows[0]
+  const detailId = selected?.key.startsWith('case-') ? selected.id : null
+  const [detail, setDetail] = useState<ClaimCaseRecord | null>(null)
+  const [detailError, setDetailError] = useState('')
+  useEffect(() => {
+    setDetail(null)
+    setDetailError('')
+    if (detailId == null) return
+    let current = true
+    getClaimCase(token, detailId).then(({ case: result }) => {
+      if (!current) return
+      if (result.id !== detailId || result.customerId !== customerId) {
+        throw new Error('선택한 고객의 청구 상세를 확인할 수 없습니다.')
+      }
+      setDetail(result)
+    }).catch((reason: unknown) => {
+      if (current) setDetailError(reason instanceof Error ? reason.message : '청구 상세를 불러오지 못했습니다.')
+    })
+    return () => { current = false }
+  }, [token, customerId, detailId, history.rows])
+  // 목록 요약에는 PDF 최신 여부가 없으므로 다운로드는 상세 응답을 기준으로 제공한다.
+  const currentDetail = detail?.id === detailId ? detail : null
+  const documents = currentDetail ? toHistoryRow(currentDetail).documents : []
 
   const download = async (caseId: number, requestId: number) => {
     setBusy(true)
@@ -132,7 +154,7 @@ export default function CustomerClaimHistoryPanel({
           <tbody>{rows.map((row) => (
             <tr key={row.key} data-selected={selected?.key === row.key}>
               <td><strong>{formatKstDateDisplay(row.createdAt)} · {row.companies}</strong><small>청구 #{row.id}</small></td>
-              <td>{row.documents.length ? `PDF ${row.documents.length}개` : `첨부 ${row.fileCount}개`}</td>
+              <td>{row.id === detailId && row.key === selected?.key && documents.length ? `PDF ${documents.length}개` : `첨부 ${row.fileCount}개`}</td>
               <td><span className="customer-claim-panel__badge" data-positive={row.documents.length > 0}>{caseStatusLabel(row.status)}</span></td>
               <td><FormButton variant="secondary" size="sm" aria-pressed={selected?.key === row.key}
                 onClick={() => setSelectedKey(row.key)}>상세 보기</FormButton></td>
@@ -149,9 +171,12 @@ export default function CustomerClaimHistoryPanel({
             <dt>작성일시</dt><dd>{formatKstDateTimeDisplay(selected.createdAt, '—')}</dd>
             <dt>보험회사 / 사고 유형</dt><dd>{selected.companies} · {claimTypeLabel(selected.claimType)}</dd>
           </dl>
-          {selected.documents.length > 0 ? <div className="customer-claim-panel__files">
-            <h4>최종 PDF {selected.documents.length}개</h4>
-            {selected.documents.map((document) => (
+          {detailId != null && !currentDetail && !detailError ? <p>최종 PDF 확인 중…</p> : null}
+          <StatusMessage tone="error" message={detailError} />
+          {currentDetail?.requests.some((request) => request.pdfStale) ? <p>청구 정보가 변경되었습니다. 최신 PDF를 생성해 주세요.</p> : null}
+          {documents.length > 0 ? <div className="customer-claim-panel__files">
+            <h4>최종 PDF {documents.length}개</h4>
+            {documents.map((document) => (
               <div className="customer-claim-panel__card" key={document.id}>
                 <strong>{document.name}.pdf</strong>
                 <div className="customer-claim-panel__tools">
