@@ -244,7 +244,7 @@ export default function ClaimRequestHistoryPage() {
   ].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
   const columns = ['고객명', '보험회사', '청구유형', '청구 요약', '첨부', '상태', '작성일', '최종 수정일']
   const values = (entry: typeof entries[number]) => [
-    entry.customer, entry.company, formatClaimType(entry.type), (entry.summary || '—').slice(0, 80), `${entry.count}개`,
+    entry.customer, entry.company, formatClaimType(entry.type), entry.summary || '—', `${entry.count}개`,
     <span className={statusBadgeClass(entry.status)}>{formatStatus(entry.status)}</span>,
     formatKstDateDisplay(entry.createdAt, '—'), formatKstDateDisplay(entry.updatedAt, '—'),
   ]
@@ -259,7 +259,11 @@ export default function ClaimRequestHistoryPage() {
               <thead><tr>{[...columns, '작업'].map(column => <th key={column}>{column}</th>)}</tr></thead>
               <tbody>{entries.map(entry => (
                 <tr key={entry.key}>
-                  {values(entry).map((value, index) => <td key={columns[index]}>{value}</td>)}
+                  {values(entry).map((value, index) => <td key={columns[index]}>
+                    {index < 2 || index === 3 ? <div
+                      className={index === 3 ? 'insurance-claim-history__summary-cell' : 'insurance-claim-history__single-line'}
+                      title={index === 3 ? entry.summary : index === 1 ? String(value) : undefined}>{value}</div> : value}
+                  </td>)}
                   <td>{entry.actions('insurance-claim-history__actions')}</td>
                 </tr>
               ))}</tbody>

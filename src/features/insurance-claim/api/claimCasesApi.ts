@@ -313,7 +313,7 @@ export async function uploadClaimCaseAttachments(token: string, caseId: number, 
 }
 
 export async function importClaimCaseAppAttachments(token: string, caseId: number, fileIds: number[]) {
-  return apiRequest<{ case: ClaimCaseRecord; added: number; skipped: unknown[] }>(
+  return apiRequest<{ case: ClaimCaseRecord; added: number; skipped: { fileId: number; reason: string }[] }>(
     `/api/insurance-claim/cases/${caseId}/attachments/import-app`,
     {
       method: 'POST',
