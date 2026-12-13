@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+import { DraftDepartureGuardContext, type DraftDepartureGuard } from './navigation/draftDepartureGuard'
 import { Outlet, useLocation } from 'react-router-dom'
 import { AppExitConfirm } from './components/AppExitConfirm'
 import { ElectronTitleBar } from './components/ElectronTitleBar'
@@ -14,6 +16,7 @@ import { isIntroductionPublicPath } from './features/web/introductionPublicRoute
 import { isAdvisorPublicPath } from './features/public-advisor/advisorPublicRoutes'
 
 export function AppLayout() {
+  const draftGuard = useRef<DraftDepartureGuard | null>(null)
   const { isAuthenticated } = useAuth()
   const location = useLocation()
   const isMobile = useIsMobile()
@@ -42,6 +45,7 @@ export function AppLayout() {
     .join(' ')
 
   return (
+    <DraftDepartureGuardContext.Provider value={draftGuard}>
     <div className={rootClass}>
       <FocusDebugLogger />
       {/*
@@ -64,5 +68,6 @@ export function AppLayout() {
         </GaSettingsProvider>
       </div>
     </div>
+    </DraftDepartureGuardContext.Provider>
   )
 }

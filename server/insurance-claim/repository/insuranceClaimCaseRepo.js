@@ -245,6 +245,18 @@ export async function findActiveCaseByCustomerClaimRequestId(pool, gaId, custome
   return rows[0] ? rowToCaseDto(rows[0], []) : null
 }
 
+export async function initializeUntouchedCustomerAppAttachments(pool, gaId, id, attachments, scope) {
+  const { sql, params } = scopedCaseWhere(scope, gaId, `k.id = $${scope.params.length + 1}`, [id])
+  await pool.query(
+    `UPDATE insurance_claim_cases k
+       SET attachments = CAST($${params.length + 1} AS jsonb), updated_at = NOW()
+     WHERE ${sql} AND k.entry_type = 'customer_app' AND k.status = 'draft'
+       AND k.updated_at = k.created_at AND k.attachments = '[]'::jsonb
+       AND NULLIF(k.common_data->'claimData'->>'claimType', '') IS NULL`,
+    [...params, json(attachments, [])],
+  )
+}
+
 export async function appendCaseAttachments(pool, gaId, caseId, newItems, scope) {
   const current = await getCaseById(pool, gaId, caseId, scope)
   if (!current) return null

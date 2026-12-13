@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useDraftDepartureGuard } from '../../../navigation/draftDepartureGuard'
 import { useConfirmDialog } from '../../../components/dialog'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
@@ -63,6 +64,7 @@ export default function ClaimCaseWizardPage() {
   const [searchParams] = useSearchParams()
   const caseId = parseCaseId(caseIdParam)
   const newCustomerId = caseIdParam === 'new' ? parseCaseId(searchParams.get('customerId') ?? undefined) : null
+  const allowDepartureRef = useRef(false)
   const creatingRef = useRef(false)
   const newCaseIdRef = useRef<number | null>(null)
   const anchorStep = parseAnchorStep(searchParams.get('step'))
@@ -235,10 +237,11 @@ export default function ClaimCaseWizardPage() {
   const handleCommonChange = (next: ClaimCaseCommonData) => {
     setCommonData(next)
     if (caseId != null) scheduleAutosave(next)
+    else setDirty(true)
   }
 
-  const saveNewDraft = async (data: ClaimCaseCommonData, destination?: string) => {
-    if (!token || newCustomerId == null || creatingRef.current) return
+  const saveNewDraft = async (data: ClaimCaseCommonData, stay = false) => {
+    if (!token || newCustomerId == null || creatingRef.current) return false
     creatingRef.current = true
     setSaveState('saving')
     setSaveError('')
@@ -251,10 +254,18 @@ export default function ClaimCaseWizardPage() {
       }
       await patchClaimCase(token, id, { commonData: serializeCommonDataForSave(data) })
       if (selectedCompanyIds.length) await putClaimCaseCompanies(token, id, selectedCompanyIds)
-      navigate(destination ?? `/insurance-claim/cases/${id}`, { replace: true })
+      setSaveState('saved')
+      setDirty(false)
+      if (!stay) {
+        allowDepartureRef.current = true
+        navigate(`/insurance-claim/cases/${id}`, { replace: true })
+        allowDepartureRef.current = false
+      }
+      return true
     } catch (error) {
       setSaveState('error')
       setSaveError(error instanceof Error ? error.message : '임시 저장 실패')
+      return false
     } finally {
       creatingRef.current = false
     }
@@ -399,53 +410,59 @@ export default function ClaimCaseWizardPage() {
   const customer = registeredCustomer?.id === customerId && registeredCustomer ? registeredCustomer : caseRecord?.commonData?.insured
   const birth = customer?.birthDate?.match(/^(\d{4})[-./]?(\d{2})[-./]?(\d{2})/)?.slice(1).join('.') || formatBirthYmdDotFromSsn(customer?.ssn)
   const customerInfo = [birth === '-' ? '' : birth, customer?.phone ? formatCustomerPhoneUi(customer.phone) : ''].filter(Boolean).join(' · ')
-  const navigateFromDraft = async (url: string) => {
-    if (companiesBusy || finalSaving || saveState === 'saving') return
-    if (!caseRecord || !commonData) { navigate(url); return }
-    if (signaturePending) {
-      setSaveError('입력한 서명을 먼저 저장해 주세요.')
-      return
-    }
-    if (caseId == null) {
-      if (selectedCompanyIds.length || JSON.stringify(commonData) !== JSON.stringify(caseRecord.commonData)) {
-        await saveNewDraft(commonData, url)
-      } else {
-        navigate(url)
-      }
-      return
-    }
+  const clearPendingTimers = () => {
     if (companiesTimerRef.current) clearTimeout(companiesTimerRef.current)
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    if (JSON.stringify([...selectedCompanyIds].sort((a, b) => a - b)) !== lastPersistedCompaniesRef.current &&
-      !await persistCompanies(selectedCompanyIds)) return
-    if (dirty && !await persistCommonData(commonData)) return
-    pendingDataRef.current = null
-    navigate(url)
+    companiesTimerRef.current = null
+    saveTimerRef.current = null
   }
 
-  const saveClaim = async () => {
-    if (!commonData || finalSaving || companiesBusy) return
-    if (caseId == null) {
-      await saveNewDraft(commonData)
-      return
-    }
-    if (signaturePending && !await confirm({
+  const saveClaim = async (departure = false) => {
+    if (!commonData || finalSaving || companiesBusy || saveState === 'saving') return false
+    if (caseId == null) return saveNewDraft(commonData, departure)
+    if (signaturePending && !departure && !await confirm({
       title: '청구 정보 및 서명 저장',
       message: '서명자가 청구서와 개인정보 동의서를 확인하고 동의한 경우에만 저장해 주세요.',
       confirmLabel: '동의 및 저장', cancelLabel: '취소',
-    })) return
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    })) return false
+    clearPendingTimers()
     setFinalSaving(true)
     try {
-      if (!await persistCommonData(commonData)) return
-      await signature.current?.save()
+      if (JSON.stringify([...selectedCompanyIds].sort((a, b) => a - b)) !== lastPersistedCompaniesRef.current &&
+        !await persistCompanies(selectedCompanyIds)) return false
+      if (dirty && !await persistCommonData(commonData)) return false
+      if (signaturePending) {
+        if (!signature.current) throw new Error('서명 입력 상태를 확인하지 못했습니다.')
+        await signature.current.save()
+      }
+      pendingDataRef.current = null
+      setSaveError('')
+      setSaveState('saved')
+      return true
     } catch (error) {
       setSaveState('error')
       setSaveError(error instanceof Error ? error.message : '서명을 저장하지 못했습니다.')
+      return false
     } finally {
       setFinalSaving(false)
     }
   }
+
+  const companiesChanged = caseId == null
+    ? selectedCompanyIds.length > 0
+    : lastPersistedCompaniesRef.current !== '' &&
+      JSON.stringify([...selectedCompanyIds].sort((a, b) => a - b)) !== lastPersistedCompaniesRef.current
+
+  useDraftDepartureGuard({
+    shouldBlock: () => !allowDepartureRef.current && Boolean(caseRecord) &&
+      (signaturePending || dirty || companiesChanged || finalSaving || companiesBusy || saveState === 'saving'),
+    hasPendingSignature: signaturePending,
+    save: () => saveClaim(true),
+    discard: () => {
+      clearPendingTimers()
+      pendingDataRef.current = null
+    },
+  })
 
   const hasSelectedInsurers = selectedCompanyIds.length > 0
   const insurerHint = (
@@ -465,11 +482,11 @@ export default function ClaimCaseWizardPage() {
       title={customer?.name || (loading ? '불러오는 중…' : '보험금 청구')}
       subtitle={customerInfo || undefined}
       headerExtra={caseRecord?.customerId ? (
-        <FormButton htmlType="button" variant="secondary" disabled={companiesBusy || saveState === 'saving'} onClick={() => void navigateFromDraft(`/insurance-claim/customers/${caseRecord.customerId}`)}>
+        <FormButton htmlType="button" variant="secondary" disabled={companiesBusy || saveState === 'saving'} onClick={() => navigate(`/insurance-claim/customers/${caseRecord.customerId}`)}>
           고객 통합 이력
         </FormButton>
       ) : null}
-      onTabNavigate={path => void navigateFromDraft(path)}
+      onTabNavigate={path => navigate(path)}
       className="insurance-claim-single-page"
     >
       {confirmDialog}
@@ -595,10 +612,10 @@ export default function ClaimCaseWizardPage() {
               {caseRecord.editable !== false ? (
                 <footer className="claim-case-step__save-row">
                   {saveError ? <p role="alert">{saveError}</p> : null}
-                  {signaturePending ? <FormButton htmlType="button" variant="secondary" disabled={dirty || finalSaving}
-                    onClick={() => signature.current?.review()}>청구서·동의서 열람</FormButton> : null}
+                  <FormButton htmlType="button" variant="secondary" disabled={finalSaving || saveState === 'saving'}
+                    onClick={() => navigate('/insurance-claim/requests')}>나가기</FormButton>
                   <FormButton htmlType="button" variant="primary" loading={finalSaving || saveState === 'saving'}
-                    disabled={companiesBusy || (signaturePending && dirty)} onClick={() => void saveClaim()}>저장</FormButton>
+                    disabled={companiesBusy} onClick={() => void saveClaim()}>저장</FormButton>
                 </footer>
               ) : null}
             </div>
