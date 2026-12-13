@@ -178,7 +178,7 @@ export async function markGenerated(pool, gaId, id, metadata, scope) {
   return markRequestGeneratedWithMeta(pool, gaId, id, metadata, null, scope)
 }
 
-export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, signedContentHash, scope) {
+export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, signedContentHash, scope, previousMetadata = null) {
   const p = scope.params.length
   const idPh = `$${p + 1}`
   const metaPh = `$${p + 2}`
@@ -188,10 +188,14 @@ export async function markRequestGeneratedWithMeta(pool, gaId, id, metadata, sig
     signedContentHash != null
       ? [...scope.params, id, json(metadata, {}), signedContentHash, gaId]
       : [...scope.params, id, json(metadata, {}), gaId]
+  const stateSql = previousMetadata === null
+    ? "r.status IN ('draft', 'signature_pending', 'ready')"
+    : `r.status IN ('generated', 'downloaded') AND r.generated_document_metadata = CAST($${params.length + 1} AS jsonb)`
+  if (previousMetadata !== null) params.push(json(previousMetadata, {}))
   const { rows } = await pool.query(
     `UPDATE insurance_claim_requests r SET status = 'generated', generated_document_metadata = CAST(${metaPh} AS jsonb)${hashSql}, updated_at = NOW()
      WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL
-       AND r.status IN ('draft', 'signature_pending', 'ready') AND (${scope.clause})
+       AND ${stateSql} AND (${scope.clause})
      RETURNING *`,
     params,
   )

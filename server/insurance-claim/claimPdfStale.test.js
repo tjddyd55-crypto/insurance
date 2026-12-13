@@ -54,3 +54,23 @@ describe('claimPdfStale helpers', () => {
     )
   })
 })
+
+it('detects changed order, rotation, and replaced signature', async () => {
+  const { claimPdfAttachmentFingerprint } = await import('./claimPdfInputFingerprint.js')
+  const first = { id: '1', rotation: 0 }
+  const second = { id: '2', rotation: 0 }
+  const request = {
+    generated: true,
+    pdfSignatureFingerprint: 'current',
+    generatedDocumentMetadata: {
+      attachmentFingerprint: claimPdfAttachmentFingerprint([first, second]),
+      signatureFingerprint: 'current',
+    },
+  }
+  const compare = (caseAttachments, row = request) =>
+    isRequestPdfStalePure({ request: row, caseAttachments, currentContentHash: null })
+  assert.equal(compare([first, second]), false)
+  assert.equal(compare([second, first]), true)
+  assert.equal(compare([{ ...first, rotation: 90 }, second]), true)
+  assert.equal(compare([first, second], { ...request, pdfSignatureFingerprint: 'changed' }), true)
+})

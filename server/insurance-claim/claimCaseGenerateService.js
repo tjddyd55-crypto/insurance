@@ -1,6 +1,6 @@
 import { resolveEffectiveRequestData } from './claimCaseService.js'
 import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
-import { markRequestGeneratedWithMeta } from './repository/insuranceClaimRequestRepo.js'
+import { listByCaseId, markRequestGeneratedWithMeta } from './repository/insuranceClaimRequestRepo.js'
 import { updateCaseStatus } from './repository/insuranceClaimCaseRepo.js'
 import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmentStorage.js'
 import { readInsuranceClaimDownloadBuffer } from './readInsuranceClaimDownloadBuffer.js'
@@ -23,6 +23,7 @@ export function buildStampRequestFromCase(caseRow, request) {
     beneficiarySnapshot: effective.beneficiarySnapshot,
     signatureData: request.signatureData ?? {},
     _caseCommon: caseRow.commonData ?? {},
+    _caseCreatedAt: caseRow.createdAt,
   }
 }
 
@@ -49,6 +50,7 @@ export async function generateCaseRequests(input) {
 
   /** @type {object[]} */
   const updated = []
+  const prepared = []
   for (const request of requests) {
     const stampRequest = buildStampRequestFromCase(caseRow, request)
     const generation = nextGeneration(request)
@@ -84,26 +86,33 @@ export async function generateCaseRequests(input) {
     if (!result.ok) {
       return result
     }
-    const saved = await markRequestGeneratedWithMeta(
-      pool,
-      gaId,
-      request.id,
-      result.metadata,
-      result.metadata.signedContentHash,
-      scope,
-    )
-    if (!saved) {
-      return { ok: false, httpStatus: 404, message: '청구 요청을 찾을 수 없습니다.' }
-    }
-    updated.push(saved)
+    prepared.push({ request, metadata: result.metadata })
   }
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    for (const { request, metadata } of prepared) {
+      const saved = await markRequestGeneratedWithMeta(
+        client, gaId, request.id, metadata, metadata.signedContentHash, scope,
+        ['generated', 'downloaded'].includes(request.status) ? request.generatedDocumentMetadata : null,
+      )
+      if (!saved) {
+        await client.query('ROLLBACK')
+        return { ok: false, httpStatus: 409, message: '청구 상태가 변경되었습니다. 화면을 새로고침해 주세요.' }
+      }
+      updated.push(saved)
+    }
 
-  const allInCase = await import('./repository/insuranceClaimRequestRepo.js').then((m) =>
-    m.listByCaseId(pool, gaId, caseRow.id, scope),
-  )
-  const allGenerated = allInCase.every((r) => ['generated', 'downloaded'].includes(r.status))
-  if (allGenerated) {
-    await updateCaseStatus(pool, gaId, caseRow.id, 'generated', caseScope)
+    const allInCase = await listByCaseId(client, gaId, caseRow.id, scope)
+    if (allInCase.every(request => ['generated', 'downloaded'].includes(request.status))) {
+      await updateCaseStatus(client, gaId, caseRow.id, 'generated', caseScope)
+    }
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
   }
 
   return { ok: true, requests: updated }

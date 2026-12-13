@@ -1,3 +1,6 @@
+import { getCaseById } from './repository/insuranceClaimCaseRepo.js'
+import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
+import { buildClaimGeneratedDownloadFileName } from './claimGeneratedDownloadNames.js'
 import { claimRemoteBinding, loadRequestSignatureContext } from './claimSignatureContext.js'
 import {
   getSignLinkByTokenHash,
@@ -336,9 +339,27 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
         CLAIM_DOCUMENT_DOWNLOAD_KIND,
       )
       if (!decoded) return res.status(401).json({ message: '다운로드 링크가 유효하지 않습니다.' })
-      const buffer = await getClaimDocumentObject(String(decoded.storageKey ?? ''))
+      const gaId = Number(decoded.gaId)
+      const requestId = Number(decoded.requestId)
+      if (!Number.isSafeInteger(gaId) || gaId < 1 || !Number.isSafeInteger(requestId) || requestId < 1) {
+        return res.status(401).json({ message: '다운로드 링크가 유효하지 않습니다.' })
+      }
+      const request = await getClaimRequestById(pool, gaId, requestId, { clause: 'r.id = $1', params: [requestId] })
+      if (!request?.caseId) return res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
+      const caseRow = await enrichCaseRequestsWithPdfStale(pool, await getCaseById(pool, gaId, request.caseId, { clause: 'k.id = $1', params: [request.caseId] }))
+      const summary = caseRow?.requests.find(item => item.id === requestId)
+      const document = summary?.generatedDocumentMetadata?.documents?.find(item =>
+        item.kind === decoded.docKind || item.type === decoded.docKind)
+      if (!summary || !document?.storageKey || document.storageKey !== decoded.storageKey) {
+        return res.status(404).json({ message: '문서를 찾을 수 없습니다.' })
+      }
+      if (summary.pdfStale) return res.status(409).json({ message: '청구 내용이 변경되었습니다. 새 다운로드 링크를 요청해 주세요.' })
+      const buffer = await getClaimDocumentObject(document.storageKey)
+      const fileName = decoded.docKind === 'full'
+        ? buildClaimGeneratedDownloadFileName(caseRow.commonData?.insured?.name ?? '', summary.companyName ?? '', 'full', caseRow.createdAt ?? summary.generatedDocumentMetadata?.generatedAt)
+        : document.fileName ?? 'claim-document.pdf'
       res.setHeader('Content-Type', 'application/pdf')
-      res.setHeader('Content-Disposition', buildContentDisposition('claim-document.pdf', 'attachment'))
+      res.setHeader('Content-Disposition', buildContentDisposition(fileName, 'attachment'))
       res.setHeader('Cache-Control', 'private, no-store')
       res.end(buffer)
     } catch (error) {

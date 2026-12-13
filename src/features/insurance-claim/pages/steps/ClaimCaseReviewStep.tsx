@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormButton } from '../../../../components/form'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../../components/ClaimDocumentViewer'
@@ -34,15 +34,8 @@ type Props = {
   variant?: 'wizard' | 'embedded'
 }
 
-const DOWNLOAD_KINDS: Array<{ kind: ClaimDocumentKind; label: string }> = [
-  { kind: 'claim', label: '청구서' },
-  { kind: 'consent', label: '동의서' },
-  { kind: 'bundle', label: '청구서+동의서' },
-  { kind: 'full', label: '전체(첨부 포함)' },
-]
-
 function isRequestGenerated(req: ClaimCaseRequestSummary): boolean {
-  return req.generated || Boolean(req.generatedDocumentMetadata?.documents?.length)
+  return req.generated && Boolean(req.generatedDocumentMetadata?.documents?.some(doc => doc.kind === 'full'))
 }
 
 function resolvePdfStatusLabel(
@@ -56,16 +49,6 @@ function resolvePdfStatusLabel(
   if (generated) return { label: '생성 완료', mod: 'done' }
   if (generateError) return { label: '생성 실패', mod: 'error' }
   return { label: '생성 전', mod: 'pending' }
-}
-
-function mergeRequests(
-  caseRecord: ClaimCaseRecord,
-  generated: ClaimCaseRequestSummary[] | null,
-): ClaimCaseRequestSummary[] {
-  const base = caseRecord.requests ?? []
-  if (!generated?.length) return base
-  const byId = new Map(generated.map((r) => [r.id, r]))
-  return base.map((r) => byId.get(r.id) ?? r)
 }
 
 function GenerateErrorPanel({
@@ -138,18 +121,17 @@ export default function ClaimCaseReviewStep({
   const isEmbedded = variant === 'embedded'
   const [busy, setBusy] = useState(false)
   const [generateError, setGenerateError] = useState<ClaimGenerateErrorView | null>(null)
-  const [requests, setRequests] = useState<ClaimCaseRequestSummary[]>(() => caseRecord.requests ?? [])
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerSources, setViewerSources] = useState<ClaimDocumentViewerSource[]>([])
   const [downloadBusy, setDownloadBusy] = useState<string | null>(null)
 
-  const displayRequests = useMemo(() => mergeRequests(caseRecord, requests), [caseRecord, requests])
+  const displayRequests = caseRecord.requests ?? []
 
   const openPreview = useCallback(
     (requestId: number, kinds: ClaimDocumentKind[], title: string) => {
       const sources: ClaimDocumentViewerSource[] = kinds.map((kind) => ({
         kind: 'pdf',
-        title: `${title} (${kind})`,
+        title,
         fetchBlob: buildClaimCaseDocumentPreviewFetcher(token, caseId, requestId, kind),
       }))
       setViewerSources(sources)
@@ -164,7 +146,6 @@ export default function ClaimCaseReviewStep({
     try {
       const result = await generateClaimCaseDocuments(token, caseId)
       onCaseUpdated(result.case)
-      setRequests(result.requests)
     } catch (e) {
       setGenerateError(mapClaimGenerateError(e))
     } finally {
@@ -175,6 +156,7 @@ export default function ClaimCaseReviewStep({
   const handleDownload = async (requestId: number, kind: ClaimDocumentKind) => {
     const key = `${requestId}-${kind}`
     setDownloadBusy(key)
+    setGenerateError(null)
     try {
       await downloadClaimCaseStoredDocument(token, caseId, requestId, kind)
     } catch (e) {
@@ -187,6 +169,7 @@ export default function ClaimCaseReviewStep({
   const handleShare = async (requestId: number, kind: ClaimDocumentKind) => {
     const key = `share-${requestId}-${kind}`
     setDownloadBusy(key)
+    setGenerateError(null)
     try {
       const shared = await shareClaimCaseDocumentIfSupported(token, caseId, requestId, kind)
       if (!shared) {
@@ -251,7 +234,7 @@ export default function ClaimCaseReviewStep({
           const meta = req.generatedDocumentMetadata
           const generated = isRequestGenerated(req)
           const stale = Boolean(req.pdfStale)
-          const allowPreviewDownload = generated && !stale
+          const allowPreviewDownload = generated && !stale && !generateDisabled && !busy
           const status = resolvePdfStatusLabel(req, busy, generateError)
           const claimPages = pageCountForGeneratedKind(meta, 'claim')
           const consentPages = pageCountForGeneratedKind(meta, 'consent')
@@ -266,7 +249,7 @@ export default function ClaimCaseReviewStep({
             <article key={req.id} className="claim-case-review__card">
               <div className="claim-case-review__card-head">
                 <h3 className="claim-case-review__company-name">
-                  {req.companyName ?? `회사 #${req.insuranceCompanyId}`}
+                  {req.companyName ?? `회사 #${req.insuranceCompanyId}`} 청구서
                 </h3>
                 <span className={`claim-case-review__status claim-case-review__status--${status.mod}`}>
                   {status.label}
@@ -294,33 +277,15 @@ export default function ClaimCaseReviewStep({
                       htmlType="button"
                       variant="secondary"
                       size="sm"
-                      onClick={() => openPreview(req.id, ['full'], req.companyName ?? '전체 서류')}
+                      onClick={() => openPreview(req.id, ['full'], `${req.companyName ?? '보험회사'} 청구서`)}
                     >
-                      전체 서류 미리보기
+                      미리보기
                     </FormButton>
-                    {(['claim', 'consent'] as const).map((kind) => (
-                      <FormButton
-                        key={kind}
-                        htmlType="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => openPreview(req.id, [kind], req.companyName ?? kind)}
-                      >
-                        {kind === 'claim' ? '청구서 미리보기' : '동의서 미리보기'}
-                      </FormButton>
-                    ))}
-                    {DOWNLOAD_KINDS.map(({ kind, label }) => (
-                      <FormButton
-                        key={kind}
-                        htmlType="button"
-                        variant="secondary"
-                        size="sm"
-                        loading={downloadBusy === `${req.id}-${kind}`}
-                        onClick={() => void handleDownload(req.id, kind)}
-                      >
-                        {label}
-                      </FormButton>
-                    ))}
+                    <FormButton htmlType="button" variant="secondary" size="sm"
+                      loading={downloadBusy === `${req.id}-full`}
+                      onClick={() => void handleDownload(req.id, 'full')}>
+                      다운로드
+                    </FormButton>
                     <FormButton
                       htmlType="button"
                       variant="secondary"

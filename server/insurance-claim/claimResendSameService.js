@@ -25,7 +25,11 @@ export async function createResendSameCaseAndRequest(deps) {
     return { ok: false, httpStatus: 409, message: '생성 완료된 청구만 단순 재발송할 수 있습니다.' }
   }
   const meta = sourceRequest.generatedDocumentMetadata ?? {}
-  if (!meta.documents?.length && !meta.generation) {
+  const current = sourceCase.requests?.find(request => request.id === sourceRequest.id)
+  if (current?.pdfStale) {
+    return { ok: false, httpStatus: 409, message: '청구 내용이 변경되었습니다. PDF를 다시 생성해 주세요.' }
+  }
+  if (!meta.documents?.some(document => (document.kind === 'full' || document.type === 'full') && document.storageKey)) {
     return { ok: false, httpStatus: 409, message: '저장된 PDF가 없습니다.' }
   }
 

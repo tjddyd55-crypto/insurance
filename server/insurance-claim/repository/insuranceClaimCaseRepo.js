@@ -1,3 +1,4 @@
+import { claimPdfSignatureFingerprint } from '../claimPdfInputFingerprint.js'
 /** @typedef {{ clause: string, params: unknown[] }} ClaimCaseScope */
 
 function json(value, fallback) {
@@ -107,6 +108,7 @@ export async function getCaseById(pool, gaId, caseId, scope) {
       claimData: r.claim_data,
       paymentData: r.payment_data,
       generatedDocumentMetadata: r.generated_document_metadata ?? {},
+      pdfSignatureFingerprint: claimPdfSignatureFingerprint(r.signature_data),
       downloadLog: Array.isArray(r.download_log) ? r.download_log : [],
       faxNumber: r.fax_number ?? null,
       faxNumberSource: r.fax_number_source ?? null,

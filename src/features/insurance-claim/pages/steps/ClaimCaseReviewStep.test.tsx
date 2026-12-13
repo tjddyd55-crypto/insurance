@@ -52,6 +52,13 @@ function minimalCase(generated = false): ClaimCaseRecord {
         faxStatus: 'none',
         downloadCount: 0,
         generated,
+        generatedDocumentMetadata: generated ? {
+          documents: [
+            { kind: 'claim', pageCount: 1 },
+            { kind: 'consent', pageCount: 2 },
+            { kind: 'full', pageCount: 4, fileName: '테스트손해_청구서_A_20261213.pdf' },
+          ],
+        } : undefined,
         companyOverrides: {},
       },
     ],
@@ -110,6 +117,7 @@ describe('ClaimCaseReviewStep (t964)', () => {
       )
     })
     expect(container.textContent).toContain('생성 완료')
+    expect(container.querySelector('.claim-case-review__doc-actions')?.textContent?.trim()).toBe('미리보기다운로드공유')
     act(() => root.unmount())
   })
 })
