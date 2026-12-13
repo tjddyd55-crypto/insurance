@@ -9,16 +9,15 @@ const tabs = [
   { id: 'new', label: '신규 청구', path: '/insurance-claim/new' },
   { id: 'history', label: '청구내역', path: '/insurance-claim/requests' },
   { id: 'inbox', label: '고객 앱 접수 청구', path: '/claim-requests?claimTab=inbox' },
-  { id: 'management', label: '청구관리', path: '/claim-requests' },
 ]
 
 function subnavLinkClass(isActive: boolean): string {
   return `filter-button insurance-claim-subnav__link${isActive ? ' filter-button--workspace-active' : ''}`
 }
 
-export function claimIndexTab(pathname: string, search: string) {
+export function claimIndexTab(pathname: string, _search: string) {
   if (pathname === '/claim-requests') {
-    return new URLSearchParams(search).get('claimTab') === 'inbox' ? 'inbox' : 'management'
+    return 'inbox'
   }
   if (pathname.startsWith('/insurance-claim/requests') || pathname.endsWith('/detail')) return 'history'
   return 'new'

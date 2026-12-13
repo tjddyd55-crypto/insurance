@@ -30,7 +30,6 @@ type Props = {
   onNext?: () => void
   variant?: 'wizard' | 'embedded'
   /** 고객 앱 접수 건 — import 모달에서 해당 요청 그룹 강조 */
-  highlightCustomerClaimRequestId?: number | null
 }
 
 function formatBytes(size: number): string {
@@ -52,7 +51,6 @@ export default function ClaimCaseAttachmentsStep({
   onBack,
   onNext,
   variant = 'wizard',
-  highlightCustomerClaimRequestId = null,
 }: Props) {
   const isEmbedded = variant === 'embedded'
   const [attachments, setAttachments] = useState<ClaimCaseAttachment[]>(caseRecord.attachments ?? [])
@@ -118,6 +116,8 @@ export default function ClaimCaseAttachmentsStep({
       setAttachments(res.case.attachments ?? [])
       onCaseUpdated(res.case)
       setImportOpen(false)
+      const failed = res.skipped?.filter(file => file.reason !== 'duplicate').length ?? 0
+      if (failed) setError(`첨부 ${res.added}개 · 불러오지 못한 파일 ${failed}개`)
     } catch (e) {
       setError(e instanceof Error ? e.message : '불러오기 실패')
     } finally {
@@ -157,12 +157,6 @@ export default function ClaimCaseAttachmentsStep({
 
   const customerId = caseRecord.customerId
 
-  const showCustomerAppImportCta =
-    isEmbedded &&
-    caseRecord.entryType === 'customer_app' &&
-    caseRecord.customerClaimRequestId != null &&
-    attachments.length === 0
-
   return (
     <section
       className={`claim-case-step claim-case-step--attachments${isEmbedded ? ' claim-case-step--embedded' : ''}`}
@@ -173,20 +167,6 @@ export default function ClaimCaseAttachmentsStep({
           <h2>첨부자료</h2>
           <p>진단서·영수증 등 추가 서류를 첨부하세요.</p>
         </header>
-      ) : null}
-
-      {showCustomerAppImportCta ? (
-        <div className="claim-attach-customer-app-cta">
-          <p>고객 앱으로 접수된 첨부자료를 이 청구 건으로 가져올 수 있습니다.</p>
-          <FormButton
-            htmlType="button"
-            variant="primary"
-            disabled={customerId == null}
-            onClick={() => setImportOpen(true)}
-          >
-            고객 앱 접수 첨부자료 불러오기
-          </FormButton>
-        </div>
       ) : null}
 
       {error ? <p className="claim-case-step__error">{error}</p> : null}
@@ -365,7 +345,6 @@ export default function ClaimCaseAttachmentsStep({
           customerId={customerId}
           attached={attachments}
           busy={busy}
-          highlightRequestId={highlightCustomerClaimRequestId ?? caseRecord.customerClaimRequestId ?? undefined}
           onClose={() => setImportOpen(false)}
           onConfirm={(ids) => void handleImportApp(ids)}
         />

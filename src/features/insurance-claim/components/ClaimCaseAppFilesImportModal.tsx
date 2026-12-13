@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BaseDialog } from '../../../components/dialog'
 import { FormButton } from '../../../components/form'
 import {
@@ -18,7 +18,6 @@ type Props = {
   customerId: number
   attached: ClaimCaseAttachment[]
   busy: boolean
-  highlightRequestId?: number
   onClose: () => void
   onConfirm: (fileIds: number[]) => void
 }
@@ -36,16 +35,14 @@ export default function ClaimCaseAppFilesImportModal({
   customerId,
   attached,
   busy,
-  highlightRequestId,
   onClose,
   onConfirm,
 }: Props) {
-  const highlightRef = useRef<HTMLElement | null>(null)
   const [groups, setGroups] = useState<CustomerClaimAppRequestGroup[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Set<number>>(() => new Set())
-  const [viewer, setViewer] = useState<{ fileId: number; fileName: string } | null>(null)
+  const [viewer, setViewer] = useState<{ fileId: number; fileName: string; pdf: boolean } | null>(null)
 
   const alreadyAttached = useMemo(() => {
     const ids = new Set<number>()
@@ -78,6 +75,7 @@ export default function ClaimCaseAppFilesImportModal({
     let cancelled = false
     setLoading(true)
     setError('')
+    setGroups([])
     setSelected(new Set())
     void listCustomerClaimAppRequests(token, customerId)
       .then((res) => {
@@ -93,14 +91,6 @@ export default function ClaimCaseAppFilesImportModal({
       cancelled = true
     }
   }, [open, token, customerId, reloadKey])
-
-  useEffect(() => {
-    if (!open || highlightRequestId == null) return
-    const id = window.requestAnimationFrame(() => {
-      highlightRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    })
-    return () => window.cancelAnimationFrame(id)
-  }, [open, highlightRequestId, groups])
 
   const toggle = (fileId: number, disabled: boolean) => {
     if (disabled) return
@@ -137,16 +127,16 @@ export default function ClaimCaseAppFilesImportModal({
   const viewerSources: ClaimDocumentViewerSource[] = viewer
     ? [
         {
-          kind: viewer.fileName.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+          kind: viewer.pdf ? 'pdf' : 'image',
           title: viewer.fileName,
           fetchBlob: () => fetchCustomerClaimAppFileBlob(token, customerId, viewer.fileId),
         },
       ]
     : []
 
-  const openViewer = useCallback((fileId: number, fileName: string) => {
-    setViewer({ fileId, fileName })
-  }, [])
+  const openViewer = (file: CustomerClaimAppRequestGroup['files'][number]) => {
+    setViewer({ fileId: file.id, fileName: file.fileName, pdf: isPdf(file) })
+  }
 
   return (
     <>
@@ -194,6 +184,7 @@ export default function ClaimCaseAppFilesImportModal({
                 <input
                   type="checkbox"
                   checked={selected.size === allSelectableIds.length && allSelectableIds.length > 0}
+                  disabled={busy}
                   onChange={toggleAll}
                 />
                 전체 선택
@@ -203,28 +194,16 @@ export default function ClaimCaseAppFilesImportModal({
               const groupIds = groupSelectableIds(group, alreadyAttached)
               const groupAllSelected =
                 groupIds.length > 0 && groupIds.every((id) => selected.has(id))
-              const memoLine = [group.title, group.memo].filter(Boolean).join(' · ')
-              const isHighlight = highlightRequestId != null && group.id === highlightRequestId
+              const memoLine = [...new Set([group.title, group.memo].map(value => value?.trim()).filter(Boolean))].join(' · ')
               return (
-                <section
-                  key={group.id}
-                  ref={isHighlight ? highlightRef : undefined}
-                  className={`claim-app-files-import__group${isHighlight ? ' claim-app-files-import__group--highlight' : ''}`}
-                >
-                  <h3 className="claim-app-files-import__group-title">
-                    접수 {formatKstDateDisplay(group.submittedAt) || '날짜 미상'}
-                    {memoLine ? ` · ${memoLine}` : ''}
-                  </h3>
-                  {groupIds.length > 0 ? (
-                    <label className="claim-app-files-import__checkbox-row claim-app-files-import__group-select">
-                      <input
-                        type="checkbox"
-                        checked={groupAllSelected}
-                        onChange={() => toggleGroup(group)}
-                      />
-                      이 접수 전체 선택
-                    </label>
-                  ) : null}
+                <section key={group.id} className="claim-app-files-import__group">
+                  <label className="claim-app-files-import__group-heading">
+                    <input type="checkbox" aria-label="이 접수 전체 선택"
+                      checked={groupAllSelected} disabled={busy || !groupIds.length}
+                      onChange={() => toggleGroup(group)} />
+                    <strong>{formatKstDateDisplay(group.submittedAt, '날짜 미상')} 접수 · 첨부 {group.files.length}개</strong>
+                  </label>
+                  {memoLine ? <p className="claim-app-files-import__memo">{memoLine}</p> : null}
                   {group.files.length === 0 ? (
                     <p className="claim-app-files-import__group-empty">첨부 가능한 자료가 없습니다.</p>
                   ) : (
@@ -233,46 +212,19 @@ export default function ClaimCaseAppFilesImportModal({
                         const isAttached = isCustomerAppFileAttached(attached, file.id)
                         return (
                           <li key={file.id} className="claim-app-files-import__file">
-                            <button
-                              type="button"
-                              className="claim-app-files-import__thumb-btn"
-                              onClick={() => openViewer(file.id, file.fileName)}
-                              aria-label={`${file.fileName} 확대보기`}
-                            >
-                              <ClaimAuthBlobImage
-                                token={token}
-                                className="claim-app-files-import__thumb"
-                                fetchBlob={() =>
-                                  fetchCustomerClaimAppFileBlob(token, customerId, file.id)
-                                }
-                              />
-                            </button>
-                            <div className="claim-app-files-import__meta">
-                              <span className="claim-app-files-import__name">{file.fileName}</span>
+                            <input type="checkbox" aria-label={`${file.fileName} 선택`}
+                              checked={!isAttached && selected.has(file.id)}
+                              disabled={busy || isAttached} onChange={() => toggle(file.id, isAttached)} />
+                            <CustomerAppFileThumb file={file} token={token} customerId={customerId} />
+                            <span className="claim-app-files-import__meta">
+                              <span className="claim-app-files-import__name" title={file.fileName}>{file.fileName}</span>
                               <span className="claim-app-files-import__detail">
-                                {file.contentType || '파일'}
+                                {file.fileName.match(/\.([^.]+)$/)?.[1]?.toUpperCase() || file.contentType || '파일'}
                               </span>
-                              <button
-                                type="button"
-                                className="claim-app-files-import__zoom-link"
-                                onClick={() => openViewer(file.id, file.fileName)}
-                              >
-                                확대보기
-                              </button>
-                              {isAttached ? (
-                                <span className="claim-app-files-import__badge">첨부됨</span>
-                              ) : (
-                                <label className="claim-app-files-import__checkbox-row">
-                                  <input
-                                    type="checkbox"
-                                    checked={selected.has(file.id)}
-                                    disabled={isAttached}
-                                    onChange={() => toggle(file.id, isAttached)}
-                                  />
-                                  선택
-                                </label>
-                              )}
-                            </div>
+                            </span>
+                            {isAttached ? <span className="claim-app-files-import__badge">첨부됨</span> : null}
+                            <button type="button" className="claim-app-files-import__zoom-link"
+                              onClick={() => openViewer(file)} aria-label={`${file.fileName} 확대보기`}>확대보기</button>
                           </li>
                         )
                       })}
@@ -308,4 +260,19 @@ export default function ClaimCaseAppFilesImportModal({
       />
     </>
   )
+}
+function isPdf(file: CustomerClaimAppRequestGroup['files'][number]) {
+  return file.contentType === 'application/pdf' || /\.pdf$/i.test(file.fileName)
+}
+
+function CustomerAppFileThumb({ file, token, customerId }: {
+  file: CustomerClaimAppRequestGroup['files'][number]
+  token: string
+  customerId: number
+}) {
+  const fetchBlob = useCallback(() => fetchCustomerClaimAppFileBlob(token, customerId, file.id), [token, customerId, file.id])
+  const image = file.contentType?.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|heic)$/i.test(file.fileName)
+  const className = 'claim-app-files-import__thumb'
+  if (image) return <ClaimAuthBlobImage token={token} className={className} fetchBlob={fetchBlob} fallback="이미지" />
+  return <span className={className} aria-hidden>{isPdf(file) ? 'PDF' : '파일'}</span>
 }
