@@ -316,7 +316,7 @@ export async function generateClaimRequestDocuments(deps) {
       label: '전체서류',
       storageKey: fullStorageKey,
       pageCount: fullPages,
-      fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'full', generatedAt),
+      fileName: buildClaimGeneratedDownloadFileName(customerName, companyName, 'full', request._caseCreatedAt ?? generatedAt),
     },
   ]
 

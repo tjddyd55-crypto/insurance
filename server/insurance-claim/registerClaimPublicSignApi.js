@@ -356,7 +356,7 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       if (summary.pdfStale) return res.status(409).json({ message: '청구 내용이 변경되었습니다. 새 다운로드 링크를 요청해 주세요.' })
       const buffer = await getClaimDocumentObject(document.storageKey)
       const fileName = decoded.docKind === 'full'
-        ? buildClaimGeneratedDownloadFileName(caseRow.commonData?.insured?.name ?? '', summary.companyName ?? '', 'full', summary.generatedDocumentMetadata?.generatedAt)
+        ? buildClaimGeneratedDownloadFileName(caseRow.commonData?.insured?.name ?? '', summary.companyName ?? '', 'full', caseRow.createdAt ?? summary.generatedDocumentMetadata?.generatedAt)
         : document.fileName ?? 'claim-document.pdf'
       res.setHeader('Content-Type', 'application/pdf')
       res.setHeader('Content-Disposition', buildContentDisposition(fileName, 'attachment'))
