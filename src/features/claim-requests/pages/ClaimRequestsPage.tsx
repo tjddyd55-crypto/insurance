@@ -1,9 +1,9 @@
 import { copyTextToClipboard } from '../../../lib/clipboard'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useConfirmDialog } from '../../../components/dialog'
 import { StatusMessage } from '../../../components/feedback'
-import { FormButton, FormInput, FormTextarea } from '../../../components/form'
+import { FormButton, FormInput, FormSelect, FormTextarea } from '../../../components/form'
 import Modal from '../../../components/ui/Modal'
 import PCOnlySection from '../../../components/PCOnlySection'
 import {
@@ -13,6 +13,8 @@ import useIsMobile from '../../../hooks/useIsMobile'
 import { NewsletterList } from '../../insurer-news/components/NewsletterList'
 import type { NewsletterItem } from '../../insurer-news/types'
 import { ClaimRequestDetailBody } from './claim-requests/sections/ClaimRequestDetailSection'
+import CustomerClaimHistoryPanel, { useCustomerClaimHistory } from './CustomerClaimHistoryPanel'
+import './customer-claim-panel.css'
 import ClaimRequestListCard from '../components/ClaimRequestListCard'
 import { useAuth } from '../../auth/AuthProvider'
 import ClaimRequestsPageMobileView from './claim-requests/ClaimRequestsPageMobileView'
@@ -49,7 +51,7 @@ import {
   resolveCustomerAppConnectionState,
 } from '../model/customerAppLinkConnection'
 import { openCustomerClaimPageUrl } from '../utils/customerClaimPageActions'
-import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
+import { formatKstDateDisplay, formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
 
 const STATUS_OPTIONS: Array<{ value: ClaimRequestStatus; label: string }> = [
   { value: 'requested', label: '요청됨' },
@@ -85,13 +87,23 @@ export default function ClaimRequestsPage() {
     [location.pathname],
   )
   const claimTabParam = searchParams.get('claimTab')
+  const customerPanelId = !isMobile && embedInCustomerWorkspace
+    ? parsePositiveInt(customerIdParam ?? null)
+    : null
+  const history = useCustomerClaimHistory(token, customerPanelId)
+  const [panelTab, setPanelTab] = useState<'history' | 'app'>(searchParams.has('claimId') ? 'app' : 'history')
+  const [appTotal, setAppTotal] = useState<number | null>(null)
+  const [appStatus, setAppStatus] = useState<ClaimRequestStatus | ''>('')
+  const [appAscending, setAppAscending] = useState(false)
+  const detailRevision = useRef(0)
   const activeCustomerId = useMemo(() => {
+    if (customerPanelId != null) return customerPanelId
     const fromQuery = parsePositiveInt(searchParams.get('customerId'))
     if (fromQuery != null) {
       return fromQuery
     }
     return parsePositiveInt(customerIdParam ?? null)
-  }, [customerIdParam, searchParams])
+  }, [customerIdParam, customerPanelId, searchParams])
   const targetClaimId = useMemo(() => parsePositiveInt(searchParams.get('claimId')), [searchParams])
   const [activeTab, setActiveTab] = useState<'claims' | 'news-personal'>('claims')
   const [rows, setRows] = useState<ClaimRequestListItem[]>([])
@@ -185,14 +197,26 @@ export default function ClaimRequestsPage() {
         setDetail(null)
         return
       }
-      const rows = res.rows || []
+      if (customerPanelId) setAppTotal(res.total)
+      const scopedRows = res.rows || []
+      if (customerPanelId && res.pageSize > 0) {
+        const lastPage = Math.ceil(res.total / res.pageSize)
+        for (let page = 2; page <= lastPage; page += 1) {
+          const next = await listClaimRequests(token, { page, pageSize: res.pageSize, customerId: customerPanelId })
+          scopedRows.push(...next.rows)
+        }
+      }
+      const rows = customerPanelId
+        ? [...new Map(scopedRows.filter((item) => item.customerId === customerPanelId)
+          .map((item) => [item.id, item])).values()]
+        : scopedRows
       setRows(rows)
       if (rows.length > 0) {
         setSelectedId((prev) => {
           if (targetClaimId != null && rows.some((item) => item.id === targetClaimId)) {
             return targetClaimId
           }
-          return prev ?? rows[0].id
+          return rows.some((item) => item.id === prev) ? prev : rows[0].id
         })
       } else {
         setSelectedId(null)
@@ -203,24 +227,34 @@ export default function ClaimRequestsPage() {
     } finally {
       setLoading(false)
     }
-  }, [activeCustomerId, targetClaimId, token])
+  }, [activeCustomerId, customerPanelId, targetClaimId, token])
 
   const loadDetail = useCallback(async () => {
     if (!token || selectedId == null) {
+      detailRevision.current += 1
       setDetail(null)
+      setDetailLoading(false)
       return
     }
+    const revision = ++detailRevision.current
     setDetailLoading(true)
     try {
       const response = await getClaimRequestDetail(token, selectedId)
+      if (revision !== detailRevision.current) return
+      if (customerPanelId && resolveClaimRequestCustomerId(response) !== customerPanelId) {
+        throw new Error('선택한 고객의 청구 요청을 확인할 수 없습니다.')
+      }
       setDetail(response)
       setStatusTarget(response.status)
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '요청 상세를 불러오지 못했습니다.')
+      if (revision === detailRevision.current) {
+        setDetail(null)
+        setError(loadError instanceof Error ? loadError.message : '요청 상세를 불러오지 못했습니다.')
+      }
     } finally {
-      setDetailLoading(false)
+      if (revision === detailRevision.current) setDetailLoading(false)
     }
-  }, [token, selectedId])
+  }, [token, selectedId, customerPanelId])
 
   useEffect(() => {
     void loadList()
@@ -422,7 +456,7 @@ export default function ClaimRequestsPage() {
    *   4) 실패 시 `console.error` 로 원본 에러 남겨 운영 중 원인 추적을 돕는다.
    */
   const handleUpdateStatus = async () => {
-    if (!token || selectedId == null || !detail) {
+    if (!token || selectedId == null || !detail || detail.id !== selectedId) {
       return
     }
     const memoToSend = statusMemo.trim()
@@ -439,7 +473,7 @@ export default function ClaimRequestsPage() {
         memo: memoToSend,
       })
       setDetail((prev) => {
-        if (!prev) {
+        if (!prev || prev.id !== selectedId) {
           return prev
         }
         return {
@@ -556,12 +590,18 @@ export default function ClaimRequestsPage() {
 
   const handleSelectClaim = useCallback(
     (id: number) => {
-      setSelectedId(id)
+      if (id !== selectedId) {
+        detailRevision.current += 1
+        setDetail(null)
+        setStatusMemo('')
+        setStatusNotice('')
+        setSelectedId(id)
+      }
       if (isMobile) {
         setMobileDetailOpen(true)
       }
     },
-    [isMobile],
+    [isMobile, selectedId],
   )
 
   const handleOpenClaimFile = useCallback(
@@ -686,7 +726,7 @@ export default function ClaimRequestsPage() {
       <div className="claim-requests-page__detail-empty">선택한 청구 요청 상세를 불러오지 못했습니다.</div>
     ) : (
       <ClaimRequestDetailBody
-        detail={detail}
+        detail={detail?.id === selectedId ? detail : null}
         detailLoading={detailLoading}
         statusTarget={statusTarget}
         statusMemo={statusMemo}
@@ -709,13 +749,74 @@ export default function ClaimRequestsPage() {
         embeddedInCustomerWorkspace={embedInCustomerWorkspace}
         showStatusHistory={false}
         statusNotice={statusNotice}
-        attachmentActionsVariant={isMobile ? 'mobile' : 'desktop'}
+        attachmentActionsVariant={customerPanelId ? 'compact' : isMobile ? 'mobile' : 'desktop'}
         formatDateTime={formatDateTime}
         statusLabel={statusLabel}
         onStartInsuranceClaim={() => void handleStartInsuranceClaim()}
         insuranceClaimBusy={insuranceClaimBusy}
       />
     )
+
+  if (customerPanelId && token) {
+    const appRows = rows.filter((row) => !appStatus || row.status === appStatus)
+    const orderedRows = [...appRows].sort((a, b) =>
+      (appAscending ? 1 : -1) * ((a.submittedAt ?? '').localeCompare(b.submittedAt ?? '') || a.id - b.id))
+    const updateAppStatus = (status: ClaimRequestStatus | '') => {
+      setAppStatus(status)
+      const next = rows.find((row) => !status || row.status === status)
+      if (next && !appRows.some((row) => row.id === selectedId && (!status || row.status === status))) {
+        handleSelectClaim(next.id)
+      }
+    }
+    return (
+      <section className="customer-claim-panel" aria-label="고객별 청구관리">
+        <nav className="customer-claim-panel__tabs" aria-label="청구 유형">
+          <button type="button" aria-pressed={panelTab === 'history'} onClick={() => setPanelTab('history')}>
+            청구내역 {(history.loading && history.rows.length === 0) || history.error ? '' : `${history.rows.length}건`}
+          </button>
+          <button type="button" aria-pressed={panelTab === 'app'} onClick={() => setPanelTab('app')}>
+            고객앱 접수 청구 {appTotal == null ? '' : `${appTotal}건`}
+          </button>
+        </nav>
+        {panelTab === 'history' ? (
+          <CustomerClaimHistoryPanel token={token} customerId={customerPanelId} history={history} />
+        ) : <>
+          <div className="customer-claim-panel__tools">
+            <FormSelect aria-label="접수 상태" value={appStatus} onChange={(event) => updateAppStatus(event.target.value as ClaimRequestStatus | '')}
+              options={[{ value: '', label: '전체 상태' }, ...STATUS_OPTIONS]} />
+            <FormSelect aria-label="접수 정렬" value={appAscending ? 'asc' : 'desc'}
+              onChange={(event) => setAppAscending(event.target.value === 'asc')}
+              options={[{ value: 'desc', label: '최근 접수순' }, { value: 'asc', label: '오래된 접수순' }]} />
+            <FormButton size="sm" variant="secondary" disabled={loading} onClick={() => void loadList()}>새로고침</FormButton>
+          </div>
+          <StatusMessage message={error} tone="error" />
+          <div className="customer-claim-panel__grid">
+            <div className="customer-claim-panel__card">
+              {loading ? <p>불러오는 중…</p> : null}
+              <table aria-label="고객앱 접수 청구">
+                <thead><tr><th scope="col">접수일 / 요청 내용</th><th scope="col">첨부</th><th scope="col">상태</th><th scope="col">작업</th></tr></thead>
+                <tbody>{orderedRows.map((item) => (
+                  <tr key={item.id} data-selected={item.id === selectedId}>
+                    <td><strong>{formatKstDateDisplay(item.submittedAt)} · {item.title || item.memo || '청구 요청'}</strong>
+                      <small>고객앱 접수 · 요청 #{item.id}</small></td>
+                    <td>첨부 {item.fileCount}개</td>
+                    <td><span className="customer-claim-panel__badge" data-positive={item.status === 'done'}>{statusLabel(item.status)}</span></td>
+                    <td><FormButton size="sm" variant="secondary" aria-pressed={item.id === selectedId}
+                      onClick={() => handleSelectClaim(item.id)}>상세 보기</FormButton></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <p>{orderedRows.length ? `총 ${orderedRows.length}건` : !loading && '표시할 접수 청구가 없습니다.'}</p>
+            </div>
+            <section className="customer-claim-panel__card" aria-label="접수 요청 상세">
+              <h3>접수 요청 상세</h3>
+              {orderedRows.some((row) => row.id === selectedId) ? claimDetailBody : <p>요청을 선택해 주세요.</p>}
+            </section>
+          </div>
+        </>}
+      </section>
+    )
+  }
 
   const claimStatusTimeline = detail ? (
     <div className="claim-requests-page__timeline-list">
