@@ -58,5 +58,5 @@ export default function ClaimRequestsRoutePage() {
     return <ClaimRequestsAllNewsPCStandalone />
   }
 
-  return <ClaimRequestsPage />
+  return <ClaimRequestsPage key={customerId} />
 }

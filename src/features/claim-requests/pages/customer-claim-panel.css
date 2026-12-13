@@ -1,0 +1,140 @@
+.customer-claim-panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  font-size: 0.875rem;
+}
+
+.customer-claim-panel__tabs,
+.customer-claim-panel__tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.customer-claim-panel__tabs {
+  gap: 0;
+}
+
+.customer-claim-panel__tabs button {
+  min-width: min(156px, 100%);
+  border: 0;
+  border-bottom: 2px solid var(--border-default);
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: start;
+  padding: 6px 10px 8px;
+  cursor: pointer;
+}
+
+.customer-claim-panel__tabs button[aria-pressed="true"] {
+  color: var(--success);
+  border-bottom-color: currentColor;
+  font-weight: 700;
+}
+
+.customer-claim-panel__new {
+  margin-inline-start: auto;
+}
+
+.customer-claim-panel__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.customer-claim-panel__card {
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--bg-elevated);
+  overflow-wrap: anywhere;
+}
+
+.customer-claim-panel__card table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.customer-claim-panel__card :is(th, td) {
+  padding: 6px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: start;
+}
+
+.customer-claim-panel__card tr[data-selected="true"] {
+  background: color-mix(in srgb, var(--success) 9%, var(--bg-elevated));
+}
+
+.customer-claim-panel__card :is(h3, h4) {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.customer-claim-panel__card :is(small, dt) {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.customer-claim-panel__card dl {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.customer-claim-panel__card dd {
+  margin: 0 0 6px;
+}
+
+.customer-claim-panel__files {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--border-default);
+  padding-top: 8px;
+}
+
+.customer-claim-panel__badge {
+  display: inline-block;
+  border-radius: 99px;
+  padding: 3px 9px;
+  background: var(--bg-subtle, #f1f5f9);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.customer-claim-panel__badge[data-positive="true"] {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 13%, var(--bg-elevated));
+}
+
+.customer-claim-panel__continue {
+  display: flex;
+  justify-content: center;
+  margin-block: 8px;
+}
+
+@media (max-width: 950px) {
+  .customer-claim-panel__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.customer-claim-panel .claim-request-detail-surface {
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+
+.customer-claim-panel .claim-detail-section__claim-start .form-button {
+  width: 100%;
+}
