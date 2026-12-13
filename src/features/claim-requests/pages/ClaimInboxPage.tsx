@@ -67,6 +67,7 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
   const [statusNotice, setStatusNotice] = useState('')
   const [error, setError] = useState('')
   const [insuranceClaimBusy, setInsuranceClaimBusy] = useState(false)
+  const detailRevision = useRef(0)
   const mobileDetailOpenRef = useRef(false)
   const modalHistoryPushedRef = useRef(false)
 
@@ -106,19 +107,22 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
   }, [status, token])
 
   const loadDetail = useCallback(async () => {
+    const revision = ++detailRevision.current
     if (!token || selectedId == null) {
       setDetail(null)
+      setDetailLoading(false)
       return
     }
     setDetailLoading(true)
     try {
       const data = await getClaimRequestDetail(token, selectedId)
+      if (revision !== detailRevision.current) return
       setDetail(data)
       setStatusTarget(data.status)
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '청구 상세를 불러오지 못했습니다.')
+      if (revision === detailRevision.current) setError(loadError instanceof Error ? loadError.message : '청구 상세를 불러오지 못했습니다.')
     } finally {
-      setDetailLoading(false)
+      if (revision === detailRevision.current) setDetailLoading(false)
     }
   }, [selectedId, token])
 
@@ -323,7 +327,7 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
 
   const renderDetailBody = () => (
     <ClaimRequestDetailBody
-      detail={detail}
+      detail={detail?.id === selectedId ? detail : null}
       detailLoading={detailLoading}
       statusTarget={statusTarget}
       statusMemo={statusMemo}
@@ -409,6 +413,7 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
                 <ClaimRequestListCard
                   key={row.id}
                   item={row}
+                  stacked={!isMobile}
                   active={row.id === selectedId && !isMobile}
                   formatDateTime={formatDateTime}
                   onClick={() => {
@@ -416,7 +421,12 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
                       openDetailModal(row)
                       return
                     }
-                    setSelectedId(row.id)
+                    if (row.id !== selectedId) {
+                      detailRevision.current += 1
+                      setStatusMemo('')
+                      setStatusNotice('')
+                      setSelectedId(row.id)
+                    }
                   }}
                 />
               ))}

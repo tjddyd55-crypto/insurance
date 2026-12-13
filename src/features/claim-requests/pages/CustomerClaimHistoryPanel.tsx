@@ -150,14 +150,17 @@ export default function CustomerClaimHistoryPanel({
       <div className="customer-claim-panel__card">
         {history.loading ? <p>불러오는 중…</p> : null}
         <table aria-label="청구내역">
-          <thead><tr><th scope="col">작성일 / 보험회사</th><th scope="col">파일</th><th scope="col">상태</th><th scope="col">작업</th></tr></thead>
+          <thead><tr><th scope="col">작성일 / 보험회사</th><th scope="col">파일</th><th scope="col">상태</th></tr></thead>
           <tbody>{rows.map((row) => (
             <tr key={row.key} data-selected={selected?.key === row.key}>
-              <td><strong>{formatKstDateDisplay(row.createdAt)} · {row.companies}</strong><small>청구 #{row.id}</small></td>
+              <td>
+                <button type="button" className="customer-claim-panel__row-select" aria-pressed={selected?.key === row.key} onClick={() => setSelectedKey(row.key)}>
+                  <strong>{formatKstDateDisplay(row.createdAt)} · {row.companies}</strong>
+                  <small>청구 #{row.id}</small>
+                </button>
+              </td>
               <td>{row.id === detailId && row.key === selected?.key && documents.length ? `PDF ${documents.length}개` : `첨부 ${row.fileCount}개`}</td>
               <td><span className="customer-claim-panel__badge" data-positive={row.documents.length > 0}>{caseStatusLabel(row.status)}</span></td>
-              <td><FormButton variant="secondary" size="sm" aria-pressed={selected?.key === row.key}
-                onClick={() => setSelectedKey(row.key)}>상세 보기</FormButton></td>
             </tr>
           ))}</tbody>
         </table>
