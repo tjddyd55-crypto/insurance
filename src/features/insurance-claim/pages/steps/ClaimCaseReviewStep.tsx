@@ -35,7 +35,7 @@ type Props = {
 }
 
 function isRequestGenerated(req: ClaimCaseRequestSummary): boolean {
-  return req.generated && Boolean(req.generatedDocumentMetadata?.documents?.some(doc => doc.kind === 'full' || doc.type === 'full'))
+  return req.generated && Boolean(req.generatedDocumentMetadata?.documents?.some(doc => doc.kind === 'full'))
 }
 
 function resolvePdfStatusLabel(
