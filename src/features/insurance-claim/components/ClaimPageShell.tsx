@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import useIsMobile from '../../../hooks/useIsMobile'
+import { TabbedWorkspace } from '../../sms/components/TabbedWorkspace'
 import { useAuth } from '../../auth/AuthProvider'
 import InsuranceClaimSubnav from './InsuranceClaimSubnav'
 
@@ -20,7 +22,10 @@ export default function ClaimPageShell({
   onTabNavigate,
 }: ClaimPageShellProps) {
   const { user } = useAuth()
-  const rootClass = ['page', 'insurance-claim-page', 'insurance-claim-shell', className]
+  const variant = useIsMobile() ? 'mobile' : 'pc'
+  const tabbed = user?.role === 'USER'
+  const rootClass = ['page', 'insurance-claim-page', 'insurance-claim-shell', className,
+    tabbed && 'page--with-back', tabbed && 'sms-module-page', tabbed && `sms-module-page--${variant}`]
     .filter(Boolean)
     .join(' ')
 
@@ -34,10 +39,11 @@ export default function ClaimPageShell({
     </>
   return (
     <main className={rootClass}>
-      <InsuranceClaimSubnav onNavigate={onTabNavigate} />
-      {user?.role === 'USER'
-        ? <div id="customer-workspace-page-panel" className="claim-index-paper sms-module__content" role="tabpanel">{body}</div>
-        : body}
+      {tabbed ? (
+        <TabbedWorkspace variant={variant} navigation={<InsuranceClaimSubnav onNavigate={onTabNavigate} />} tabPanel>
+          {body}
+        </TabbedWorkspace>
+      ) : <><InsuranceClaimSubnav onNavigate={onTabNavigate} />{body}</>}
     </main>
   )
 }

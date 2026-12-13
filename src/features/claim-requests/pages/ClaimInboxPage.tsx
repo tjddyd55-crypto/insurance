@@ -46,7 +46,8 @@ function formatDateTime(iso: string | null): string {
   return formatKstDateTimeDisplay(iso, '—')
 }
 
-export default function ClaimInboxPage() {
+export default function ClaimInboxPage({ embedded = false }: { embedded?: boolean }) {
+  const Container = embedded ? 'div' : 'main'
   const { token } = useAuth()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
@@ -353,7 +354,7 @@ export default function ClaimInboxPage() {
   )
 
   return (
-    <main className="claim-inbox content-wrapper">
+    <Container className="claim-inbox content-wrapper">
       <StatusMessage message={error} tone="error" />
       <StatusMessage message={statusNotice} tone="default" />
 
@@ -449,6 +450,6 @@ export default function ClaimInboxPage() {
           </section>
         </div>
       ) : null}
-    </main>
+    </Container>
   )
 }

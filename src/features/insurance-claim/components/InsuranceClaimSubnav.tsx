@@ -43,7 +43,7 @@ export default function InsuranceClaimSubnav({ onNavigate }: { onNavigate?: (pat
   }
 
   return (
-    <nav className={`claim-index-tabs sms-module__index-tabs sms-module__index-tabs--${isMobile ? 'mobile' : 'pc'}`} aria-label="보험청구">
+    <nav className={`sms-module__index-tabs sms-module__index-tabs--${isMobile ? 'mobile' : 'pc'}`} aria-label="보험청구">
       <CustomerWorkspaceTabs
         activeTabId={claimIndexTab(location.pathname, location.search)}
         ariaLabel="보험청구 업무 탭"
