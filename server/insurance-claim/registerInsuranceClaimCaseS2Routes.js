@@ -42,6 +42,7 @@ import {
 import {
   signClaimDocumentDownloadToken,
 } from './claimSignedAccessTokens.js'
+import { buildClaimGeneratedDownloadFileName } from './claimGeneratedDownloadNames.js'
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
 import { normalizeClaimFaxNumberInput } from './claimSignatureUtils.js'
 import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
@@ -310,7 +311,11 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const selected = new Set(rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null))
         requests = requests.filter((r) => selected.has(r.id))
       }
-      requests = requests.filter((r) => !['generated', 'downloaded'].includes(r.status))
+      const staleIds = new Set(caseRow.requests.filter(request => request.pdfStale).map(request => request.id))
+      requests = requests.filter(request =>
+        ['draft', 'signature_pending', 'ready'].includes(request.status) ||
+        (['generated', 'downloaded'].includes(request.status) && staleIds.has(request.id)),
+      )
       if (requests.length === 0) {
         return res.status(400).json({ message: '생성할 청구 요청이 없습니다.' })
       }
@@ -401,11 +406,15 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const kind = String(req.params.kind ?? '').trim()
         const request = await loadRequestInCase(pool, req, caseId, requestId)
         if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
-        const storageKey = storageKeyFromMetadata(request, kind)
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        const summary = caseRow?.requests.find(item => item.id === requestId)
+        if (!summary) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        if (summary.pdfStale) return res.status(409).json({ message: '청구 내용이 변경되었습니다. PDF를 다시 생성해 주세요.' })
+        const storageKey = storageKeyFromMetadata(summary, kind)
         if (!storageKey) return res.status(404).json({ message: '생성된 문서를 찾을 수 없습니다.' })
         const buffer = await getClaimDocumentObject(storageKey)
-        const docs = request.generatedDocumentMetadata?.documents ?? []
-        const meta = docs.find((d) => d.kind === kind) ?? {}
+        const docs = summary.generatedDocumentMetadata?.documents ?? []
+        const meta = docs.find((d) => d.kind === kind || d.type === kind) ?? {}
         const mode = String(req.query?.disposition ?? 'attachment') === 'inline' ? 'inline' : 'attachment'
         const scope = buildClaimRequestScopeWhere(req)
         await appendRequestDownloadLog(
@@ -423,7 +432,9 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         res.setHeader('Content-Type', 'application/pdf')
         res.setHeader(
           'Content-Disposition',
-          buildContentDisposition(String(meta.fileName ?? `${kind}.pdf`), mode),
+          buildContentDisposition(kind === 'full'
+            ? buildClaimGeneratedDownloadFileName(caseRow.commonData?.insured?.name ?? '', request.insuranceCompanyName ?? summary.companyName ?? '', kind, summary.generatedDocumentMetadata?.generatedAt)
+            : String(meta.fileName ?? `${kind}.pdf`), mode),
         )
         res.setHeader('Cache-Control', 'private, no-store')
         res.end(buffer)
@@ -443,7 +454,11 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const kind = String(req.params.kind ?? '').trim()
         const request = await loadRequestInCase(pool, req, caseId, requestId)
         if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
-        const storageKey = storageKeyFromMetadata(request, kind)
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        const summary = caseRow?.requests.find(item => item.id === requestId)
+        if (!summary) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+        if (summary.pdfStale) return res.status(409).json({ message: '청구 내용이 변경되었습니다. PDF를 다시 생성해 주세요.' })
+        const storageKey = storageKeyFromMetadata(summary, kind)
         if (!storageKey) return res.status(404).json({ message: '생성된 문서를 찾을 수 없습니다.' })
         const token = signClaimDocumentDownloadToken(
           {

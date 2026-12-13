@@ -21,6 +21,7 @@ export function buildClaimGeneratedDownloadFileName(customerName, companyName, k
   const company = sanitizeDownloadFileNamePart(companyName)
   const docKind = KIND_LABEL[kind] ?? sanitizeDownloadFileNamePart(kind)
   const dateText = formatDateForFileName(dateLike)
+  if (kind === 'full') return `${company}_청구서_${name}_${dateText}.pdf`.replace(/\s+/g, '_')
   const raw = `${name}_${company}_${docKind}_${dateText}.pdf`
   return raw.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_')
 }

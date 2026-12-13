@@ -1,3 +1,4 @@
+import { claimPdfAttachmentFingerprint } from './claimPdfInputFingerprint.js'
 import { computeSignedContentHash, resolveEffectiveRequestData } from './claimCaseService.js'
 import { getActiveDocumentForCompany } from './repository/insuranceClaimCompanyRepo.js'
 
@@ -41,6 +42,8 @@ export function isRequestPdfStalePure({ request, caseAttachments, currentContent
     return true
   }
 
+  if (meta.attachmentFingerprint && meta.attachmentFingerprint !== claimPdfAttachmentFingerprint(caseAttachments)) return true
+  if (meta.signatureFingerprint && request.pdfSignatureFingerprint && meta.signatureFingerprint !== request.pdfSignatureFingerprint) return true
   if (Array.isArray(meta.attachmentIds)) {
     return !attachmentIdSetsEqual(meta.attachmentIds, caseAttachments)
   }
@@ -77,6 +80,7 @@ export async function enrichCaseRequestsWithPdfStale(pool, caseRow) {
     }
     requests.push({
       ...request,
+      pdfSignatureFingerprint: undefined,
       pdfStale: isRequestPdfStalePure({
         request,
         caseAttachments: attachments,
