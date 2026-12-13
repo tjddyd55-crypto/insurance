@@ -185,6 +185,28 @@ export function ClaimRequestDetailBody({
   const hasBundleActions = Boolean(onDownloadZip && onDownloadPdf)
   const resolvedCustomerId = resolveClaimRequestCustomerId(detail) ?? customerId
 
+  const compact = attachmentActionsVariant === 'compact' && embeddedInCustomerWorkspace
+  const claimAction = resolvedCustomerId != null && onStartInsuranceClaim ? (
+    <div className="claim-detail-section__claim-start">
+      <FormButton htmlType="button" variant="primary" loading={insuranceClaimBusy}
+        onClick={() => void onStartInsuranceClaim()}>
+        청구하기
+      </FormButton>
+    </div>
+  ) : null
+  const bundleActions = hasBundleActions ? (
+    <ClaimRequestAttachmentActions
+      section="bundle"
+      attachmentCount={detail.files.length}
+      onDownloadZip={onDownloadZip!}
+      onDownloadPdf={onDownloadPdf!}
+      zipBusy={zipBusy}
+      pdfBusy={pdfBusy}
+      variant={attachmentActionsVariant}
+      showCustomerClaimPage={false}
+    />
+  ) : null
+
   return (
     <div className="claim-request-detail-surface claim-request-detail">
       <section className="claim-detail-section claim-detail-section--summary" aria-label="청구 요약">
@@ -207,18 +229,7 @@ export function ClaimRequestDetailBody({
         {!hideSummaryStatus ? <div className="claim-detail-section__status-pill">
           <span className={claimRequestStatusBadgeClass(detail.status)}>{statusLabel(detail.status)}</span>
         </div> : null}
-        {resolvedCustomerId != null && onStartInsuranceClaim ? (
-          <div className="claim-detail-section__claim-start">
-            <FormButton
-              htmlType="button"
-              variant="primary"
-              loading={insuranceClaimBusy}
-              onClick={() => void onStartInsuranceClaim()}
-            >
-              청구하기
-            </FormButton>
-          </div>
-        ) : null}
+        {!compact ? claimAction : null}
       </section>
 
       <section className="claim-detail-section claim-detail-section--message">
@@ -231,18 +242,7 @@ export function ClaimRequestDetailBody({
       <section className="claim-detail-section claim-detail-section--attachments">
         <div className="claim-detail-section__head-row">
           <h4 className="claim-detail-section__title">첨부 파일 {detail.files.length}개</h4>
-          {hasBundleActions ? (
-            <ClaimRequestAttachmentActions
-              section="bundle"
-              attachmentCount={detail.files.length}
-              onDownloadZip={onDownloadZip!}
-              onDownloadPdf={onDownloadPdf!}
-              zipBusy={zipBusy}
-              pdfBusy={pdfBusy}
-              variant={attachmentActionsVariant}
-              showCustomerClaimPage={false}
-            />
-          ) : null}
+          {!compact ? bundleActions : null}
         </div>
         {detail.files.length === 0 ? (
           <div className="claim-detail-empty">첨부 파일이 없습니다.</div>
@@ -264,6 +264,7 @@ export function ClaimRequestDetailBody({
             ))}
           </ul>
         )}
+        {compact ? bundleActions : null}
       </section>
 
       <section className="claim-detail-section claim-detail-section--status">
@@ -288,7 +289,7 @@ export function ClaimRequestDetailBody({
         </div>
         <FormTextarea
           className="claim-status-note-textarea"
-          rows={5}
+          rows={compact ? 2 : 5}
           value={statusMemo}
           onChange={(event) => onStatusMemoChange(event.target.value)}
           placeholder="상태 변경 메모 — 담당자 내부 기록용(상태 이력에 남습니다)"
@@ -300,6 +301,8 @@ export function ClaimRequestDetailBody({
           </div>
         ) : null}
       </section>
+
+      {compact ? claimAction : null}
 
       {showStatusHistory ? (
         <section className="claim-detail-section claim-detail-section--history">
