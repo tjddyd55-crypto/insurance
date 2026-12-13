@@ -1,3 +1,4 @@
+import FaxPanel from '../components/FaxPanel'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../../../lib/apiClient'
@@ -167,6 +168,7 @@ export default function ClaimRequestHistoryPage() {
     }
     return (
     <div className={actionClassName}>
+      {token && row.caseId && <FaxPanel summary key={row.caseId} token={token} id={row.caseId} />}
       {row.customerId != null ? (
         <Link className="button button--secondary" to={`/insurance-claim/customers/${row.customerId}`}>
           고객 청구 관리

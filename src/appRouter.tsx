@@ -1,6 +1,7 @@
 ﻿import HealthwayPage from './features/healthway/pages/HealthwayPage'
 import HealthConnectPage from './features/healthway/pages/HealthConnectPage'
 import { Navigate, Outlet, createBrowserRouter } from 'react-router-dom'
+import FaxAdmin from './features/insurance-claim-admin/pages/FaxAdmin'
 import { AppLayout } from './AppLayout'
 import { PublicHomeEntry } from './HomeRedirect'
 import { ApplicationFormPage } from './features/application/pages/ApplicationFormPage'
@@ -735,6 +736,7 @@ export const appRouter = createBrowserRouter([
                 element: <InsuranceClaimAdminRoute />,
                 children: [
                   { path: 'admin/claim/insurance-companies', element: <InsuranceClaimCompanyListPage /> },
+                  { path: 'admin/claim/fax', element: <FaxAdmin /> },
                   { path: 'admin/claim/insurance-companies/:id', element: <InsuranceClaimCompanyDetailPage /> },
                   {
                     path: 'admin/claim/insurance-companies/:id/documents/:documentId',

@@ -1,3 +1,4 @@
+import FaxPanel from '../components/FaxPanel'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FormButton } from '../../../components/form'
@@ -170,6 +171,7 @@ export default function ClaimCaseDetailPage() {
               </span>
             </div>
             <ClaimCaseHumanSummary caseRecord={caseRecord} />
+            {token && <FaxPanel key={caseId} id={caseId} token={token} />}
 
             <div className="claim-case-detail__actions">
               <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}#claim-section-review`}>
@@ -192,7 +194,7 @@ export default function ClaimCaseDetailPage() {
                 <h2>{req.companyName} 청구서</h2>
                 {req.pdfStale ? <p>청구 정보가 변경되었습니다. 최신 PDF를 생성해 주세요.</p> : null}
                 <p>
-                  상태: {caseStatusLabel(req.status)} · 팩스: {faxLabel}
+                  상태: {caseStatusLabel(req.status)} {req.faxStatus === 'sent' ? '· 팩스: '+faxLabel : null}
                 </p>
                 {generatedAt ? (
                   <p className="claim-case-detail__meta">PDF 생성: {formatKstDateDisplay(generatedAt)}</p>

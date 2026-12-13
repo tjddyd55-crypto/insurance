@@ -1,3 +1,4 @@
+import {ensureFaxSchema} from './fax/schema.js'
 import { ensureScheduleViewPrefsTable } from './apis/registerScheduleViewPrefsApi.js'
 import bcrypt from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
@@ -6873,6 +6874,7 @@ export async function ensureInsuranceClaimCompanySchema(executor) {
     validateSeparately: true,
   })
 
+  await ensureFaxSchema(executor)
   await executor.query(`
     CREATE TABLE IF NOT EXISTS insurance_claim_cases (
       id SERIAL PRIMARY KEY,
