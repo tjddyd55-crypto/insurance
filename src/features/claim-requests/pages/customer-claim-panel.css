@@ -89,6 +89,39 @@
   text-align: start;
 }
 
+.customer-claim-panel__card tbody tr {
+  position: relative;
+}
+
+.customer-claim-panel__card .customer-claim-panel__row-select {
+  position: static;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.customer-claim-panel__row-select::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.customer-claim-panel__card tbody tr:focus-within {
+  outline: 2px solid var(--success);
+  outline-offset: -2px;
+}
+
+.customer-claim-panel__card tbody tr:hover {
+  background: color-mix(in srgb, var(--success) 5%, var(--bg-elevated));
+}
+
 .customer-claim-panel__card tr[data-selected="true"] {
   background: color-mix(in srgb, var(--success) 9%, var(--bg-elevated));
 }
