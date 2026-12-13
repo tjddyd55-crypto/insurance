@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormButton } from '../../../../components/form'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../../components/ClaimDocumentViewer'
@@ -49,16 +49,6 @@ function resolvePdfStatusLabel(
   if (generated) return { label: '생성 완료', mod: 'done' }
   if (generateError) return { label: '생성 실패', mod: 'error' }
   return { label: '생성 전', mod: 'pending' }
-}
-
-function mergeRequests(
-  caseRecord: ClaimCaseRecord,
-  generated: ClaimCaseRequestSummary[] | null,
-): ClaimCaseRequestSummary[] {
-  const base = caseRecord.requests ?? []
-  if (!generated?.length) return base
-  const byId = new Map(generated.map((r) => [r.id, r]))
-  return base.map((r) => byId.get(r.id) ?? r)
 }
 
 function GenerateErrorPanel({
@@ -131,12 +121,11 @@ export default function ClaimCaseReviewStep({
   const isEmbedded = variant === 'embedded'
   const [busy, setBusy] = useState(false)
   const [generateError, setGenerateError] = useState<ClaimGenerateErrorView | null>(null)
-  const [requests, setRequests] = useState<ClaimCaseRequestSummary[]>(() => caseRecord.requests ?? [])
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerSources, setViewerSources] = useState<ClaimDocumentViewerSource[]>([])
   const [downloadBusy, setDownloadBusy] = useState<string | null>(null)
 
-  const displayRequests = useMemo(() => mergeRequests(caseRecord, requests), [caseRecord, requests])
+  const displayRequests = caseRecord.requests ?? []
 
   const openPreview = useCallback(
     (requestId: number, kinds: ClaimDocumentKind[], title: string) => {
@@ -157,7 +146,6 @@ export default function ClaimCaseReviewStep({
     try {
       const result = await generateClaimCaseDocuments(token, caseId)
       onCaseUpdated(result.case)
-      setRequests(result.case.requests ?? result.requests)
     } catch (e) {
       setGenerateError(mapClaimGenerateError(e))
     } finally {
@@ -246,7 +234,7 @@ export default function ClaimCaseReviewStep({
           const meta = req.generatedDocumentMetadata
           const generated = isRequestGenerated(req)
           const stale = Boolean(req.pdfStale)
-          const allowPreviewDownload = generated && !stale
+          const allowPreviewDownload = generated && !stale && !generateDisabled && !busy
           const status = resolvePdfStatusLabel(req, busy, generateError)
           const claimPages = pageCountForGeneratedKind(meta, 'claim')
           const consentPages = pageCountForGeneratedKind(meta, 'consent')
