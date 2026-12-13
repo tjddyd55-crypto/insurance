@@ -1,3 +1,4 @@
+import {registerFax} from '../fax/routes.js'
 import multer from 'multer'
 import { createHash, randomUUID } from 'node:crypto'
 import { normalizeUploadedFileName } from '../../shared/ai-assistant/customer-import/filenameEncoding.js'
@@ -166,6 +167,7 @@ async function loadCustomerAppAttachments(pool, gaId, userId, customerId, appReq
  * @param {{ pool: import('pg').Pool, claimRequestMw: unknown[], resolveClaimActorUserId: (req: object) => string|null, resolveClaimStorageUserId: (req: object, row: object|null) => string, handleDbError: Function }} deps
  */
 export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
+  if(deps.adminMw) registerFax(apiRouter,deps,getCaseScoped)
   const { pool, claimRequestMw, resolveClaimActorUserId, resolveClaimStorageUserId, handleDbError, jwtSecret = '' } = deps
 
   apiRouter.get('/insurance-claim/customers/:customerId/new-draft', ...claimRequestMw, async (req, res) => {
