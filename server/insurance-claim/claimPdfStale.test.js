@@ -74,3 +74,17 @@ it('detects changed order, rotation, and replaced signature', async () => {
   assert.equal(compare([{ ...first, rotation: 90 }, second]), true)
   assert.equal(compare([first, second], { ...request, pdfSignatureFingerprint: 'changed' }), true)
 })
+
+
+it('invalidates an older PDF after a new signature or an attachment reorder', () => {
+  const request = {
+    generated: true,
+    pdfLatestSignatureMs: Date.parse('2026-12-13T10:00:00Z'),
+    generatedDocumentMetadata: { generatedAt: '2026-12-13T09:00:00Z', attachmentIds: ['1', '2'] },
+  }
+  const compare = (row, ids) => isRequestPdfStalePure({
+    request: row, caseAttachments: ids.map(id => ({ id })), currentContentHash: null,
+  })
+  assert.equal(compare(request, ['1', '2']), true)
+  assert.equal(compare({ ...request, pdfLatestSignatureMs: 0 }, ['2', '1']), true)
+})
