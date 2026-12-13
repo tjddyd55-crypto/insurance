@@ -433,7 +433,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         res.setHeader(
           'Content-Disposition',
           buildContentDisposition(kind === 'full'
-            ? buildClaimGeneratedDownloadFileName(caseRow.commonData?.insured?.name ?? '', request.insuranceCompanyName ?? summary.companyName ?? '', kind, summary.generatedDocumentMetadata?.generatedAt)
+            ? buildClaimGeneratedDownloadFileName(caseRow.commonData?.insured?.name ?? '', request.insuranceCompanyName ?? summary.companyName ?? '', kind, caseRow.createdAt ?? summary.generatedDocumentMetadata?.generatedAt)
             : String(meta.fileName ?? `${kind}.pdf`), mode),
         )
         res.setHeader('Cache-Control', 'private, no-store')

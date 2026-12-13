@@ -23,6 +23,7 @@ export function buildStampRequestFromCase(caseRow, request) {
     beneficiarySnapshot: effective.beneficiarySnapshot,
     signatureData: request.signatureData ?? {},
     _caseCommon: caseRow.commonData ?? {},
+    _caseCreatedAt: caseRow.createdAt,
   }
 }
 
