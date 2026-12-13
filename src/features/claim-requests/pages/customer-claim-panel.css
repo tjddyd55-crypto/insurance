@@ -24,6 +24,7 @@
 
 .customer-claim-panel .customer-claim-panel__tools > .form-select {
   appearance: auto;
+  background-image: none;
   padding-inline-end: 12px;
 }
 
@@ -55,6 +56,8 @@
 }
 
 .customer-claim-panel__tools > .customer-claim-panel__new {
+  display: inline-flex;
+  align-items: center;
   margin-inline-start: auto;
 }
 
