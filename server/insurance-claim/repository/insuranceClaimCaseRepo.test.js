@@ -4,32 +4,35 @@ import { updateCaseDraft } from './insuranceClaimCaseRepo.js'
 
 const OPEN_SCOPE = { clause: '(TRUE)', params: [] }
 
-test('updateCaseDraft rejects generated case with CLAIM_CASE_LOCKED', async () => {
-  const pool = {
-    query: async (sql) => {
-      if (sql.includes('FROM insurance_claim_cases k')) {
-        return {
-          rows: [{
-            id: 1,
-            ga_id: 3,
-            customer_id: 2,
-            entry_type: 'new',
-            status: 'generated',
-            common_data: {},
-            attachments: [],
-            created_at: new Date(),
-            updated_at: new Date(),
-          }],
-        }
-      }
-      if (sql.includes('insurance_claim_requests')) {
-        return { rows: [] }
-      }
-      return { rows: [] }
-    },
-  }
-  await assert.rejects(
-    () => updateCaseDraft(pool, 3, 1, { commonData: { insured: { name: 'x' } } }, OPEN_SCOPE),
-    { code: 'CLAIM_CASE_LOCKED' },
-  )
+function generatedCasePool({ faxStatus = 'not_ready' } = {}) {
+  let row = { id: 1, ga_id: 3, customer_id: 2, status: 'generated', common_data: {}, attachments: [] }
+  const updates = []
+  const pool = { query: async (sql, params) => {
+    if (sql.startsWith('UPDATE')) {
+      updates.push({ sql, params })
+      row = { ...row, common_data: JSON.parse(params[2]), attachments: JSON.parse(params[3]) }
+      return { rows: [row] }
+    }
+    if (sql.includes('FROM insurance_claim_cases k')) return { rows: [row] }
+    return { rows: [{ id: 17, status: 'generated', fax_status: faxStatus }] }
+  } }
+  return { pool, updates }
+}
+
+test('PDF generation alone leaves the same case editable', async () => {
+  const { pool, updates } = generatedCasePool()
+  const updated = await updateCaseDraft(pool, 3, 1, { commonData: { insured: { name: 'QA' } } }, OPEN_SCOPE)
+  assert.equal(updated.id, 1)
+  assert.equal(updated.status, 'generated')
+  assert.equal(updated.editable, true)
+  assert.equal(updated.commonData.insured.name, 'QA')
+  assert.match(updates[0].sql, /locked.fax_status = 'sent'/)
+})
+
+test('a submitted request protects the existing case and its attachments', async () => {
+  const { pool, updates } = generatedCasePool({ faxStatus: 'sent' })
+  await assert.rejects(() => updateCaseDraft(pool, 3, 1, { attachments: [] }, OPEN_SCOPE), {
+    code: 'CLAIM_CASE_LOCKED',
+  })
+  assert.equal(updates.length, 0)
 })

@@ -122,6 +122,7 @@ export type ClaimCaseRecord = {
   sourceCaseId: number | null
   sourceRequestId: number | null
   customerClaimRequestId: number | null
+  editable?: boolean
   status: string
   commonData: ClaimCaseCommonData
   attachments: ClaimCaseAttachment[]

@@ -1,3 +1,4 @@
+import { isClaimRequestEditable } from './claimEditPolicy.js'
 import multer from 'multer'
 import { createHash, randomBytes } from 'node:crypto'
 import { buildClaimRequestScopeWhere } from './claimRequestAccessScope.js'
@@ -154,7 +155,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         if (Array.isArray(ids) && ids.some(id => Number(id) !== requestId)) {
           return res.status(400).json({ message: '서명할 문서를 다시 확인해 주세요.' })
         }
-        if (!['draft', 'signature_pending', 'ready'].includes(request.status)) {
+        if (!caseRow.editable || !isClaimRequestEditable(request)) {
           return res.status(409).json({ message: '작성 중인 청구만 서명을 변경할 수 있습니다.' })
         }
         const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
@@ -210,6 +211,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const request = await loadRequestInCase(pool, req, caseId, requestId)
         if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
 
+        if (!caseRow.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
         const signatureData = { ...(request.signatureData ?? {}) }
         delete signatureData[signatureDataKeyForRole(role)]
         const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
@@ -246,7 +248,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
           requiredSigners: ctx.requiredSigners,
           documentRevision: ctx.documentRevision,
           documentsReady: ctx.documentsReady,
-          locked: !['draft', 'signature_pending', 'ready'].includes(request.status),
+          locked: !caseRow.editable || !isClaimRequestEditable(request),
         })
       }
       res.json({ requests: out })
@@ -273,7 +275,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
       let personKey
       for (const request of allRequests) {
         if (wanted && !wanted.has(request.id)) continue
-        if (!['draft', 'signature_pending', 'ready'].includes(request.status)) continue
+        if (!caseRow.editable || !isClaimRequestEditable(request)) continue
         const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
         const signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
         if (!ctx.documentsReady || !signer) continue
@@ -320,12 +322,8 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const selected = new Set(rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null))
         requests = requests.filter((r) => selected.has(r.id))
       }
-      const staleIds = new Set(caseRow.requests.filter(request => request.pdfStale ||
-        !storageKeyFromMetadata(request, 'full')).map(request => request.id))
-      requests = requests.filter(request =>
-        ['draft', 'signature_pending', 'ready'].includes(request.status) ||
-        (['generated', 'downloaded'].includes(request.status) && staleIds.has(request.id)),
-      )
+      if (!caseRow.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
+      requests = requests.filter(isClaimRequestEditable)
       if (requests.length === 0) {
         return res.status(400).json({ message: '생성할 청구 요청이 없습니다.' })
       }

@@ -1,3 +1,4 @@
+import { isClaimRequestEditable } from './claimEditPolicy.js'
 import { getCaseById } from './repository/insuranceClaimCaseRepo.js'
 import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
 import { buildClaimGeneratedDownloadFileName } from './claimGeneratedDownloadNames.js'
@@ -97,7 +98,7 @@ async function loadRemoteSignatureTargets(pool, token, link, caseRow, secret) {
   for (const id of link.requestIds ?? []) {
     const request = await getClaimRequestById(pool, caseRow.gaId, Number(id), scope)
     if (!request || Number(request.caseId) !== Number(link.caseId) ||
-      !['draft', 'signature_pending', 'ready'].includes(request.status)) return { valid: false }
+      !isClaimRequestEditable(request)) return { valid: false }
     const ctx = await loadRequestSignatureContext(pool, caseRow, request, secret)
     const signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
     if (!ctx.documentsReady || !signer) return { valid: false }
