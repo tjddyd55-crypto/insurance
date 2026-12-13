@@ -569,6 +569,7 @@ function buildSuperAdminMenuEntries(): GaTenantDashboardMenuEntry[] {
   entries.push(
     ...itemsToEntries([
       { label: INSURANCE_CLAIM_COMPANY_ADMIN_MENU.label, path: INSURANCE_CLAIM_COMPANY_ADMIN_MENU.path },
+      { label: '팩스관리', path: '/admin/claim/fax' },
       { label: '보험사 설계사이트 관리', path: '/admin/insurer-sites' },
       { label: '보험사 설계사이트 (일반·카드)', path: '/insurance/insurer-sites' },
       { label: '보안 감사 로그', path: '/admin/audit-logs' },

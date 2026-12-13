@@ -1,3 +1,4 @@
+import FaxPanel from '../../insurance-claim/components/FaxPanel'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormButton, FormSelect } from '../../../components/form'
@@ -175,7 +176,7 @@ export default function CustomerClaimHistoryPanel({
             <dt>보험회사 / 사고 유형</dt><dd>{selected.companies} · {claimTypeLabel(selected.claimType)}</dd>
           </dl>
           {detailId != null && !currentDetail && !detailError ? <p>최종 PDF 확인 중…</p> : null}
-          <StatusMessage tone="error" message={detailError} />
+          <StatusMessage tone="error" message={detailError} />{currentDetail && <FaxPanel key={selected.id} token={token} id={selected.id} />}
           {currentDetail?.requests.some((request) => request.pdfStale) ? <p>청구 정보가 변경되었습니다. 최신 PDF를 생성해 주세요.</p> : null}
           {documents.length > 0 ? <div className="customer-claim-panel__files">
             <h4>최종 PDF {documents.length}개</h4>

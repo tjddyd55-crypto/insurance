@@ -1,3 +1,4 @@
+import {saveCompany} from './fax/routes.js'
 import { createHmac } from 'node:crypto'
 /**
  * 보험청구 전용 보험회사 설정 API — 일반 pdf_templates 와 분리.
@@ -635,16 +636,18 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         res.status(400).json({ message: '회사 구분이 올바르지 않습니다.' })
         return
       }
-      const created = await createInsuranceCompany(pool, {
+      const input = {
         companyName,
         companyType,
         faxNumber: String(req.body?.faxNumber ?? req.body?.fax_number ?? '').trim(),
         displayOrder: Number(req.body?.displayOrder ?? req.body?.display_order ?? 0) || 0,
         isActive: req.body?.isActive !== false && req.body?.is_active !== false,
         memo: String(req.body?.memo ?? '').trim(),
-      })
+      }
+      const created = await saveCompany(pool,req,input, db=>createInsuranceCompany(db,input))
       res.status(201).json({ company: created })
     } catch (e) {
+      if(e.faxStatus)return res.status(e.faxStatus).json({message:e.message})
       handleDbError(e, req, res)
     }
   })
@@ -704,9 +707,10 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
       if (req.body?.memo !== undefined) {
         patch.memo = String(req.body?.memo ?? '').trim()
       }
-      const updated = await updateInsuranceCompany(pool, id, patch)
+      const updated = await saveCompany(pool,req,patch,db=>updateInsuranceCompany(db,id,patch))
       res.json({ company: updated })
     } catch (e) {
+      if(e.faxStatus)return res.status(e.faxStatus).json({message:e.message})
       handleDbError(e, req, res)
     }
   })
@@ -1049,6 +1053,7 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
     ? createHmac('sha256', baseSecret).update('onefc-claim-access-v1').digest('hex')
     : ''
   registerInsuranceClaimCaseRoutes(apiRouter, {
+    adminMw,
     pool,
     claimRequestMw,
     resolveClaimActorUserId,

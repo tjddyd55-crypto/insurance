@@ -236,7 +236,7 @@ export default function InsuranceClaimCompanyDetailPage() {
                 />
               </label>
               <label className="insurance-claim-admin-form__label">
-                팩스번호
+                청구 팩스번호
                 <FormInput value={faxNumber} onChange={(e) => setFaxNumber(e.target.value)} />
               </label>
               <label className="insurance-claim-admin-form__label">

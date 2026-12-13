@@ -1,3 +1,4 @@
+import FaxAdmin from './features/insurance-claim-admin/pages/FaxAdmin'
 ﻿import { Navigate, Outlet, createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from './AppLayout'
 import { PublicHomeEntry } from './HomeRedirect'
@@ -732,6 +733,7 @@ export const appRouter = createBrowserRouter([
                 element: <InsuranceClaimAdminRoute />,
                 children: [
                   { path: 'admin/claim/insurance-companies', element: <InsuranceClaimCompanyListPage /> },
+                  { path: 'admin/claim/fax', element: <FaxAdmin /> },
                   { path: 'admin/claim/insurance-companies/:id', element: <InsuranceClaimCompanyDetailPage /> },
                   {
                     path: 'admin/claim/insurance-companies/:id/documents/:documentId',

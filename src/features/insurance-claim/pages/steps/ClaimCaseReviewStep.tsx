@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormButton } from '../../../../components/form'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../../components/ClaimDocumentViewer'
-import ClaimCaseFaxSection from '../../components/ClaimCaseFaxSection'
+import FaxPanel from '../../components/FaxPanel'
 import {
   generateClaimCaseDocuments,
   type ClaimCaseRecord,
@@ -300,21 +300,12 @@ export default function ClaimCaseReviewStep({
               ) : (
                 <p className="claim-case-review__pending">다시 생성 후 미리보기·다운로드를 사용할 수 있습니다.</p>
               )}
-              {/* t967: 단일 페이지 최종 확인에는 팩스 UI를 두지 않는다. */}
-              {!isEmbedded ? (
-                <ClaimCaseFaxSection
-                  token={token}
-                  caseId={caseId}
-                  requestId={req.id}
-                  companyName={req.companyName}
-                  generated={generated && !stale}
-                />
-              ) : null}
             </article>
           )
         })}
       </div>
 
+      {!generateDisabled && !busy && <FaxPanel key={caseId} id={caseId} token={token} version={JSON.stringify(displayRequests.map(r=>[r.generatedDocumentMetadata?.generatedAt,r.pdfStale]))} />}
       <ClaimDocumentViewer open={viewerOpen} onClose={() => setViewerOpen(false)} sources={viewerSources} />
     </section>
   )
