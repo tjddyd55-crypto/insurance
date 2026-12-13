@@ -132,9 +132,18 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const request = await loadRequestInCase(pool, req, caseId, requestId)
         if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
 
-        const file = req.file
-        if (!file?.buffer?.length) return res.status(400).json({ message: '서명 이미지를 선택해 주세요.' })
-        const png = assertPngSignatureBytes(file.buffer)
+        const isJson = req.is('application/json')
+        const encoded = req.body?.signaturePngBase64
+        if (isJson && (!req.body?.documentRevision || !req.body?.personKey || req.body?.consentConfirmed !== 'true')) {
+          return res.status(400).json({ message: '서명 대상자, 문서 버전과 동의를 확인해 주세요.' })
+        }
+        if (isJson && (typeof encoded !== 'string' || encoded.length > 1_400_000 ||
+          encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))) {
+          return res.status(400).json({ message: '서명 이미지 인코딩 또는 크기가 올바르지 않습니다.' })
+        }
+        const bytes = isJson ? Buffer.from(encoded, 'base64') : req.file?.buffer
+        if (!bytes?.length) return res.status(400).json({ message: '서명 이미지를 선택해 주세요.' })
+        const png = assertPngSignatureBytes(bytes)
         if (!png.ok) return res.status(400).json({ message: png.message })
 
         const applyRaw = req.body?.applyToRequestIds ?? req.body?.apply_to_request_ids
@@ -163,7 +172,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const storageKey = buildClaimRequestSignatureStorageKey(userId, requestId, role, 'signature.png')
         const scoped = assertSignatureStorageKeyForRequest(storageKey, userId, requestId)
         if (!scoped.ok) return res.status(400).json({ message: scoped.message })
-        await putClaimRequestAttachmentObject(storageKey, file.buffer, 'image/png')
+        await putClaimRequestAttachmentObject(storageKey, bytes, 'image/png')
         const updated = await updateRequestSignatureData(pool, req.insuranceClaimGaId, requestId, {
           [signatureDataKeyForRole(role)]: {
             storageKey,
@@ -311,7 +320,8 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const selected = new Set(rawIds.map((id) => parsePositiveInt(id)).filter((id) => id != null))
         requests = requests.filter((r) => selected.has(r.id))
       }
-      const staleIds = new Set(caseRow.requests.filter(request => request.pdfStale).map(request => request.id))
+      const staleIds = new Set(caseRow.requests.filter(request => request.pdfStale ||
+        !storageKeyFromMetadata(request, 'full')).map(request => request.id))
       requests = requests.filter(request =>
         ['draft', 'signature_pending', 'ready'].includes(request.status) ||
         (['generated', 'downloaded'].includes(request.status) && staleIds.has(request.id)),
