@@ -124,6 +124,21 @@ async function loadOwnedCustomerAppFile(pool, gaId, userId, customerId, fileId) 
   return rows[0] ?? null
 }
 
+function customerAppAttachment(row) {
+  return {
+    id: randomUUID(),
+    source: 'customer_app',
+    customerFileId: Number(row.id),
+    customerClaimRequestId: Number(row.request_id),
+    fileName: String(row.file_name ?? ''),
+    contentType: String(row.content_type ?? ''),
+    size: Number(row.file_size ?? 0),
+    pageCount: null,
+    rotation: 0,
+    addedAt: new Date().toISOString(),
+  }
+}
+
 /**
  * @param {import('express').Router} apiRouter
  * @param {{ pool: import('pg').Pool, claimRequestMw: unknown[], resolveClaimActorUserId: (req: object) => string|null, resolveClaimStorageUserId: (req: object, row: object|null) => string, handleDbError: Function }} deps
@@ -171,6 +186,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
 
       let customerAppRequest = null
       let customerClaimRequestId = null
+      let attachments = []
       if (entryType === 'customer_app') {
         customerClaimRequestId = parsePositiveInt(
           req.body?.customerClaimRequestId ?? req.body?.customer_claim_request_id,
@@ -178,15 +194,34 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         if (customerClaimRequestId == null) {
           return res.status(400).json({ message: '고객앱 청구 접수 ID가 필요합니다.' })
         }
-        const existing = await findActiveCaseByCustomerClaimRequestId(pool, gaId, customerClaimRequestId)
-        if (existing) {
-          const full = await getCaseById(pool, gaId, existing.id, parseCaseScope(req))
-          return res.status(200).json({ case: full, existing: true })
-        }
         customerAppRequest = await assertCustomerAppRequestForUser(pool, gaId, userId, customerId, customerClaimRequestId)
         if (!customerAppRequest) {
           return res.status(404).json({ message: '고객앱 청구 접수를 찾을 수 없습니다.' })
         }
+        const existing = await findActiveCaseByCustomerClaimRequestId(pool, gaId, customerClaimRequestId)
+        if (existing) {
+          const full = await getCaseById(pool, gaId, existing.id, parseCaseScope(req))
+          if (!full || full.customerId !== customerId) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+          return res.status(200).json({ case: full, existing: true })
+        }
+        const { rows: files } = await pool.query(
+          `SELECT f.id, f.request_id, f.storage_key, f.file_name, f.content_type, f.file_size
+             FROM customer_claim_request_files f
+             JOIN customer_claim_requests r ON r.id = f.request_id AND r.customer_id = f.customer_id
+             JOIN customers c ON c.id = f.customer_id
+            WHERE f.request_id = $1 AND f.customer_id = $2 AND c.ga_id = $3
+              AND c.deleted_at IS NULL AND COALESCE(c.owner_user_id, c.user_id) = $4
+            ORDER BY f.sort_order ASC, f.id ASC`,
+          [customerClaimRequestId, customerId, gaId, userId],
+        )
+        const failed = files.filter(file => !String(file.storage_key ?? '').trim())
+        if (failed.length) {
+          const names = failed.map(file => file.file_name || `파일 #${file.id}`)
+          return res.status(422).json({
+            message: `원본을 연결할 수 없는 파일 ${names.length}개(${names.join(', ')})가 있어 청구와 첨부를 생성하지 않았습니다.`,
+          })
+        }
+        attachments = files.map(customerAppAttachment)
       }
 
       const commonData = buildInitialCommonData({
@@ -202,7 +237,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           entryType,
           customerClaimRequestId,
           commonData,
-          attachments: [],
+          attachments,
         })
         const full = await getCaseById(pool, gaId, created.id, parseCaseScope(req))
         return res.status(201).json({ case: full, existing: false })
@@ -211,6 +246,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           const existing = await findActiveCaseByCustomerClaimRequestId(pool, gaId, customerClaimRequestId)
           if (existing) {
             const full = await getCaseById(pool, gaId, existing.id, parseCaseScope(req))
+            if (!full || full.customerId !== customerId) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
             return res.status(200).json({ case: full, existing: true })
           }
         }
@@ -582,11 +618,9 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const userId = String(req.user?.id ?? '')
       const added = []
       const skipped = []
-      for (const rawId of raw) {
-        const fileId = parsePositiveInt(rawId)
-        if (fileId == null) continue
+      for (const fileId of new Set(raw.map(parsePositiveInt).filter(id => id != null))) {
         const row = await loadOwnedCustomerAppFile(pool, req.insuranceClaimGaId, userId, current.customerId, fileId)
-        if (!row) {
+        if (!row || !String(row.storage_key ?? '').trim()) {
           skipped.push({ fileId, reason: 'not_found' })
           continue
         }
@@ -594,21 +628,11 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           skipped.push({ fileId, reason: 'duplicate' })
           continue
         }
-        added.push({
-          id: randomUUID(),
-          source: 'customer_app',
-          customerFileId: fileId,
-          customerClaimRequestId: Number(row.request_id),
-          fileName: String(row.file_name ?? ''),
-          contentType: String(row.content_type ?? ''),
-          size: Number(row.file_size ?? 0),
-          pageCount: null,
-          rotation: 0,
-          addedAt: new Date().toISOString(),
-        })
+        added.push(customerAppAttachment(row))
       }
       const updated = added.length > 0
-        ? await appendCaseAttachments(pool, req.insuranceClaimGaId, caseId, added, parseCaseScope(req))
+        ? await updateCaseDraft(pool, req.insuranceClaimGaId, caseId,
+          { attachments: [...(current.attachments ?? []), ...added] }, parseCaseScope(req), current)
         : current
       res.json({ case: await enrichCaseRequestsWithPdfStale(pool, updated), added: added.length, skipped })
     } catch (error) {

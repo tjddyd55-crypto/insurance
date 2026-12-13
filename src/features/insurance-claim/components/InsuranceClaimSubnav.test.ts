@@ -9,7 +9,7 @@ describe('claim index navigation', () => {
     ['/insurance-claim/cases/8/detail', '', 'history'],
     ['/insurance-claim/requests/8', '', 'history'],
     ['/claim-requests', '?claimTab=inbox', 'inbox'],
-    ['/claim-requests', '', 'management'],
+    ['/claim-requests', '', 'inbox'],
   ])('selects the correct tab and keeps the top menu active for %s%s', (path, search, tab) => {
     expect(claimIndexTab(path, search)).toBe(tab)
     expect(isActivePcNavigationPath(path, '/insurance-claim/new', search)).toBe(true)

@@ -603,6 +603,7 @@
 .insurance-claim-history__table {
   width: 100%;
   min-width: 880px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.875rem;
 }
@@ -610,7 +611,7 @@
 .insurance-claim-history__table th,
 .insurance-claim-history__table td {
   border-bottom: 1px solid var(--claim-border);
-  padding: 12px 14px;
+  padding: 10px 8px;
   text-align: left;
   vertical-align: middle;
   color: var(--claim-text);
@@ -628,8 +629,45 @@
   border-bottom: none;
 }
 
-.insurance-claim-history__table td:nth-child(2) {
-  min-width: 120px;
+.insurance-claim-history__table th:nth-child(1),
+.insurance-claim-history__table th:nth-child(2) { width: 12%; }
+.insurance-claim-history__table th:nth-child(3) { width: 72px; }
+.insurance-claim-history__table th:nth-child(5) { width: 48px; }
+.insurance-claim-history__table th:nth-child(6) { width: 94px; }
+.insurance-claim-history__table th:nth-child(7),
+.insurance-claim-history__table th:nth-child(8) { width: 94px; }
+.insurance-claim-history__table th:nth-child(9) { width: 20%; }
+
+.insurance-claim-history__table :is(th, td):is(:nth-child(3), :nth-child(n+5):nth-child(-n+8)) {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.insurance-claim-history__single-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.insurance-claim-history__summary-cell {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.insurance-claim-history__actions {
+  gap: 6px;
+}
+
+.insurance-claim-history__actions .button,
+.insurance-claim-history__actions .form-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height-sm, 32px);
+  white-space: nowrap;
 }
 
 .insurance-claim-history__actions,
@@ -992,13 +1030,6 @@
   }
 }
 
-.claim-app-files-import__group--highlight {
-  border: 1px solid var(--btn-primary-bg, #2563eb);
-  border-radius: 8px;
-  padding: 8px;
-  background: var(--bg-soft, var(--claim-soft));
-}
-
 .claim-case-human-summary__block {
   margin-bottom: 16px;
   padding-bottom: 12px;
@@ -1015,14 +1046,6 @@
   margin: 0;
   font-size: 0.875rem;
   color: var(--text-secondary, var(--claim-subtext));
-}
-
-.claim-attach-customer-app-cta {
-  margin-bottom: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--hint-border, var(--claim-border));
-  background: var(--hint-bg, var(--claim-soft));
 }
 
 .claim-single-page__sections {
@@ -2177,7 +2200,20 @@ button.claim-attach-item__thumb-wrap {
 }
 
 .claim-app-files-import__group {
-  margin-bottom: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-default, var(--claim-border));
+}
+
+.claim-app-files-import__group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.claim-app-files-import__memo {
+  margin: 6px 0;
+  color: var(--text-secondary, var(--claim-subtext));
+  overflow-wrap: anywhere;
 }
 
 .claim-app-files-import__files {
@@ -2187,29 +2223,41 @@ button.claim-attach-item__thumb-wrap {
 }
 
 .claim-app-files-import__file {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: auto 42px minmax(0, 1fr) auto auto;
+  gap: 8px;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-default, var(--claim-border));
+  padding: 5px 0;
 }
 
-.claim-app-files-import__thumb-btn {
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  min-width: 40px;
-  min-height: 40px;
+.claim-app-files-import__file .claim-app-files-import__zoom-link {
+  grid-column: 5;
+  min-height: 32px;
+  white-space: nowrap;
 }
 
 .claim-app-files-import__thumb {
-  width: 72px;
-  height: 72px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
   object-fit: cover;
   border-radius: 6px;
+  background: var(--bg-soft, var(--claim-soft));
   border: 1px solid var(--border-default, var(--claim-border));
+  font-size: 0.6875rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-app-files-import__meta {
+  min-width: 0;
+}
+
+.claim-app-files-import__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .claim-app-files-import__badge {
