@@ -15,3 +15,10 @@ test('buildClaimGeneratedDownloadFileName excludes sensitive patterns in output'
 test('assertDownloadFileNameHasNoSensitiveData rejects ssn-like segments', () => {
   assert.equal(assertDownloadFileNameHasNoSensitiveData('홍_900101-1234567_청구서.pdf'), false)
 })
+
+test('names the insurer final PDF with the Korean claim date', () => {
+  assert.equal(
+    buildClaimGeneratedDownloadFileName('홍길동', '삼성화재', 'full', '2026-12-12T15:00:00.000Z'),
+    '삼성화재_청구서_홍길동_20261213.pdf',
+  )
+})

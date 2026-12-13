@@ -1,3 +1,4 @@
+import { claimPdfAttachmentFingerprint, claimPdfSignatureFingerprint } from './claimPdfInputFingerprint.js'
 import { createHash } from 'node:crypto'
 import { mergePdfUploadBuffers } from '../pdf-engine/pdf/mergePdfBuffers.js'
 import { stampPdf } from '../pdf-engine/renderer/stampPdf.js'
@@ -351,6 +352,8 @@ export async function generateClaimRequestDocuments(deps) {
       documents,
       templateVersions,
       attachmentsSnapshot,
+      attachmentFingerprint: claimPdfAttachmentFingerprint(caseAttachments),
+      signatureFingerprint: claimPdfSignatureFingerprint(request.signatureData),
       attachmentIds: (caseAttachments ?? []).map((a) => a.id).filter((id) => id != null),
       signedContentHash: requestForStamp._signedContentHash ?? null,
     },

@@ -189,7 +189,8 @@ export default function ClaimCaseDetailPage() {
 
             return (
               <section key={req.id} className="claim-case-detail__insurer">
-                <h2>{req.companyName}</h2>
+                <h2>{req.companyName} 청구서</h2>
+                {req.pdfStale ? <p>청구 정보가 변경되었습니다. 최신 PDF를 생성해 주세요.</p> : null}
                 <p>
                   상태: {caseStatusLabel(req.status)} · 팩스: {faxLabel}
                 </p>
@@ -220,20 +221,13 @@ export default function ClaimCaseDetailPage() {
                 ) : (
                   <p>다운로드 기록 없음</p>
                 )}
-                {req.generated ? (
+                {req.generated && !req.pdfStale ? (
                   <div className="claim-case-detail__redownload">
-                    {(['claim', 'consent', 'bundle', 'full'] as const).map((kind) => (
-                      <FormButton
-                        key={kind}
-                        htmlType="button"
-                        variant="secondary"
-                        size="sm"
-                        loading={busyKind === `${req.id}-${kind}`}
-                        onClick={() => void redownload(req.id, kind)}
-                      >
-                        {KIND_LABELS[kind]} 재다운로드
-                      </FormButton>
-                    ))}
+                    <FormButton htmlType="button" variant="secondary" size="sm"
+                      loading={busyKind === `${req.id}-full`}
+                      onClick={() => void redownload(req.id, 'full')}>
+                      다운로드
+                    </FormButton>
                     <FormButton
                       htmlType="button"
                       variant="secondary"
