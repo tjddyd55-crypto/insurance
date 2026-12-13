@@ -1,3 +1,4 @@
+import { TabbedWorkspace } from './TabbedWorkspace'
 import { useMemo } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import SmsBulkCartComposer from './bulk/SmsBulkCartComposer'
@@ -103,15 +104,14 @@ export default function SmsModuleBody(props: Props) {
   return (
     <>
       <h1 className="sr-only">문자</h1>
-      <div className={`sms-module__workspace sms-module__workspace--${variant}`}>
-        <div className={`sms-module__topbar sms-module__topbar--${variant}`}>
+      <TabbedWorkspace variant={variant} navigation={
+        <>
           <SmsModuleNav variant={variant} activeTab={tab} />
           <RealSendStatusBadge
             visible={!authRequired && settingsLoaded && !!settings && !realSendEnabled}
           />
-        </div>
-
-        <div className="sms-module__content">
+        </>
+      }>
       <NoticeBox error={error} notice={authRequired ? null : notice} />
       {!authRequired && !moduleDisabled ? <SmsCampaignProgressPanel module={props} /> : null}
       {!authRequired ? (
@@ -188,8 +188,7 @@ export default function SmsModuleBody(props: Props) {
           <SmsTemplatesWorkspace variant={variant} module={props} adDisplayName={resolvedAdDisplayName ?? ''} />
         </section>
       ) : null}
-        </div>
-      </div>
+      </TabbedWorkspace>
     </>
   )
 }
