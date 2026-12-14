@@ -261,14 +261,15 @@
       },
       "placements": [
         {
-          "x": 254.95,
+          "x": 139,
           "y": 512.67,
-          "width": 23.1,
+          "page": 0,
+          "align": "left",
+          "width": 84,
           "height": 11.9,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -929,14 +930,14 @@
       },
       "placements": [
         {
-          "x": 101.5,
+          "x": 190,
           "y": 332.74,
-          "width": 455,
-          "height": 27,
+          "page": 0,
           "align": "left",
+          "width": 140,
+          "height": 27,
           "fontSize": 10,
-          "minFontSize": 6,
-          "page": 0
+          "minFontSize": 6
         }
       ]
     },
@@ -1023,14 +1024,14 @@
       },
       "placements": [
         {
-          "x": 527.25,
-          "y": 206.89,
-          "width": 28.99,
-          "height": 24,
-          "positionAnchor": "center",
+          "x": 553.5,
+          "y": 117,
+          "page": 0,
+          "align": "left",
+          "width": 36,
+          "height": 16,
           "fontSize": 9,
-          "fieldTypeHint": "signature",
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1047,13 +1048,14 @@
       },
       "placements": [
         {
-          "x": 374.08,
-          "y": 206.89,
-          "width": 48.84,
-          "height": 27,
-          "positionAnchor": "center",
+          "x": 446,
+          "y": 100.7,
+          "page": 0,
+          "align": "left",
+          "width": 160,
+          "height": 14,
           "fontSize": 9,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     }

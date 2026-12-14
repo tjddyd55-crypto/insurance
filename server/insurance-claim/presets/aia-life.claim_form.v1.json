@@ -1603,13 +1603,14 @@
       },
       "placements": [
         {
-          "x": 424.5,
-          "y": 536.5,
-          "width": 281,
-          "height": 15.0,
-          "positionAnchor": "center",
+          "x": 179.55,
+          "y": 647.76,
+          "page": 0,
+          "align": "left",
+          "width": 67.1,
+          "height": 21,
           "fontSize": 9,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
