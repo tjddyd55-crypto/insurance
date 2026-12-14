@@ -270,11 +270,7 @@ export default function ClaimCaseAttachmentsStep({
               {isPdfAttachment(item) ? (
                 <PdfThumb token={token} caseId={caseId} item={item} />
               ) : (
-                <ClaimAuthBlobImage
-                  token={token}
-                  className="claim-attach-item__thumb"
-                  fetchBlob={() => fetchClaimCaseAttachmentBlob(token, caseId, item.id)}
-                />
+                <ImageThumb token={token} caseId={caseId} item={item} />
               )}
             </button>
             <div className="claim-attach-item__meta">
@@ -362,25 +358,28 @@ export default function ClaimCaseAttachmentsStep({
   )
 }
 
-function PdfThumb({
-  token,
-  caseId,
-  item,
-}: {
-  token: string
-  caseId: number
-  item: ClaimCaseAttachment
-}) {
-  const [blob, setBlob] = useState<Blob | null>(null)
+type ThumbProps = { token: string; caseId: number; item: ClaimCaseAttachment }
+
+function ImageThumb({ token, caseId, item }: ThumbProps) {
+  const fetchBlob = useCallback(() => fetchClaimCaseAttachmentBlob(token, caseId, item.id), [token, caseId, item.id])
+  return <ClaimAuthBlobImage token={token} className="claim-attach-item__thumb" fetchBlob={fetchBlob} />
+}
+
+function PdfThumb({ token, caseId, item }: ThumbProps) {
+  const source = useMemo(() => token ? { token, caseId, id: item.id } : null, [token, caseId, item.id])
+  const [preview, setPreview] = useState<{ source: typeof source; blob: Blob | null } | null>(null)
   useEffect(() => {
+    if (!source) return
     let cancelled = false
-    void fetchClaimCaseAttachmentBlob(token, caseId, item.id).then((b) => {
-      if (!cancelled) setBlob(b)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [token, caseId, item.id])
-  if (!blob) return <div className="claim-attach-item__thumb claim-attach-item__thumb--loading">PDF</div>
+    void fetchClaimCaseAttachmentBlob(source.token, source.caseId, source.id).then(
+      (blob) => { if (!cancelled) setPreview({ source, blob }) },
+      () => { if (!cancelled) setPreview({ source, blob: null }) },
+    )
+    return () => { cancelled = true }
+  }, [source])
+  const blob = preview?.source === source ? preview.blob : null
+  if (!blob) return <div className="claim-attach-item__thumb claim-attach-item__thumb--loading">
+    {preview?.source === source ? 'PDF 미리보기 실패' : 'PDF'}
+  </div>
   return <ClaimAttachmentPdfThumbnails blob={blob} rotation={item.rotation ?? 0} maxWidth={360} />
 }
