@@ -25,9 +25,9 @@ function parseId(raw: string | undefined): number | null {
 }
 
 function companyNames(caseRow: ClaimCaseRecord): string {
-  const reqs = caseRow.requests ?? caseRow.requestSummaries ?? []
+  const reqs = caseRow.requests?.length ? caseRow.requests : caseRow.requestSummaries ?? []
   const names = reqs.map((r) => r.companyName).filter(Boolean)
-  return names.length > 0 ? names.join(', ') : '—'
+  return names.length > 0 ? names.join(', ') : '보험회사 미선택'
 }
 
 export default function ClaimCustomerManagePage() {
@@ -147,7 +147,7 @@ export default function ClaimCustomerManagePage() {
       {loading ? <p>불러오는 중…</p> : null}
 
       <section className="claim-case-manage__history">
-        <h2>청구 이력</h2>
+        <div className="claim-history-line"><h2>청구 이력</h2>{!loading && <span>총 {allRows.length}건</span>}</div>
         {allRows.length === 0 && !loading ? <p>작성한 청구 건이 없습니다.</p> : null}
         <ul className="claim-case-manage__list">
           {allRows.map((row) => {
@@ -161,36 +161,22 @@ export default function ClaimCustomerManagePage() {
             return (
               <li key={`${isLegacy ? 'legacy' : 'case'}-${id}`} className="claim-case-manage__item">
                 <div className="claim-case-manage__item-main">
-                  <div className="claim-case-manage__badges">
-                    {row.entryType === 'reclaim' ? <span className="claim-badge">재청구</span> : null}
-                    {row.sourceCaseId ? <span className="claim-badge">원본 연결</span> : null}
-                    {isLegacy ? <span className="claim-badge">레거시</span> : null}
+                  <div className="claim-history-line">
+                    <strong>{companyNames(row)}{claimData.claimType ? ` · ${claimTypeLabel(claimData.claimType)}` : ''}</strong>
+                    <span className="claim-badge">{caseStatusLabel(row.status)}</span>
                   </div>
-                  <p>
-                    <strong>작성일</strong> {formatKstDateDisplay(row.createdAt)}
-                    {row.appSubmittedAt ? (
-                      <>
-                        {' '}
-                        · <strong>앱 접수</strong> {formatKstDateDisplay(row.appSubmittedAt)}
-                      </>
-                    ) : null}
-                  </p>
-                  <p>
-                    <strong>최종 수정일</strong> {formatKstDateDisplay(row.updatedAt || row.createdAt)}
-                  </p>
-                  <p>
-                    <strong>보험회사</strong> {companyNames(row)}
-                  </p>
-                  <p>
-                    <strong>사고유형</strong> {claimTypeLabel(claimData.claimType)}
-                  </p>
-                  <p>
-                    <strong>청구 요약</strong> {summaryText || '—'}
-                  </p>
-                  <p>
-                    <strong>첨부</strong> {row.attachmentsCount ?? row.attachments?.length ?? 0}개 ·{' '}
-                    <strong>상태</strong> {caseStatusLabel(row.status)}
-                  </p>
+                  {row.createdAt && <p>작성일 {formatKstDateDisplay(row.createdAt)}</p>}
+                  {row.appSubmittedAt && <p>고객앱 접수일 {formatKstDateDisplay(row.appSubmittedAt)}</p>}
+                  {summaryText && <p className="claim-history-summary">{summaryText}</p>}
+                  <div className="claim-case-manage__badges">
+                    {row.entryType === 'reclaim' && <span className="claim-badge">재청구</span>}
+                    {row.sourceCaseId ? <span className="claim-badge">원본 연결</span> : null}
+                    {isLegacy && <span className="claim-badge">레거시</span>}
+                  </div>
+                  <p>{[
+                    row.attachmentsCount != null || row.attachments ? `첨부 ${row.attachmentsCount ?? row.attachments?.length}개` : '',
+                    row.updatedAt ? `최종 수정 ${formatKstDateDisplay(row.updatedAt)}` : '',
+                  ].filter(Boolean).join(' · ')}</p>
                 </div>
                 <div className="claim-case-manage__item-actions">
                   {isLegacy ? (

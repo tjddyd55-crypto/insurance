@@ -43,8 +43,9 @@ export function AppExitConfirm() {
   const draft = draftGuard?.current
   if (draft) {
     return (
-      <FormDialog open title="저장하지 않은 변경사항이 있습니다" onClose={() => { if (!saving) blocker.reset() }}
-        footer={<>
+      <FormDialog open title="저장하지 않은 변경사항이 있습니다." closeOnEsc onClose={() => { if (!saving) blocker.reset() }}
+        footer={<div className="flex flex-wrap items-center justify-end gap-2">
+          <FormButton variant="secondary" disabled={saving} onClick={() => blocker.reset()}>취소</FormButton>
           <FormButton variant="secondary" disabled={saving} onClick={() => {
             draft.discard()
             blocker.proceed()
@@ -58,10 +59,10 @@ export function AppExitConfirm() {
               setSaving(false)
             }
           }}>저장하고 나가기</FormButton>
-        </>}>
-        <p>{draft.hasPendingSignature
-          ? '서명자가 청구서와 개인정보 동의서를 확인하고 동의한 경우에만 저장하고 나가세요.'
-          : '작성한 청구 정보를 저장한 뒤 이동할 수 있습니다.'}</p>
+        </div>}>
+        <p>작성 중인 내용이 있습니다. 변경사항을 저장하시겠습니까?</p>
+        {draft.hasPendingSignature && <p className="mt-2 text-sm">
+          서명자가 청구서와 개인정보 동의서를 확인하고 동의한 경우에만 저장하고 나가세요.</p>}
       </FormDialog>
     )
   }
