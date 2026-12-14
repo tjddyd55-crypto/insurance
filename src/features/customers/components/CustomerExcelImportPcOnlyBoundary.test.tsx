@@ -1,21 +1,21 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-const useIsMobileMock = vi.fn(() => false)
+const mobileScreenMock = vi.fn(() => false)
 
 vi.mock('../../../hooks/useIsMobile', () => ({
-  default: () => useIsMobileMock(),
+  default: () => mobileScreenMock(),
 }))
 
 import PCOnlySection from '../../../components/PCOnlySection'
 
 describe('PCOnlySection — 고객 엑셀 PC-only boundary', () => {
   beforeEach(() => {
-    useIsMobileMock.mockReset()
+    mobileScreenMock.mockReset()
   })
 
   it('PC에서는 children(엑셀 섹션)을 렌더한다', () => {
-    useIsMobileMock.mockReturnValue(false)
+    mobileScreenMock.mockReturnValue(false)
     const html = renderToStaticMarkup(
       <PCOnlySection fallback={null}>
         <section data-testid="customer-excel-import-section">
@@ -30,7 +30,7 @@ describe('PCOnlySection — 고객 엑셀 PC-only boundary', () => {
   })
 
   it('모바일에서는 fallback=null 이라 섹션·버튼을 렌더하지 않는다', () => {
-    useIsMobileMock.mockReturnValue(true)
+    mobileScreenMock.mockReturnValue(true)
     const html = renderToStaticMarkup(
       <PCOnlySection fallback={null}>
         <section data-testid="customer-excel-import-section">

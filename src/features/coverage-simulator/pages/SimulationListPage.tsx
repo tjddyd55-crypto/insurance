@@ -36,21 +36,18 @@ function SimulationListPageContent() {
   const [renameSaving, setRenameSaving] = useState(false)
   const [renameValidationError, setRenameValidationError] = useState<string | null>(null)
 
-  if (!diseaseTypeParam || !isKnownDiseaseType(diseaseTypeParam)) {
-    return <Navigate to={basePath} replace />
-  }
-
-  const diseaseType = diseaseTypeParam
-  const title = diseaseTypeTitle(diseaseType)
-
+  const diseaseType = diseaseTypeParam && isKnownDiseaseType(diseaseTypeParam) ? diseaseTypeParam : null
   const rows = useMemo(
-    () => listConsultationsByDisease(userKey, diseaseType, customerDraft.customerId),
+    () => diseaseType ? listConsultationsByDisease(userKey, diseaseType, customerDraft.customerId) : [],
     [customerDraft.customerId, diseaseType, listVersion, storageVersion, userKey],
   )
 
   const refreshList = useCallback(() => {
     setListVersion((value) => value + 1)
   }, [])
+
+  if (!diseaseType) return <Navigate to={basePath} replace />
+  const title = diseaseTypeTitle(diseaseType)
 
   const openScenario = (id: string) => {
     navigate(`${basePath}/scenarios/${id}`)

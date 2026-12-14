@@ -1742,6 +1742,11 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     [openCustomerRegistrationShareModal],
   )
 
+  const loadedUniqueCustomerCount = useMemo(
+    () => dedupeCustomersById(customers).length,
+    [customers],
+  )
+
   if (user?.role !== 'USER') {
     return (
       <main className="page page--with-back">
@@ -1851,10 +1856,6 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     </header>
   )
 
-  const loadedUniqueCustomerCount = useMemo(
-    () => dedupeCustomersById(customers).length,
-    [customers],
-  )
   const listLoadTruncated = !isLoading && customersTotalCount > loadedUniqueCustomerCount
 
   const listBodyNode = (
