@@ -13490,10 +13490,29 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customers-page .customer-car-attachments__toggle-label{
   color: var(--text-primary);
 }
+.customers-page .customer-car-attachments__upload-btn{
+  margin-left: auto;
+  flex-shrink: 0;
+}
 .customers-page .customer-car-attachments__uploader{
   margin-top: 8px;
   min-width: 0;
   width: 100%;
+}
+.customers-page .customer-car-attachments__upload-modal-title{
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.customers-page .customer-car-attachments__upload-modal-error{
+  margin-top: 8px;
+}
+.customers-page .customer-car-attachments__upload-modal-actions{
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  gap: 8px;
 }
 .customers-page .customer-car-attachments__body{
   margin-top: 8px;
