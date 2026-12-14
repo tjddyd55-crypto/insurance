@@ -236,7 +236,7 @@ function TemplateSelectionSection({
             템플릿
           </span>
           <FormButton
-            type="button"
+            htmlType="button"
             variant="secondary"
             className="sms-send-template-field__manage-btn"
             disabled={busy}
@@ -493,11 +493,11 @@ export default function SmsSendWorkspace({
               </p>
             ) : null}
             <div className="sms-module__actions-row">
-              <FormButton type="button" variant="secondary" disabled={busy} onClick={() => void handlePreviewBulk()}>
+              <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={() => void handlePreviewBulk()}>
                 발송 미리보기
               </FormButton>
               <FormButton
-                type="button"
+                htmlType="button"
                 disabled={busy || !previewAcknowledged || !realSendEnabledFlag}
                 onClick={() => void handleCreateBulk(false)}
               >
@@ -523,7 +523,7 @@ export default function SmsSendWorkspace({
             )}
             <div className="sms-module__actions-row">
               <FormButton
-                type="button"
+                htmlType="button"
                 disabled={busy || !scheduleSaveValidation.canSave}
                 onClick={handleSaveReserved}
               >
@@ -621,7 +621,7 @@ export default function SmsSendWorkspace({
         </p>
       )}
       <div className="sms-module__actions-row">
-        <FormButton type="button" disabled={busy || !scheduleSaveValidation.canSave} onClick={handleSaveReserved}>
+        <FormButton htmlType="button" disabled={busy || !scheduleSaveValidation.canSave} onClick={handleSaveReserved}>
           예약 저장
         </FormButton>
       </div>

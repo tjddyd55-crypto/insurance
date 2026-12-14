@@ -67,9 +67,9 @@ export function resolveInsurerNewsListCardImageUrl(
   item: Pick<NewsletterItem, 'heroImageObjectKey' | 'heroImageUrl' | 'heroImageOpenUrl'>,
 ): string {
   return resolveInsurerNewsAttachmentDisplayUrl({
-    objectKey: item.heroImageObjectKey,
-    url: item.heroImageUrl,
-    openUrl: item.heroImageOpenUrl,
+    objectKey: item.heroImageObjectKey ?? undefined,
+    url: item.heroImageUrl ?? '',
+    openUrl: item.heroImageOpenUrl ?? undefined,
   })
 }
 

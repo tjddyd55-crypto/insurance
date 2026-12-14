@@ -34,7 +34,7 @@ const vaultStub = {
   openAddModal: vi.fn(),
   closeAddModal: vi.fn(),
   submitAdd: vi.fn(),
-  confirmDialog: null,
+  confirmDialog: createElement('div'),
 }
 
 describe('UserInsurerAccountsPanel embedded render', () => {

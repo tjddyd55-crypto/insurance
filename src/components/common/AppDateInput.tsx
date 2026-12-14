@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent, type ClipboardEvent, InputHTMLAttributes } from 'react'
+import { useRef, type ChangeEvent, type ClipboardEvent, type InputHTMLAttributes } from 'react'
 import FormInput from '../form/FormInput'
 import { coerceStoredDateValue, isValidDateString, normalizeDateInput } from '../../utils/dateInput'
 
