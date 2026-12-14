@@ -710,12 +710,13 @@
       },
       "placements": [
         {
-          "x": 72,
-          "y": 145,
-          "width": 52,
-          "height": 4,
-          "fontSize": 9,
-          "page": 2
+          "x": 88,
+          "y": 136,
+          "page": 2,
+          "align": "left",
+          "width": 140,
+          "height": 13,
+          "fontSize": 9
         }
       ]
     }

@@ -689,14 +689,14 @@
       "placements": [
         {
           "x": 178,
-          "y": 512.5,
-          "width": 355,
-          "height": 28.5,
-          "fontSize": 10,
+          "y": 488.8,
+          "page": 0,
           "align": "left",
+          "width": 355,
+          "height": 9,
+          "fontSize": 8,
           "minFontSize": 6,
-          "maskBackground": true,
-          "page": 0
+          "maskBackground": true
         }
       ]
     },
