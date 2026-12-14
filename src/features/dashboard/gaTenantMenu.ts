@@ -485,7 +485,7 @@ const INSURANCE_CLAIM_COMPANY_ADMIN_MENU: GaTenantMenuItem = {
   path: '/admin/claim/insurance-companies',
 }
 
-function buildGaTenantAdminMenuEntries(role: string | undefined): GaTenantDashboardMenuEntry[] {
+export function buildGaTenantAdminMenuEntries(role: string | undefined): GaTenantDashboardMenuEntry[] {
   const entries: GaTenantDashboardMenuEntry[] = []
   const documentItems: GaTenantMenuItem[] = []
 

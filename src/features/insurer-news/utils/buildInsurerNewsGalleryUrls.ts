@@ -16,7 +16,7 @@ function resolveHeroGalleryUrl(params: {
 }): string {
   const heroOpen = String(params.heroImageOpenUrl ?? '').trim()
   if (heroOpen) {
-    return resolveInsurerNewsAttachmentDisplayUrl({ openUrl: heroOpen })
+    return resolveInsurerNewsAttachmentDisplayUrl({ openUrl: heroOpen, url: '' })
   }
   const heroObjectKey = String(params.heroImageObjectKey ?? '').trim()
   if (heroObjectKey) {
