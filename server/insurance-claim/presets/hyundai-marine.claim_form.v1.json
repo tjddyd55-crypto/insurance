@@ -1073,15 +1073,13 @@
       },
       "placements": [
         {
+          "x": 86.99,
+          "y": 376.5,
           "page": 0,
-          "x": 98,
-          "y": 392,
-          "width": 190,
-          "height": 22,
-          "fontSize": 10,
-          "align": "left",
-          "maskBackground": true,
-          "minFontSize": 6
+          "align": "center",
+          "width": 240.73,
+          "height": 24.75,
+          "fontSize": null
         }
       ]
     },

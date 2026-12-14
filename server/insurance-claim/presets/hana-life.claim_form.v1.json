@@ -262,127 +262,133 @@
       },
       "placements": [
         {
-          "x": 394.8,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
+          "x": 323.3,
+          "y": 579.6,
+          "page": 0,
           "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
           "charIndex": 0,
-          "page": 0
+          "positionAnchor": "center"
+        },
+        {
+          "x": 339.1,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 1,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 354.9,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 2,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 379.4,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 3,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 395.1,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 4,
+          "positionAnchor": "center"
         },
         {
           "x": 411.1,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
+          "y": 579.6,
+          "page": 0,
           "align": "center",
-          "charIndex": 1,
-          "page": 0
-        },
-        {
-          "x": 427.0,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
+          "width": 11,
+          "height": 14,
           "fontSize": 8,
-          "align": "center",
-          "charIndex": 2,
-          "page": 0
-        },
-        {
-          "x": 434.0,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
-          "align": "center",
-          "charIndex": 3,
-          "page": 0
-        },
-        {
-          "x": 451.0,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
-          "align": "center",
-          "charIndex": 4,
-          "page": 0
-        },
-        {
-          "x": 467.3,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
-          "align": "center",
           "charIndex": 5,
-          "page": 0
+          "positionAnchor": "center"
+        },
+        {
+          "x": 426.9,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 6,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 451.4,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 7,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 467.2,
+          "y": 579.6,
+          "page": 0,
+          "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
+          "charIndex": 8,
+          "positionAnchor": "center"
         },
         {
           "x": 483.1,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
+          "y": 579.6,
+          "page": 0,
           "align": "center",
-          "charIndex": 6,
-          "page": 0
-        },
-        {
-          "x": 498.95,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
+          "width": 11,
+          "height": 14,
           "fontSize": 8,
-          "align": "center",
-          "charIndex": 7,
-          "page": 0
-        },
-        {
-          "x": 515.0,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
-          "align": "center",
-          "charIndex": 8,
-          "page": 0
-        },
-        {
-          "x": 528.8,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
-          "align": "center",
           "charIndex": 9,
-          "page": 0
+          "positionAnchor": "center"
         },
         {
-          "x": 540.0,
-          "y": 581.87,
-          "width": 3.5,
-          "height": 6,
-          "positionAnchor": "center",
-          "fontSize": 8,
+          "x": 498.9,
+          "y": 579.6,
+          "page": 0,
           "align": "center",
+          "width": 11,
+          "height": 14,
+          "fontSize": 8,
           "charIndex": 10,
-          "page": 0
+          "positionAnchor": "center"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 11
+      }
     },
     {
       "fieldKey": "claim_applicant_name",
@@ -862,14 +868,14 @@
       },
       "placements": [
         {
-          "x": 344,
+          "x": 412.5,
           "y": 164.5,
-          "width": 9,
-          "height": 5.0,
-          "positionAnchor": "center",
-          "fontSize": 8,
+          "page": 0,
           "align": "center",
-          "page": 0
+          "width": 105,
+          "height": 15.6,
+          "fontSize": 8,
+          "positionAnchor": "center"
         }
       ]
     },
@@ -935,14 +941,15 @@
       },
       "placements": [
         {
-          "x": 255.6,
+          "x": 181.8,
           "y": 616.9,
-          "width": 9.0,
-          "height": 9.0,
-          "fontSize": 9,
-          "align": "center",
-          "checkedValue": "yes",
           "page": 1,
+          "align": "center",
+          "width": 12.1,
+          "height": 16.1,
+          "fontSize": 9,
+          "optionValue": "yes",
+          "checkedValue": "yes",
           "checkboxStyle": "check"
         }
       ]
@@ -1951,13 +1958,14 @@
       },
       "placements": [
         {
-          "x": 511.5,
+          "x": 483,
           "y": 465.6,
-          "width": 67.0,
+          "page": 1,
+          "align": "left",
+          "width": 72,
           "height": 18.2,
-          "positionAnchor": "center",
           "fontSize": 8,
-          "page": 1
+          "positionAnchor": "center"
         }
       ]
     },
