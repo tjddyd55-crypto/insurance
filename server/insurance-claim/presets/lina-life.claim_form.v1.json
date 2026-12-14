@@ -813,12 +813,12 @@
       },
       "placements": [
         {
-          "x": 305,
+          "x": 439.85,
           "y": 508.41,
-          "width": 22,
+          "width": 65,
           "height": 20.3,
           "positionAnchor": "center",
-          "fontSize": 7,
+          "fontSize": 8,
           "page": 0
         }
       ]
