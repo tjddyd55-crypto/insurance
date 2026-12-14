@@ -89,3 +89,19 @@ test('only current full documents are eligible and regeneration changes revision
   meta.documents[0].kind = 'bundle'
   assert.equal(current(row).length, 0)
 })
+
+import { previewPolicy, validGrants } from './policy.js'
+test('pricing simulation keeps grants separate and never debits credit', () => {
+  const grants = [{ actor: 'A', free: 2, prepaid: 35, limit: 0 }]
+  assert(validGrants(grants))
+  assert(!validGrants([...grants, ...grants]))
+  const cfg = { plan: 'prepaid', freePages: 3, grants, price: 15 }
+  assert.deepEqual(previewPolicy(cfg, 'A', 8), {
+    free: 5,
+    estimated: '45',
+    shortfall: '10',
+  })
+  assert.equal(previewPolicy(cfg, 'B', 8).estimated, '75')
+  assert.equal(previewPolicy({ ...cfg, plan: 'free' }, 'A', 8).estimated, '0')
+  assert.equal(grants[0].prepaid, 35)
+})

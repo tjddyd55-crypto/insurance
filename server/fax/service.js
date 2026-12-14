@@ -87,6 +87,10 @@ export async function settings(db, lock = false) {
   return {
     enabled: true,
     provider: 'mock',
+    freePages: 0,
+    price: 0,
+    plan: 'free',
+    grants: [],
     unit: 0,
     monthly: 0,
     limit: 0,
@@ -151,13 +155,20 @@ export async function enqueue(db, row, actor, items, config, load = read) {
         doc.pages,
         recipient,
         config.provider,
-        config.scenario,
+        config.scenario === 'mixed'
+          ? item === items[0]
+            ? 'success'
+            : 'busy'
+          : config.scenario,
         config.unit,
         last?.id ?? 'first',
       ],
     )
   }
-  if (config.limit || config.userLimit) {
+  const userLimit =
+    config.grants?.find((entry) => entry.actor === actor)?.limit ||
+    config.userLimit
+  if (config.limit || userLimit) {
     const {
       rows: [usage],
     } = await db.query(
@@ -166,7 +177,7 @@ export async function enqueue(db, row, actor, items, config, load = read) {
     )
     check(
       (!config.limit || Number(usage.total) <= config.limit) &&
-        (!config.userLimit || Number(usage.personal) <= config.userLimit),
+        (!userLimit || Number(usage.personal) <= userLimit),
       '월 발송 한도 초과',
     )
   }
