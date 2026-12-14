@@ -154,3 +154,10 @@ export function assertSafeForMutatingScript({
     )
   }
 }
+
+// Development-only writers must not let a local override mask a production signal.
+export function isDevelopmentScriptForbidden(connectionString, env = process.env) {
+  return [env.RAILWAY_ENVIRONMENT_NAME, env.RAILWAY_ENVIRONMENT, env.INSURANCE_DB_ENVIRONMENT]
+    .some(value => ['prod', 'production'].includes(String(value ?? '').trim().toLowerCase())) ||
+    isProductionDbTarget(connectionString, { ...env, INSURANCE_DB_ENVIRONMENT: '' })
+}
