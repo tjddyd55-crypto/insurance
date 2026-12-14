@@ -662,12 +662,13 @@
       },
       "placements": [
         {
-          "x": 382.0,
-          "y": 532.0,
-          "width": 48.0,
-          "height": 5.0,
-          "fontSize": 9,
-          "page": 2
+          "x": 120,
+          "y": 306.5,
+          "page": 2,
+          "align": "left",
+          "width": 112,
+          "height": 11,
+          "fontSize": 9
         }
       ]
     }
