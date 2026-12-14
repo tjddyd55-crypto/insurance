@@ -541,10 +541,10 @@
       },
       "placements": [
         {
-          "x": 118,
+          "x": 116,
           "y": 112,
-          "width": 12,
-          "height": 4,
+          "width": 110,
+          "height": 12,
           "fontSize": 8,
           "align": "left",
           "page": 2
