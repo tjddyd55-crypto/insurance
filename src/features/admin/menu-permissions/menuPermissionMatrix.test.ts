@@ -2,10 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { buildAppMenuForSession } from '../../dashboard/gaTenantMenu'
 import {
-  isInsuranceBillingEnforceAccessClient,
-  isInsuranceBillingEnabledClient,
-} from '../../insurance-billing/insuranceBillingConfig'
-import {
   buildMenuPermissionMatrix,
   extractBuiltMenuLinkKeys,
   parseMenuEntriesForMatrix,
@@ -59,18 +55,13 @@ describe('menuPermissionMatrix — semantic policy snapshots', () => {
     }
   })
 
-  it('GA USER: 신청서는 GA+유료 정책으로 entitlement 평가', () => {
-    const paid = buildMenuPermissionMatrix({ paidAccessMode: 'active' })
-    const free = buildMenuPermissionMatrix({ paidAccessMode: 'free' })
-    const appPaid = paid.rows.find((r) => r.menuLabel === '신청서 작성')
-    const appFree = free.rows.find((r) => r.menuLabel === '신청서 작성')
-    expect(appPaid?.cells.GA_USER.status).toBe('visible')
-    const billingEnforced =
-      isInsuranceBillingEnabledClient() && isInsuranceBillingEnforceAccessClient()
-    if (billingEnforced) {
-      expect(appFree?.cells.GA_USER.status).toBe('blocked')
-    } else {
-      expect(appFree?.cells.GA_USER.status).toBe('visible')
+  it('GA USER: 신청서 링크는 구독 상태와 관계없이 메뉴에서 숨긴다', () => {
+    for (const paidAccessMode of ['active', 'free'] as const) {
+      const rows = buildMenuPermissionMatrix({ paidAccessMode }).rows
+      for (const path of ['/application/documents', '/application/documents/history']) {
+        const entry = rows.find(row => row.primaryPath === path)
+        expect(entry?.cells.GA_USER.status ?? 'hidden').toBe('hidden')
+      }
     }
   })
 

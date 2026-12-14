@@ -2,6 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => ({ token: 'test' }) }))
+
 vi.mock('../../../components/form', () => ({
   FormButton: () => null,
   FormInput: () => null,

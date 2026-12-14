@@ -28,6 +28,13 @@ describe('교육일정 공통 메뉴', () => {
     }
   })
 
+  it('채널 담당자와 공용 가입자에 대해서는 메뉴를 표시하지 않고 GA 역할 경로는 허용한다', () => {
+    for (const role of ['INSURER_MANAGER', 'LOSS_ADJUSTER', 'USER']) {
+      expect(buildAppMenuForSession(role, 'GENERAL', '공용')).not.toContainEqual({ type: 'link', label: '교육일정', path })
+    }
+    expect(isGaAdminAllowedPath(path)).toBe(true)
+    expect(isGaStaffAllowedPath(path)).toBe(true)
+  })
 
   it('USER와 GA_STAFF 역할별 교육일정 위치를 유지한다', () => {
     const sectionOf = (entries: ReturnType<typeof buildAppMenuForSession>, path: string) => {
@@ -50,16 +57,9 @@ describe('교육일정 공통 메뉴', () => {
     expect(sectionOf(staffMenu, '/insurance/contacts')).toBe('업무편의')
     const staffLinks = staffMenu.filter((entry) => entry.type === 'link')
     const staffEducationIdx = staffLinks.findIndex((entry) => entry.type === 'link' && entry.path === '/education-schedule')
-    expect(staffLinks[staffEducationIdx + 1]).toMatchObject({ type: 'link', label: '연락처 조회', path: '/insurance/contacts' })
-    expect(sectionOf(staffMenu, '/insurance/company-registry')).toBe('업무편의')
+    expect(staffLinks[staffEducationIdx + 1]).toMatchObject({ type: 'link', label: '원수사 연락처', path: '/insurance/contacts' })
+    // 조회·관리 메뉴 통합: 별도 '원수사 연락처 관리' 링크는 없다 (경로는 /insurance/contacts 로 리다이렉트)
+    expect(sectionOf(staffMenu, '/insurance/company-registry')).toBeNull()
     expect(sectionOf(staffMenu, '/feature-request')).toBe('업무편의')
-  })
-
-  it('채널 담당자와 공용 가입자에 대해서는 메뉴를 표시하지 않고 GA 역할 경로는 허용한다', () => {
-    for (const role of ['INSURER_MANAGER', 'LOSS_ADJUSTER', 'USER']) {
-      expect(buildAppMenuForSession(role, 'GENERAL', '공용')).not.toContainEqual({ type: 'link', label: '교육일정', path })
-    }
-    expect(isGaAdminAllowedPath(path)).toBe(true)
-    expect(isGaStaffAllowedPath(path)).toBe(true)
   })
 })

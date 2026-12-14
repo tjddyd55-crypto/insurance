@@ -46,7 +46,8 @@ test('LOSS_ADJUSTER writer menu keeps only view and upload links', () => {
 
 test('GA_STAFF menu keeps staff-permitted insurer contacts and shared accounts', () => {
   const block = extractMenuBlock('GA_STAFF_MENU')
-  assert.match(block, /\/insurance\/contacts/)
+  assert.match(block, /staffInsurerContactsViewItem/)
+  assert.match(gaTenantMenuSource, /const staffInsurerContactsViewItem = \{[^}]*path: '\/insurance\/contacts'/)
   assert.match(block, /\/insurance\/account-credentials\/shared/)
   assert.doesNotMatch(block, /insurer-sites/)
 })

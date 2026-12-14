@@ -23,7 +23,6 @@ const DEFERRED_OUT_OF_SCOPE = [
   'src/features/application/pages/ApplicationFormPage.tsx',
   'src/features/contracts/testConsole/components/EvidenceStatusPanel.tsx',
   'src/features/contracts/testConsole/components/SendSessionPanel.tsx',
-  'src/features/contracts/userHistory/ContractSignatureHistoryPage.tsx',
   'src/features/customers/components/detail-quick-crud/CustomerCarsQuickSection.tsx',
   'src/features/customers/components/detail-quick-crud/CustomerCustomFieldsQuickInlineSection.tsx',
   'src/features/customers/components/detail-quick-crud/CustomerFireInsuranceQuickSection.tsx',
