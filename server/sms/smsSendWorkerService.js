@@ -4,6 +4,8 @@ import { isSmsModuleEnabled, isSmsRealSendEnabled } from './smsModuleConfig.js'
 import { loadDecryptedAligoCredentials } from './smsSettingsService.js'
 import { resolveSmsProvider } from './smsProviderFactory.js'
 import { composeAdvertisementSmsMessage, resolveMessageType } from './smsMessageUtils.js'
+import { resolveMarketingSmsSkipAtSend } from './smsMarketingSendability.js'
+import { loadOptOutPhoneSet } from './smsScope.js'
 import { normalizeSmsPhone } from './smsPhone.js'
 
 const TRANSIENT_ERROR_CODES = new Set(['network_error', 'provider_error'])
@@ -408,6 +410,33 @@ async function processOneSendJob(executor, jobRow) {
       return { outcome: 'failed' }
     }
     messageToSend = composed.message
+  }
+
+  const optOutSet = await loadOptOutPhoneSet(executor, { tenantId: scope.tenantId, phones: [phone] })
+  const marketingSkip = await resolveMarketingSmsSkipAtSend(executor, scope, {
+    phone,
+    customerId: job.customer_id,
+    optOutPhoneSet: optOutSet,
+  })
+  if (!marketingSkip.sendable) {
+    await finalizeJob(executor, job, {
+      status: 'skipped',
+      attemptCount,
+      scheduledFor: job.scheduled_for,
+      errorCode: marketingSkip.skipReason ?? 'opt_out',
+      errorMessage: '수신거부 또는 고객 수신거부로 발송하지 않았습니다.',
+    })
+    await recordScheduledDelivery(executor, job, {
+      scheduledRunAt,
+      status: 'skipped',
+      errorCode: marketingSkip.skipReason ?? 'opt_out',
+      errorMessage: marketingSkip.skipReason ?? 'opt_out',
+    })
+    await updateSmsRecipientForJob(executor, job, {
+      status: 'skipped',
+      skipReason: marketingSkip.skipReason ?? 'opt_out',
+    })
+    return { outcome: 'skipped' }
   }
 
   const creds = await loadDecryptedAligoCredentials(executor, scope)

@@ -96,5 +96,6 @@ export async function resolveAiRecurringTargetCustomers(executor, scope, config,
     targetType,
     matchedCount: customers.length,
     blockedReason: memberResult.blockedReason ?? null,
+    legacyStaticMembers: memberResult.legacyStaticMembers === true,
   }
 }

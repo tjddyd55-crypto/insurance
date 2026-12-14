@@ -3,6 +3,7 @@ import { assertSmsRealSendAllowed } from './smsModuleConfig.js'
 import { composeAdvertisementSmsMessage, renderSmsTemplate, resolveMessageType } from './smsMessageUtils.js'
 import { isValidKoreanMobilePhone, normalizeSenderNumber, normalizeSmsPhone } from './smsPhone.js'
 import { resolveSmsProvider } from './smsProviderFactory.js'
+import { resolveMarketingSmsSkipAtSend } from './smsMarketingSendability.js'
 import { assertCustomerOwnedByScope, assertOwnedSenderNumber, loadOptOutPhoneSet } from './smsScope.js'
 import { loadDecryptedAligoCredentials } from './smsSettingsService.js'
 
@@ -23,8 +24,6 @@ export async function sendSingleSms(executor, scope, input) {
   const senderNumber = normalizeSenderNumber(input.senderNumber)
   const receiver = normalizeSmsPhone(input.receiver)
   const message = String(input.message ?? '').trim()
-  const messageType = input.messageType === 'ad' ? 'ad' : 'info'
-
   if (!senderNumber) {
     const err = new Error('sms_sender_invalid')
     err.status = 400
@@ -51,8 +50,27 @@ export async function sendSingleSms(executor, scope, input) {
     requireVerified: true,
   })
 
+  const messageType = input.messageType === 'ad' ? 'ad' : 'info'
   const optOuts = await loadOptOutPhoneSet(executor, { tenantId: scope.tenantId, phones: [receiver] })
-  if (optOuts.has(receiver)) {
+  const isMarketingSms = messageType === 'ad' || input.marketingSms === true
+  if (isMarketingSms) {
+    const skip = await resolveMarketingSmsSkipAtSend(executor, scope, {
+      phone: receiver,
+      customerId: input.customerId ?? null,
+      optOutPhoneSet: optOuts,
+    })
+    if (!skip.sendable) {
+      const err = new Error(
+        skip.skipReason === 'customer_sms_opt_out' ? 'sms_customer_opt_out' : 'sms_receiver_opt_out',
+      )
+      err.status = 400
+      err.publicMessage =
+        skip.skipReason === 'customer_sms_opt_out'
+          ? '고객 수신거부로 발송할 수 없습니다.'
+          : '수신거부 번호입니다.'
+      throw err
+    }
+  } else if (optOuts.has(receiver)) {
     const err = new Error('sms_receiver_opt_out')
     err.status = 400
     err.publicMessage = '수신거부 번호입니다.'

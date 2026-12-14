@@ -41,6 +41,7 @@ export function mapGroupRow(row) {
   const groupType = String(row.group_type ?? 'MANUAL').toUpperCase() === 'AI' ? 'AI' : 'MANUAL'
   const aiQuery = parseAiQueryField(row.ai_query)
   const conditionsSaved = groupType === 'AI' && aiQuery != null && aiQuery.customerQuery != null
+  const legacyStaticMembers = groupType === 'AI' && !conditionsSaved
   return {
     id: Number(row.id),
     name: String(row.name ?? ''),
@@ -51,6 +52,7 @@ export function mapGroupRow(row) {
     updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
     groupType,
     conditionsSaved,
+    legacyStaticMembers,
     sourceText: row.ai_source_text != null ? String(row.ai_source_text) : null,
     appliedConditions: parseAppliedConditions(row.ai_applied_conditions),
     membersRefreshedAt: row.members_refreshed_at
@@ -324,6 +326,7 @@ export async function loadSmsRecipientGroupMembers(executor, scope, groupId, opt
       customerIds: resolved.customerIds,
       customers: resolved.customers,
       blockedReason: resolved.blockedReason,
+      legacyStaticMembers: resolved.legacyStaticMembers === true,
     }
   }
 
@@ -339,7 +342,9 @@ export async function loadSmsRecipientGroupMembers(executor, scope, groupId, opt
   )
   const customerIds = r.rows.map((memberRow) => Number(memberRow.customer_id))
   const customers = await loadSmsRecipientCustomersByIds(executor, scope, customerIds)
-  return { customerIds, customers, blockedReason: null }
+  const legacyStaticMembers =
+    String(row.group_type ?? 'MANUAL').toUpperCase() === 'AI' && !isDynamicAiGroupRow(row)
+  return { customerIds, customers, blockedReason: null, legacyStaticMembers }
 }
 
 export async function touchSmsRecipientGroupLastSent(executor, scope, groupId) {

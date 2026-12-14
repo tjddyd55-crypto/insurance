@@ -87,12 +87,35 @@ export async function resolveAiSmsGroupMembers(executor, scope, groupRow, option
 
   const built = buildCustomerQueryFromStoredAiQuery(aiQuery, todayYmd, env)
   if (!built.ok) {
+    if (built.blockedReason === 'conditions_not_saved') {
+      const memberRows = await systemQuery(
+        executor,
+        `
+        SELECT customer_id
+        FROM sms_recipient_group_members
+        WHERE group_id = $1
+        ORDER BY customer_id ASC
+        `,
+        [groupId],
+      )
+      const customerIds = memberRows.rows.map((row) => Number(row.customer_id))
+      const customers = await loadSmsRecipientCustomersByIds(executor, scope, customerIds)
+      return {
+        customers,
+        customerIds,
+        matchedCount: customerIds.length,
+        refreshedAt: null,
+        blockedReason: null,
+        legacyStaticMembers: true,
+      }
+    }
     return {
       customers: [],
       customerIds: [],
       matchedCount: 0,
       refreshedAt: null,
       blockedReason: built.blockedReason ?? 'conditions_not_saved',
+      legacyStaticMembers: false,
     }
   }
 
@@ -130,5 +153,6 @@ export async function resolveAiSmsGroupMembers(executor, scope, groupRow, option
     matchedCount: customerIds.length,
     refreshedAt,
     blockedReason: null,
+    legacyStaticMembers: false,
   }
 }

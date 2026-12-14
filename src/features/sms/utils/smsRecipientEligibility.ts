@@ -4,6 +4,7 @@ const BLOCKED_LABELS: Record<string, string> = {
   no_phone: '연락처 없음',
   invalid_phone: '전화번호 형식 오류',
   opt_out: '수신거부',
+  customer_sms_opt_out: '고객 수신거부',
   duplicate_phone: '중복 전화번호',
   already_added: '이미 추가됨',
 }
