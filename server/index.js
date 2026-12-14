@@ -5540,6 +5540,7 @@ apiRouter.get('/company/list', requireAuth, async (req, res) => {
       scope = { onlyCompanyId: cid }
     }
     const list = await loadCompanyDirectoryNestedList(gaId, scope)
+    res.set("Cache-Control", "private, no-store")
     res.json(list)
   } catch (error) {
     handleDbError(error, req, res)
