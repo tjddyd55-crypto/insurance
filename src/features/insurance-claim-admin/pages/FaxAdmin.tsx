@@ -4,6 +4,10 @@ import { apiRequest } from '../../../lib/apiClient'
 import { useAuth } from '../../auth/AuthProvider'
 import { labels } from '../../insurance-claim/components/useFax'
 type Config = {
+  plan: string
+  price: number
+  freePages: number
+  grants: { actor: string; free: number; prepaid: number; limit: number }[]
   enabled: boolean
   unit: number
   monthly: number
@@ -31,6 +35,15 @@ type Row = {
   provider: string
 }
 type ResponseData = {
+  balance: string | null
+  simulations: {
+    month: string
+    actor: string
+    sent: number
+    estimated: string
+    free: number
+    shortfall: string | null
+  }[]
   config: Config
   rows: Row[]
   available: boolean
@@ -38,6 +51,8 @@ type ResponseData = {
   providers: string[]
 }
 const fields = {
+  price: '모의 장당 이용료(원)',
+  freePages: '월 무료 제공(쪽)',
   unit: '장당 원가(원)',
   monthly: '월 기본료(원)',
   limit: '월 한도(쪽, 0 무제한)',
@@ -107,7 +122,7 @@ export default function FaxAdmin() {
       <h2>팩스관리 · 실발송 OFF</h2>
       <strong>
         모의 발송 현황 ·{' '}
-        {data.available && cfg.enabled ? '로컬 연결 가능' : '비활성화'} · 실제
+        {data.available && cfg.enabled ? '모의 연결 가능' : '비활성화'} · 실제
         과금 없음
       </strong>
       <div className="flex flex-wrap gap-2">
@@ -180,7 +195,99 @@ export default function FaxAdmin() {
           </p>
         ))}
       </details>
+      <p>
+        공급업체 잔액 · {data.balance ?? '조회 미지원'} / 월 기본료 ·{' '}
+        {cfg.monthly}원
+      </p>
+      <details>
+        <summary>조회 기간 월별 요금 모의 계산</summary>
+        <p>
+          저장된 현재 정책으로 조회 기간 내 전송량을 계산합니다. 실제 청구 및
+          잔액 차감은 없습니다.
+        </p>
+        {data.simulations?.map((r) => (
+          <p key={r.month + r.actor}>
+            {r.month} · {r.actor} · 전송 {r.sent}쪽 · 무료 {r.free}쪽 · 예상{' '}
+            {r.estimated}원{' '}
+            {r.shortfall !== null && '· 잔액 부족분 ' + r.shortfall + '원'}
+          </p>
+        ))}
+      </details>
       <h3>공급업체 및 이용 설정</h3>
+      <label>
+        사용자 요금 모의 정책
+        <FormSelect
+          value={cfg.plan}
+          options={[
+            { label: '무료', value: 'free' },
+            { label: '장당', value: 'page' },
+            { label: '선불', value: 'prepaid' },
+          ]}
+          onChange={(e) => change({ plan: e.target.value })}
+        />
+      </label>
+      <details>
+        <summary>사용자별 무료 지급 및 한도 설정</summary>
+        {cfg.grants?.map((entry, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-5">
+            <label>
+              사용자 ID
+              <FormInput
+                value={entry.actor}
+                onChange={(e) =>
+                  change({
+                    grants: cfg.grants.map((g, j) =>
+                      i === j ? { ...g, actor: e.target.value.trim() } : g,
+                    ),
+                  })
+                }
+              />
+            </label>
+            {(['free', 'prepaid', 'limit'] as const).map((k) => (
+              <label key={k}>
+                {
+                  {
+                    free: '추가 무료(쪽)',
+                    prepaid: '모의 선불(원)',
+                    limit: '월 한도(0 기본)',
+                  }[k]
+                }
+                <FormInput
+                  type="number"
+                  min={0}
+                  value={entry[k]}
+                  onChange={(e) =>
+                    change({
+                      grants: cfg.grants.map((g, j) =>
+                        i === j ? { ...g, [k]: Number(e.target.value) } : g,
+                      ),
+                    })
+                  }
+                />
+              </label>
+            ))}
+            <FormButton
+              onClick={() =>
+                change({ grants: cfg.grants.filter((_, j) => i !== j) })
+              }
+            >
+              제외
+            </FormButton>
+          </div>
+        ))}
+        <FormButton
+          onClick={() =>
+            change({
+              grants: [
+                ...cfg.grants,
+                { actor: '', free: 0, prepaid: 0, limit: 0 },
+              ],
+            })
+          }
+        >
+          사용자 추가
+        </FormButton>
+      </details>
       <label>
         <input
           type="checkbox"
