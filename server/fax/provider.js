@@ -1,4 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { TelnyxFaxProvider } from './telnyxProvider.js'
+export { toE164, mapTelnyxFailureReason, mapTelnyxWebhookEvent } from './telnyxProvider.js'
+export {
+  telnyxRealSendAllowed,
+  telnyxUserFeatureVisible,
+  recipientInAllowlist,
+  realSendGateMessage,
+  allowlistRejectMessage,
+} from './telnyxGates.js'
 
 export const scenarios = [
   'success',
@@ -24,17 +33,8 @@ export function mockAllowed(env = process.env) {
     env.FAX_REAL_SEND_ENABLED !== 'true'
   )
 }
-export function number(raw) {
-  const normalized = String(raw ?? '')
-    .replace(/[\s-]/g, '')
-    .replace(/^\+82\(0\)/, '0')
-    .replace(/^\+82/, '0')
-  return /^(?:02\d{7,8}|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4]|70)\d{7,8}|050\d{8,9})$/.test(
-    normalized,
-  )
-    ? normalized
-    : null
-}
+export { number } from './faxPhone.js'
+import { number } from './faxPhone.js'
 export const finalStates = ['SUCCESS', 'FAILED', 'PARTIAL_SUCCESS', 'CANCELED']
 export class MockFaxProvider {
   getCapabilities() {
@@ -47,7 +47,9 @@ export class MockFaxProvider {
     return (BigInt(pages) * BigInt(unit)).toString()
   }
   normalizeStatus(value) {
-    return [...finalStates, 'ACCEPTED', 'SENDING'].includes(value)
+    return [...finalStates, 'ACCEPTED', 'SENDING', 'SUBMITTING', 'QUEUED'].includes(
+      value,
+    )
       ? value
       : 'UNKNOWN'
   }
@@ -98,4 +100,8 @@ export class MockFaxProvider {
     }
   }
 }
-export const providers = new Map([['mock', new MockFaxProvider()]])
+
+export const providers = new Map([
+  ['mock', new MockFaxProvider()],
+  ['telnyx', new TelnyxFaxProvider()],
+])

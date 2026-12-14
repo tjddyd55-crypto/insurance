@@ -18,6 +18,7 @@ type Config = {
   sender: string
   scenario: string
   provider: string
+  realSend?: boolean
 }
 type Row = {
   id: string
@@ -49,6 +50,22 @@ type ResponseData = {
   available: boolean
   scenarios: string[]
   providers: string[]
+  real?: boolean
+  gates?: {
+    envProvider: boolean
+    envRealSend: boolean
+    configRealSend: boolean
+    allRealSend: boolean
+  }
+  connectionStatus?: {
+    presence: Record<string, boolean>
+    fromNumberConfigured: boolean
+    fromMasked?: string | null
+    applicationActive: boolean | 'unavailable'
+    krWhitelisted: boolean | 'unavailable'
+    balance: string
+    applicationName: string | null
+  } | null
 }
 const fields = {
   price: '모의 장당 이용료(원)',
@@ -119,12 +136,49 @@ export default function FaxAdmin() {
   )
   return (
     <section className="grid gap-4 p-4">
-      <h2>팩스관리 · 실발송 OFF</h2>
+      <h2>팩스관리 · 실발송 {data.real ? 'ON' : 'OFF'}</h2>
       <strong>
-        모의 발송 현황 ·{' '}
-        {data.available && cfg.enabled ? '모의 연결 가능' : '비활성화'} · 실제
+        {data.real ? 'Telnyx 실발송 가능' : '모의/대기'} ·{' '}
+        {data.available && cfg.enabled ? '기능 활성' : '비활성화'} · 사용자
         과금 없음
       </strong>
+      {data.gates ? (
+        <p className="text-sm">
+          환경 게이트 · provider={data.gates.envProvider ? 'telnyx' : '—'} ·
+          FAX_REAL_SEND=
+          {data.gates.envRealSend ? 'true' : 'false'} · 설정 realSend=
+          {data.gates.configRealSend ? 'on' : 'off'} · 종합=
+          {data.gates.allRealSend ? '발송 가능' : '차단'}
+        </p>
+      ) : null}
+      {data.connectionStatus ? (
+        <div className="text-sm grid gap-1 border border-[var(--border-default)] p-3 rounded bg-[var(--bg-surface)]">
+          <p>Telnyx 연결 상태</p>
+          <p>
+            API 키 {data.connectionStatus.presence.apiKey ? '설정됨' : '없음'} ·
+            connection {data.connectionStatus.presence.connectionId ? '있음' : '없음'}{' '}
+            · 발신번호{' '}
+            {data.connectionStatus.fromNumberConfigured
+              ? data.connectionStatus.fromMasked
+              : '미설정'}
+          </p>
+          <p>
+            앱 활성{' '}
+            {data.connectionStatus.applicationActive === 'unavailable'
+              ? 'unavailable'
+              : data.connectionStatus.applicationActive
+                ? 'yes'
+                : 'no'}
+            {' · KR 허용 '}
+            {data.connectionStatus.krWhitelisted === 'unavailable'
+              ? 'unavailable'
+              : data.connectionStatus.krWhitelisted
+                ? 'yes'
+                : 'no'}
+          </p>
+          <p>잔액 · {data.connectionStatus.balance}</p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <FormButton
           onClick={() => {
@@ -294,8 +348,18 @@ export default function FaxAdmin() {
           checked={cfg.enabled}
           onChange={(e) => change({ enabled: e.target.checked })}
         />{' '}
-        테스트 환경 사용
+        팩스 기능 사용
       </label>
+      {cfg.provider === 'telnyx' ? (
+        <label>
+          <input
+            type="checkbox"
+            checked={cfg.realSend === true}
+            onChange={(e) => change({ realSend: e.target.checked })}
+          />{' '}
+          Telnyx 실발송 (환경 변수 게이트 추가 필요)
+        </label>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
           공급업체
