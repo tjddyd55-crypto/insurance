@@ -39,10 +39,10 @@ export function assertCustomerDataRecord(
   const listIndex = options?.listIndex
   const context = options?.context
   const label =
-    listIndex != null && listIndex >= 0 ? `목록 인덱스 ${listIndex}` : context ? context : '고객 데이터'
+    listIndex != null && listIndex >= 0 ? `목록 인덱스 ${listIndex}` : '고객 데이터'
 
   if (!c || typeof c !== 'object') {
-    console.error('[customersApi] ❌ invalid customer object:', label, c)
+    console.error('[customersApi] ❌ invalid customer object:', label)
     throw new ApiError(
       listIndex != null && listIndex >= 0
         ? `고객 목록 ${listIndex}번째 항목이 유효하지 않습니다.`
@@ -56,7 +56,7 @@ export function assertCustomerDataRecord(
       ? idRaw
       : Number(idRaw)
   if (!Number.isInteger(id) || id < 1) {
-    console.error('[customersApi] ❌ customer missing id:', label, c)
+    console.error('[customersApi] ❌ customer missing id:', label)
     throw new ApiError(
       listIndex != null && listIndex >= 0
         ? `고객 목록 ${listIndex}번째 항목에 id가 없습니다.`
@@ -252,8 +252,8 @@ export async function listCustomers(
         .map((row) => {
           try {
             return assertCustomerDataRecord(row)
-          } catch (e) {
-            console.error('[listCustomers] invalid row skipped', row, e)
+          } catch {
+            console.error('[listCustomers] invalid row skipped')
             return null
           }
         })
@@ -317,8 +317,8 @@ export async function searchCustomers(
         .map((row) => {
           try {
             return assertCustomerDataRecord(row)
-          } catch (e) {
-            console.error('[searchCustomers] invalid row skipped', row, e)
+          } catch {
+            console.error('[searchCustomers] invalid row skipped')
             return null
           }
         })

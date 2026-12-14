@@ -256,7 +256,7 @@ const CustomerListCard = memo(function CustomerListCard({
     typeof c.id !== 'number' ||
     !Number.isFinite(c.id)
   ) {
-    console.error('[CustomerListCard] Invalid customer render:', c)
+    console.error('[CustomerListCard] Invalid customer render')
     return null
   }
 
