@@ -23,7 +23,11 @@ export default function FaxPanel({
     ask(false)
     f.begin(
       f.docs.filter((d) =>
-        request ? d.request === request : !d.last || d.last.status === 'FAILED',
+        request
+          ? d.request === request
+          : !d.last ||
+            d.last.status === 'FAILED' ||
+            d.last.status === 'UNKNOWN',
       ),
     )
   }
@@ -117,6 +121,12 @@ export default function FaxPanel({
               </div>
             )
           })}
+          {confirm &&
+          f.ready.some((d) => d.last?.status === 'UNKNOWN') ? (
+            <p className="text-sm text-[var(--hint-text)]" role="status">
+              {f.unknownResendWarning}
+            </p>
+          ) : null}
           {confirm ? (
             <ul className="text-sm grid gap-1">
               {f.ready.map((d) => (

@@ -24,9 +24,22 @@ export function telnyxRealSendAllowed(config, env = process.env) {
   )
 }
 
+function mockDevAllowed(env = process.env) {
+  const stage = env.RAILWAY_ENVIRONMENT_NAME?.toLowerCase()
+  return (
+    (stage
+      ? ['development', 'dev'].includes(stage)
+      : ['test', 'development'].includes(env.NODE_ENV)) &&
+    env.FAX_FEATURE_ENABLED !== 'false' &&
+    (env.FAX_PROVIDER ?? 'mock') === 'mock' &&
+    env.FAX_REAL_SEND_ENABLED !== 'true'
+  )
+}
+
 /** @param {{ provider?: string, enabled?: boolean }} config @param {Record<string, string | undefined>} env */
 export function telnyxUserFeatureVisible(config, env = process.env) {
   if (!config?.enabled || env.FAX_FEATURE_ENABLED === 'false') return false
+  if (mockDevAllowed(env) && config.provider === 'mock') return true
   if (config.provider === 'telnyx' && env.FAX_PROVIDER === 'telnyx') return true
   return false
 }

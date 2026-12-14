@@ -149,12 +149,12 @@ export async function enqueue(db, row, actor, items, config, load = read) {
       'SELECT id,status FROM fax_jobs WHERE request_id=$1 AND revision=$2 ORDER BY created_at DESC LIMIT 1',
       [doc.request, doc.revision],
     )
+    const resendOk =
+      finalStates.includes(last.status) || last?.status === 'UNKNOWN'
     check(
       !last
         ? !item.previous
-        : finalStates.includes(last.status) &&
-            item.previous === last.id &&
-            item.resend === true,
+        : resendOk && item.previous === last.id && item.resend === true,
       '중복 요청이거나 재발송 확인이 필요합니다.',
     )
     const bytes = await load(doc)
@@ -315,24 +315,64 @@ export async function work(pool, resolve = resolveJobPdf) {
   return workTelnyx(pool, resolve)
 }
 
-export async function workTelnyx(pool, resolve) {
-  return tx(pool, async (db) => {
-    const config = await settings(db, true)
+const staleSubmittingReason = 'Telnyx 응답 확인 필요 (자동 재발송 없음)'
+
+async function reconcileStaleTelnyxSubmitting(pool) {
+  await tx(pool, async (db) => {
+    const config = await settings(db)
     if (!config.enabled || !telnyxRealSendAllowed(config)) return
+    await db.query(
+      `UPDATE fax_jobs SET status='UNKNOWN',reason=$1,updated_at=now()
+ WHERE provider='telnyx' AND status='SUBMITTING' AND provider_id IS NULL
+ AND updated_at<now()-interval '5 minutes'`,
+      [staleSubmittingReason],
+    )
+  })
+}
+
+export async function workTelnyx(pool, resolve) {
+  await reconcileStaleTelnyxSubmitting(pool)
+  const adapter = providers.get('telnyx')
+  if (!adapter) return
+
+  const work = await tx(pool, async (db) => {
+    const config = await settings(db, true)
+    if (!config.enabled || !telnyxRealSendAllowed(config)) return null
     const {
       rows: [job],
     } = await db.query(
       `SELECT * FROM fax_jobs WHERE provider='telnyx' AND completed_at IS NULL AND (
  (status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')
  OR status='QUEUED'
- OR (status='SUBMITTING' AND updated_at<now()-interval '5 minutes')
 ) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED`,
     )
-    if (!job) return
-    const adapter = providers.get('telnyx')
+    if (!job) return null
     if (job.status !== 'QUEUED') {
-      if (!job.provider_id) return
-      const polled = await adapter.getFaxStatus(job)
+      if (!job.provider_id) return null
+      return { kind: 'poll', jobId: job.id, snapshot: job }
+    }
+    const {
+      rows: [claimed],
+    } = await db.query(
+      `UPDATE fax_jobs SET status='SUBMITTING',updated_at=now() WHERE id=$1 AND status='QUEUED' AND provider_id IS NULL RETURNING *`,
+      [job.id],
+    )
+    if (!claimed) return null
+    return { kind: 'send', job: claimed, config }
+  })
+
+  if (!work) return
+
+  if (work.kind === 'poll') {
+    const polled = await adapter.getFaxStatus(work.snapshot)
+    await tx(pool, async (db) => {
+      const {
+        rows: [job],
+      } = await db.query(
+        `SELECT * FROM fax_jobs WHERE id=$1 AND completed_at IS NULL FOR UPDATE`,
+        [work.jobId],
+      )
+      if (!job || finalStates.includes(job.status)) return
       if (finalStates.includes(polled.status))
         await finish(db, job, polled, {
           providerStatus: polled.providerStatus,
@@ -342,40 +382,65 @@ export async function workTelnyx(pool, resolve) {
           `UPDATE fax_jobs SET status=$2,provider_status=COALESCE($3,provider_status),updated_at=now() WHERE id=$1 AND completed_at IS NULL`,
           [job.id, polled.status, polled.providerStatus ?? null],
         )
-      return
-    }
-    const {
-      rows: [claimed],
-    } = await db.query(
-      `UPDATE fax_jobs SET status='SUBMITTING',updated_at=now() WHERE id=$1 AND status='QUEUED' AND provider_id IS NULL RETURNING *`,
-      [job.id],
-    )
-    if (!claimed) return
-    const bytes = await resolve(db, claimed).catch(() => null)
-    if (
-      !bytes ||
-      hash(bytes) !== claimed.file_hash ||
-      config.blocked.includes(claimed.actor)
-    ) {
-      return finish(db, claimed, {
-        status: 'FAILED',
-        sent: 0,
-        reason: '권한 또는 최신 PDF 확인 필요',
-      })
-    }
-    try {
-      const result = await adapter.sendFax({
-        id: claimed.id,
-        recipient: claimed.recipient,
-        bytes,
-      })
+    })
+    return
+  }
+
+  const { job: claimed, config } = work
+  const bytes = await resolve(pool, claimed).catch(() => null)
+  if (
+    !bytes ||
+    hash(bytes) !== claimed.file_hash ||
+    config.blocked.includes(claimed.actor)
+  ) {
+    await tx(pool, async (db) => {
+      const {
+        rows: [job],
+      } = await db.query(
+        `SELECT * FROM fax_jobs WHERE id=$1 AND status='SUBMITTING' FOR UPDATE`,
+        [claimed.id],
+      )
+      if (job) {
+        await finish(db, job, {
+          status: 'FAILED',
+          sent: 0,
+          reason: '권한 또는 최신 PDF 확인 필요',
+        })
+      }
+    })
+    return
+  }
+
+  try {
+    const result = await adapter.sendFax({
+      id: claimed.id,
+      recipient: claimed.recipient,
+      bytes,
+    })
+    await tx(pool, async (db) => {
+      const {
+        rows: [job],
+      } = await db.query(
+        `SELECT * FROM fax_jobs WHERE id=$1 AND status='SUBMITTING' FOR UPDATE`,
+        [claimed.id],
+      )
+      if (!job) return
       await db.query(
-        `UPDATE fax_jobs SET provider_id=$2,status='ACCEPTED',provider_status=$3,updated_at=now() WHERE id=$1`,
+        `UPDATE fax_jobs SET provider_id=$2,status='ACCEPTED',provider_status=$3,updated_at=now() WHERE id=$1 AND status='SUBMITTING'`,
         [claimed.id, result.providerId, result.providerStatus ?? 'queued'],
       )
-    } catch (err) {
+    })
+  } catch (err) {
+    await tx(pool, async (db) => {
+      const {
+        rows: [job],
+      } = await db.query(
+        `SELECT * FROM fax_jobs WHERE id=$1 AND status='SUBMITTING' FOR UPDATE`,
+        [claimed.id],
+      )
+      if (!job) return
       if (err.faxHttpStatus >= 400 && err.faxHttpStatus < 500) {
-        await finish(db, claimed, {
+        await finish(db, job, {
           status: 'FAILED',
           sent: 0,
           reason: err.message || '요청이 거부되었습니다.',
@@ -383,9 +448,9 @@ export async function workTelnyx(pool, resolve) {
         return
       }
       await db.query(
-        `UPDATE fax_jobs SET status='UNKNOWN',reason=$2,updated_at=now() WHERE id=$1`,
-        [claimed.id, 'Telnyx 응답 확인 필요 (자동 재발송 없음)'],
+        `UPDATE fax_jobs SET status='UNKNOWN',reason=$2,updated_at=now() WHERE id=$1 AND status='SUBMITTING'`,
+        [claimed.id, staleSubmittingReason],
       )
-    }
-  })
+    })
+  }
 }
