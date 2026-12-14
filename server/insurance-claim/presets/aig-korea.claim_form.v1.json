@@ -805,13 +805,13 @@
       "placements": [
         {
           "x": 108,
-          "y": 488.2,
-          "width": 186,
-          "height": 15,
-          "fontSize": 9,
+          "y": 450,
+          "page": 0,
           "align": "left",
-          "minFontSize": 6,
-          "page": 0
+          "width": 186,
+          "height": 28,
+          "fontSize": 9,
+          "minFontSize": 6
         }
       ]
     },
