@@ -1,3 +1,4 @@
+import { deletableCaseSql } from '../claimDeletionPolicy.js'
 import { editableCaseSql, isClaimCaseEditable } from '../claimEditPolicy.js'
 import { claimPdfSignatureFingerprint } from '../claimPdfInputFingerprint.js'
 /** @typedef {{ clause: string, params: unknown[] }} ClaimCaseScope */
@@ -123,7 +124,7 @@ export async function getCaseById(pool, gaId, caseId, scope) {
 export async function listUnassignedCompanyClaimDrafts(pool, gaId, scope) {
   const { sql, params } = scopedCaseWhere(scope, gaId)
   const { rows } = await pool.query(
-    `SELECT k.id, k.customer_id AS "customerId", c.name AS "customerName",
+    `SELECT k.id, (${deletableCaseSql}) AS "canDelete", k.customer_id AS "customerId", c.name AS "customerName",
        k.status, k.created_at AS "createdAt", k.updated_at AS "updatedAt",
        k.common_data->'claimData'->>'claimType' AS "claimType",
        LEFT(COALESCE(k.common_data->'claimData'->>'claimDescription',
@@ -208,13 +209,6 @@ export async function updateCaseDraft(pool, gaId, caseId, patch, scope, expected
 }
 
 export async function softDeleteCase(pool, gaId, caseId, deletedBy, scope) {
-  const current = await getCaseById(pool, gaId, caseId, scope)
-  if (!current) return null
-  if (!['draft', 'signature_pending', 'ready'].includes(current.status)) {
-    const error = new Error('작성 중인 청구 건만 삭제할 수 있습니다.')
-    error.code = 'CLAIM_CASE_NOT_DELETABLE'
-    throw error
-  }
   const p = scope.params.length
   const idPh = `$${p + 1}`
   const gaPh = `$${p + 2}`
@@ -222,7 +216,7 @@ export async function softDeleteCase(pool, gaId, caseId, deletedBy, scope) {
   const { rows } = await pool.query(
     `UPDATE insurance_claim_cases k SET deleted_at = NOW(), deleted_by = ${deletedByPh}, updated_at = NOW()
      WHERE k.id = ${idPh} AND k.ga_id = ${gaPh} AND k.deleted_at IS NULL
-       AND k.status IN ('draft', 'signature_pending', 'ready') AND (${scope.clause})
+       AND (${deletableCaseSql}) AND (${scope.clause})
      RETURNING k.id`,
     [...scope.params, caseId, gaId, deletedBy ?? null],
   )

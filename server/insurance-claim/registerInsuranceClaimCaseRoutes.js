@@ -314,16 +314,37 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
     try {
       const caseId = parsePositiveInt(req.params.id)
       if (caseId == null) return res.status(400).json({ message: '잘못된 청구 건 ID입니다.' })
-      const current = await getCaseScoped(pool, req, caseId)
-      if (!current) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
-      if (current.status !== 'draft') {
-        return res.status(409).json({ message: '작성 중(draft) 상태의 청구 건만 삭제할 수 있습니다.' })
-      }
+      const gaId = req.insuranceClaimGaId
+      const caseScope = parseCaseScope(req)
       const deletedBy = resolveClaimActorUserId(req)
       const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
-      const scope = buildClaimRequestScopeWhere(req)
-      await softDeleteAllCaseRequests(pool, req.insuranceClaimGaId, caseId, deletedBy, scope)
-      await softDeleteCase(pool, req.insuranceClaimGaId, caseId, deletedBy, parseCaseScope(req))
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        // Serialize with the provider's settings FOR UPDATE before it reads the case.
+        await client.query('SELECT id FROM fax_settings WHERE id=1 FOR SHARE')
+        const current = await getCaseById(client, gaId, caseId, caseScope)
+        if (!current) {
+          await client.query('ROLLBACK')
+          return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        }
+        await client.query('SELECT id FROM insurance_claim_cases WHERE id=$1 AND ga_id=$2 FOR UPDATE', [caseId, gaId])
+        const children = await client.query(
+          'SELECT id FROM insurance_claim_requests WHERE case_id=$1 AND ga_id=$2 AND deleted_at IS NULL FOR UPDATE',
+          [caseId, gaId],
+        )
+        const deleted = await softDeleteCase(client, gaId, caseId, deletedBy, caseScope)
+        if (!deleted || await softDeleteAllCaseRequests(client, gaId, caseId, deletedBy, buildClaimRequestScopeWhere(req)) !== children.rowCount) {
+          await client.query('ROLLBACK')
+          return res.status(409).json({ message: '발송 중이거나 보존 대상인 청구는 삭제할 수 없습니다.' })
+        }
+        await client.query('COMMIT')
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally {
+        client.release()
+      }
       res.json({ ok: true })
     } catch (error) {
       handleDbError(error, req, res)

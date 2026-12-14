@@ -967,6 +967,32 @@
   gap: 12px;
 }
 
+.insurance-claim-customer-manage-page .insurance-claim-shell__header {
+  padding-inline: 0;
+  margin-inline: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.claim-history-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.claim-history-line h2 { margin: 0; }
+.claim-case-manage__item-main { width: 100%; overflow-wrap: anywhere; }
+.claim-case-manage__item-main p, .claim-history-line > span:not(.claim-badge) {
+  margin: 3px 0;
+  font-size: .875rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+.claim-case-manage__item-main p.claim-history-summary {
+  color: inherit;
+  font-size: 1rem;
+  margin-block: 12px;
+}
 .claim-case-manage__item {
   display: flex;
   flex-wrap: wrap;
@@ -979,6 +1005,7 @@
 }
 
 .claim-case-manage__item-actions {
+  margin-inline-start: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

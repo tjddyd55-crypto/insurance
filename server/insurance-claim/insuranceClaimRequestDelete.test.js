@@ -111,3 +111,13 @@ test('deleteClaimRequestStoredFiles continues after individual delete failure', 
   assert.equal(result.failed.length, 1)
   assert.equal(result.failed[0].key, 'fail-key')
 })
+
+test('history only advertises deletion when the database explicitly authorizes the row', async () => {
+  const pool = { query: async () => ({ rows: [
+    row({ id: 1, status: 'downloaded', can_delete: true }),
+    row({ id: 2, status: 'generated', can_delete: false }),
+    row({ id: 3, status: 'draft' }),
+  ] }) }
+  const history = await list(pool, 3, OPEN_SCOPE)
+  assert.deepEqual(history.map(item => item.canDelete), [true, false, false])
+})
