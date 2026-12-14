@@ -56,7 +56,7 @@ export function ensureValidPdfFieldKeyBase(baseRaw: string): string {
  */
 export function genPdfFieldKeyFromLabel(label: string, existing: ReadonlySet<string>): string {
   const slug = slugFromPdfFieldLabel(label)
-  let base = ensureValidPdfFieldKeyBase(slug)
+  const base = ensureValidPdfFieldKeyBase(slug)
   if (!existing.has(base)) return base
   for (let i = 2; i < 200; i += 1) {
     const candidate = `${base}_${i}`.slice(0, MAX_FIELD_KEY_LEN)

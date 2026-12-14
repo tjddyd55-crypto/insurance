@@ -86,7 +86,7 @@ function reduce(prev: DesktopUpdateState, payload: DesktopUpdatePayload): Deskto
         dismissedAvailable: false,
         dismissedDownloaded: false,
       }
-    case 'available':
+    case 'available': {
       const formattedNotes = payload.releaseNotes
         ? formatReleaseNotes(payload.releaseNotes)
         : null
@@ -100,6 +100,7 @@ function reduce(prev: DesktopUpdateState, payload: DesktopUpdatePayload): Deskto
             : null,
         errorMessage: null,
       }
+    }
     case 'not-available':
       return {
         ...prev,

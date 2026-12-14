@@ -326,7 +326,7 @@ export function PdfCoordinateEditor({
 
         const prevType = f.fieldType
         const newType = patch.fieldType
-        let next: PdfFieldSpec = nextBase
+        const next: PdfFieldSpec = nextBase
 
         if (newType !== 'radio' && newType !== 'checkbox') {
           next.options = null
