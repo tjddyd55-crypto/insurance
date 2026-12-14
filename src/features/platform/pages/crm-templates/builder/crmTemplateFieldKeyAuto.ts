@@ -109,7 +109,7 @@ export function normalizeCrmTemplateDraftKeys(
 
   const columnKeys = new Set<string>()
   const listColumns = draft.listColumns.map((c) => {
-    let sourceFieldKey = c.sourceFieldKey.trim()
+    const sourceFieldKey = c.sourceFieldKey.trim()
     let columnKey = c.columnKey.trim()
     if (!columnKey && sourceFieldKey) {
       columnKey = sourceFieldKeyToColumnKey(sourceFieldKey, columnKeys)

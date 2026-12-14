@@ -6,7 +6,7 @@ import { TextStyle } from '@tiptap/extension-text-style'
 import Underline from '@tiptap/extension-underline'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor, type Editor } from '@tiptap/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NoticeLinkPreview } from '../extensions/NoticeLinkPreviewExtension'
 import { ResizableImage } from '../extensions/ResizableImageExtension'
 import { insertNoticeLinkPreview, isStandaloneUrl, applyNoticeAlign, isNoticeAlignActive } from '../utils/adminNoticeEditorUtils'
@@ -110,9 +110,7 @@ export function AdminNoticeRichEditor({
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const editorRef = useRef<Editor | null>(null)
   const linkPreviewTokenRef = useRef(linkPreviewToken)
-  linkPreviewTokenRef.current = linkPreviewToken
   const noticeApiVariantRef = useRef(noticeApiVariant)
-  noticeApiVariantRef.current = noticeApiVariant
 
   const editor = useEditor({
     extensions: [
@@ -162,7 +160,11 @@ export function AdminNoticeRichEditor({
     },
   })
 
-  editorRef.current = editor
+  useLayoutEffect(() => {
+    linkPreviewTokenRef.current = linkPreviewToken
+    noticeApiVariantRef.current = noticeApiVariant
+    editorRef.current = editor
+  }, [linkPreviewToken, noticeApiVariant, editor])
 
   useEffect(() => {
     if (!editor) {

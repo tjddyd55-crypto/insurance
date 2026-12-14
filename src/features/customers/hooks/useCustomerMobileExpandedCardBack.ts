@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 
 import { isCustomerWorkspaceSideDetailPath } from '../utils/customerWorkspaceNavigation'
 
@@ -35,9 +35,11 @@ export function useCustomerMobileExpandedCardBack({
   const collapseFromPopstateRef = useRef(false)
   const clearMobileModalRef = useRef(clearMobileModal)
 
-  expandedIdRef.current = expandedId
-  activeMobileModalRef.current = activeMobileModal
-  clearMobileModalRef.current = clearMobileModal
+  useLayoutEffect(() => {
+    expandedIdRef.current = expandedId
+    activeMobileModalRef.current = activeMobileModal
+    clearMobileModalRef.current = clearMobileModal
+  }, [expandedId, activeMobileModal, clearMobileModal])
 
   const backHandlingEnabled =
     isMobile &&

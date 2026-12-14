@@ -153,7 +153,7 @@ export async function deleteUserSendSession(token: string, sendSessionId: string
 export function buildCustomerPublicSignUrl(linkCode: string): string {
   const raw = String(linkCode ?? '').trim()
   const path = `/contracts/sign/${encodeURIComponent(raw)}`
-  let base = getPublicOrigin().trim().replace(/\/$/, '')
+  const base = getPublicOrigin().trim().replace(/\/$/, '')
   if (!base || base.startsWith('file:')) {
     return path
   }
