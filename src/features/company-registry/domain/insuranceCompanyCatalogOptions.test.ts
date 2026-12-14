@@ -98,3 +98,21 @@ it('공백과 일반 명칭 차이로 같은 일반보험사를 중복 추가하
   expect(options.some(row => row.companyCode === 'INS_GEN')).toBe(true)
   expect(options.some(row => row.name === '삼성화재 일반')).toBe(false)
 })
+
+it('known life insurer aliases appear once and preserve a unique existing directory code', () => {
+  const catalog = [
+    site('처브라이프생명', 'life'), site('처브생명', 'life'),
+    site('미래에셋생명', 'life'), site('미래에셋', 'life'),
+    site('메트라이프생명', 'life'), site('메트라이프', 'life'),
+    site('IBK연금보험', 'life'), site('ibk연금', 'life'),
+    site('KB라이프생명', 'life'), site('kb라이프', 'life'),
+    site('AIA생명', 'life'),
+  ]
+  const directory = [dirEntry('처브생명', 'INS_CHUBB')]
+  const options = buildInsuranceCompanyPickerOptions(directory, catalog, 'LIFE')
+  expect(options).toHaveLength(6)
+  expect(options.filter(row => row.name.includes('처브'))).toEqual([
+    { name: '처브생명', companyCode: 'INS_CHUBB', tel: '1588-0000' },
+  ])
+  expect(options.some(row => row.name === 'AIA생명')).toBe(true)
+})
