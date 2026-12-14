@@ -2,12 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadClaimFieldPresetById, resolvePresetManifestForCompany } from './claimFieldPresetService.js'
 
-test('bnp-cardif-life.claim_form.v1 — manifest·로드·필드 29개', async () => {
+test('bnp-cardif-life.claim_form.v1 — manifest·로드·필드 27개', async () => {
   assert.equal(resolvePresetManifestForCompany('BNP파리바카디프생명', 'claim_form')?.presetId, 'bnp-cardif-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('BNP파리바카디프손해보험', 'claim_form')?.presetId, 'bnp-cardif-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('bnp-cardif-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 29)
+  assert.equal(preset.fields.length, 27)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
