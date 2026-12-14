@@ -48,7 +48,6 @@ export default function CustomerEditForm({
   customerId,
   editForm,
   setEditForm,
-  onEditSubmit: _onEditSubmit,
   onEditSaveRequest,
   saving = false,
   statusText,
