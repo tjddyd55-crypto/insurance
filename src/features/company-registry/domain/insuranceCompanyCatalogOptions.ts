@@ -10,6 +10,26 @@ function normalizeCompanyName(value: string): string {
   return String(value ?? '').trim().normalize('NFKC')
 }
 
+// Known aliases only; never collapse different insurers by a generic suffix rule.
+const LIFE_ALIAS_GROUPS = [
+  ['처브생명', '처브라이프', '처브라이프생명'],
+  ['미래에셋', '미래에셋생명'],
+  ['메트라이프', '메트라이프생명'],
+  ['신한라이프', '신한라이프생명'],
+  ['IBK연금', 'IBK연금보험', 'IBK라이프'],
+  ['KB라이프', 'KB라이프생명'],
+  ['AIA생명', 'AIA라이프'],
+]
+
+function pickerIdentity(category: InsuranceCategory, name: string): string {
+  const key = normalizeCompanyName(name).replace(/\s+/g, '').toLowerCase()
+  if (category !== 'LIFE') return key
+  const group = LIFE_ALIAS_GROUPS.find((names) =>
+    names.some((alias) => alias.toLowerCase() === key),
+  )
+  return group ? group[0].toLowerCase() : key
+}
+
 function insurerSiteCategoryToInsurance(category: InsurerSiteCategory): InsuranceCategory {
   return category === 'life' ? 'LIFE' : 'NON_LIFE'
 }
@@ -100,8 +120,15 @@ export function buildInsuranceCompanyPickerOptions(
     })
 
   for (const site of activeSites) {
-    const binding = resolveCatalogSiteDirectoryBinding(directory, category, site.name)
-    const nameKey = normalizeCompanyName(binding.companyName)
+    const exact = resolveCatalogSiteDirectoryBinding(directory, category, site.name)
+    const aliases = directory.filter((entry) =>
+      canonicalInsuranceCategoryForFilter(entry.category, entry.name ?? '') === canonicalInsuranceCategoryForFilter(category) &&
+      pickerIdentity(category, entry.name) === pickerIdentity(category, site.name),
+    )
+    const binding = exact.companyId == null && exact.ambiguousDirectoryMatches === 0 && aliases.length === 1
+      ? resolveCatalogSiteDirectoryBinding(directory, category, aliases[0].name)
+      : exact
+    const nameKey = pickerIdentity(category, binding.companyName)
     if (seenCatalogNames.has(nameKey)) continue
     seenCatalogNames.add(nameKey)
     options.push({
@@ -117,7 +144,7 @@ export function buildInsuranceCompanyPickerOptions(
       if (canonicalInsuranceCategoryForFilter(entry.category, entry.name ?? '') !== filterKey) {
         continue
       }
-      const nameKey = normalizeCompanyName(entry.name)
+      const nameKey = pickerIdentity(category, entry.name)
       if (seenCatalogNames.has(nameKey)) continue
       seenCatalogNames.add(nameKey)
       options.push({
