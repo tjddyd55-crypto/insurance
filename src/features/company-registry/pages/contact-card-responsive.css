@@ -103,21 +103,46 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card {
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card {
   container-type: inline-size;
   box-sizing: border-box;
   min-width: 0;
 }
-.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row {
-  grid-template-columns: minmax(0, 76px) minmax(0, 0.7fr) minmax(0, 1.6fr) 60px;
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .position,
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(> .company-card-row__name-slot) .label,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .position,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(> .company-card-row__name-slot) .label {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  overflow: visible;
+  text-overflow: clip;
 }
-.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row .position,
-.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row .name,
-.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row .phone {
+
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .name,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .name {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row--visit .value,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row--visit .value {
   white-space: normal;
   overflow-wrap: anywhere;
   overflow: visible;
   text-overflow: clip;
+}
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
+.pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
+.mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  white-space: nowrap;
 }
 .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .actions-mini {
   flex-wrap: nowrap;
@@ -126,19 +151,44 @@
   flex-wrap: wrap;
 }
 @container (max-width: 340px) {
-  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row {
-    grid-template-columns: minmax(0, 70px) minmax(0, 1fr) 60px;
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card {
+    /* 1열 폭만 살짝 줄여 전화 열(1fr)에 여유 — 380+ 폭은 이 쿼리 밖이라 동일 */
+    --company-card-row-cols: minmax(44px, 52px) max-content minmax(0, 1fr) 28px 28px;
+    --company-card-row-gap: 8px;
   }
-  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row-main {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
+
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .position,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .position {
+    max-width: 52px;
   }
-  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row {
-    grid-template-columns: minmax(0, 76px) minmax(0, 1fr) 60px;
+
+  /* 기본 연락처: 가능하면 한 줄, 정말 좁을 때만 하이픈 뒤 줄바꿈 */
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value {
+    white-space: nowrap;
+    overflow: visible;
+    overflow-wrap: normal;
+    word-break: keep-all;
+    text-overflow: clip;
   }
-  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row .label {
-    width: auto;
+
+  /* 담당자 전화: 말줄임 금지 — 기본 연락처와 동일하게 하이픈 뒤 줄바꿈 */
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone:not(.phone--empty),
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone:not(.phone--empty) {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: normal;
+    word-break: keep-all;
+    text-overflow: clip;
+  }
+}
+
+@container (max-width: 306px) {
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: keep-all;
   }
 }
