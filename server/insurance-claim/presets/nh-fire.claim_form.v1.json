@@ -1485,9 +1485,9 @@
       },
       "placements": [
         {
-          "x": 357.81,
+          "x": 463.5,
           "y": 351.13,
-          "width": 11.99,
+          "width": 191,
           "height": 24.9,
           "positionAnchor": "center",
           "fontSize": 9.0
