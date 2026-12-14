@@ -21,6 +21,7 @@ export const AI_SEMANTIC_BUSINESS_FIELDS_RAW = [
 
   // todos
   { key:'todo.id', label:'할일 내부 ID', description:'할일 레코드 내부 ID.', valueType:'integer', storage:{table:'todos',column:'id'}, systemManaged:true, privacyLevel:'internal' },
+  { key:'todo.weeklyFocusWeekStart', label:'주간 집중 할 일의 시작일', description:'주간 집중 할 일의 시작일 (스키마 확인 전용).', valueType:'date', storage:{table:'todos',column:'weekly_focus_week_start'}, privacyLevel:'internal', capabilities:{read:false} },
   { key:'todo.tenantId', label:'할일 테넌트', description:'할일 데이터의 내부 테넌트 ID.', valueType:'integer', storage:{table:'todos',column:'tenant_id'}, systemManaged:true, privacyLevel:'internal' },
   { key:'todo.gaId', label:'할일 GA', description:'할일 데이터의 GA 조직 ID.', valueType:'integer', storage:{table:'todos',column:'ga_id'}, systemManaged:true, privacyLevel:'internal' },
   { key:'todo.ownerUserId', label:'할일 소유자', description:'할일을 소유한 사용자 ID.', valueType:'string', storage:{table:'todos',column:'owner_user_id'}, systemManaged:true, privacyLevel:'internal' },
@@ -225,6 +226,7 @@ export const AI_SEMANTIC_BUSINESS_FIELDS_RAW = [
   { key:'paymentContract.customerId', label:'카드결제 고객 ID', description:'결제 대상 계약의 고객 ID.', valueType:'integer', storage:{table:'customer_card_payment_contracts',column:'customer_id'}, systemManaged:true, privacyLevel:'internal' },
   { key:'paymentContract.paymentCardId', label:'결제 카드 ID', description:'계약에 연결된 결제 카드 ID.', valueType:'integer', storage:{table:'customer_card_payment_contracts',column:'payment_card_id'}, capabilities:{read:true,input:true,update:true} },
   { key:'paymentContract.insuranceCompany', label:'결제 보험회사', description:'계약의 보험회사.', valueType:'string', storage:{table:'customer_card_payment_contracts',column:'insurance_company'}, capabilities:{read:true,input:true,update:true} },
+  { key:'paymentContract.insuranceCompanyId', label:'카드 수납 계약의 보험회사 식별자', description:'카드 수납 계약의 보험회사 식별자 (스키마 확인 전용).', valueType:'integer', storage:{table:'customer_card_payment_contracts',column:'insurance_company_id'}, privacyLevel:'internal', capabilities:{read:false} },
   { key:'paymentContract.policyNumber', label:'증권번호', description:'보험계약 증권번호.', valueType:'string', storage:{table:'customer_card_payment_contracts',column:'policy_number'}, privacyLevel:'identifying', capabilities:{read:true,input:true,update:true} },
   { key:'paymentContract.productName', label:'보험상품명', description:'보험계약 상품명.', valueType:'string', storage:{table:'customer_card_payment_contracts',column:'product_name'}, capabilities:{read:true,input:true,update:true} },
   { key:'paymentContract.premiumAmount', label:'보험료', description:'계약 월 보험료 또는 수납 대상 보험료 금액.', valueType:'number', storage:{table:'customer_card_payment_contracts',column:'premium_amount'}, capabilities:{read:true,input:true,update:true} },

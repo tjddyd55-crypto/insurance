@@ -14,6 +14,7 @@ import { auditSemanticCatalogAgainstDatabaseCatalog } from './semanticCatalogAud
 
 const KNOWN_DB_COLUMNS = {
   customers: [
+    'contract_status',
     'id','user_id','name','ssn','phone','carrier','address','height','weight','job','driving','medical',
     'created_at','ga_id','car_number','car_model','car_year','renewal_date','deleted_at','gender',
     'insurance_age','next_age_date','is_driver','car_type','notes','is_favorite','sms_opt_out',
@@ -23,6 +24,7 @@ const KNOWN_DB_COLUMNS = {
     'business_address','business_memo',
   ],
   customer_cars: [
+    'insurance_company',
     'id','customer_id','user_id','ga_id','car_type','car_number','car_model','car_year','renewal_date',
     'memo','is_primary','sort_order','created_at','updated_at',
   ],
@@ -41,6 +43,7 @@ const KNOWN_DB_COLUMNS = {
     'contact_result','follow_up_status','next_contact_date','follow_up_note',
   ],
   todos: [
+    'weekly_focus_week_start',
     'id','tenant_id','ga_id','owner_user_id','assignee_user_id','title','description','due_date','due_time',
     'status','priority','source_type','source_id','related_entity_type','related_entity_id','metadata',
     'created_at','updated_at','completed_at','canceled_at',
@@ -92,6 +95,7 @@ const KNOWN_DB_COLUMNS = {
     'created_by','updated_by','created_at','updated_at','deleted_at',
   ],
   customer_card_payment_contracts: [
+    'insurance_company_id',
     'id','ga_id','owner_user_id','customer_id','payment_card_id','insurance_company','policy_number',
     'product_name','premium_amount','payment_day','memo','status','last_completed_at','created_by',
     'updated_by','created_at','updated_at','deleted_at',
@@ -150,6 +154,15 @@ describe('AI semantic data catalog SSOT', () => {
     assert.match(prompt, /고객 성별/)
     assert.match(prompt, /canonical\(male,female\)/)
     assert.match(prompt, /free-form wording semantically/)
+  })
+
+  it('keeps schema-only fields out of AI queries and mutations', () => {
+    for (const key of ['customer.contractStatus', 'vehicle.insuranceCompany', 'todo.weeklyFocusWeekStart', 'paymentContract.insuranceCompanyId']) {
+      const field = getAiSemanticField(key)
+      assert.equal(field.genericReadAllowed, false)
+      assert.deepEqual(field.capabilities, { read: false, filter: false, input: false, update: false })
+      assert.equal(field.query, null)
+    }
   })
 
   it('covers every known column in all managed customer tables', () => {
