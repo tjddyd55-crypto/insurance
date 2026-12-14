@@ -23,7 +23,11 @@ export default function FaxPanel({
     ask(false)
     f.begin(
       f.docs.filter((d) =>
-        request ? d.request === request : !d.last || d.last.status === 'FAILED',
+        request
+          ? d.request === request
+          : !d.last ||
+            d.last.status === 'FAILED' ||
+            d.last.status === 'UNKNOWN',
       ),
     )
   }
@@ -32,7 +36,8 @@ export default function FaxPanel({
       {f.docs.map((d) => (
         <div key={d.request} className="flex flex-wrap items-center gap-2">
           <small>
-            {d.company} · 모의 {status(d)}
+            {d.company} · {status(d)}
+            {f.mockMode ? ' · 모의' : ''}
           </small>
           {!summary && !locked(d) && (
             <FormButton
@@ -52,7 +57,7 @@ export default function FaxPanel({
       )}
       {!!f.history.length && (
         <details>
-          <summary>모의 발송내역 {f.history.length}건</summary>
+          <summary>발송내역 {f.history.length}건</summary>
           {f.history.map((j) => (
             <p key={j.id}>
               {j.company} ·{' '}
@@ -73,7 +78,13 @@ export default function FaxPanel({
         ariaLabel="팩스 발송"
       >
         <div className="grid gap-3 max-h-[70vh] overflow-y-auto">
-          <strong>팩스 {mode === 0 ? '일괄 ' : ''}발송 · 모의 테스트</strong>
+          <strong>
+            팩스 {mode === 0 ? '일괄 ' : ''}발송
+            {f.mockMode ? ' · 모의 테스트' : ''}
+          </strong>
+          {f.disclaimer ? (
+            <p className="text-sm text-[var(--text-secondary)]">{f.disclaimer}</p>
+          ) : null}
           {items.map((d) => {
             const value = f.selected.find((x) => x.request === d.request)
             if (confirm && !value?.recipient.trim()) return null
@@ -110,7 +121,32 @@ export default function FaxPanel({
               </div>
             )
           })}
-          <p>{f.invalid ? '팩스번호를 확인해 주세요.' : f.message}</p>
+          {confirm &&
+          f.ready.some((d) => d.last?.status === 'UNKNOWN') ? (
+            <p className="text-sm text-[var(--hint-text)]" role="status">
+              {f.unknownResendWarning}
+            </p>
+          ) : null}
+          {confirm ? (
+            <ul className="text-sm grid gap-1">
+              {f.ready.map((d) => (
+                <li key={d.request}>
+                  {d.company} · {d.recipient} · {d.fileName ?? '청구서.pdf'} ·{' '}
+                  {d.pages}쪽 ·{' '}
+                  {f.costConfirmed && f.unit != null
+                    ? `예상 ${BigInt(d.pages) * BigInt(f.unit)}원`
+                    : '예상 비용 미확정 (테스트)'}
+                </li>
+              ))}
+              {f.excluded.map((d) => (
+                <li key={'x' + d.request}>
+                  {d.company} · 제외 (팩스번호 입력 필요)
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{f.invalid ? '팩스번호를 확인해 주세요.' : f.message}</p>
+          )}
           {f.error && <p role="alert">{f.error}</p>}
           <div className="flex gap-2">
             <FormButton
@@ -127,7 +163,11 @@ export default function FaxPanel({
                 else if (await f.send()) open(null)
               }}
             >
-              {confirm ? f.ready.length + '개 보험회사 모의 발송' : '발송 확인'}
+              {confirm
+                ? f.ready.length +
+                  '개 보험회사 ' +
+                  (f.mockMode ? '모의 발송' : '발송')
+                : '발송 확인'}
             </FormButton>
           </div>
         </div>
