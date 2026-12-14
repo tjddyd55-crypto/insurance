@@ -312,58 +312,8 @@ export function registerFax(
     }),
   )
   router.post('/fax/webhook/telnyx', async (req, res) => {
-    try {
-      const raw = Buffer.isBuffer(req.body)
-        ? req.body
-        : Buffer.from(JSON.stringify(req.body ?? {}))
-      const headers = {
-        'telnyx-signature-ed25519': req.get('telnyx-signature-ed25519'),
-        'telnyx-timestamp': req.get('telnyx-timestamp'),
-      }
-      const adapter = providers.get('telnyx')
-      if (!adapter.verifyWebhook(raw, headers))
-        return res.status(401).json({ message: '인증 실패' })
-      const envelope = JSON.parse(raw.toString('utf8'))
-      const data = envelope?.data
-      const eventId = data?.id
-      const eventType = data?.event_type
-      const payload = data?.payload ?? {}
-      const occurredAt = data?.occurred_at
-        ? new Date(data.occurred_at)
-        : null
-      if (!eventId || !eventType) return res.status(400).json({ message: '형식 오류' })
-      await tx(pool, async (db) => {
-        const inserted = await db.query(
-          `INSERT INTO fax_webhook_events(event_id,provider,fax_id,event_type,occurred_at)
- VALUES($1,'telnyx',$2,$3,$4) ON CONFLICT DO NOTHING RETURNING event_id`,
-          [eventId, String(payload.fax_id ?? ''), eventType, occurredAt],
-        )
-        if (!inserted.rows.length) return
-        const faxId = payload.fax_id
-        if (!faxId) return
-        const {
-          rows: [job],
-        } = await db.query(
-          `SELECT * FROM fax_jobs WHERE provider='telnyx' AND provider_id=$1 FOR UPDATE`,
-          [String(faxId)],
-        )
-        if (!job) return
-        if (payload.client_state) {
-          const decoded = Buffer.from(String(payload.client_state), 'base64').toString(
-            'utf8',
-          )
-          if (decoded !== job.id) return
-        }
-        const mapped = mapTelnyxWebhookEvent(eventType, payload, job.pages)
-        await finish(db, job, mapped, {
-          providerStatus: payload.status ?? null,
-          lastEventAt: occurredAt,
-        })
-      })
-      res.status(200).json({ ok: true })
-    } catch {
-      res.status(200).json({ ok: true })
-    }
+    const out = await handleTelnyxFaxWebhook(pool, req)
+    res.status(out.status).json(out.body)
   })
   const runWorker =
     process.env.NODE_ENV !== 'test' &&
@@ -379,6 +329,61 @@ export function registerFax(
       }
     }
     setTimeout(run, 1200).unref()
+  }
+}
+
+/** @param {import('pg').Pool} pool @param {{ body: unknown, get: (name: string) => string | undefined }} req */
+export async function handleTelnyxFaxWebhook(pool, req) {
+  try {
+    const raw = Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(JSON.stringify(req.body ?? {}))
+    const headers = {
+      'telnyx-signature-ed25519': req.get('telnyx-signature-ed25519'),
+      'telnyx-timestamp': req.get('telnyx-timestamp'),
+    }
+    const adapter = providers.get('telnyx')
+    if (!adapter.verifyWebhook(raw, headers))
+      return { status: 401, body: { message: '인증 실패' } }
+    const envelope = JSON.parse(raw.toString('utf8'))
+    const data = envelope?.data
+    const eventId = data?.id
+    const eventType = data?.event_type
+    const payload = data?.payload ?? {}
+    const occurredAt = data?.occurred_at ? new Date(data.occurred_at) : null
+    if (!eventId || !eventType)
+      return { status: 400, body: { message: '형식 오류' } }
+    await tx(pool, async (db) => {
+      const inserted = await db.query(
+        `INSERT INTO fax_webhook_events(event_id,provider,fax_id,event_type,occurred_at)
+ VALUES($1,'telnyx',$2,$3,$4) ON CONFLICT DO NOTHING RETURNING event_id`,
+        [eventId, String(payload.fax_id ?? ''), eventType, occurredAt],
+      )
+      if (!inserted.rows.length) return
+      const faxId = payload.fax_id
+      if (!faxId) return
+      const {
+        rows: [job],
+      } = await db.query(
+        `SELECT * FROM fax_jobs WHERE provider='telnyx' AND provider_id=$1 FOR UPDATE`,
+        [String(faxId)],
+      )
+      if (!job) return
+      if (payload.client_state) {
+        const decoded = Buffer.from(String(payload.client_state), 'base64').toString(
+          'utf8',
+        )
+        if (decoded !== job.id) return
+      }
+      const mapped = mapTelnyxWebhookEvent(eventType, payload, job.pages)
+      await finish(db, job, mapped, {
+        providerStatus: payload.status ?? null,
+        lastEventAt: occurredAt,
+      })
+    })
+    return { status: 200, body: { ok: true } }
+  } catch {
+    return { status: 200, body: { ok: true } }
   }
 }
 

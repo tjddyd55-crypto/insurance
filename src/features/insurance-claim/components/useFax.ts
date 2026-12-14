@@ -44,7 +44,17 @@ export const labels: Record<string, string> = {
   UNKNOWN: '확인 필요',
   CANCELED: '발송 취소',
 }
-export const locked = (d: Doc) => !!d.last && !d.last.completed_at
+const inFlight = new Set([
+  'QUEUED',
+  'SUBMITTING',
+  'ACCEPTED',
+  'PROCESSING',
+  'SENDING',
+])
+export const locked = (d: Doc) =>
+  !!d.last && !d.last.completed_at && inFlight.has(d.last.status)
+export const unknownResendWarning =
+  '이전 발송 결과를 확인하지 못했습니다. 중복 발송될 수 있으니 보험사 접수 여부를 확인한 뒤 재발송해 주세요.'
 export const status = (d: Doc) => (d.last ? labels[d.last.status] : '미발송')
 export function useFax(token: string, id: number, version: string) {
   const path = '/api/insurance-claim/cases/' + id + '/faxes'
@@ -134,11 +144,15 @@ export function useFax(token: string, id: number, version: string) {
     costConfirmed: data?.costConfirmed,
     unit: data?.unit,
     disclaimer: data?.disclaimer,
+    unknownResendWarning,
     message:
       ready.length +
       '개 보험회사 발송 · 번호 미입력(팩스번호 입력 필요) ' +
       excluded.length +
       '곳 제외' +
-      (ready.some((d) => d.last) ? ' · 재발송 포함' : ''),
+      (ready.some((d) => d.last) ? ' · 재발송 포함' : '') +
+      (ready.some((d) => d.last?.status === 'UNKNOWN')
+        ? ' · ' + unknownResendWarning
+        : ''),
   }
 }
