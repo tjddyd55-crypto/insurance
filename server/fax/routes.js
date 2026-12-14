@@ -1,3 +1,4 @@
+import { validGrants, previewPolicy } from './policy.js'
 import { mockAllowed, scenarios, number, providers } from './provider.js'
 import {
   tx,
@@ -137,7 +138,11 @@ export function registerFax(
       return {
         config,
         rows,
-        scenarios,
+        scenarios: [...scenarios, 'mixed'],
+        balance: providers.get(config.provider)?.getCapabilities().balance
+          ? await providers.get(config.provider).getBalance()
+          : null,
+        simulations: monthlyPreview(rows, config),
         available: mockAllowed(),
         real: false,
         providers: [...providers.keys()],
@@ -159,11 +164,20 @@ export function registerFax(
         rate,
         sender,
         blocked,
+        plan = 'free',
+        price = 0,
+        freePages = 0,
+        grants = [],
       } = req.body
       check(
         provider === 'mock' &&
           typeof enabled === 'boolean' &&
-          scenarios.includes(scenario) &&
+          (scenarios.includes(scenario) || scenario === 'mixed') &&
+          ['free', 'page', 'prepaid'].includes(plan) &&
+          validGrants(grants) &&
+          [price, freePages].every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 1e12,
+          ) &&
           [unit, monthly, limit, userLimit, rate].every(
             (n) => Number.isSafeInteger(n) && n >= 0,
           ) &&
@@ -185,6 +199,15 @@ export function registerFax(
         rate,
         sender: number(sender) ?? '',
         blocked,
+        plan,
+        price,
+        freePages,
+        grants: grants.map(({ actor, free, prepaid, limit }) => ({
+          actor,
+          free,
+          prepaid,
+          limit,
+        })),
       }
       await tx(pool, async (db) => {
         await db.query('UPDATE fax_settings SET config=$1 WHERE id=1', [config])
@@ -257,4 +280,21 @@ export function registerFax(
     }
     setTimeout(run, 1200).unref()
   }
+}
+
+function monthlyPreview(rows, config) {
+  const groups = new Map()
+  for (const row of rows) {
+    const month = new Date(new Date(row.created_at).getTime() + 32400000)
+      .toISOString()
+      .slice(0, 7)
+    const key = JSON.stringify([month, row.actor])
+    const group = groups.get(key) ?? { month, actor: row.actor, sent: 0 }
+    group.sent += row.sent
+    groups.set(key, group)
+  }
+  return Array.from(groups.values(), (group) => ({
+    ...group,
+    ...previewPolicy(config, group.actor, group.sent),
+  }))
 }
