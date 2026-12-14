@@ -3,7 +3,7 @@
  * Password ONLY from env INSURANCE_GA_QA_BOOTSTRAP_PASSWORD (never commit).
  */
 import pool from '../db.js'
-import { isDevelopmentDbTarget, isProductionDbTarget } from '../lib/dbEnvironmentGuard.js'
+import { isDevelopmentDbTarget, isDevelopmentScriptForbidden } from '../lib/dbEnvironmentGuard.js'
 
 async function main() {
   const connectionString = process.env.DATABASE_URL
@@ -11,7 +11,7 @@ async function main() {
     console.error('[bootstrap-ga-qa] DATABASE_URL missing')
     process.exit(1)
   }
-  if (isProductionDbTarget(connectionString)) {
+  if (isDevelopmentScriptForbidden(connectionString)) {
     console.error('[bootstrap-ga-qa] production DB — abort')
     process.exit(1)
   }

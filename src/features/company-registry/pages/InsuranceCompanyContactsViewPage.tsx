@@ -18,7 +18,6 @@ import {
   buildCompanyChangeSummaries,
   type CompanyDirectoryChangeSummary,
 } from '../utils/companyDirectoryChanges'
-import { resolveTabCategory } from '../domain/categoryUtils'
 import {
   INSURANCE_TYPE_ORDER,
   type InsuranceCategory,
@@ -230,16 +229,8 @@ export default function InsuranceCompanyContactsViewPage({
   )
 
   const directoryForTab = useMemo(() => {
-    const byTab = directoryList
-      .filter((item) => {
-        const tab = resolveTabCategory(item.category, item.name)
-        if (tab) {
-          return tab === activeTab
-        }
-        return activeTab === 'LIFE'
-      })
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    // /company/list resolves the category and Korean sort order for all clients.
+    const byTab = directoryList.filter(item => (item.category || 'LIFE') === activeTab)
     if (!isPersonalMode) {
       return byTab
     }

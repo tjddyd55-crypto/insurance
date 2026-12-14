@@ -2,7 +2,7 @@ import {
   assertSafeForMutatingScript,
   classifyDbTarget,
   isDevelopmentDbTarget,
-  isProductionDbTarget,
+  isDevelopmentScriptForbidden,
   logMaskedDbFingerprint,
 } from '../../lib/dbEnvironmentGuard.js'
 
@@ -21,7 +21,7 @@ export function assertDevelopmentDatabaseOnly(opts) {
     env,
   })
 
-  if (isProductionDbTarget(connectionString, env)) {
+  if (isDevelopmentScriptForbidden(connectionString, env)) {
     console.error(`[${scriptName}] production DB — abort`)
     process.exit(1)
   }

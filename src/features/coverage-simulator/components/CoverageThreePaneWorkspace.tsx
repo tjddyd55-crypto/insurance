@@ -441,6 +441,22 @@ export function CoverageThreePaneWorkspace({
     density === 'compact' ? 'cs-three-pane--density-compact' : 'cs-three-pane--density-default'
   const effectiveSimulationMenuMode = isMobile ? simulationMenuMode : 'popover'
 
+  const editorNavValue = useMemo(
+    () => ({
+      onBackFromEditor: clearContentSelection,
+      hideEditorBack: false,
+    }),
+    [clearContentSelection],
+  )
+
+  const editorNavValueWithPdf = useMemo(
+    () => ({
+      ...editorNavValue,
+      openPdfInPane,
+    }),
+    [editorNavValue, openPdfInPane],
+  )
+
   if (isMobile && layoutMode !== 'preview-pc') {
     return null
   }
@@ -489,22 +505,6 @@ export function CoverageThreePaneWorkspace({
       </div>
     )
   })()
-
-  const editorNavValue = useMemo(
-    () => ({
-      onBackFromEditor: clearContentSelection,
-      hideEditorBack: false,
-    }),
-    [clearContentSelection],
-  )
-
-  const editorNavValueWithPdf = useMemo(
-    () => ({
-      ...editorNavValue,
-      openPdfInPane,
-    }),
-    [editorNavValue, openPdfInPane],
-  )
 
   const pdfReturnTo = `${basePath}${location.search}`
 
