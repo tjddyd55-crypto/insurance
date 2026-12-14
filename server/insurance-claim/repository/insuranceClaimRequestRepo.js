@@ -1,3 +1,4 @@
+import { deletableCaseSql, deletableLegacySql } from '../claimDeletionPolicy.js'
 import { editableCaseSql, editableRequestSql, isClaimRequestEditable } from '../claimEditPolicy.js'
 const CLAIM_STATUSES = new Set([
   'draft', 'signature_pending', 'ready', 'generated', 'downloaded',
@@ -121,7 +122,8 @@ export async function getById(pool, gaId, id, scope) {
 export async function list(pool, gaId, scope) {
   const { sql, params } = scopedWhere(scope, gaId)
   const { rows } = await pool.query(
-    `SELECT r.*, c.company_name AS insurance_company_name, owner.name AS customer_name, (k.id IS NOT NULL AND (${editableCaseSql})) AS case_editable
+    `SELECT r.*, c.company_name AS insurance_company_name, owner.name AS customer_name, (k.id IS NOT NULL AND (${editableCaseSql})) AS case_editable,
+       CASE WHEN r.case_id IS NULL THEN (${deletableLegacySql}) ELSE (${deletableCaseSql}) END AS can_delete
      FROM insurance_claim_requests r
      JOIN insurance_companies c ON c.id = r.insurance_company_id
      LEFT JOIN insurance_claim_cases k ON k.id = r.case_id AND k.ga_id = r.ga_id AND k.deleted_at IS NULL
@@ -129,7 +131,7 @@ export async function list(pool, gaId, scope) {
      WHERE ${sql} ORDER BY r.updated_at DESC NULLS LAST, r.id DESC`,
     params,
   )
-  return rows.map((row) => ({ ...rowToDto(row), customerName: row.customer_name ?? null, caseEditable: row.case_editable === true }))
+  return rows.map((row) => ({ ...rowToDto(row), customerName: row.customer_name ?? null, canDelete: row.can_delete === true, caseEditable: row.case_editable === true }))
 }
 
 export async function listByCustomerId(pool, gaId, customerId, scope) {
@@ -229,6 +231,7 @@ export async function softDelete(pool, gaId, id, deletedBy, scope) {
   const { rows } = await pool.query(
     `UPDATE insurance_claim_requests r SET deleted_at = NOW(), deleted_by = ${deletedByPh}, updated_at = NOW()
      WHERE r.id = ${idPh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})
+       AND (${deletableLegacySql})
      RETURNING r.id`,
     [...scope.params, id, gaId, deletedBy ?? null],
   )
@@ -323,11 +326,12 @@ export async function softDeleteAllCaseRequests(pool, gaId, caseId, deletedBy, s
   const casePh = `$${p + 1}`
   const gaPh = `$${p + 2}`
   const deletedByPh = `$${p + 3}`
-  await pool.query(
+  const result = await pool.query(
     `UPDATE insurance_claim_requests r SET deleted_at = NOW(), deleted_by = ${deletedByPh}, updated_at = NOW()
      WHERE r.case_id = ${casePh} AND r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause})`,
     [...scope.params, caseId, gaId, deletedBy ?? null],
   )
+  return result.rowCount
 }
 
 export async function listLegacyByCustomerWithoutCase(pool, gaId, customerId, scope) {

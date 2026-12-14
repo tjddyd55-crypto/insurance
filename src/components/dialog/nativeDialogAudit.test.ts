@@ -28,7 +28,6 @@ const DEFERRED_OUT_OF_SCOPE = [
   'src/features/customers/components/detail-quick-crud/CustomerFireInsuranceQuickSection.tsx',
   'src/features/customers/components/detail-quick-crud/CustomerSpecialDatesQuickSection.tsx',
   'src/features/ga-approval/GaApprovalPanel.tsx',
-  'src/features/insurance-claim/pages/ClaimRequestHistoryPage.tsx',
   'src/features/memo/components/MobileMemoFullScreenModal.tsx',
   'src/features/pdf-engine/components/PdfCoordinateEditor.tsx',
   'src/features/pdf-engine/pages/PdfTemplateListPage.tsx',

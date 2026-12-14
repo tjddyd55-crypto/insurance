@@ -1,3 +1,4 @@
+import { FormDialog } from '../../../components/dialog'
 import FaxPanel from '../components/FaxPanel'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -10,12 +11,15 @@ import {
   listClaimRequests,
   type ClaimRequestDraft,
 } from '../api/claimRequestsApi'
-import { reclaimClaimCase, reclaimLegacyRequestAsCase } from '../api/claimCasesApi'
+import { deleteClaimCase, reclaimClaimCase, reclaimLegacyRequestAsCase } from '../api/claimCasesApi'
 import ClaimPageShell from '../components/ClaimPageShell'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import '../insurance-claim-form.css'
 
+type DeleteTarget = { id: number; caseId?: number | null; canDelete?: boolean }
+
 type UnassignedCompanyDraft = {
+  canDelete?: boolean
   id: number
   customerName: string
   status: string
@@ -134,27 +138,27 @@ export default function ClaimRequestHistoryPage() {
     }
   }
 
-  const remove = async (id: number) => {
-    if (!token) {
-      return
-    }
-    const confirmed = window.confirm(
-      '이 청구 내역을 삭제하시겠습니까? 생성된 청구서, 동의서, 추가 첨부파일, 서명 파일도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
-    )
-    if (!confirmed) {
-      return
-    }
-    setDeletingId(id)
+  const [target, setTarget] = useState<DeleteTarget | null>(null)
+  const remove = async () => {
+    if (!token || !target?.canDelete || deletingId != null) return
+    setDeletingId(target.id)
     try {
-      await deleteClaimRequest(token, id)
-      setRows((prev) => prev.filter((row) => row.id !== id))
+      if (target.caseId != null) await deleteClaimCase(token, target.caseId)
+      else await deleteClaimRequest(token, target.id)
+      setRows(prev => prev.filter(row => target.caseId != null ? row.caseId !== target.caseId : row.id !== target.id))
+      setDrafts(prev => prev.filter(row => row.id !== target.caseId))
       setMessage('청구 내역이 삭제되었습니다.')
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '청구 내역 삭제에 실패했습니다.')
     } finally {
+      setTarget(null)
       setDeletingId(null)
     }
   }
+
+  const deleteButton = (row: DeleteTarget) => row.canDelete === true && (
+    <FormButton variant="danger" size="sm" onClick={() => setTarget(row)}>삭제</FormButton>
+  )
 
   const renderRowActions = (row: ClaimRequestDraft, actionClassName: string) => {
     const inProgress = ['draft', 'signature_pending', 'ready'].includes(row.status)
@@ -164,6 +168,7 @@ export default function ClaimRequestHistoryPage() {
           ? `/insurance-claim/cases/${row.caseId}` : `/insurance-claim/requests/${row.id}`}>
           이어서 작성
         </Link>
+        {deleteButton(row)}
       </div>
     }
     return (
@@ -204,15 +209,7 @@ export default function ClaimRequestHistoryPage() {
           {downloadingId === row.id ? '다운로드 중…' : '다운로드'}
         </FormButton>
       ) : null}
-      <FormButton
-        htmlType="button"
-        variant="danger"
-        size="sm"
-        disabled={deletingId === row.id}
-        onClick={() => void remove(row.id)}
-      >
-        {deletingId === row.id ? '삭제 중…' : '삭제'}
-      </FormButton>
+      {deleteButton(row)}
     </div>
     )
   }
@@ -241,7 +238,7 @@ export default function ClaimRequestHistoryPage() {
       key: `case-${draft.id}`, customer: draft.customerName, company: '미선택', type: draft.claimType ?? undefined,
       summary: draft.summary, count: draft.attachmentCount, status: draft.status,
       createdAt: draft.createdAt, updatedAt: draft.updatedAt,
-      actions: (className: string) => <div className={className}><Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>이어서 작성</Link></div>,
+      actions: (className: string) => <div className={className}><Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>이어서 작성</Link>{deleteButton({ ...draft, caseId: draft.id })}</div>,
     })),
   ].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
   const columns = ['고객명', '보험회사', '청구유형', '청구 요약', '첨부', '상태', '작성일', '최종 수정일']
@@ -253,6 +250,15 @@ export default function ClaimRequestHistoryPage() {
 
   return (
     <ClaimPageShell className="page--with-back insurance-claim-history insurance-claim-history-page">
+      {target && <FormDialog open closeOnEsc title="청구내역을 삭제하시겠습니까?"
+        onClose={() => { if (deletingId == null) setTarget(null) }}
+        footer={<>
+          <FormButton variant="secondary" disabled={deletingId != null} onClick={() => setTarget(null)}>취소</FormButton>
+          <FormButton variant="danger" loading={deletingId != null} onClick={() => void remove()}>삭제</FormButton>
+        </>}>
+        {target.caseId != null && <p>이 청구에 포함된 모든 보험회사의 내역이 함께 삭제됩니다.</p>}
+        <p>고객정보와 고객앱 원본 접수 자료는 유지됩니다.</p>
+      </FormDialog>}
       {message ? <p className="insurance-claim-history__message" role="alert">{message}</p> : null}
       {entries.length === 0 ? <p className="insurance-claim-history__empty">아직 작성한 보험청구가 없습니다.</p> : (
         <>

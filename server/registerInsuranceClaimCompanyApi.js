@@ -30,8 +30,6 @@ import {
 } from './insurance-claim/storage/claimRequestAttachmentStorage.js'
 import { buildInsuranceClaimDownloadFiles } from './insurance-claim/buildInsuranceClaimDownloadFiles.js'
 import { buildClaimRequestScopeWhere } from './insurance-claim/claimRequestAccessScope.js'
-import { collectClaimRequestStorageKeys } from './insurance-claim/collectClaimRequestStorageKeys.js'
-import { deleteClaimRequestStoredFiles } from './insurance-claim/deleteClaimRequestStoredFiles.js'
 import { assertCustomerRowAccessibleByVisibility } from './lib/customerRowVisibilitySql.js'
 import { safeQuery } from './utils/dbSafeQuery.js'
 import {
@@ -367,9 +365,8 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         return res.status(404).json({ message: '청구 내역을 찾을 수 없습니다.' })
       }
 
-      const storageKeys = collectClaimRequestStorageKeys(request)
-      await deleteClaimRequestStoredFiles(storageKeys, console)
-
+      // Case-linked requests must be deleted together. Never purge shared source files here.
+      if (request.caseId != null) return res.status(409).json({ message: '청구내역에서 청구 건 단위로 삭제해 주세요.' })
       const deleted = await softDelete(
         pool,
         req.insuranceClaimGaId,
@@ -378,7 +375,7 @@ export function registerInsuranceClaimCompanyApi(apiRouter, { pool, requireAuth,
         claimScopeForRequest(req),
       )
       if (!deleted) {
-        return res.status(404).json({ message: '청구 내역을 찾을 수 없습니다.' })
+        return res.status(409).json({ message: '발송 중이거나 보존 대상인 청구는 삭제할 수 없습니다.' })
       }
 
       res.json({ success: true })
