@@ -1,5 +1,12 @@
 import { validGrants, previewPolicy } from './policy.js'
-import { mockAllowed, scenarios, number, providers } from './provider.js'
+import {
+  mockAllowed,
+  scenarios,
+  number,
+  providers,
+  telnyxRealSendAllowed,
+  mapTelnyxWebhookEvent,
+} from './provider.js'
 import {
   tx,
   settings,
@@ -8,6 +15,7 @@ import {
   enqueue,
   work,
   finish,
+  userFaxFeatureActive,
 } from './service.js'
 
 export async function saveCompany(db, req, input, save) {
@@ -70,9 +78,12 @@ export function registerFax(
     path,
     ...claimRequestMw,
     route(async (req) => {
-      if (!mockAllowed()) return { enabled: false }
       const config = await settings(pool)
-      if (!config.enabled || config.blocked.includes(String(req.user.id)))
+      if (
+        !userFaxFeatureActive(config) ||
+        !config.enabled ||
+        config.blocked.includes(String(req.user.id))
+      )
         return { enabled: false }
       const row = await owner(pool, req)
       const docs = current(row)
@@ -84,15 +95,24 @@ export function registerFax(
         'SELECT id,company,request_id,revision,recipient,pages,sent,status,reason,created_at,completed_at FROM fax_jobs WHERE case_id=$1 AND actor=$2 AND ga_id=$3 ORDER BY created_at DESC',
         [row.id, row.createdBy, row.gaId],
       )
+      const realSend = telnyxRealSendAllowed(config)
       return {
         enabled: true,
+        realSend,
+        mockMode: mockAllowed() && config.provider === 'mock',
+        provider: config.provider,
+        unit: config.unit,
+        costConfirmed: realSend,
         history,
         docs: docs.map(({ key, ...d }) => ({
           ...d,
+          fileName: `${d.company}-claim.pdf`,
           recipient:
             number(rows.find((r) => r.id === d.companyId)?.fax_number) ?? '',
           last: history.find((h) => h.revision === d.revision),
         })),
+        disclaimer:
+          '팩스 발송 완료는 보험사 접수·지급 완료를 의미하지 않습니다.',
       }
     }),
   )
@@ -100,20 +120,19 @@ export function registerFax(
     path,
     ...claimRequestMw,
     route(async (req) => {
-      check(
-        mockAllowed() && req.body?.confirmed === true,
-        '발송할 수 없습니다.',
-        403,
-      )
+      check(req.body?.confirmed === true, '발송할 수 없습니다.', 403)
       return tx(pool, async (db) => {
         const config = await settings(db, true)
-        check(
+        const mockOk =
+          mockAllowed() &&
           config.provider === 'mock' &&
-            config.enabled &&
-            !config.blocked.includes(String(req.user.id)),
-          '발송이 비활성화되어 있습니다.',
-          403,
-        )
+          config.enabled &&
+          !config.blocked.includes(String(req.user.id))
+        const telnyxOk =
+          telnyxRealSendAllowed(config) &&
+          config.enabled &&
+          !config.blocked.includes(String(req.user.id))
+        check(mockOk || telnyxOk, '발송이 비활성화되어 있습니다.', 403)
         const row = await owner(db, req)
         return enqueue(db, row, row.createdBy, req.body.items, config)
       })
@@ -135,6 +154,20 @@ export function registerFax(
  WHERE j.created_at>=($1::date::timestamp AT TIME ZONE 'Asia/Seoul') AND j.created_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Seoul') ORDER BY j.created_at DESC`,
         [req.query.start, req.query.end],
       )
+      const telnyx = providers.get('telnyx')
+      const connectionStatus =
+        config.provider === 'telnyx'
+          ? await telnyx.getConnectionStatus()
+          : null
+      const gates = {
+        envProvider: process.env.FAX_PROVIDER === 'telnyx',
+        envRealSend: process.env.FAX_REAL_SEND_ENABLED === 'true',
+        configRealSend: config.realSend === true,
+        allRealSend: telnyxRealSendAllowed(config),
+      }
+      const fromMasked = process.env.TELNYX_FROM_NUMBER
+        ? `…${String(process.env.TELNYX_FROM_NUMBER).replace(/\D/g, '').slice(-4)}`
+        : null
       return {
         config,
         rows,
@@ -143,9 +176,13 @@ export function registerFax(
           ? await providers.get(config.provider).getBalance()
           : null,
         simulations: monthlyPreview(rows, config),
-        available: mockAllowed(),
-        real: false,
+        available: mockAllowed() || userFaxFeatureActive(config),
+        real: telnyxRealSendAllowed(config),
         providers: [...providers.keys()],
+        gates,
+        connectionStatus: connectionStatus
+          ? { ...connectionStatus, fromMasked }
+          : null,
       }
     }),
   )
@@ -168,11 +205,16 @@ export function registerFax(
         price = 0,
         freePages = 0,
         grants = [],
+        realSend = false,
       } = req.body
+      const providerOk = provider === 'mock' || provider === 'telnyx'
       check(
-        provider === 'mock' &&
+        providerOk &&
           typeof enabled === 'boolean' &&
-          (scenarios.includes(scenario) || scenario === 'mixed') &&
+          typeof realSend === 'boolean' &&
+          (provider === 'mock'
+            ? scenarios.includes(scenario) || scenario === 'mixed'
+            : true) &&
           ['free', 'page', 'prepaid'].includes(plan) &&
           validGrants(grants) &&
           [price, freePages].every(
@@ -191,7 +233,8 @@ export function registerFax(
       const config = {
         provider,
         enabled,
-        scenario,
+        realSend: provider === 'telnyx' ? realSend : false,
+        scenario: provider === 'mock' ? scenario : 'success',
         unit,
         monthly,
         limit,
@@ -268,7 +311,64 @@ export function registerFax(
       })
     }),
   )
-  if (mockAllowed() && process.env.NODE_ENV !== 'test') {
+  router.post('/fax/webhook/telnyx', async (req, res) => {
+    try {
+      const raw = Buffer.isBuffer(req.body)
+        ? req.body
+        : Buffer.from(JSON.stringify(req.body ?? {}))
+      const headers = {
+        'telnyx-signature-ed25519': req.get('telnyx-signature-ed25519'),
+        'telnyx-timestamp': req.get('telnyx-timestamp'),
+      }
+      const adapter = providers.get('telnyx')
+      if (!adapter.verifyWebhook(raw, headers))
+        return res.status(401).json({ message: '인증 실패' })
+      const envelope = JSON.parse(raw.toString('utf8'))
+      const data = envelope?.data
+      const eventId = data?.id
+      const eventType = data?.event_type
+      const payload = data?.payload ?? {}
+      const occurredAt = data?.occurred_at
+        ? new Date(data.occurred_at)
+        : null
+      if (!eventId || !eventType) return res.status(400).json({ message: '형식 오류' })
+      await tx(pool, async (db) => {
+        const inserted = await db.query(
+          `INSERT INTO fax_webhook_events(event_id,provider,fax_id,event_type,occurred_at)
+ VALUES($1,'telnyx',$2,$3,$4) ON CONFLICT DO NOTHING RETURNING event_id`,
+          [eventId, String(payload.fax_id ?? ''), eventType, occurredAt],
+        )
+        if (!inserted.rows.length) return
+        const faxId = payload.fax_id
+        if (!faxId) return
+        const {
+          rows: [job],
+        } = await db.query(
+          `SELECT * FROM fax_jobs WHERE provider='telnyx' AND provider_id=$1 FOR UPDATE`,
+          [String(faxId)],
+        )
+        if (!job) return
+        if (payload.client_state) {
+          const decoded = Buffer.from(String(payload.client_state), 'base64').toString(
+            'utf8',
+          )
+          if (decoded !== job.id) return
+        }
+        const mapped = mapTelnyxWebhookEvent(eventType, payload, job.pages)
+        await finish(db, job, mapped, {
+          providerStatus: payload.status ?? null,
+          lastEventAt: occurredAt,
+        })
+      })
+      res.status(200).json({ ok: true })
+    } catch {
+      res.status(200).json({ ok: true })
+    }
+  })
+  const runWorker =
+    process.env.NODE_ENV !== 'test' &&
+    (mockAllowed() || process.env.FAX_PROVIDER === 'telnyx')
+  if (runWorker) {
     const run = async () => {
       try {
         await work(pool)

@@ -19,19 +19,30 @@ type Doc = {
   pages: number
   revision: string
   recipient: string
+  fileName?: string
   last?: Job
 }
-type Data = { enabled: boolean; docs?: Doc[]; history?: Job[] }
+type Data = {
+  enabled: boolean
+  docs?: Doc[]
+  history?: Job[]
+  mockMode?: boolean
+  realSend?: boolean
+  costConfirmed?: boolean
+  unit?: number
+  disclaimer?: string
+}
 export const labels: Record<string, string> = {
   QUEUED: '발송 대기',
-  PROCESSING: '처리 중',
-  ACCEPTED: '요청 접수',
-  SENDING: '전송 중',
-  SUCCESS: '발송 성공',
+  SUBMITTING: '발송 대기',
+  ACCEPTED: '발송 대기',
+  PROCESSING: '발송 대기',
+  SENDING: '발송 중',
+  SUCCESS: '발송 완료',
   FAILED: '발송 실패',
-  PARTIAL_SUCCESS: '부분 성공',
-  UNKNOWN: '결과 확인 중',
-  CANCELED: '취소',
+  PARTIAL_SUCCESS: '일부 페이지 발송·확인 필요',
+  UNKNOWN: '확인 필요',
+  CANCELED: '발송 취소',
 }
 export const locked = (d: Doc) => !!d.last && !d.last.completed_at
 export const status = (d: Doc) => (d.last ? labels[d.last.status] : '미발송')
@@ -64,6 +75,7 @@ export function useFax(token: string, id: number, version: string) {
   }, [token, path, version, refresh])
   const docs = data?.docs ?? []
   const ready = selected.filter((d) => d.recipient.trim())
+  const excluded = selected.filter((d) => !d.recipient.trim())
   const invalid = ready.some(
     (d) =>
       !/^0(?:2\d{7,8}|(?:3[1-3]|4[1-4]|5[1-5]|6[1-4]|70)\d{7,8}|50\d{8,9})$/.test(
@@ -117,10 +129,15 @@ export function useFax(token: string, id: number, version: string) {
     error,
     send,
     begin,
+    excluded,
+    mockMode: data?.mockMode !== false && !data?.realSend,
+    costConfirmed: data?.costConfirmed,
+    unit: data?.unit,
+    disclaimer: data?.disclaimer,
     message:
       ready.length +
-      '개 보험회사 모의 발송 · 번호 미입력 ' +
-      (selected.length - ready.length) +
+      '개 보험회사 발송 · 번호 미입력(팩스번호 입력 필요) ' +
+      excluded.length +
       '곳 제외' +
       (ready.some((d) => d.last) ? ' · 재발송 포함' : ''),
   }

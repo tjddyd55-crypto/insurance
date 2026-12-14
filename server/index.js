@@ -1534,7 +1534,19 @@ app.use(
     credentials: true,
   })),
 )
-app.use(bypassHealthwayCallback(express.json({ limit: '12mb' })))
+const telnyxFaxWebhookRaw = bypassHealthwayCallback(
+  express.raw({ type: '*/*', limit: '1mb' }),
+)
+const jsonBodyParser = bypassHealthwayCallback(express.json({ limit: '12mb' }))
+app.use((req, res, next) => {
+  const url = req.originalUrl?.split('?')[0] ?? ''
+  if (
+    url === '/api/fax/webhook/telnyx' ||
+    url === '/backend/fax/webhook/telnyx'
+  )
+    return telnyxFaxWebhookRaw(req, res, next)
+  return jsonBodyParser(req, res, next)
+})
 
 const apiRouter = express.Router()
 

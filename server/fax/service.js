@@ -11,7 +11,16 @@ import {
   getClaimDocumentObject,
   isGeneratedClaimDocumentKey,
 } from '../insurance-claim/storage/claimDocumentStorage.js'
-import { number, finalStates, providers, mockAllowed } from './provider.js'
+import {
+  number,
+  finalStates,
+  providers,
+  mockAllowed,
+  telnyxRealSendAllowed,
+  recipientInAllowlist,
+  realSendGateMessage,
+  allowlistRejectMessage,
+} from './provider.js'
 
 export function check(
   condition,
@@ -99,8 +108,14 @@ export async function settings(db, lock = false) {
     sender: '',
     scenario: 'success',
     blocked: [],
+    realSend: false,
     ...rows[0]?.config,
   }
+}
+export function userFaxFeatureActive(config, env = process.env) {
+  if (!config.enabled) return false
+  if (mockAllowed(env) && config.provider === 'mock') return true
+  return config.provider === 'telnyx' && env.FAX_PROVIDER === 'telnyx'
 }
 export async function enqueue(db, row, actor, items, config, load = read) {
   check(
@@ -110,6 +125,8 @@ export async function enqueue(db, row, actor, items, config, load = read) {
     '대상을 확인해 주세요.',
     400,
   )
+  if (config.provider === 'telnyx')
+    check(telnyxRealSendAllowed(config), realSendGateMessage(), 403)
   const batch = randomUUID(),
     docs = current(row)
   let requested = 0
@@ -120,6 +137,12 @@ export async function enqueue(db, row, actor, items, config, load = read) {
     check(doc, '최신 통합 PDF를 다시 확인해 주세요.')
     const recipient = number(item.recipient)
     check(recipient, '팩스번호를 확인해 주세요.', 400)
+    if (config.provider === 'telnyx')
+      check(
+        recipientInAllowlist(recipient),
+        allowlistRejectMessage(),
+        403,
+      )
     const {
       rows: [last],
     } = await db.query(
@@ -183,8 +206,11 @@ export async function enqueue(db, row, actor, items, config, load = read) {
   }
   return { batch, requested }
 }
-export async function finish(db, job, result) {
-  const status = providers.get(job.provider).normalizeStatus(result.status)
+export async function finish(db, job, result, meta = {}) {
+  if (finalStates.includes(job.status)) return
+  const adapter = providers.get(job.provider)
+  if (!adapter) return
+  const status = adapter.normalizeStatus(result.status)
   const terminal = finalStates.includes(status)
   check(
     Number.isInteger(result.sent) &&
@@ -195,80 +221,171 @@ export async function finish(db, job, result) {
         (result.sent > 0 && result.sent < job.pages)) &&
       (['SUCCESS', 'PARTIAL_SUCCESS'].includes(status) || result.sent === 0),
   )
+  const providerStatus = meta.providerStatus ?? result.providerStatus ?? null
+  const lastEventAt = meta.lastEventAt ?? null
   const changed = await db.query(
-    `UPDATE fax_jobs SET status=$2,sent=$3,reason=$4,updated_at=now(),completed_at=CASE WHEN $5 THEN now() END WHERE id=$1 AND completed_at IS NULL RETURNING id`,
-    [job.id, status, result.sent, result.reason ?? null, terminal],
+    `UPDATE fax_jobs SET status=$2,sent=$3,reason=$4,updated_at=now(),
+ provider_status=COALESCE($6,provider_status),
+ last_event_at=COALESCE($7,last_event_at),
+ completed_at=CASE WHEN $5 THEN now() END
+ WHERE id=$1 AND completed_at IS NULL RETURNING id`,
+    [
+      job.id,
+      status,
+      result.sent,
+      result.reason ?? null,
+      terminal,
+      providerStatus,
+      lastEventAt,
+    ],
   )
-  if (terminal && changed.rows.length)
+  if (terminal && changed.rows.length) {
+    const billable = result.sent
     await db.query(
-      `INSERT INTO fax_ledger(job,sent,billable,estimated) VALUES($1,$2,0,$3) ON CONFLICT DO NOTHING`,
+      `INSERT INTO fax_ledger(job,sent,billable,estimated,user_charge) VALUES($1,$2,$2,$3,0) ON CONFLICT DO NOTHING`,
       [
         job.id,
         result.sent,
-        providers.get(job.provider).estimateCost(result.sent, job.unit),
+        adapter.estimateCost(billable, job.unit),
       ],
     )
+  }
 }
-export async function work(
-  pool,
-  resolve = async (db, job) => {
-    const row = await getCaseById(
-      db,
-      job.ga_id,
-      job.case_id,
-      buildClaimCaseScopeWhere({ user: { id: job.actor, gaId: job.ga_id } }),
-    )
-    if (
-      !row ||
-      row.createdBy !== job.actor ||
-      row.customerId !== job.customer_id
-    )
-      return null
-    const doc = current(await enrichCaseRequestsWithPdfStale(db, row)).find(
-      (d) =>
-        d.request === job.request_id &&
-        d.companyId === job.company_id &&
-        d.revision === job.revision,
-    )
-    return doc ? read(doc) : null
-  },
-) {
-  if (!mockAllowed()) return
-  return tx(pool, async (db) => {
-    const config = await settings(db, true)
-    if (!config.enabled || config.provider !== 'mock') return
-    const {
-      rows: [job],
-    } = await db.query(
-      `SELECT * FROM fax_jobs WHERE provider='mock' AND completed_at IS NULL AND
+async function resolveJobPdf(db, job) {
+  const row = await getCaseById(
+    db,
+    job.ga_id,
+    job.case_id,
+    buildClaimCaseScopeWhere({ user: { id: job.actor, gaId: job.ga_id } }),
+  )
+  if (
+    !row ||
+    row.createdBy !== job.actor ||
+    row.customerId !== job.customer_id
+  )
+    return null
+  const doc = current(await enrichCaseRequestsWithPdfStale(db, row)).find(
+    (d) =>
+      d.request === job.request_id &&
+      d.companyId === job.company_id &&
+      d.revision === job.revision &&
+      d.key === job.file_key,
+  )
+  return doc ? read(doc) : null
+}
+
+export async function work(pool, resolve = resolveJobPdf) {
+  if (mockAllowed())
+    return tx(pool, async (db) => {
+      const config = await settings(db, true)
+      if (!config.enabled || config.provider !== 'mock') return
+      const {
+        rows: [job],
+      } = await db.query(
+        `SELECT * FROM fax_jobs WHERE provider='mock' AND completed_at IS NULL AND
  (status='QUEUED' OR updated_at<now()-interval '2 seconds') AND
  (status!='QUEUED' OR (SELECT count(*) FROM fax_jobs WHERE provider_id IS NOT NULL AND updated_at>now()-interval '1 minute')<$1)
  ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      [config.rate],
+        [config.rate],
+      )
+      if (!job) return
+      const adapter = providers.get(job.provider)
+      if (job.status !== 'QUEUED') {
+        await finish(db, job, await adapter.getFaxStatus(job))
+        return
+      }
+      const bytes = await resolve(db, job).catch(() => null)
+      if (
+        !bytes ||
+        hash(bytes) !== job.file_hash ||
+        config.blocked.includes(job.actor)
+      ) {
+        return finish(db, job, {
+          status: 'FAILED',
+          sent: 0,
+          reason: '권한 또는 최신 PDF 확인 필요',
+        })
+      }
+      const result = await adapter.sendFax({ id: job.id, ...job, bytes })
+      await db.query(
+        "UPDATE fax_jobs SET provider_id=$2,status='ACCEPTED',updated_at=now() WHERE id=$1",
+        [job.id, result.providerId],
+      )
+    })
+  return workTelnyx(pool, resolve)
+}
+
+export async function workTelnyx(pool, resolve) {
+  return tx(pool, async (db) => {
+    const config = await settings(db, true)
+    if (!config.enabled || !telnyxRealSendAllowed(config)) return
+    const {
+      rows: [job],
+    } = await db.query(
+      `SELECT * FROM fax_jobs WHERE provider='telnyx' AND completed_at IS NULL AND (
+ (status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')
+ OR status='QUEUED'
+ OR (status='SUBMITTING' AND updated_at<now()-interval '5 minutes')
+) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED`,
     )
     if (!job) return
-    const adapter = providers.get(job.provider)
+    const adapter = providers.get('telnyx')
     if (job.status !== 'QUEUED') {
-      await finish(db, job, await adapter.getFaxStatus(job))
+      if (!job.provider_id) return
+      const polled = await adapter.getFaxStatus(job)
+      if (finalStates.includes(polled.status))
+        await finish(db, job, polled, {
+          providerStatus: polled.providerStatus,
+        })
+      else if (polled.status === 'SENDING' || polled.status === 'ACCEPTED')
+        await db.query(
+          `UPDATE fax_jobs SET status=$2,provider_status=COALESCE($3,provider_status),updated_at=now() WHERE id=$1 AND completed_at IS NULL`,
+          [job.id, polled.status, polled.providerStatus ?? null],
+        )
       return
     }
-    const bytes = await resolve(db, job).catch(() => null)
+    const {
+      rows: [claimed],
+    } = await db.query(
+      `UPDATE fax_jobs SET status='SUBMITTING',updated_at=now() WHERE id=$1 AND status='QUEUED' AND provider_id IS NULL RETURNING *`,
+      [job.id],
+    )
+    if (!claimed) return
+    const bytes = await resolve(db, claimed).catch(() => null)
     if (
       !bytes ||
-      hash(bytes) !== job.file_hash ||
-      config.blocked.includes(job.actor)
+      hash(bytes) !== claimed.file_hash ||
+      config.blocked.includes(claimed.actor)
     ) {
-      return finish(db, job, {
+      return finish(db, claimed, {
         status: 'FAILED',
         sent: 0,
         reason: '권한 또는 최신 PDF 확인 필요',
       })
     }
-    // Only the local simulator runs inside this transaction. No network side effects.
-    const result = await adapter.sendFax({ ...job, bytes })
-    await db.query(
-      "UPDATE fax_jobs SET provider_id=$2,status='ACCEPTED',updated_at=now() WHERE id=$1",
-      [job.id, result.providerId],
-    )
+    try {
+      const result = await adapter.sendFax({
+        id: claimed.id,
+        recipient: claimed.recipient,
+        bytes,
+      })
+      await db.query(
+        `UPDATE fax_jobs SET provider_id=$2,status='ACCEPTED',provider_status=$3,updated_at=now() WHERE id=$1`,
+        [claimed.id, result.providerId, result.providerStatus ?? 'queued'],
+      )
+    } catch (err) {
+      if (err.faxHttpStatus >= 400 && err.faxHttpStatus < 500) {
+        await finish(db, claimed, {
+          status: 'FAILED',
+          sent: 0,
+          reason: err.message || '요청이 거부되었습니다.',
+        })
+        return
+      }
+      await db.query(
+        `UPDATE fax_jobs SET status='UNKNOWN',reason=$2,updated_at=now() WHERE id=$1`,
+        [claimed.id, 'Telnyx 응답 확인 필요 (자동 재발송 없음)'],
+      )
+    }
   })
 }
