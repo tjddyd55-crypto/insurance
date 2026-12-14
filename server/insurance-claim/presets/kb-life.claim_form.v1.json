@@ -1843,14 +1843,13 @@
       },
       "placements": [
         {
-          "x": 226.96,
-          "y": 155.25,
-          "width": 14.92,
-          "height": 6.5,
-          "positionAnchor": "center",
-          "fontSize": 6,
-          "fieldTypeHint": "signature",
-          "page": 0
+          "x": 135,
+          "y": 148,
+          "page": 0,
+          "align": "left",
+          "width": 75,
+          "height": 13,
+          "fontSize": 6
         }
       ]
     },
@@ -1867,14 +1866,13 @@
       },
       "placements": [
         {
-          "x": 478.07,
-          "y": 155,
-          "width": 16.86,
-          "height": 8,
-          "positionAnchor": "center",
-          "fontSize": 6,
-          "fieldTypeHint": "signature",
-          "page": 0
+          "x": 350,
+          "y": 148,
+          "page": 0,
+          "align": "left",
+          "width": 80,
+          "height": 13,
+          "fontSize": 6
         }
       ]
     }
