@@ -34,8 +34,51 @@
   min-width: 0;
 }
 
+/* Staff editing list: reserve the same logo column even when a logo is missing. */
+.insurance-contacts-view--editing .insurance-contacts-editor-list__items button {
+  align-items: center;
+  min-height: 40px;
+  height: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .insurance-contacts-view .insurance-contacts-editor-list__items button .company-card__title-inline {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
   text-align: left;
+}
+
+.insurance-contacts-view .insurance-contacts-editor-list__items .company-card__title-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  min-width: 0;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+.insurance-contacts-view .insurance-contacts-editor-list__items .company-card__title-inner--text-only {
+  padding-inline-start: 34px;
+  overflow-wrap: anywhere;
+}
+
+.insurance-contacts-view .insurance-contacts-editor-list__items .company-card__title-logo {
+  flex: 0 0 26px;
+  background: transparent;
+}
+
+.insurance-contacts-view .insurance-contacts-editor-list__items .company-card__title-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.insurance-contacts-view .insurance-contacts-editor-list__items button > small {
+  flex: 0 0 auto;
 }
 
 .pc-root .insurance-contacts-view .insurance-contacts-list-wrap {
