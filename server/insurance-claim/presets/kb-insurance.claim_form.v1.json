@@ -1692,15 +1692,13 @@
       },
       "placements": [
         {
-          "x": 69.7,
-          "y": 392.54,
-          "width": 278.2,
-          "height": 31.62,
-          "align": "left",
-          "fontSize": 10,
-          "minFontSize": 6,
-          "maskBackground": false,
-          "page": 0
+          "x": 72.72,
+          "y": 371.46,
+          "page": 0,
+          "align": "center",
+          "width": 272.15,
+          "height": 24.74,
+          "fontSize": null
         }
       ]
     },

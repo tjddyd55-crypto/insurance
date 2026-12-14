@@ -1931,15 +1931,13 @@
       },
       "placements": [
         {
+          "x": 68.19,
+          "y": 384.66,
           "page": 0,
-          "x": 70.5,
-          "y": 398,
-          "width": 227,
-          "height": 22,
-          "fontSize": 10,
-          "align": "left",
-          "minFontSize": 6,
-          "maskBackground": true
+          "align": "center",
+          "width": 236.8,
+          "height": 23.98,
+          "fontSize": null
         }
       ],
       "orderIndex": 117,

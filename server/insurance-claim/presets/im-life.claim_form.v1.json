@@ -493,16 +493,144 @@
       },
       "placements": [
         {
-          "x": 505.45,
+          "x": 454.5,
           "y": 498.48,
-          "width": 23.5,
+          "page": 0,
+          "align": "center",
+          "width": 8,
           "height": 12,
-          "positionAnchor": "center",
-          "fontSize": 8.4,
+          "fontSize": 8,
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center",
+          "charIndex": 0
+        },
+        {
+          "x": 464.7,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 1
+        },
+        {
+          "x": 474.9,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 2
+        },
+        {
+          "x": 494.6,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 3
+        },
+        {
+          "x": 501.6,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 4
+        },
+        {
+          "x": 508.7,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 5
+        },
+        {
+          "x": 515.8,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 6
+        },
+        {
+          "x": 535.5,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 7
+        },
+        {
+          "x": 543.6,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 8
+        },
+        {
+          "x": 551.8,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 9
+        },
+        {
+          "x": 559.9,
+          "y": 498.48,
+          "page": 0,
+          "align": "center",
+          "width": 8,
+          "height": 12,
+          "fontSize": 8,
+          "maskBackground": true,
+          "positionAnchor": "center",
+          "charIndex": 10
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 11
+      }
     },
     {
       "fieldKey": "insured_address",
@@ -541,14 +669,15 @@
       },
       "placements": [
         {
-          "x": 441.55,
+          "x": 507,
           "y": 481.68,
-          "width": 13.91,
+          "page": 0,
+          "align": "left",
+          "width": 108,
           "height": 11,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -728,14 +857,15 @@
       },
       "placements": [
         {
-          "x": 457.63,
+          "x": 510,
           "y": 647.88,
-          "width": 5.75,
+          "page": 0,
+          "align": "left",
+          "width": 100,
           "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -752,14 +882,15 @@
       },
       "placements": [
         {
-          "x": 98.5,
-          "y": 630.93,
-          "width": 91.7,
-          "height": 24.1,
+          "x": 380,
+          "y": 620,
+          "page": 0,
           "align": "left",
+          "width": 362,
+          "height": 16,
           "fontSize": 10,
           "minFontSize": 6,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -799,13 +930,14 @@
       },
       "placements": [
         {
-          "x": 369.35,
-          "y": 380.13,
-          "width": 104.5,
-          "height": 15.3,
-          "positionAnchor": "center",
+          "x": 321,
+          "y": 604.2,
+          "page": 0,
+          "align": "left",
+          "width": 44,
+          "height": 9,
           "fontSize": 9,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -857,14 +989,15 @@
       },
       "placements": [
         {
-          "x": 369.35,
-          "y": 380.13,
-          "width": 104.5,
-          "height": 15.3,
-          "positionAnchor": "center",
-          "fontSize": 7.5,
+          "x": 500,
+          "y": 591.6,
+          "page": 0,
+          "align": "left",
+          "width": 122,
+          "height": 10,
+          "fontSize": 8,
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1013,13 +1146,14 @@
       },
       "placements": [
         {
-          "x": 469.87,
+          "x": 508,
           "y": 380.13,
-          "width": 9.06,
+          "page": 0,
+          "align": "left",
+          "width": 64,
           "height": 14.3,
-          "positionAnchor": "center",
           "fontSize": 9,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
