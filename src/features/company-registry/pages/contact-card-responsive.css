@@ -150,45 +150,58 @@
 .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .company-card__header {
   flex-wrap: wrap;
 }
-@container (max-width: 340px) {
+/* 좁은 카드(~320–400px, DEV 모바일 WEB 약 358px 포함). 460px+ PC 카드는 container 밖 → 기존 max-content 유지 */
+@container (max-width: 420px) {
   .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card,
   .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card {
-    /* 1열 폭만 살짝 줄여 전화 열(1fr)에 여유 — 380+ 폭은 이 쿼리 밖이라 동일 */
-    --company-card-row-cols: minmax(44px, 52px) max-content minmax(0, 1fr) 28px 28px;
+    /* 이름 열 max-content 제거 → subgrid 전역 확장 방지; 전화 열 최소 폭으로 버튼 겹침 방지 */
+    --company-card-row-cols: minmax(44px, 56px) minmax(0, 4.75rem) minmax(6.25rem, 1fr) 28px 28px;
     --company-card-row-gap: 8px;
   }
 
   .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .position,
   .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .position {
-    max-width: 52px;
+    max-width: 56px;
   }
 
-  /* 기본 연락처: 가능하면 한 줄, 정말 좁을 때만 하이픈 뒤 줄바꿈 */
-  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
-  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value {
-    white-space: nowrap;
-    overflow: visible;
-    overflow-wrap: normal;
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .company-card-row__name-slot,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .company-card-row__name-slot {
+    max-width: 100%;
+  }
+
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .name,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .name {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
     word-break: keep-all;
+    overflow: visible;
     text-overflow: clip;
   }
 
-  /* 담당자 전화: 말줄임 금지 — 기본 연락처와 동일하게 하이픈 뒤 줄바꿈 */
+  /* 기본 연락처·담당자 전화: 잘림/버튼 덮음 방지 (index.css overflow:hidden 무효화) */
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
   .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone:not(.phone--empty),
   .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone:not(.phone--empty) {
-    white-space: normal;
+    min-width: 0;
     overflow: visible;
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
     word-break: keep-all;
     text-overflow: clip;
+    white-space: nowrap;
   }
 }
 
-@container (max-width: 306px) {
+/* 320px대 카드: 표준 번호도 한 줄이 안 되면 하이픈 단위로만 줄바꿈(3줄 쪼개짐 완화) */
+@container (max-width: 360px) {
   .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
-  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value {
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .info-row:has(.company-card-row__action--tel) .value,
+  .pc-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone:not(.phone--empty),
+  .mobile-root .insurance-contacts-view:not(.insurance-contacts-view--editing) .company-card .contact-row:not(.contact-row--editing) .phone:not(.phone--empty) {
     white-space: normal;
-    overflow-wrap: normal;
+    overflow-wrap: anywhere;
     word-break: keep-all;
   }
 }
