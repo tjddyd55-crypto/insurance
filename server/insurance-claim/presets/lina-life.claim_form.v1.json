@@ -1586,12 +1586,13 @@
       },
       "placements": [
         {
-          "x": 118,
-          "y": 42,
-          "width": 52,
-          "height": 3,
-          "fontSize": 9,
-          "page": 0
+          "x": 100,
+          "y": 43,
+          "page": 0,
+          "align": "left",
+          "width": 115,
+          "height": 12,
+          "fontSize": 9
         }
       ]
     }

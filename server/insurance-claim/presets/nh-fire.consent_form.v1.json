@@ -619,13 +619,13 @@
       },
       "placements": [
         {
-          "x": 279.20000000000005,
-          "y": 118.38000000000001,
-          "width": 89.60000000000001,
+          "x": 170,
+          "y": 118,
+          "page": 3,
+          "align": "left",
+          "width": 180,
           "height": 21.6,
-          "fontSize": 9,
-          "fieldTypeHint": "signature",
-          "page": 3
+          "fontSize": 9
         }
       ]
     },

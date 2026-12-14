@@ -872,14 +872,13 @@
       },
       "placements": [
         {
-          "x": 384.4,
-          "y": 86.69,
-          "width": 94.2,
-          "height": 16.8,
-          "positionAnchor": "center",
-          "fontSize": 9,
-          "fieldTypeHint": "signature",
-          "page": 0
+          "x": 330,
+          "y": 130,
+          "page": 0,
+          "align": "left",
+          "width": 105,
+          "height": 16,
+          "fontSize": 9
         }
       ]
     },

@@ -1024,14 +1024,13 @@
       },
       "placements": [
         {
-          "x": 553.5,
-          "y": 117,
+          "x": 440,
+          "y": 110,
           "page": 0,
           "align": "left",
-          "width": 36,
-          "height": 16,
-          "fontSize": 9,
-          "positionAnchor": "center"
+          "width": 88,
+          "height": 14,
+          "fontSize": 9
         }
       ]
     },
@@ -1055,6 +1054,80 @@
           "width": 160,
           "height": 14,
           "fontSize": 9,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_datetime",
+      "label": "사고(발병)일시",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 89,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "claim",
+        "claimFieldKey": "claim_accident_datetime"
+      },
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      },
+      "placements": [
+        {
+          "x": 160,
+          "y": 362.5,
+          "page": 0,
+          "align": "center",
+          "width": 30,
+          "height": 11,
+          "datePart": "year",
+          "fontSize": 8,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 203,
+          "y": 362.5,
+          "page": 0,
+          "align": "center",
+          "width": 18,
+          "height": 11,
+          "datePart": "month",
+          "fontSize": 8,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 240,
+          "y": 362.5,
+          "page": 0,
+          "align": "center",
+          "width": 18,
+          "height": 11,
+          "datePart": "day",
+          "fontSize": 8,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 285,
+          "y": 362.5,
+          "page": 0,
+          "align": "center",
+          "width": 20,
+          "height": 11,
+          "datePart": "hour",
+          "fontSize": 8,
+          "positionAnchor": "center"
+        },
+        {
+          "x": 322,
+          "y": 362.5,
+          "page": 0,
+          "align": "center",
+          "width": 18,
+          "height": 11,
+          "datePart": "minute",
+          "fontSize": 8,
           "positionAnchor": "center"
         }
       ]

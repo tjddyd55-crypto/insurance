@@ -286,13 +286,13 @@ const PRESET_MANIFEST = [
   },
   {
     presetId: 'mirae-asset-life.claim_form.v1',
-    companyMatch: ['mirae-asset-life', '미래에셋생명'],
+    companyMatch: ['mirae-asset-life', '미래에셋생명', '미래에셋'],
     documentType: 'claim_form',
     fileName: 'mirae-asset-life.claim_form.v1.json',
   },
   {
     presetId: 'mirae-asset-life.consent_form.v1',
-    companyMatch: ['mirae-asset-life', '미래에셋생명'],
+    companyMatch: ['mirae-asset-life', '미래에셋생명', '미래에셋'],
     documentType: 'consent_form',
     fileName: 'mirae-asset-life.consent_form.v1.json',
   },
@@ -379,6 +379,54 @@ const PRESET_MANIFEST = [
     companyMatch: ['kyobo-life', '교보생명'],
     documentType: 'consent_form',
     fileName: 'kyobo-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'abl-life.claim_form.v1',
+    companyMatch: ['abl-life', 'ABL생명', '에이비엘생명'],
+    documentType: 'claim_form',
+    fileName: 'abl-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'abl-life.consent_form.v1',
+    companyMatch: ['abl-life', 'ABL생명', '에이비엘생명'],
+    documentType: 'consent_form',
+    fileName: 'abl-life.consent_form.v1.json',
+  },
+  {
+    presetId: 'samsung-fire.claim_form.v1',
+    companyMatch: ['samsung-fire', '삼성화재', '삼성화재해상보험'],
+    documentType: 'claim_form',
+    fileName: 'samsung-fire.claim_form.v1.json',
+  },
+  {
+    presetId: 'samsung-fire.consent_form.v1',
+    companyMatch: ['samsung-fire', '삼성화재', '삼성화재해상보험'],
+    documentType: 'consent_form',
+    fileName: 'samsung-fire.consent_form.v1.json',
+  },
+  {
+    presetId: 'yebyeol-general.claim_form.v1',
+    companyMatch: ['yebyeol-general', '예별손해보험', 'MG손해보험', '엠지손해보험'],
+    documentType: 'claim_form',
+    fileName: 'yebyeol-general.claim_form.v1.json',
+  },
+  {
+    presetId: 'yebyeol-general.consent_form.v1',
+    companyMatch: ['yebyeol-general', '예별손해보험', 'MG손해보험', '엠지손해보험'],
+    documentType: 'consent_form',
+    fileName: 'yebyeol-general.consent_form.v1.json',
+  },
+  {
+    presetId: 'fubon-hyundai-life.claim_form.v1',
+    companyMatch: ['fubon-hyundai-life', '푸본현대생명', '푸본현대'],
+    documentType: 'claim_form',
+    fileName: 'fubon-hyundai-life.claim_form.v1.json',
+  },
+  {
+    presetId: 'fubon-hyundai-life.consent_form.v1',
+    companyMatch: ['fubon-hyundai-life', '푸본현대생명', '푸본현대'],
+    documentType: 'consent_form',
+    fileName: 'fubon-hyundai-life.consent_form.v1.json',
   },
 ]
 
