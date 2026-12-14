@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Button } from '../../../components/ui'
+import Modal from '../../../components/ui/Modal'
 import FileUploader from '../../../components/common/FileUploader'
 import { useConfirmDialog } from '../../../components/dialog'
 import StorageRenameDialog from '../../storage/components/StorageRenameDialog'
@@ -64,6 +65,8 @@ export function CustomerCarAttachmentsSection({
   const [error, setError] = useState<string | null>(null)
   const [renameTarget, setRenameTarget] = useState<StorageFileRow | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const [uploadModalOpen, setUploadModalOpen] = useState(false)
+  const [uploadModalError, setUploadModalError] = useState<string | null>(null)
 
   const canMutate = Boolean(token?.trim() && !disabled)
 
@@ -91,20 +94,22 @@ export function CustomerCarAttachmentsSection({
   }, [reload])
 
   const handleUploadFiles = useCallback(
-    async (picked: File[]) => {
+    async (picked: File[]): Promise<boolean> => {
       const tok = token?.trim()
       if (!tok || !picked.length) {
-        return
+        return false
       }
       setSelectedNames(picked.map((file) => file.name))
       setUploading(true)
-      setError(null)
+      setUploadModalError(null)
       setCollapsed(false)
       try {
         const saved = await uploadCustomerCarFiles(tok, customerId, carId, picked)
         setFiles((prev) => [...saved, ...prev])
+        return true
       } catch (e) {
-        setError(e instanceof Error ? e.message : '업로드에 실패했습니다.')
+        setUploadModalError(e instanceof Error ? e.message : '업로드에 실패했습니다.')
+        return false
       } finally {
         setUploading(false)
         setSelectedNames([])
@@ -115,7 +120,20 @@ export function CustomerCarAttachmentsSection({
 
   const handleInvalidBatch = useCallback((failures: { file: File; message: string }[]) => {
     const first = failures[0]?.message
-    setError(first || 'PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)')
+    setUploadModalError(first || 'PDF·이미지 등 허용 형식만 업로드할 수 있습니다. (최대 25MB)')
+  }, [])
+
+  const closeUploadModal = useCallback(() => {
+    if (uploading) {
+      return
+    }
+    setUploadModalOpen(false)
+    setUploadModalError(null)
+  }, [uploading])
+
+  const openUploadModal = useCallback(() => {
+    setUploadModalError(null)
+    setUploadModalOpen(true)
   }, [])
 
   const handleOpen = useCallback(
@@ -217,23 +235,19 @@ export function CustomerCarAttachmentsSection({
             {collapsed ? '▼' : '▲'}
           </span>
         </button>
-      </div>
-      {canMutate ? (
-        <div className="customer-car-attachments__uploader">
-          <FileUploader
-            accept={UPLOAD_ACCEPT}
-            validateFile={validateCarAttachment}
-            onFiles={(picked) => void handleUploadFiles(picked)}
-            onInvalidBatch={handleInvalidBatch}
-            compact={!isMobile}
+        {canMutate ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="customer-car-attachments__upload-btn"
             disabled={uploading || loading}
-            statusText={uploading ? '업로드 중…' : undefined}
-            selectedNames={selectedNames}
-            primaryHint="파일을 드래그하거나 클릭하여 업로드"
-            hintLines={['JPG · PNG · PDF · XLS · XLSX · CSV, 파일당 최대 25MB']}
-          />
-        </div>
-      ) : null}
+            onClick={openUploadModal}
+          >
+            업로드
+          </Button>
+        ) : null}
+      </div>
       {!collapsed ? (
         <div className="customer-car-attachments__body">
           {error ? (
@@ -289,6 +303,51 @@ export function CustomerCarAttachmentsSection({
           ) : null}
         </div>
       ) : null}
+      <Modal
+        open={uploadModalOpen}
+        onClose={closeUploadModal}
+        ariaLabel="첨부파일 업로드"
+        panelClassName="max-w-lg customer-car-attachments__upload-modal"
+        closeOnBackdrop={false}
+        closeOnEsc={!uploading}
+        onEscapeRequest={uploading ? undefined : closeUploadModal}
+      >
+        <div className="customer-car-attachments__upload-modal-head">
+          <h3 className="customer-car-attachments__upload-modal-title">첨부파일 업로드</h3>
+        </div>
+        <div className="customer-car-attachments__uploader">
+          <FileUploader
+            accept={UPLOAD_ACCEPT}
+            validateFile={validateCarAttachment}
+            onFiles={(picked) => {
+              void (async () => {
+                const ok = await handleUploadFiles(picked)
+                if (ok) {
+                  setUploadModalOpen(false)
+                  setUploadModalError(null)
+                }
+              })()
+            }}
+            onInvalidBatch={handleInvalidBatch}
+            compact={!isMobile}
+            disabled={uploading || loading}
+            statusText={uploading ? '업로드 중…' : undefined}
+            selectedNames={selectedNames}
+            primaryHint="파일을 드래그하거나 클릭하여 업로드"
+            hintLines={['JPG · PNG · PDF · XLS · XLSX · CSV, 파일당 최대 25MB']}
+          />
+        </div>
+        {uploadModalError ? (
+          <p className="customer-car-attachments__error customer-car-attachments__upload-modal-error" role="alert">
+            {uploadModalError}
+          </p>
+        ) : null}
+        <div className="customer-car-attachments__upload-modal-actions">
+          <Button type="button" variant="secondary" size="sm" disabled={uploading} onClick={closeUploadModal}>
+            닫기
+          </Button>
+        </div>
+      </Modal>
       <StorageRenameDialog
         open={renameTarget != null}
         title="파일 이름 변경"
