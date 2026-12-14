@@ -2,11 +2,11 @@
  * Development-only: delete customers for one GA (default YJASSET). Counts only in logs.
  */
 import pool from '../db.js'
-import { isDevelopmentDbTarget, isProductionDbTarget } from '../lib/dbEnvironmentGuard.js'
+import { isDevelopmentDbTarget, isDevelopmentScriptForbidden } from '../lib/dbEnvironmentGuard.js'
 
 async function main() {
   const connectionString = process.env.DATABASE_URL
-  if (!connectionString || isProductionDbTarget(connectionString)) {
+  if (!connectionString || isDevelopmentScriptForbidden(connectionString)) {
     console.error('[dev-customer-clear] abort')
     process.exit(1)
   }

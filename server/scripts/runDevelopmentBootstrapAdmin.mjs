@@ -3,14 +3,14 @@
  * 비밀번호는 INSURANCE_ADMIN_BOOTSTRAP_PASSWORD 환경변수로만 전달한다(소스·Git 금지).
  */
 import pool from '../db.js'
-import { isDevelopmentDbTarget, isProductionDbTarget } from '../lib/dbEnvironmentGuard.js'
+import { isDevelopmentDbTarget, isDevelopmentScriptForbidden } from '../lib/dbEnvironmentGuard.js'
 async function main() {
   const connectionString = process.env.DATABASE_URL
   if (!connectionString) {
     console.error('[bootstrap-admin] DATABASE_URL 없음')
     process.exit(1)
   }
-  if (isProductionDbTarget(connectionString)) {
+  if (isDevelopmentScriptForbidden(connectionString)) {
     console.error('[bootstrap-admin] production DB — 중단')
     process.exit(1)
   }

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   classifyDbTarget,
+  isDevelopmentScriptForbidden,
   isDevelopmentDbTarget,
   isProductionDbTarget,
   maskDbHost,
@@ -43,4 +44,13 @@ test('parseConnectionMeta: no password in returned object', () => {
   assert.equal(meta.hostMasked, 'shor***.net')
   assert.equal(meta.dbName, 'railway')
   assert.equal(JSON.stringify(meta).includes('secret'), false)
+})
+
+test('development-only scripts reject conflicting production signals independently of classifier overrides', () => {
+  const internal = 'postgresql://db.railway.internal/railway'
+  const dev = { INSURANCE_DB_ENVIRONMENT: 'development', RAILWAY_ENVIRONMENT: 'development' }
+  assert.equal(isDevelopmentScriptForbidden(internal, dev), false)
+  assert.equal(isDevelopmentScriptForbidden(internal, { ...dev, RAILWAY_ENVIRONMENT_NAME: ' Production ' }), true)
+  assert.equal(isDevelopmentScriptForbidden(internal, { ...dev, RAILWAY_ENVIRONMENT: 'prod' }), true)
+  assert.equal(isDevelopmentScriptForbidden('postgresql://shortline.proxy.rlwy.net/railway', dev), true)
 })
