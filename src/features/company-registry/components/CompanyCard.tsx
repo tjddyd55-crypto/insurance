@@ -39,6 +39,42 @@ function renderPositionLabel(position: string | undefined | null) {
   return text
 }
 
+function CompanyCardRowNameSlot() {
+  return <span className="company-card-row__name-slot" aria-hidden="true" />
+}
+
+function CompanyCardRowPhoneActions({
+  phoneRaw,
+  telAria,
+  copyAria,
+  onCopy,
+}: {
+  phoneRaw: string
+  telAria: string
+  copyAria: string
+  onCopy: (text: string) => void
+}) {
+  const normalized = asTrimmedText(phoneRaw)
+  return (
+    <>
+      <div className="company-card-row__action company-card-row__action--tel">
+        {normalized ? (
+          <a href={telHref(normalized)} aria-label={telAria}>
+            📞
+          </a>
+        ) : null}
+      </div>
+      <div className="company-card-row__action company-card-row__action--copy">
+        {normalized ? (
+          <FormButton htmlType="button" onClick={() => onCopy(normalized)} aria-label={copyAria}>
+            📋
+          </FormButton>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
 export type CompanyCardProps =
   | {
       variant: 'directory'
@@ -93,71 +129,58 @@ export function CompanyCard(props: CompanyCardProps) {
         <div className="company-info-block">
           <div className="info-row">
             <span className="label">고객센터</span>
+            <CompanyCardRowNameSlot />
             <span className={`value${summary?.customerCenterChanged ? ' changed' : ''}`}>
               {customerCenter ? formatPhone(customerCenter) : '—'}
             </span>
-            <div className="info-row-actions">
-              {customerCenter ? (
-                <div className="actions-mini">
-                  <a href={telHref(customerCenter)} aria-label="고객센터 전화">
-                    📞
-                  </a>
-                  <FormButton htmlType="button" onClick={() => handleCopy(customerCenter)} aria-label="고객센터 번호 복사">
-                    📋
-                  </FormButton>
-                </div>
-              ) : null}
-            </div>
+            <CompanyCardRowPhoneActions
+              phoneRaw={customerCenter}
+              telAria="고객센터 전화"
+              copyAria="고객센터 번호 복사"
+              onCopy={handleCopy}
+            />
           </div>
 
           {props.inlineEdit?.field('customerCenter')}
 
           <div className="info-row">
             <span className="label">전산문의</span>
+            <CompanyCardRowNameSlot />
             <span className={`value${summary?.systemChanged ? ' changed' : ''}`}>
               {systemPhone ? formatPhone(systemPhone) : '—'}
             </span>
-            <div className="info-row-actions">
-              {systemPhone ? (
-                <div className="actions-mini">
-                  <a href={telHref(systemPhone)} aria-label="전산문의 전화">
-                    📞
-                  </a>
-                  <FormButton htmlType="button" onClick={() => handleCopy(systemPhone)} aria-label="전산문의 번호 복사">
-                    📋
-                  </FormButton>
-                </div>
-              ) : null}
-            </div>
+            <CompanyCardRowPhoneActions
+              phoneRaw={systemPhone}
+              telAria="전산문의 전화"
+              copyAria="전산문의 번호 복사"
+              onCopy={handleCopy}
+            />
           </div>
 
           {props.inlineEdit?.field('systemPhone')}
 
           <div className="info-row">
             <span className="label">인콜</span>
+            <CompanyCardRowNameSlot />
             <span className={`value${summary?.incallChanged ? ' changed' : ''}`}>
               {incallNumber ? formatPhone(incallNumber) : '—'}
             </span>
-            <div className="info-row-actions">
-              {incallNumber ? (
-                <div className="actions-mini">
-                  <a href={telHref(incallNumber)} aria-label="인콜 전화">
-                    📞
-                  </a>
-                  <FormButton htmlType="button" onClick={() => handleCopy(incallNumber)} aria-label="인콜 번호 복사">
-                    📋
-                  </FormButton>
-                </div>
-              ) : null}
-            </div>
+            <CompanyCardRowPhoneActions
+              phoneRaw={incallNumber}
+              telAria="인콜 전화"
+              copyAria="인콜 번호 복사"
+              onCopy={handleCopy}
+            />
           </div>
 
           {props.inlineEdit?.field('incallNumber')}
           {visitInfo || props.inlineEdit ? (
             <div className="info-row info-row--visit">
               <span className="label">방문일</span>
+              <CompanyCardRowNameSlot />
               <span className={`value${summary?.visitInfoChanged ? ' changed' : ''}`}>{visitInfo}</span>
-              <div className="info-row-actions" aria-hidden="true" />
+              <div className="company-card-row__action company-card-row__action--tel" aria-hidden="true" />
+              <div className="company-card-row__action company-card-row__action--copy" aria-hidden="true" />
             </div>
           ) : null}
           {props.inlineEdit?.field('visitInfo')}
@@ -176,26 +199,18 @@ export function CompanyCard(props: CompanyCardProps) {
                   <div className={`position${contactChange?.positionChanged ? ' changed' : ''}`}>
                     {renderPositionLabel(position)}
                   </div>
-                  <div className="contact-row-main">
-                    <div className={`name${contactChange?.nameChanged ? ' changed' : ''}`}>{name || '—'}</div>
-                    <div
-                      className={`${phoneRaw ? 'phone' : 'phone phone--empty'}${contactChange?.phoneChanged ? ' changed' : ''}`}
-                    >
-                      {phoneRaw ? formatPhone(phoneRaw) : '—'}
-                    </div>
+                  <div className={`name${contactChange?.nameChanged ? ' changed' : ''}`}>{name || '—'}</div>
+                  <div
+                    className={`${phoneRaw ? 'phone' : 'phone phone--empty'}${contactChange?.phoneChanged ? ' changed' : ''}`}
+                  >
+                    {phoneRaw ? formatPhone(phoneRaw) : '—'}
                   </div>
-                  <div className="actions actions-mini">
-                    {phoneRaw ? (
-                      <a href={telHref(phoneRaw)} aria-label={`${formatPhone(phoneRaw)} 전화`}>
-                        📞
-                      </a>
-                    ) : null}
-                    {phoneRaw ? (
-                      <FormButton htmlType="button" onClick={() => handleCopy(phoneRaw)} aria-label="담당자 번호 복사">
-                        📋
-                      </FormButton>
-                    ) : null}
-                  </div>
+                  <CompanyCardRowPhoneActions
+                    phoneRaw={phoneRaw}
+                    telAria={`${phoneRaw ? formatPhone(phoneRaw) : ''} 전화`}
+                    copyAria="담당자 번호 복사"
+                    onCopy={handleCopy}
+                  />
                 </div>{p.id != null ? props.inlineEdit?.contact(p.id) : null}</Fragment>
               )
             })}{props.inlineEdit?.appended}
@@ -230,70 +245,57 @@ export function CompanyCard(props: CompanyCardProps) {
       <div className="company-info-block">
         <div className="info-row">
           <span className="label">고객센터</span>
+          <CompanyCardRowNameSlot />
           <span
             className={`value${isHistoryPhoneChanged(before.customerCenter, after.customerCenter) ? ' changed' : ''}`}
           >
             {customerCenter ? formatPhone(customerCenter) : '—'}
           </span>
-          <div className="info-row-actions">
-            {customerCenter ? (
-              <div className="actions-mini">
-                <a href={telHref(customerCenter)} aria-label="고객센터 전화">
-                  📞
-                </a>
-                <FormButton htmlType="button" onClick={() => handleCopy(customerCenter)} aria-label="고객센터 번호 복사">
-                  📋
-                </FormButton>
-              </div>
-            ) : null}
-          </div>
+          <CompanyCardRowPhoneActions
+            phoneRaw={customerCenter}
+            telAria="고객센터 전화"
+            copyAria="고객센터 번호 복사"
+            onCopy={handleCopy}
+          />
         </div>
 
         <div className="info-row">
           <span className="label">전산문의</span>
+          <CompanyCardRowNameSlot />
           <span className={`value${isHistoryPhoneChanged(before.system, after.system) ? ' changed' : ''}`}>
             {systemPhone ? formatPhone(systemPhone) : '—'}
           </span>
-          <div className="info-row-actions">
-            {systemPhone ? (
-              <div className="actions-mini">
-                <a href={telHref(systemPhone)} aria-label="전산문의 전화">
-                  📞
-                </a>
-                <FormButton htmlType="button" onClick={() => handleCopy(systemPhone)} aria-label="전산문의 번호 복사">
-                  📋
-                </FormButton>
-              </div>
-            ) : null}
-          </div>
+          <CompanyCardRowPhoneActions
+            phoneRaw={systemPhone}
+            telAria="전산문의 전화"
+            copyAria="전산문의 번호 복사"
+            onCopy={handleCopy}
+          />
         </div>
 
         <div className="info-row">
           <span className="label">인콜</span>
+          <CompanyCardRowNameSlot />
           <span className={`value${isHistoryPhoneChanged(before.incall, after.incall) ? ' changed' : ''}`}>
             {incallNumber ? formatPhone(incallNumber) : '—'}
           </span>
-          <div className="info-row-actions">
-            {incallNumber ? (
-              <div className="actions-mini">
-                <a href={telHref(incallNumber)} aria-label="인콜 전화">
-                  📞
-                </a>
-                <FormButton htmlType="button" onClick={() => handleCopy(incallNumber)} aria-label="인콜 번호 복사">
-                  📋
-                </FormButton>
-              </div>
-            ) : null}
-          </div>
+          <CompanyCardRowPhoneActions
+            phoneRaw={incallNumber}
+            telAria="인콜 전화"
+            copyAria="인콜 번호 복사"
+            onCopy={handleCopy}
+          />
         </div>
 
         {visitInfo || asTrimmedText(before.visitInfo) ? (
           <div className="info-row info-row--visit">
             <span className="label">방문일</span>
+            <CompanyCardRowNameSlot />
             <span className={`value${isHistoryTextChanged(before.visitInfo, after.visitInfo) ? ' changed' : ''}`}>
               {visitInfo || '—'}
             </span>
-            <div className="info-row-actions" aria-hidden="true" />
+            <div className="company-card-row__action company-card-row__action--tel" aria-hidden="true" />
+            <div className="company-card-row__action company-card-row__action--copy" aria-hidden="true" />
           </div>
         ) : null}
       </div>
@@ -319,24 +321,16 @@ export function CompanyCard(props: CompanyCardProps) {
             return (
               <div key={rowKey} className="contact-row">
                 <div className={`position${posCh ? ' changed' : ''}`}>{renderPositionLabel(position)}</div>
-                <div className="contact-row-main">
-                  <div className={`name${nameCh ? ' changed' : ''}`}>{asTrimmedText(name) || '—'}</div>
-                  <div className={`phone${asTrimmedText(phoneRaw) ? '' : ' phone--empty'}${phoneCh ? ' changed' : ''}`}>
-                    {asTrimmedText(phoneRaw) ? formatPhone(phoneRaw) : '—'}
-                  </div>
+                <div className={`name${nameCh ? ' changed' : ''}`}>{asTrimmedText(name) || '—'}</div>
+                <div className={`phone${asTrimmedText(phoneRaw) ? '' : ' phone--empty'}${phoneCh ? ' changed' : ''}`}>
+                  {asTrimmedText(phoneRaw) ? formatPhone(phoneRaw) : '—'}
                 </div>
-                <div className="actions actions-mini">
-                  {asTrimmedText(phoneRaw) ? (
-                    <a href={telHref(phoneRaw)} aria-label={`${formatPhone(phoneRaw)} 전화`}>
-                      📞
-                    </a>
-                  ) : null}
-                  {asTrimmedText(phoneRaw) ? (
-                    <FormButton htmlType="button" onClick={() => handleCopy(phoneRaw)} aria-label="담당자 번호 복사">
-                      📋
-                    </FormButton>
-                  ) : null}
-                </div>
+                <CompanyCardRowPhoneActions
+                  phoneRaw={phoneRaw}
+                  telAria={`${asTrimmedText(phoneRaw) ? formatPhone(phoneRaw) : ''} 전화`}
+                  copyAria="담당자 번호 복사"
+                  onCopy={handleCopy}
+                />
               </div>
             )
           })}
