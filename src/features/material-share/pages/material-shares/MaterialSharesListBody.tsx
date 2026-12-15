@@ -4,7 +4,10 @@ import FormButton from '../../../../components/form/FormButton'
 import { resolveApiUrl } from '../../../../lib/apiClient'
 import { OverlayToast } from '../../../../components/OverlayToast'
 import { MaterialShareEditorModal } from '../../components/MaterialShareEditorModal'
-import { MATERIAL_SHARE_PRIVACY_NOTICE_SHORT } from '../../materialShare.constants'
+import {
+  MATERIAL_SHARE_CONVERSION_CUSTOMER_NOTE,
+  MATERIAL_SHARE_PRIVACY_NOTICE_SHORT,
+} from '../../materialShare.constants'
 import { formatMaterialShareBytes, formatMaterialShareDate } from '../../materialShare.utils'
 import type { MaterialSharesViewProps } from './materialSharesViewProps'
 import '../../material-share.css'
@@ -128,6 +131,14 @@ export function MaterialSharesListBody({
                 수정 {formatMaterialShareDate(item.updatedAt)}
                 {item.allowDownload ? ' · 다운로드 허용' : ''}
               </p>
+              {state.conversionNoteMaterialIds.has(item.id) ? (
+                <p
+                  className="material-shares-card__conversion-note"
+                  data-testid="material-share-list-conversion-note"
+                >
+                  {MATERIAL_SHARE_CONVERSION_CUSTOMER_NOTE}
+                </p>
+              ) : null}
               <CardActions
                 onCopy={() => onCopyUrl(item)}
                 onPreview={() => onPreview(item)}
@@ -150,6 +161,7 @@ export function MaterialSharesListBody({
         onClose={state.closeEditor}
         onSaved={() => void state.onEditorSaved()}
         onToast={state.showToast}
+        onConversionPending={state.setMaterialConversionPending}
       />
       {state.toast ? (
         <OverlayToast message={state.toast} className="material-shares-toast" />

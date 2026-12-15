@@ -18,3 +18,6 @@ export const ALLOWED_TYPE_LABELS: Record<string, string> = {
 
 export const TITLE_MAX = 100
 export const DESCRIPTION_MAX = 1000
+
+export const MATERIAL_SHARE_CONVERSION_CUSTOMER_NOTE =
+  '변환 중인 파일이 있습니다. 변환이 끝나기 전에는 고객이 해당 문서를 볼 수 없습니다.'
