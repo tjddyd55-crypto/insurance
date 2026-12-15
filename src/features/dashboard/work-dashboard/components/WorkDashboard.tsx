@@ -10,6 +10,13 @@ import '../work-dashboard.css'
 
 type UserLike = { role?: string | null; gaCode?: string | null; gaName?: string | null; name?: string | null }
 
+function joinBulletLabelParts(...parts: Array<string | null | undefined>) {
+  return parts
+    .map((part) => String(part ?? '').trim())
+    .filter((part) => part.length > 0)
+    .join(' · ')
+}
+
 export type WorkDashboardProps = {
   variant: 'pc' | 'mobile'
   loading: boolean
@@ -257,7 +264,7 @@ export default function WorkDashboard({
                 <li key={item.id} className="work-dashboard__news-row">
                   <div>
                     <p className="work-dashboard__news-title">
-                      {item.companyLabel} · {item.title}
+                      {joinBulletLabelParts(item.companyLabel, item.title)}
                     </p>
                     <p className="work-dashboard__news-date">{item.dateLabel}</p>
                   </div>
@@ -318,7 +325,7 @@ export default function WorkDashboard({
                   <li key={item.id} className="work-dashboard__list-row work-dashboard__list-row--consult">
                     <div className="work-dashboard__list-body">
                       <p className="work-dashboard__list-title">
-                        {item.customerName} · {item.summary || '상담'}
+                        {joinBulletLabelParts(item.customerName, item.summary || '상담')}
                       </p>
                       {item.consultationDate ? <p className="work-dashboard__list-meta">{item.consultationDate}</p> : null}
                     </div>
