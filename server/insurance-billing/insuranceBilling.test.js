@@ -400,31 +400,49 @@ describe('insurance billing manage service', () => {
     assert.equal(view.nextChargeAmount, 8800)
   })
 
-  it('builds subscription view with independent annual plan name from plan row', async () => {
-    const { buildManageSubscriptionView } = await import('./billingManageService.js')
-    const view = buildManageSubscriptionView(
-      {
-        status: 'active_paid',
-        plan_code: 'insurance_annual',
-        billing_cycle: 'yearly',
-        pending_billing_cycle: null,
-        cancel_at: null,
-        canceled_at: null,
-      },
-      {
-        planName: '보험 CRM 연간 요금제',
-        planCode: 'insurance_annual',
-        billingCycle: 'yearly',
-        hasBillingCredential: true,
-        planAmounts: {
-          amount: 178800,
-          yearly_total: 178800,
+  it('resolveManageSubscriptionPlanName: DEV — sub 월간행+yearly, 최근 결제 insurance_annual', async () => {
+    const { resolveManageSubscriptionPlanName } = await import('./billingManageService.js')
+    const name = resolveManageSubscriptionPlanName(
+      { code: 'insurance_basic', name: '보험 CRM 기본 요금제', cycle: 'monthly' },
+      'yearly',
+      [
+        {
+          status: 'paid',
+          planCode: 'insurance_annual',
+          planName: '보험 CRM 연간 요금제',
         },
-      },
+      ],
+      { code: 'insurance_annual', name: '보험 CRM 연간 요금제', cycle: 'yearly' },
     )
-    assert.equal(view.planCode, 'insurance_annual')
-    assert.equal(view.planName, '보험 CRM 연간 요금제')
-    assert.equal(view.billingCycle, 'yearly')
+    assert.equal(name, '보험 CRM 연간 요금제')
+  })
+
+  it('resolveManageSubscriptionPlanName: 레거시 연간 — 결제도 월간 행+yearly', async () => {
+    const { resolveManageSubscriptionPlanName } = await import('./billingManageService.js')
+    const name = resolveManageSubscriptionPlanName(
+      { code: 'insurance_basic', name: '보험 CRM 기본 요금제', cycle: 'monthly' },
+      'yearly',
+      [
+        {
+          status: 'paid',
+          planCode: 'insurance_basic',
+          planName: '보험 CRM 기본 요금제',
+        },
+      ],
+      { code: 'insurance_basic', name: '보험 CRM 기본 요금제', cycle: 'monthly' },
+    )
+    assert.equal(name, '보험 CRM 기본 요금제')
+  })
+
+  it('resolveManageSubscriptionPlanName: 구독 plan_code가 연간 행이면 결제 무관', async () => {
+    const { resolveManageSubscriptionPlanName } = await import('./billingManageService.js')
+    const name = resolveManageSubscriptionPlanName(
+      { code: 'insurance_annual', name: '보험 CRM 연간 요금제', cycle: 'yearly' },
+      'yearly',
+      [],
+      null,
+    )
+    assert.equal(name, '보험 CRM 연간 요금제')
   })
 
   it('builds subscription view with pending yearly next charge', async () => {
