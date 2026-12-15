@@ -1194,6 +1194,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
           accountNumber: activeEditForm.accountNumber.trim(),
           treatmentHistoryNote: activeEditForm.treatmentHistoryNote.trim(),
           medicationHistoryNote: activeEditForm.medicationHistoryNote.trim(),
+          autoDebitDay: activeEditForm.autoDebitDay ?? null,
         },
         carNumber: primaryCar?.carNumber ?? '',
         carModel: primaryCar?.carModel ?? '',

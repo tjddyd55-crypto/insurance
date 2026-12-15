@@ -4,6 +4,7 @@ import { resolveReferrerNameForSave } from '../config/customerInflowSource.confi
 import { normalizeCustomerCarrierForSave } from '../config/customerMobileCarrier.config'
 import type { CustomerContractStatus, CustomerRecord } from '../domain/types'
 import { normalizeCustomerNotesBag } from '../domain/types'
+import { buildCustomerNotesPayloadForSave } from './customerAutoDebitDay'
 import { buildLegacyMedicalColumnValue } from './customerMedicalHistory'
 import { normalizeBirthDateForSaveApi, recordToEditForm } from './customerEditFormState'
 import { drivingText } from '../../../components/customer/CustomerForm'
@@ -30,6 +31,7 @@ export type CustomerBasicCoreFormDraft = {
   medicationHistoryNote: string
   insuranceHistory: string
   accountNumber: string
+  autoDebitDay: number | null
 }
 
 export function recordToBasicCoreDraft(customer: CustomerRecord): CustomerBasicCoreFormDraft {
@@ -58,6 +60,7 @@ export function recordToBasicCoreDraft(customer: CustomerRecord): CustomerBasicC
     medicationHistoryNote: form.medicationHistoryNote,
     insuranceHistory: notes.insuranceHistory ?? '',
     accountNumber: notes.accountNumber ?? '',
+    autoDebitDay: notes.autoDebitDay ?? null,
   }
 }
 
@@ -106,13 +109,14 @@ export async function saveCustomerBasicCoreInfo(params: {
     medical: buildLegacyMedicalColumnValue(draft.treatmentHistoryNote, draft.medicationHistoryNote),
     gender: draft.gender,
     isDriver: draft.isDriver,
-    notes: {
+    notes: buildCustomerNotesPayloadForSave({
       items: notesBag.items,
-      insuranceHistory: draft.insuranceHistory.trim(),
-      accountNumber: draft.accountNumber.trim(),
-      treatmentHistoryNote: draft.treatmentHistoryNote.trim(),
-      medicationHistoryNote: draft.medicationHistoryNote.trim(),
-    },
+      insuranceHistory: draft.insuranceHistory,
+      accountNumber: draft.accountNumber,
+      treatmentHistoryNote: draft.treatmentHistoryNote,
+      medicationHistoryNote: draft.medicationHistoryNote,
+      autoDebitDay: draft.autoDebitDay,
+    }),
     isFavorite: customer.isFavorite === true,
     smsOptOut: draft.smsOptOut === true,
     contractStatus: draft.contractStatus,
