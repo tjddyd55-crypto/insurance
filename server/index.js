@@ -160,6 +160,8 @@ import { dedupeCustomersForSearch } from './lib/customerSearchDedupe.js'
 import {
   buildCustomerConsultationSummaryJoin,
   buildCustomerFollowUpSummaryJoin,
+} from './lib/customerConsultationListQuery.js'
+import {
   buildCustomersListSqlPlan,
   normalizeCustomerListContractQuery,
 } from './lib/customersListSqlPlan.js'
