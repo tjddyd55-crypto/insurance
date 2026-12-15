@@ -2,7 +2,7 @@ import { claimPdfAttachmentFingerprint, claimPdfSignatureFingerprint } from './c
 import { createHash } from 'node:crypto'
 import { mergePdfUploadBuffers } from '../pdf-engine/pdf/mergePdfBuffers.js'
 import { stampPdf } from '../pdf-engine/renderer/stampPdf.js'
-import { assertAllTextLayoutsWithEmbeddedFont } from '../pdf-engine/renderer/pdfTextLayout.js'
+import { assertAllTextLayoutsWithEmbeddedFontDetailed } from '../pdf-engine/renderer/pdfTextLayout.js'
 import { PDFDocument } from 'pdf-lib'
 import {
   getActiveDocumentForCompany,
@@ -118,31 +118,21 @@ export async function generateClaimRequestDocuments(deps) {
     requestForStamp._signedContentHash = sigCheck.contentHash
   }
 
+  const companyName = request.insuranceCompanyName ?? request.companyName ?? ''
   const claimPayload = await buildInsuranceClaimStampPayload(claimFields, requestForStamp, 'claim_form')
-  const claimLayout = await assertAllTextLayoutsWithEmbeddedFont(claimFields, claimPayload.values)
+  /** @type {object[]} */
+  const layoutProblems = []
+  const claimLayout = await assertAllTextLayoutsWithEmbeddedFontDetailed(claimFields, claimPayload.values, {}, {
+    documentKind: 'claim',
+    companyName,
+  })
   if (!claimLayout.ok) {
-    const field = claimFields.find((f) => f.fieldKey === claimLayout.fieldKey)
-    return {
-      ok: false,
-      httpStatus: 400,
-      code: 'PDF_TEXT_OVERFLOW',
-      message: claimLayout.message ?? '입력값이 허용된 영역을 초과했습니다.',
-      fieldKey: claimLayout.fieldKey,
-      fieldLabel: field?.label ?? claimLayout.fieldKey,
-    }
+    layoutProblems.push(...claimLayout.problems)
   }
-  const claimRendered = await stampPdf(
-    await getClaimDocumentObject(claimDocument.storageKey),
-    claimFields,
-    claimPayload.values,
-    claimPayload.signaturePngByFieldKey,
-  )
 
-  /** @type {Buffer[]} */
-  const consentBuffers = []
+  /** @type {Array<{ target: object, consentPayload: object }>} */
+  const consentStampJobs = []
   const consentTemplate = await getClaimDocumentObject(consentDocument.storageKey)
-  /** @type {Array<Record<string, unknown>>} */
-  const consentMetaEntries = []
 
   for (const target of resolveConsentFormTargets(requestForStamp)) {
     const missingConsent = findMissingRequiredFields(
@@ -163,18 +153,41 @@ export async function generateClaimRequestDocuments(deps) {
     const consentPayload = await buildInsuranceClaimStampPayload(consentFields, requestForStamp, 'consent_form', {
       consentTarget: target.consentTarget,
     })
-    const consentLayout = await assertAllTextLayoutsWithEmbeddedFont(consentFields, consentPayload.values)
+    const consentLayout = await assertAllTextLayoutsWithEmbeddedFontDetailed(consentFields, consentPayload.values, {}, {
+      documentKind: 'consent',
+      companyName,
+    })
     if (!consentLayout.ok) {
-      const field = consentFields.find((f) => f.fieldKey === consentLayout.fieldKey)
-      return {
-        ok: false,
-        httpStatus: 400,
-        code: 'PDF_TEXT_OVERFLOW',
-        message: consentLayout.message ?? '입력값이 허용된 영역을 초과했습니다.',
-        fieldKey: consentLayout.fieldKey,
-        fieldLabel: field?.label ?? consentLayout.fieldKey,
-      }
+      layoutProblems.push(...consentLayout.problems)
     }
+    consentStampJobs.push({ target, consentPayload })
+  }
+
+  if (layoutProblems.length > 0) {
+    const first = layoutProblems[0]
+    return {
+      ok: false,
+      httpStatus: 400,
+      code: 'PDF_TEXT_OVERFLOW',
+      message: first.message ?? '입력값이 허용된 영역을 초과했습니다.',
+      fieldKey: first.fieldKey,
+      fieldLabel: first.fieldLabel,
+      problems: layoutProblems,
+    }
+  }
+
+  const claimRendered = await stampPdf(
+    await getClaimDocumentObject(claimDocument.storageKey),
+    claimFields,
+    claimPayload.values,
+    claimPayload.signaturePngByFieldKey,
+  )
+
+  /** @type {Buffer[]} */
+  const consentBuffers = []
+  /** @type {Array<Record<string, unknown>>} */
+  const consentMetaEntries = []
+  for (const { target, consentPayload } of consentStampJobs) {
     const consentRendered = await stampPdf(
       consentTemplate,
       consentFields,
@@ -237,7 +250,6 @@ export async function generateClaimRequestDocuments(deps) {
   ).mergedBuffer
 
   const customerName = request.insuredSnapshot?.name ?? ''
-  const companyName = request.insuranceCompanyName ?? ''
   const generatedAt = new Date().toISOString()
 
   const claimStorageKey = persist

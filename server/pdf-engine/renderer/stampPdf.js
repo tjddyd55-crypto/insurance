@@ -7,7 +7,7 @@ import { embedKoreanFont } from './fontProvider.js'
 import {
   DEFAULT_FONT_SIZE_PT,
   computeMultilineStampPlan,
-  computeSingleLineStampPlan,
+  computeTextTypeStampPlan,
   effectiveFontSizePt,
   resolvePlacementBox,
 } from './pdfTextLayout.js'
@@ -17,6 +17,7 @@ import {
   isCheckboxPlacementChecked,
 } from './checkboxStampLogic.js'
 import { resolvePlacementStampText } from './resolvePlacementStampText.js'
+import { computeSignatureDrawRect } from './signatureLayout.js'
 
 /** @typedef {import('../schema/fieldSpec.js').FieldSpec} FieldSpec */
 /** @typedef {FieldSpec['placements'][number]} Placement */
@@ -43,11 +44,26 @@ function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
   return effectiveFontSizePt(placement?.fontSize ?? null, overridesByFieldKey ?? {}, fieldKey)
 }
 
-function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
+function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey, field }) {
   if (!value) return
   drawPlacementBackgroundMask(page, placement)
   const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const plan = computeSingleLineStampPlan({ font, value, placement, fontSizePt })
+  const wrapped = computeTextTypeStampPlan({ font, value, placement, fontSizePt, field })
+  if (wrapped.mode === 'multiline') {
+    const plan = wrapped.plan
+    plan.drawLines.forEach((line, idx) => {
+      if (!line) return
+      page.drawText(line, {
+        x: plan.xs[idx],
+        y: plan.baselines[idx],
+        size: plan.fontSize,
+        font,
+        color: STAMP_COLOR_BLACK,
+      })
+    })
+    return
+  }
+  const plan = wrapped.plan
   if (!plan.text) return
   page.drawText(plan.text, {
     x: plan.x,
@@ -202,14 +218,11 @@ async function stampSignatureField(pdfDoc, pages, field, pngBytes) {
     if (!page) {
       continue
     }
-    const boxW = placement.width && placement.width > 0 ? placement.width : iw * 0.35
-    const boxH = placement.height && placement.height > 0 ? placement.height : ih * 0.35
-    const scale = Math.min(boxW / iw, boxH / ih)
-    const w = iw * scale
-    const h = ih * scale
-    const left = placement.x + (boxW - w) / 2
-    const bottom = placement.y + (boxH - h) / 2
-    page.drawImage(image, { x: left, y: bottom, width: w, height: h })
+    // 좌표계: 텍스트 스탬프와 동일하게 페이지 user-space 그대로 사용(/Rotate·MediaBox 원점 보정 없음).
+    // 현행 청구서·동의서 템플릿은 모두 rotation 0, MediaBox 원점 (0,0) — 서명만 따로 보정하면 텍스트와 어긋난다.
+    const { x, y, width, height } = computeSignatureDrawRect(placement, iw, ih)
+    drawPlacementBackgroundMask(page, placement)
+    page.drawImage(image, { x, y, width, height })
   }
 }
 
@@ -272,6 +285,7 @@ export async function stampPdf(
         value: placementValue,
         overridesByFieldKey: overrides,
         fieldKey: field.fieldKey,
+        field,
       })
     }
   }
@@ -279,3 +293,6 @@ export async function stampPdf(
   const out = await pdfDoc.save()
   return Buffer.from(out)
 }
+
+/** @internal 단위 테스트에서 서명 스탬프 draw 순서 검증용 */
+export { stampSignatureField }

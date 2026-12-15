@@ -4,6 +4,8 @@
 
 import { DIGIT_CELL_WIDTH_PT } from '../schema/digitCell.js'
 import { resolvePlacementStampText } from './resolvePlacementStampText.js'
+import { resolveClaimFieldUserLabel } from '../../insurance-claim/claimFieldUserLabel.js'
+import { buildPdfOverflowUserMessage } from '../../insurance-claim/claimPdfOverflowMessages.js'
 
 export const DEFAULT_FONT_SIZE_PT = 11
 /** stampPdf 의 stampMultiLine 과 동일 */
@@ -118,7 +120,7 @@ export function effectiveFontSizePt(baseFromPlacement, overridesByFieldKey, fiel
   return DEFAULT_FONT_SIZE_PT
 }
 
-const DEFAULT_MIN_FONT_SIZE_PT = 6.5
+export const DEFAULT_MIN_FONT_SIZE_PT = 6.5
 const FIT_EPS = 0.01
 
 /**
@@ -173,6 +175,36 @@ function minFontFor(placement, fontSizePt) {
   return Math.min(m, fontSizePt)
 }
 
+/**
+ * @param {import('../schema/fieldSpec.js').FieldSpec} field
+ * @param {import('../schema/fieldSpec.js').FieldSpec['placements'][number]} placement
+ */
+export function isPerCharacterTextPlacement(field, placement) {
+  if (placement.charIndex != null) return true
+  if (placement.sliceStart != null || placement.sliceEnd != null || placement.datePart != null) {
+    return true
+  }
+  const mode = field.textOutput?.mode ?? 'text'
+  return mode === 'digits'
+}
+
+/**
+ * @param {{ height: number | null }} box
+ * @param {import('../schema/fieldSpec.js').FieldSpec['placements'][number]} placement
+ * @param {number} fs
+ * @param {{ height: number }} ink
+ */
+export function maxLinesForBoxAtFont(box, placement, fs, ink) {
+  const capLines = placement.maxLines && placement.maxLines > 0 ? placement.maxLines : null
+  let n = null
+  if (box.height != null) {
+    const lh = fs * MULTI_LINE_FACTOR
+    n = Math.max(0, Math.floor((box.height - ink.height * fs) / lh + FIT_EPS) + 1)
+  }
+  if (capLines != null) n = n == null ? capLines : Math.min(n, capLines)
+  return n
+}
+
 /** 한 줄 텍스트: 개행은 공백으로 합친다(줄바꿈 금지). */
 export function flattenSingleLine(value) {
   return String(value ?? '')
@@ -208,6 +240,40 @@ export function computeSingleLineStampPlan({ font, value, placement, fontSizePt 
   const y = box.height != null ? box.bottom + box.height / 2 - ink.center * fontSize : placement.y
   const x = computeStampSingleLineX(placement, textWidth)
   return { text, fontSize, x, y, textWidth, overflow }
+}
+
+/**
+ * text 타입 한 줄 배치 — 넘치면(높이 2줄 이상) 여러 줄 fallback. assert·stampPdf 공통.
+ *
+ * @param {import('../schema/fieldSpec.js').FieldSpec} [field]
+ * @returns {{ mode: 'single', plan: ReturnType<typeof computeSingleLineStampPlan> } | { mode: 'multiline', plan: ReturnType<typeof computeMultilineStampPlan> }}
+ */
+export function computeTextTypeStampPlan({ font, value, placement, fontSizePt, field }) {
+  const box = resolvePlacementBox(placement)
+  const perChar = field && isPerCharacterTextPlacement(field, placement)
+  if (perChar || box.height == null) {
+    return { mode: 'single', plan: computeSingleLineStampPlan({ font, value, placement, fontSizePt }) }
+  }
+
+  const single = computeSingleLineStampPlan({ font, value, placement, fontSizePt })
+  if (!single.overflow) {
+    return { mode: 'single', plan: single }
+  }
+
+  const ink = getInkMetrics(font)
+  const minFont = minFontFor(placement, fontSizePt)
+  const maxLines = maxLinesForBoxAtFont(box, placement, minFont, ink)
+  if (maxLines == null || maxLines < 2) {
+    return { mode: 'single', plan: single }
+  }
+
+  const multi = computeMultilineStampPlan({
+    font,
+    value: flattenSingleLine(value),
+    placement,
+    fontSizePt,
+  })
+  return { mode: 'multiline', plan: multi }
 }
 
 /**
@@ -290,6 +356,116 @@ function fail(fieldLabel, msg, fieldKey) {
 }
 
 /**
+ * @param {import('../schema/fieldSpec.js').FieldSpec} field
+ * @param {PDFFont} font
+ * @param {number} fontSizePt
+ * @param {import('../schema/fieldSpec.js').FieldSpec['placements'][number]} placement
+ * @param {string} value
+ */
+export function placementTextFits(field, font, fontSizePt, placement, value) {
+  const pv = resolvePlacementStampText(value, field, placement)
+  if (!pv) return true
+  if (field.fieldType === 'textarea') {
+    return !computeMultilineStampPlan({ font, value: pv, placement, fontSizePt }).overflow
+  }
+  if (field.fieldType === 'text') {
+    const wrapped = computeTextTypeStampPlan({ font, value: pv, placement, fontSizePt, field })
+    return !wrapped.plan.overflow
+  }
+  return true
+}
+
+/**
+ * @param {import('../schema/fieldSpec.js').FieldSpec} field
+ * @param {PDFFont} font
+ * @param {number} fontSizePt
+ * @param {string} value
+ */
+export function computeMaxFittingPrefixLength(field, font, fontSizePt, value) {
+  const s = String(value ?? '')
+  if (!s.length) return 0
+  let allFit = true
+  for (const p of field.placements) {
+    const pv = resolvePlacementStampText(s, field, p)
+    if (!pv) continue
+    if (!placementTextFits(field, font, fontSizePt, p, s)) {
+      allFit = false
+      break
+    }
+  }
+  if (allFit) return s.length
+  let lo = 0
+  let hi = s.length - 1
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    const prefix = s.slice(0, mid)
+    let fits = true
+    for (const p of field.placements) {
+      if (!placementTextFits(field, font, fontSizePt, p, prefix)) {
+        fits = false
+        break
+      }
+    }
+    if (fits) lo = mid
+    else hi = mid - 1
+  }
+  return lo
+}
+
+/**
+ * @param {import('../schema/fieldSpec.js').FieldSpec} field
+ * @param {PDFFont} font
+ * @param {number} fontSizePt
+ * @param {string} value
+ * @param {{ companyName?: string | null, documentKind?: 'claim' | 'consent' | null }} [ctx]
+ */
+export function buildTextOverflowProblem(field, font, fontSizePt, value, ctx = {}) {
+  const raw = String(value ?? '')
+  const userLabel = resolveClaimFieldUserLabel(field.fieldKey, field.label)
+  const maxChars = computeMaxFittingPrefixLength(field, font, fontSizePt, raw)
+  const currentChars = raw.length
+  return {
+    ok: false,
+    code: 'PDF_TEXT_OVERFLOW',
+    fieldKey: field.fieldKey,
+    fieldLabel: userLabel,
+    maxChars,
+    currentChars,
+    documentKind: ctx.documentKind ?? null,
+    companyName: ctx.companyName ?? null,
+    message: buildPdfOverflowUserMessage({
+      companyName: ctx.companyName,
+      documentKind: ctx.documentKind,
+      fieldLabel: userLabel,
+      maxChars,
+      currentChars,
+    }),
+  }
+}
+
+/**
+ * @param {import('../schema/fieldSpec.js').FieldSpec} field
+ * @param {PDFFont} font
+ * @param {number} fontSizePt
+ * @param {string} value
+ */
+export function fieldTextLayoutFits(field, font, fontSizePt, value) {
+  if (!value) return true
+  if (field.fieldType !== 'text' && field.fieldType !== 'textarea') return true
+  for (const p of field.placements) {
+    const pv = resolvePlacementStampText(value, field, p)
+    if (!pv) continue
+    if (field.fieldType === 'text') {
+      const wrapped = computeTextTypeStampPlan({ font, value: pv, placement: p, fontSizePt, field })
+      if (wrapped.plan.overflow) return false
+    } else if (!placementTextFits(field, font, fontSizePt, p, value)) {
+      return false
+    }
+  }
+  return true
+}
+
+/**
  * text: 한 줄 — 사각형 너비 안에서 minFont 까지 자동 축소해도 넘칠 때만 실패.
  * textarea: 사각형 너비·높이로 줄바꿈·축소해도 다 못 담을 때만 실패(내용을 자르지 않음).
  *
@@ -306,10 +482,11 @@ export function assertTextFieldLayout(field, font, fontSizePt, value) {
     for (const p of field.placements) {
       const pv = resolvePlacementStampText(value, field, p)
       if (!pv) continue
-      const plan = computeSingleLineStampPlan({ font, value: pv, placement: p, fontSizePt })
-      if (plan.overflow) {
+      const wrapped = computeTextTypeStampPlan({ font, value: pv, placement: p, fontSizePt, field })
+      if (wrapped.plan.overflow) {
+        const userLabel = resolveClaimFieldUserLabel(field.fieldKey, lbl)
         return fail(
-          lbl,
+          userLabel,
           `값이 입력 영역(가로)을 초과했습니다. 최소 글자 크기에서도 들어가지 않으니 입력 내용을 줄여 주세요.`,
           field.fieldKey,
         )
@@ -344,17 +521,43 @@ export function assertTextFieldLayout(field, font, fontSizePt, value) {
  * @param {Record<string, number>} fontSizeOverrides
  * @returns {PdfLayoutAssertResult}
  */
-export function assertAllTextLayouts(fields, font, normalizedValues, fontSizeOverrides = {}) {
+/**
+ * @param {import('../schema/fieldSpec.js').FieldSpec[]} fields
+ * @param {PDFFont} font
+ * @param {Record<string, string>} normalizedValues
+ * @param {Record<string, number>} fontSizeOverrides
+ * @param {{ companyName?: string | null, documentKind?: 'claim' | 'consent' | null }} [ctx]
+ */
+export function assertAllTextLayoutsDetailed(fields, font, normalizedValues, fontSizeOverrides = {}, ctx = {}) {
+  /** @type {Array<Record<string, unknown>>} */
+  const problems = []
   for (const f of fields) {
     if (f.fieldType !== 'text' && f.fieldType !== 'textarea') continue
     const raw = normalizedValues[f.fieldKey] ?? ''
+    if (!raw) continue
     const placement0 = f.placements[0]
     const baseFs = placement0?.fontSize ?? null
     const fsPt = effectiveFontSizePt(baseFs, fontSizeOverrides, f.fieldKey)
-    const r = assertTextFieldLayout(f, font, fsPt, raw)
-    if (!r.ok) return r
+    if (fieldTextLayoutFits(f, font, fsPt, raw)) continue
+    problems.push(buildTextOverflowProblem(f, font, fsPt, raw, ctx))
   }
-  return { ok: true }
+  if (problems.length > 0) {
+    return { ok: false, problems }
+  }
+  return { ok: true, problems: [] }
+}
+
+export function assertAllTextLayouts(fields, font, normalizedValues, fontSizeOverrides = {}) {
+  const detailed = assertAllTextLayoutsDetailed(fields, font, normalizedValues, fontSizeOverrides)
+  if (detailed.ok) return { ok: true }
+  const first = detailed.problems[0]
+  return {
+    ok: false,
+    message: first.message,
+    fieldKey: first.fieldKey,
+    fieldLabel: first.fieldLabel,
+    code: first.code,
+  }
 }
 
 /**
@@ -369,6 +572,30 @@ export async function assertAllTextLayoutsWithEmbeddedFont(
   normalizedValues,
   fontSizeOverrides = {},
 ) {
+  const detailed = await assertAllTextLayoutsWithEmbeddedFontDetailed(fields, normalizedValues, fontSizeOverrides)
+  if (detailed.ok) return { ok: true }
+  const first = detailed.problems[0]
+  return {
+    ok: false,
+    message: first.message,
+    fieldKey: first.fieldKey,
+    fieldLabel: first.fieldLabel,
+    code: first.code,
+  }
+}
+
+/**
+ * @param {import('../schema/fieldSpec.js').FieldSpec[]} fields
+ * @param {Record<string, string>} normalizedValues
+ * @param {Record<string, number>} fontSizeOverrides
+ * @param {{ companyName?: string | null, documentKind?: 'claim' | 'consent' | null }} [ctx]
+ */
+export async function assertAllTextLayoutsWithEmbeddedFontDetailed(
+  fields,
+  normalizedValues,
+  fontSizeOverrides = {},
+  ctx = {},
+) {
   const overrides = typeof fontSizeOverrides === 'object' && fontSizeOverrides != null ? fontSizeOverrides : {}
   const texts = fields.some(
     (f) =>
@@ -376,12 +603,12 @@ export async function assertAllTextLayoutsWithEmbeddedFont(
       String(normalizedValues[f.fieldKey] ?? '').length > 0,
   )
   if (!texts && Object.keys(overrides).length === 0) {
-    return { ok: true }
+    return { ok: true, problems: [] }
   }
 
   const { PDFDocument } = await import('pdf-lib')
   const { embedKoreanFont } = await import('./fontProvider.js')
   const doc = await PDFDocument.create()
   const font = await embedKoreanFont(doc)
-  return assertAllTextLayouts(fields, font, normalizedValues, overrides)
+  return assertAllTextLayoutsDetailed(fields, font, normalizedValues, overrides, ctx)
 }
