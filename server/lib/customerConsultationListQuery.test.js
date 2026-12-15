@@ -201,3 +201,15 @@ test('customer contract filters are opt-in, strict, and compose with existing fi
 
   assert.equal(buildCustomerListWhereExtras({ contractStatus: ['UNCONTRACTED'] }, context).errors.length, 1)
 })
+
+test('birthdayToday and appLinked query flags add SQL fragments', () => {
+  const context = { userPlaceholder: '$5', gaPlaceholder: '$6', paramStart: 7 }
+  const birthday = buildCustomerListWhereExtras({ birthdayToday: '1' }, context)
+  assert.equal(birthday.errors.length, 0)
+  assert.ok(birthday.whereFragments.some((f) => f.includes('birth_date')))
+  assert.equal(birthday.params.length, 1)
+
+  const linked = buildCustomerListWhereExtras({ appLinked: '1' }, context)
+  assert.ok(linked.whereFragments.some((f) => f.includes('customer_app_links')))
+  assert.ok(linked.whereFragments.some((f) => f.includes('$5')))
+})
