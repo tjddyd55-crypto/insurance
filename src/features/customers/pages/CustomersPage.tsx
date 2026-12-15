@@ -158,6 +158,8 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   const [searchParams, setSearchParams] = useSearchParams()
   const [deviceContactGroups, setDeviceContactGroups] = useState<(string | null)[]>([])
   const contractStatus = searchParams.get('contractStatus') === 'UNCONTRACTED' ? 'UNCONTRACTED' : 'CONTRACTED'
+  const birthdayTodayFilter = searchParams.get('birthdayToday') === '1'
+  const appLinkedFilter = searchParams.get('appLinked') === '1'
   /**
    * 고객등록 → 목록: 반드시 replace. setSearchParams({}) / blocker.proceed() 사용 금지(히스토리 중복·이중 POP).
    * 차단 중이면 reset()만 하고 이 함수로 이동한다.
@@ -689,7 +691,12 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       setIsLoading(true)
     }
     try {
-      const listOpts: Parameters<typeof listCustomers>[1] = { limit: CUSTOMER_LIST_FETCH_LIMIT, contractStatus }
+      const listOpts: Parameters<typeof listCustomers>[1] = {
+        limit: CUSTOMER_LIST_FETCH_LIMIT,
+        contractStatus,
+        birthdayToday: birthdayTodayFilter || undefined,
+        appLinked: appLinkedFilter || undefined,
+      }
       if (appliedConsultationFilter === 'none' || appliedConsultationFilter === 'has') {
         listOpts.consultationStatus = appliedConsultationFilter
       } else if (appliedConsultationFilter === 'no_since') {
@@ -750,6 +757,8 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     token,
     user?.role,
     contractStatus,
+    birthdayTodayFilter,
+    appLinkedFilter,
     appliedConsultationFilter,
     appliedConsultationCutoff,
     appliedConsultationKeyword,

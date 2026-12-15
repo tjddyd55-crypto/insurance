@@ -1,7 +1,7 @@
 import { FormDialog } from '../../../components/dialog'
 import FaxPanel from '../components/FaxPanel'
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../../../lib/apiClient'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
@@ -73,6 +73,8 @@ function statusBadgeClass(status: string): string {
 export default function ClaimRequestHistoryPage() {
   const { token } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const draftOnly = searchParams.get('status') === 'draft'
   const [rows, setRows] = useState<ClaimRequestDraft[]>([])
   const [drafts, setDrafts] = useState<UnassignedCompanyDraft[]>([])
   const [message, setMessage] = useState('')
@@ -225,16 +227,24 @@ export default function ClaimRequestHistoryPage() {
     )
   }
 
-  const assignedCases = new Set(rows.map(row => row.caseId))
+  const listRows = useMemo(
+    () => (draftOnly ? rows.filter((row) => row.status === 'draft') : rows),
+    [draftOnly, rows],
+  )
+  const listDrafts = useMemo(
+    () => (draftOnly ? drafts.filter((draft) => draft.status === 'draft') : drafts),
+    [draftOnly, drafts],
+  )
+  const assignedCases = new Set(listRows.map(row => row.caseId))
   const entries = [
-    ...rows.map(row => ({
+    ...listRows.map(row => ({
       key: `request-${row.id}`, customer: renderInsuredName(row), company: row.insuranceCompanyName ?? row.insuranceCompanyId,
       type: row.claimData?.claimType, summary: row.claimData?.claimDescription || row.claimData?.description,
       count: (row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0),
       status: row.status, createdAt: row.createdAt, updatedAt: row.updatedAt || row.createdAt,
       actions: (className: string) => renderRowActions(row, className),
     })),
-    ...drafts.filter(draft => !assignedCases.has(draft.id)).map(draft => ({
+    ...listDrafts.filter(draft => !assignedCases.has(draft.id)).map(draft => ({
       key: `case-${draft.id}`, customer: draft.customerName, company: '미선택', type: draft.claimType ?? undefined,
       summary: draft.summary, count: draft.attachmentCount, status: draft.status,
       createdAt: draft.createdAt, updatedAt: draft.updatedAt,

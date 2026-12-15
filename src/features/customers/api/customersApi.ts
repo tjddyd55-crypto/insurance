@@ -147,11 +147,15 @@ export type ListCustomersOptions = {
   followUpFilter?: string
   nextContactFrom?: string
   nextContactTo?: string
+  birthdayToday?: boolean
+  appLinked?: boolean
 }
 
 function appendListCustomersQuery(q: URLSearchParams, opts: ListCustomersOptions) {
   if (opts.offset != null) q.set('offset', String(opts.offset))
   if (opts.contractStatus) q.set('contractStatus', opts.contractStatus)
+  if (opts.birthdayToday) q.set('birthdayToday', '1')
+  if (opts.appLinked) q.set('appLinked', '1')
   if (opts.limit != null) {
     q.set('limit', String(opts.limit))
   }
