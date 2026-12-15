@@ -104,12 +104,12 @@ test('metlife.consent_form.v1 — manifest·로드·필드 25개', async () => {
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('db-life.claim_form.v1 — manifest·로드·필드 43개', async () => {
+test('db-life.claim_form.v1 — manifest·로드·필드 44개', async () => {
   assert.equal(resolvePresetManifestForCompany('DB생명', 'claim_form')?.presetId, 'db-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('DB손해보험', 'claim_form')?.presetId, 'db-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('db-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 43)
+  assert.equal(preset.fields.length, 44)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

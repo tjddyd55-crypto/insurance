@@ -999,6 +999,60 @@
       ]
     },
     {
+      "fieldKey": "claim_written_date",
+      "label": "청구일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 39,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 165.6,
+          "y": 140.29,
+          "width": 47,
+          "height": 11,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 226.7,
+          "y": 140.29,
+          "width": 43,
+          "height": 11,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 285.6,
+          "y": 140.29,
+          "width": 43,
+          "height": 11,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
+    },
+    {
       "fieldKey": "claim_accident_inpatient",
       "label": "입원",
       "fieldType": "checkbox",
@@ -1021,6 +1075,30 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_insured",
+      "label": "signature_insured",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 40,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 488.9,
+          "y": 140.29,
+          "width": 112,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
