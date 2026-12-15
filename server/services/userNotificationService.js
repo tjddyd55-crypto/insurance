@@ -2,6 +2,7 @@ import { addDaysToDateOnly, formatDateOnly, getKstDateString } from '../../share
 import { computeNextAnnualOccurrence } from '../../shared/annualOccurrenceDate.js'
 import { CUSTOMER_ALERT_DATE_LABEL } from '../../shared/customerAlertDateCopy.js'
 import { USER_NOTIFICATION_TYPES } from '../notifications/userNotificationTypes.js'
+import { buildCustomerNextAgeDateSql } from '../lib/customerNextAgeDateSql.js'
 import {
   DEFAULT_NOTIFICATION_DAYS_BEFORE,
   getDefaultUserNotificationSettings,
@@ -390,18 +391,20 @@ async function syncInsuranceAgeNotifications(db, safeQueryExec, userId, gaId, to
   }
   await retireOutOfWindowInsuranceAgeNotifications(db, safeQueryExec, userId, gaId, today, upperBound)
 
+  const nextAgeExpr = buildCustomerNextAgeDateSql('c', '$3::date')
   let ageRows
   try {
     ageRows = await safeQueryExec(
       db,
       `
-      SELECT c.id AS customer_id, c.name AS customer_name, c.next_age_date
+      SELECT c.id AS customer_id, c.name AS customer_name, ${nextAgeExpr} AS next_age_date
       FROM customers c
       WHERE c.ga_id = $1
         AND c.deleted_at IS NULL
         AND COALESCE(c.owner_user_id, c.user_id) = $2
-        AND c.next_age_date >= $3::date
-        AND c.next_age_date <= $4::date
+        AND ${nextAgeExpr} IS NOT NULL
+        AND ${nextAgeExpr} >= $3::date
+        AND ${nextAgeExpr} <= $4::date
       `,
       [gaId, userId, today, upperBound],
     )

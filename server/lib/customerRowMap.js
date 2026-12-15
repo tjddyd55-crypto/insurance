@@ -6,6 +6,8 @@ import { mapBusinessInfoFromRow } from './customerBusinessInfo.js'
 import { summarizeConsultationBody } from './customerConsultationListQuery.js'
 import { isClosedFollowUpStatus } from './customerConsultationFollowUp.js'
 import { inflowSourceFromDbRow, referrerNameFromDbRow } from './customerInflowSource.js'
+import { getKstDateString } from '../../shared/dateTimeKst.js'
+import { kstTodayCalendarDate, resolveCustomerInsuranceMetrics } from '../../shared/customerInsuranceMetrics.js'
 import { mapAutoDebitDayFromStored } from './customerNotesInput.js'
 
 export function normalizeExpiryDate(value) {
@@ -105,7 +107,13 @@ export function mapCustomerNotesJson(raw) {
   }
 }
 
-export function mapCustomerRow(row) {
+/**
+ * @param {Record<string, unknown>} row
+ * @param {{ today?: Date }} [options] 테스트용 KST 기준일 주입
+ */
+export function mapCustomerRow(row, options) {
+  const today = options?.today ?? kstTodayCalendarDate()
+  const metrics = resolveCustomerInsuranceMetrics(row, today)
   const renewalRaw = row.renewal_date ?? ''
   const renewalDate =
     renewalRaw instanceof Date
@@ -127,17 +135,8 @@ export function mapCustomerRow(row) {
     isDriver = false
   }
 
-  const nextRaw = row.next_age_date ?? null
-  let nextAgeDate = null
-  if (nextRaw instanceof Date) {
-    nextAgeDate = normalizeExpiryDate(nextRaw.toISOString().slice(0, 10))
-  } else if (nextRaw) {
-    nextAgeDate = normalizeExpiryDate(String(nextRaw).slice(0, 10))
-  }
-
-  const insRaw = row.insurance_age
-  const insuranceAge =
-    insRaw != null && insRaw !== '' && Number.isFinite(Number(insRaw)) ? Number(insRaw) : null
+  const nextAgeDate = metrics.maturityYmd ? normalizeExpiryDate(metrics.maturityYmd) : null
+  const insuranceAge = metrics.insuranceAge
 
   const lastConsultRaw = row.last_consult_date ?? row.lastConsultDate ?? null
   let lastConsultDate = null
@@ -203,7 +202,7 @@ export function mapCustomerRow(row) {
     80,
   )
 
-  const todayYmd = new Date().toISOString().slice(0, 10)
+  const todayYmd = getKstDateString()
   const followUpOpen = nextContactDate != null && !isClosedFollowUpStatus(followUpStatus)
   const overdueFollowUp = followUpOpen && nextContactDate < todayYmd
   const todayFollowUp = followUpOpen && nextContactDate === todayYmd

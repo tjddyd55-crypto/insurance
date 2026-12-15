@@ -80,7 +80,7 @@ export function createFakeIntegrationPool(options = {}) {
         if (pool.deleted.includes(id)) return { rows: [], rowCount: 0 }
         return { rows: [{ username: options.usernames?.[id] ?? id }], rowCount: 1 }
       }
-      if (options.crmAgeRows && sql.includes('c.next_age_date IS NOT NULL')) {
+      if (options.crmAgeRows && sql.includes('sangnyeong_occ')) {
         return { rows: options.crmAgeRows.filter((row) => row.owner === params[1]), rowCount: 1 }
       }
       return { rows: [], rowCount: 0 }
