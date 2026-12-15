@@ -13365,12 +13365,6 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   align-items: end;
 }
 
-@media (max-width: 520px){
-  .customer-account-section-fields__row--split{
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .customer-account-section-fields__row--account{
   display: flex;
   flex-direction: column;
