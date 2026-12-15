@@ -2,6 +2,7 @@ import { isCustomerContractStatus } from '../customers/customerContractStatus.js
 /**
  * 고객 목록 API — 상담 요약 JOIN·필터 (단일 진실 원천).
  */
+import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { parseInflowSourceFilterQuery } from './customerInflowSource.js'
 import {
   parseFollowUpFilterQuery,
@@ -341,13 +342,31 @@ export function buildCustomerListWhereExtras(query, ctx) {
   const params = []
   let nextIdx = ctx.paramStart
 
-  if (query.contractStatus !== undefined) {
+  if (query.contractStatus !== undefined && query.contractStatus !== 'ALL') {
     if (isCustomerContractStatus(query.contractStatus)) {
       whereFragments.push(`c.contract_status = $${nextIdx++}`)
       params.push(query.contractStatus)
     } else {
       errors.push('고객 계약 구분이 올바르지 않습니다.')
     }
+  }
+
+  if (query.birthdayToday === '1' || query.birthdayToday === 1 || query.birthdayToday === true) {
+    const todayYmd = getKstDateString(new Date())
+    const todayPh = `$${nextIdx++}`
+    whereFragments.push(`c.birth_date IS NOT NULL
+      AND EXTRACT(MONTH FROM c.birth_date)::int = EXTRACT(MONTH FROM ${todayPh}::date)::int
+      AND EXTRACT(DAY FROM c.birth_date)::int = EXTRACT(DAY FROM ${todayPh}::date)::int`)
+    params.push(todayYmd)
+  }
+
+  if (query.appLinked === '1' || query.appLinked === 1 || query.appLinked === true) {
+    whereFragments.push(`EXISTS (
+      SELECT 1 FROM customer_app_links l
+      WHERE l.customer_id = c.id
+        AND l.agent_id = ${ctx.userPlaceholder}::text
+        AND l.status = 'active'
+    )`)
   }
 
   const consult = parseConsultationFilterQuery(query)

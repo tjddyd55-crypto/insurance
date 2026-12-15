@@ -90,6 +90,7 @@ import { registerCustomerCustomFieldsApi } from './apis/customerCustomFieldsApi.
 import { registerCustomerMapApi } from './apis/customerMapApi.js'
 import { registerCustomerRegionApi } from './apis/registerCustomerRegionApi.js'
 import { registerReminderCalendarApi } from './apis/registerReminderCalendarApi.js'
+import { registerWorkDashboardApi } from './work-dashboard/registerWorkDashboardApi.js'
 import { registerScheduleApi } from './apis/registerScheduleApi.js'
 import { registerScheduleViewPrefsApi } from './apis/registerScheduleViewPrefsApi.js'
 import { registerEducationScheduleApi } from './apis/registerEducationScheduleApi.js'
@@ -1841,6 +1842,7 @@ registerCustomerCarsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCustomerSpecialDatesApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCustomerRegionApi(apiRouter, { pool, requireAuth, handleDbError })
 registerReminderCalendarApi(apiRouter, { pool, requireAuth, handleDbError })
+registerWorkDashboardApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleViewPrefsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerOnefcScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
@@ -8019,15 +8021,25 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
     }
 
     const plc = vis.params.length
-    const lcUserPlace = `$${plc + 1}`
-    const lcGaPlace = `$${plc + 2}`
-    const filterBuilt = buildCustomerListWhereExtras({
-      ...req.query,
-      contractStatus: req.query.contractStatus ?? 'CONTRACTED',
-    }, {
+    const listQuery = { ...req.query }
+    const rawContractStatus =
+      listQuery.contractStatus === undefined || listQuery.contractStatus === ''
+        ? 'CONTRACTED'
+        : String(listQuery.contractStatus).trim()
+    if (rawContractStatus === 'ALL') {
+      delete listQuery.contractStatus
+    } else {
+      listQuery.contractStatus = rawContractStatus
+    }
+    const needsAppLinkedUser =
+      listQuery.appLinked === '1' || listQuery.appLinked === 1 || listQuery.appLinked === true
+    const lcUserPlace = `$${plc + 1}::text`
+    const lcGaPlace = `$${plc + (needsAppLinkedUser ? 2 : 1)}::int`
+    const paramStart = plc + (needsAppLinkedUser ? 2 : 1)
+    const filterBuilt = buildCustomerListWhereExtras(listQuery, {
       userPlaceholder: lcUserPlace,
       gaPlaceholder: lcGaPlace,
-      paramStart: plc + 3,
+      paramStart,
     })
     if (filterBuilt.errors.length > 0) {
       res.status(400).json({ message: filterBuilt.errors[0] })
@@ -8038,8 +8050,9 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
     const filterParams = filterBuilt.params
     const limitPlace = `$${plc + 3 + filterParams.length}`
     const offsetPlace = `$${plc + 4 + filterParams.length}`
-    const listParams = [...vis.params, userId, gaId, ...filterParams, limit, ...(useOffset ? [offset] : [])]
-    const countParams = [...vis.params, userId, gaId, ...filterParams]
+    const ownerExtras = needsAppLinkedUser ? [userId] : []
+    const listParams = [...vis.params, ...ownerExtras, ...filterParams, limit, ...(useOffset ? [offset] : [])]
+    const countParams = [...vis.params, ...ownerExtras, ...filterParams]
     const summaryJoin = `${buildCustomerConsultationSummaryJoin(lcUserPlace, lcGaPlace)}${buildCustomerFollowUpSummaryJoin(lcUserPlace, lcGaPlace)}`
     const orderBy = filterBuilt.orderBy
 

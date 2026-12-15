@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { StatusMessage } from '../../../components/feedback'
 import { FormButton, FormSelect } from '../../../components/form'
 import useIsMobile from '../../../hooks/useIsMobile'
@@ -51,9 +51,19 @@ export default function ClaimInboxPage({ embedded = false }: { embedded?: boolea
   const { token } = useAuth()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
+  const [searchParams] = useSearchParams()
+  const statusFromUrl = searchParams.get('status')
+  const initialStatus: ClaimRequestStatus | '' =
+    statusFromUrl === 'requested' ||
+    statusFromUrl === 'processing' ||
+    statusFromUrl === 'done' ||
+    statusFromUrl === 'rejected' ||
+    statusFromUrl === 'canceled'
+      ? statusFromUrl
+      : ''
   const [rows, setRows] = useState<ClaimRequestListItem[]>([])
   const [total, setTotal] = useState(0)
-  const [status, setStatus] = useState<ClaimRequestStatus | ''>('')
+  const [status, setStatus] = useState<ClaimRequestStatus | ''>(initialStatus)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detail, setDetail] = useState<ClaimRequestDetail | null>(null)
   const [loading, setLoading] = useState(false)
