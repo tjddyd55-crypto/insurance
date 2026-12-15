@@ -1354,6 +1354,10 @@ export async function initDb() {
   `)
 
   await pool.query(`
+    UPDATE users SET delegate_password_plaintext = NULL WHERE delegate_password_plaintext IS NOT NULL
+  `)
+
+  await pool.query(`
     UPDATE users u
     SET ga_id = g.id
     FROM ga_companies g
