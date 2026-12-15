@@ -1,6 +1,7 @@
 import type { CustomerCrmExtension } from './crmExtension'
 import type { CustomerBusinessInfo } from './customerBusinessInfo'
 import { normalizeCustomerBusinessInfo } from './customerBusinessInfo'
+import { parseAutoDebitDayFromUnknown } from '../utils/customerAutoDebitDay'
 
 export type CustomerFireInsuranceLocation = {
   id: number
@@ -26,6 +27,8 @@ export interface CustomerNotesBag {
   treatmentHistoryNote: string
   /** 5년 이내 약복용 관련 병력 */
   medicationHistoryNote: string
+  /** 매월 자동이체일(1~31) — 미설정이면 null */
+  autoDebitDay: number | null
 }
 
 export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
@@ -36,6 +39,7 @@ export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
       accountNumber: '',
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
+      autoDebitDay: null,
     }
   }
   if (raw && typeof raw === 'object') {
@@ -51,6 +55,7 @@ export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
       accountNumber: typeof acc === 'string' ? acc : '',
       treatmentHistoryNote: typeof treatment === 'string' ? treatment : '',
       medicationHistoryNote: typeof medication === 'string' ? medication : '',
+      autoDebitDay: parseAutoDebitDayFromUnknown(o.autoDebitDay),
     }
   }
   return {
@@ -59,6 +64,7 @@ export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
     accountNumber: '',
     treatmentHistoryNote: '',
     medicationHistoryNote: '',
+    autoDebitDay: null,
   }
 }
 

@@ -53,6 +53,8 @@ import { CustomerCustomFieldsEditor } from '../../features/customers/components/
 import { CustomerDrivingRadioGroup } from '../../features/customers/components/CustomerDrivingRadioGroup'
 import { CustomerFormSection } from '../../features/customers/components/CustomerFormSection'
 import { CustomerAccountNumberField } from '../../features/customers/components/CustomerAccountNumberField'
+import { CustomerAutoDebitDayField } from '../../features/customers/components/CustomerAutoDebitDayField'
+import { buildCustomerNotesPayloadForSave } from '../../features/customers/utils/customerAutoDebitDay'
 import { CustomerSmsOptOutField } from '../../features/customers/components/CustomerSmsOptOutField'
 import { useCustomerCrmIndustryContext } from '../../features/customers/hooks/useCustomerCrmIndustryContext'
 import { getCustomerIndustryTemplateFormValidationError } from '../../features/customers/utils/customerIndustryTemplateFormValidation'
@@ -227,6 +229,9 @@ export type CustomerFormState = {
   /** 계좌번호 — notes.jsonb.accountNumber 로 저장(자유 텍스트) */
   accountNumber: string
 
+  /** 자동이체일 — notes.jsonb.autoDebitDay */
+  autoDebitDay: number | null
+
   notes: CustomerNote[]
 
   noteDraft: string
@@ -300,6 +305,8 @@ const EMPTY_FORM: CustomerFormState = {
   insuranceHistory: '',
 
   accountNumber: '',
+
+  autoDebitDay: null,
 
   notes: [],
 
@@ -441,13 +448,14 @@ export function customerFormStateToSavePayload(form: CustomerFormState): SaveCus
 
     cars: normalizedCars,
 
-    notes: {
+    notes: buildCustomerNotesPayloadForSave({
       items: form.notes,
-      insuranceHistory: form.insuranceHistory.trim(),
-      accountNumber: form.accountNumber.trim(),
-      treatmentHistoryNote: form.treatmentHistoryNote.trim(),
-      medicationHistoryNote: form.medicationHistoryNote.trim(),
-    },
+      insuranceHistory: form.insuranceHistory,
+      accountNumber: form.accountNumber,
+      treatmentHistoryNote: form.treatmentHistoryNote,
+      medicationHistoryNote: form.medicationHistoryNote,
+      autoDebitDay: form.autoDebitDay,
+    }),
 
     ...(birthDateOpt != null ? { birthDate: birthDateOpt } : {}),
 
@@ -801,6 +809,11 @@ export function CustomerFormFields({
             }
           />
         </label>
+        <CustomerAutoDebitDayField
+          value={form.autoDebitDay}
+          onChange={(next) => onFormChange({ ...form, autoDebitDay: next })}
+          idSuffix="create"
+        />
       </CustomerFormSection>
 
       {!isPublicRegistration ? (

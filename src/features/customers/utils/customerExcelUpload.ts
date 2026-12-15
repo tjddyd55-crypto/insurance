@@ -790,6 +790,7 @@ export function transformRow(row: CustomerExcelParsedRow): SaveCustomerPayload |
       accountNumber,
       treatmentHistoryNote: treatment,
       medicationHistoryNote: medication,
+      autoDebitDay: null,
     },
   }
 }

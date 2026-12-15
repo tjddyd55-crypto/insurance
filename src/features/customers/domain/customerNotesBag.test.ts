@@ -35,3 +35,15 @@ describe('normalizeCustomerNotesBag - accountNumber', () => {
     expect(text).toBe('1234')
   })
 })
+
+describe('normalizeCustomerNotesBag - autoDebitDay', () => {
+  it('parses valid autoDebitDay', () => {
+    const bag = normalizeCustomerNotesBag({ items: [], autoDebitDay: 20 })
+    expect(bag.autoDebitDay).toBe(20)
+  })
+
+  it('returns null for missing or invalid autoDebitDay', () => {
+    expect(normalizeCustomerNotesBag({ items: [] }).autoDebitDay).toBe(null)
+    expect(normalizeCustomerNotesBag({ items: [], autoDebitDay: 99 }).autoDebitDay).toBe(null)
+  })
+})

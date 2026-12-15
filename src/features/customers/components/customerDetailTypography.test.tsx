@@ -22,6 +22,7 @@ describe('customerDetailTypography', () => {
     expect(indexCss).toContain('.customer-detail-read__empty')
     expect(indexCss).toMatch(/\.customer-detail-read__field-label[\s\S]*color:\s*var\(--text-sub\)/)
     expect(indexCss).toMatch(/\.customer-detail-read__field-value[\s\S]*font-weight:\s*600/)
+    expect(indexCss).toMatch(/\.customer-detail-read__field-label[\s\S]*font-weight:\s*400/)
   })
 
   it('applies muted question and hint styles in health subsection', () => {
@@ -35,6 +36,8 @@ describe('customerDetailTypography', () => {
   it('styles insurance/account subsection values as dark data text', () => {
     expect(basicSectionSource).toContain('customer-insurance-history-body')
     expect(basicSectionSource).toContain('customer-account-number-read__value')
+    expect(basicSectionSource).toContain('customer-auto-debit-day-read')
+    expect(basicSectionSource).toContain('자동이체일')
     expect(indexCss).toMatch(
       /\.customer-detail-read \.customer-insurance-history-body[\s\S]*font-weight:\s*600/,
     )
