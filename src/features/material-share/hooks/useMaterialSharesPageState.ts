@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
-  createMaterialShare,
   deleteMaterialShare,
   getMaterialShareDetail,
   listMaterialShares,
@@ -34,7 +33,6 @@ export type MaterialSharesPageState = {
   toggleDownload: (item: MaterialShareListItem) => Promise<void>
   remove: (item: MaterialShareListItem) => Promise<boolean>
   showToast: (message: string) => void
-  createAndEdit: () => Promise<void>
 }
 
 export function useMaterialSharesPageState(token: string | null): MaterialSharesPageState {
@@ -175,18 +173,6 @@ export function useMaterialSharesPageState(token: string | null): MaterialShares
     await refreshSilent()
   }, [refreshSilent])
 
-  const createAndEdit = useCallback(async () => {
-    if (!token) return
-    try {
-      const created = await createMaterialShare(token, { title: '새 자료' })
-      setEditingId(created.id)
-      setEditorOpen(true)
-      await refreshSilent()
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : '자료를 만들지 못했습니다.')
-    }
-  }, [token, refreshSilent, showToast])
-
   const toggleActive = useCallback(
     async (item: MaterialShareListItem) => {
       if (!token) return
@@ -255,6 +241,5 @@ export function useMaterialSharesPageState(token: string | null): MaterialShares
     toggleDownload,
     remove,
     showToast,
-    createAndEdit,
   }
 }
