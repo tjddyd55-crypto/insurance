@@ -32,56 +32,6 @@
   },
   "fields": [
     {
-      "fieldKey": "claim_accident_surgery",
-      "label": "수술",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 39,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_surgery"
-      },
-      "placements": [
-        {
-          "x": 91.0,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_accident_inpatient",
-      "label": "입원",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 40,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_inpatient"
-      },
-      "placements": [
-        {
-          "x": 121.6,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
       "fieldKey": "claim_treatment_fracture",
       "label": "claim_treatment_fracture",
       "fieldType": "checkbox",
@@ -89,120 +39,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_treatment_fracture"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 152.2,
           "y": 678.5,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_accident_death",
-      "label": "사망",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 36,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_death"
-      },
-      "placements": [
-        {
-          "x": 182.8,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_accident_disability",
-      "label": "장해",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 37,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_disability"
-      },
-      "placements": [
-        {
-          "x": 214.1,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_intake_additional",
-      "label": "추가청구",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 26,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_intake_additional"
-      },
-      "placements": [
-        {
-          "x": 244.7,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_accident_diagnosis",
-      "label": "진단",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 38,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_diagnosis"
-      },
-      "placements": [
-        {
-          "x": 290.0,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -214,195 +65,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_intake_new"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 350.5,
           "y": 678.5,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_accident_outpatient",
-      "label": "통원",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 41,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_outpatient"
-      },
-      "placements": [
-        {
-          "x": 381.8,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_coverage_actual_medical",
-      "label": "실손",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 42,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_coverage_actual_medical"
-      },
-      "placements": [
-        {
-          "x": 412.1,
-          "y": 678.5,
-          "width": 7.4,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_treatment_dental",
-      "label": "치아",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 44,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_treatment_dental"
-      },
-      "placements": [
-        {
-          "x": 443.0,
-          "y": 678.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_coverage_other",
-      "label": "기타담보",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 43,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_coverage_other"
-      },
-      "placements": [
-        {
-          "x": 474.4,
-          "y": 678.5,
-          "width": 7.4,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_disease",
-      "label": "질병",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 24,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_disease"
-      },
-      "placements": [
-        {
-          "x": 91.0,
-          "y": 664.4,
-          "width": 7.8,
-          "height": 7.4,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_injury",
-      "label": "상해",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 23,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_injury"
-      },
-      "placements": [
-        {
-          "x": 121.6,
-          "y": 664.4,
-          "width": 7.8,
-          "height": 7.4,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_traffic",
-      "label": "교통사고",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 25,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_traffic"
-      },
-      "placements": [
-        {
-          "x": 165.1,
-          "y": 664.4,
-          "width": 7.8,
-          "height": 7.4,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -414,20 +91,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_other"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 210.1,
           "y": 664.4,
           "width": 7.8,
           "height": 7.4,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -439,20 +117,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_traffic_detail"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
-          "x": 91.0,
-          "y": 650.0,
+          "page": 0,
+          "x": 91,
+          "y": 650,
           "width": 7.8,
           "height": 7.4,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -464,20 +143,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_vehicle_seat"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 135.6,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -489,44 +169,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_motorcycle"
-      },
-      "placements": [
-        {
-          "x": 172.7,
-          "y": 650.0,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_auto_insurance",
-      "label": "자동차보험 처리",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 27,
-      "inputRole": "customer",
-      "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
-          "x": 213.4,
-          "y": 650.0,
+          "page": 0,
+          "x": 172.7,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -538,20 +195,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_repetitive"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 258.4,
-          "y": 650.0,
+          "y": 650,
           "width": 7.4,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -563,20 +221,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_sport"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 289.3,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -588,20 +247,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_moving_object"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 334.7,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -613,20 +273,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_trip"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 371.8,
-          "y": 650.0,
+          "y": 650,
           "width": 7.4,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -638,20 +299,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_fall"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 402.7,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -663,20 +325,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_assault"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 433.3,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -688,20 +351,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_occupation"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 481.6,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -713,20 +377,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_club"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 533.8,
-          "y": 650.0,
+          "y": 650,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -738,170 +403,33 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_motorcycle_insurance"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 514.7,
-          "y": 622.0,
+          "y": 622,
           "width": 7.4,
           "height": 7.4,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 537.4,
-          "y": 622.0,
+          "y": 622,
           "width": 7.4,
           "height": 7.4,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "no",
           "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_accident_datetime",
-      "label": "사고(발병)일시",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 31,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_datetime"
-      },
-      "placements": [
-        {
-          "x": 142.19,
-          "y": 639.8,
-          "width": 24.57,
-          "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "datePart": "year",
-          "align": "center",
-          "page": 0
-        },
-        {
-          "x": 175.04,
-          "y": 639.8,
-          "width": 17.13,
-          "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "datePart": "month",
-          "align": "center",
-          "page": 0
-        },
-        {
-          "x": 204.17,
-          "y": 639.8,
-          "width": 17.13,
-          "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "datePart": "day",
-          "align": "center",
-          "page": 0
-        },
-        {
-          "x": 235.58,
-          "y": 639.8,
-          "width": 21.7,
-          "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "datePart": "hour",
-          "align": "center",
-          "page": 0
-        },
-        {
-          "x": 266.99,
-          "y": 639.8,
-          "width": 17.13,
-          "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "datePart": "minute",
-          "align": "center",
-          "page": 0
-        }
-      ],
-      "textOutput": {
-        "mode": "segments",
-        "valueKind": "datetime",
-        "yearDigits": 2,
-        "segments": [
-          {
-            "datePart": "year"
-          },
-          {
-            "datePart": "month"
-          },
-          {
-            "datePart": "day"
-          },
-          {
-            "datePart": "hour"
-          },
-          {
-            "datePart": "minute"
-          }
-        ]
-      }
-    },
-    {
-      "fieldKey": "claim_accident_place",
-      "label": "사고장소",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 32,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_place"
-      },
-      "placements": [
-        {
-          "x": 477.5,
-          "y": 639.7,
-          "width": 162,
-          "height": 10,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_description",
-      "label": "사고(내원)경위",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 33,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_description"
-      },
-      "placements": [
-        {
-          "x": 129.4,
-          "y": 620.16,
-          "width": 207.5,
-          "height": 11.2,
-          "align": "left",
-          "fontSize": 6.5,
-          "minFontSize": 6,
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -913,19 +441,20 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_hospital_name"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 349.9,
           "y": 668.26,
           "width": 131.4,
           "height": 11.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -937,19 +466,20 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_hospital_first_visit"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 486.71,
           "y": 668.15,
           "width": 26.43,
           "height": 9.7,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -961,19 +491,20 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_other_auto_insurer_1"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 233.15,
           "y": 611.66,
           "width": 207.5,
           "height": 11.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -985,54 +516,20 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_other_insurance_count"
-      },
-      "placements": [
-        {
-          "x": 433.9,
-          "y": 611.6,
-          "width": 64.8,
-          "height": 10,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_other_insurance_status",
-      "label": "타보험 해당",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 20,
-      "inputRole": "customer",
-      "dataMapping": {
         "dataSourceType": "manual"
       },
       "placements": [
         {
-          "x": 514.7,
-          "y": 607.2,
-          "width": 7.4,
-          "height": 7.4,
+          "page": 0,
+          "x": 433.9,
+          "y": 611.6,
+          "width": 64.8,
+          "height": 10,
           "fontSize": 7,
-          "align": "center",
-          "checkedValue": "yes",
+          "align": "left",
           "checkboxStyle": "check",
-          "page": 0
-        },
-        {
-          "x": 537.4,
-          "y": 607.2,
-          "width": 7.4,
-          "height": 7.4,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
+          "maskBackground": true,
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1044,20 +541,21 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_split_payment"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 135.6,
           "y": 593.5,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1069,45 +567,291 @@
       "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_lump_sum"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 334.7,
           "y": 593.5,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
     {
-      "fieldKey": "claim_medical_aid",
-      "label": "의료급여 수급권자",
-      "fieldType": "checkbox",
+      "fieldKey": "claim_applicant_ssn",
+      "label": "claim_applicant_ssn",
+      "fieldType": "text",
       "required": false,
-      "orderIndex": 6,
+      "orderIndex": 0,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_medical_aid"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
-          "x": 91.0,
-          "y": 579.5,
+          "page": 0,
+          "x": 295.55,
+          "y": 499.36,
+          "width": 82.7,
+          "height": 11.2,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "maskBackground": true,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_applicant_job",
+      "label": "claim_applicant_job",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 295.55,
+          "y": 482.26,
+          "width": 82.7,
+          "height": 17,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "maskBackground": true,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_beneficiary_actual_owner",
+      "label": "claim_beneficiary_actual_owner",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 130.2,
+          "y": 370.7,
+          "width": 7.4,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 193.6,
+          "y": 370.7,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "no",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_address_home",
+      "label": "claim_address_home",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 130.2,
+          "y": 421.8,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_address_work",
+      "label": "claim_address_work",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 165.8,
+          "y": 421.8,
           "width": 7.8,
           "height": 7.4,
           "fontSize": 7,
           "align": "center",
-          "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_progress_sms",
+      "label": "claim_notify_progress_sms",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 381.8,
+          "y": 478.3,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_progress_email",
+      "label": "claim_notify_progress_email",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 412.1,
+          "y": 478.3,
+          "width": 7.4,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_progress_phone",
+      "label": "claim_notify_progress_phone",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 239.6,
+          "y": 370.7,
+          "width": 7.4,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_progress_mail",
+      "label": "claim_notify_progress_mail",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 276,
+          "y": 370.7,
+          "width": 7.4,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_email_notice",
+      "label": "claim_email_notice",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 330.7,
+          "y": 435.8,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1124,13 +868,15 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 170.15,
           "y": 513.36,
           "width": 81.5,
           "height": 11,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "page": 0
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1147,165 +893,166 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 256.34,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 0,
-          "cellId": "kb-ins-ssn-d0",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 262.63,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 1,
-          "cellId": "kb-ins-ssn-d1",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 268.92,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 2,
-          "cellId": "kb-ins-ssn-d2",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 275.21,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 3,
-          "cellId": "kb-ins-ssn-d3",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 281.49,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 4,
-          "cellId": "kb-ins-ssn-d4",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 287.78,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 5,
-          "cellId": "kb-ins-ssn-d5",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 297.03,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 6,
-          "cellId": "kb-ins-ssn-d6",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 303.32,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 7,
-          "cellId": "kb-ins-ssn-d7",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 309.61,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 8,
-          "cellId": "kb-ins-ssn-d8",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 315.89,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 9,
-          "cellId": "kb-ins-ssn-d9",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 322.18,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 10,
-          "cellId": "kb-ins-ssn-d10",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 328.47,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 11,
-          "cellId": "kb-ins-ssn-d11",
-          "page": 0
+          "positionAnchor": "center"
         },
         {
+          "page": 0,
           "x": 334.76,
           "y": 513.2,
           "width": 6.29,
           "height": 13,
-          "positionAnchor": "center",
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "charIndex": 12,
-          "cellId": "kb-ins-ssn-d12",
-          "page": 0
+          "positionAnchor": "center"
         }
       ],
       "textOutput": {
         "mode": "digits",
         "digitCount": 13,
+        "digitAlign": "left",
         "gapAfterIndex": 5,
         "valueKind": "digits_only"
       }
@@ -1323,14 +1070,16 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 413.9,
           "y": 513.36,
           "width": 67.8,
           "height": 11,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1347,242 +1096,15 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 533.87,
           "y": 682.4,
           "width": 64.26,
           "height": 11.2,
-          "positionAnchor": "center",
-          "fontSize": 6.7,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_applicant_name",
-      "label": "청구인 성명",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 45,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "customer",
-        "customerFieldKey": "name"
-      },
-      "placements": [
-        {
-          "x": 170.15,
-          "y": 499.36,
-          "width": 81.5,
-          "height": 11.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_applicant_ssn",
-      "label": "claim_applicant_ssn",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_applicant_ssn"
-      },
-      "placements": [
-        {
-          "x": 295.55,
-          "y": 499.36,
-          "width": 82.7,
-          "height": 11.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_phone",
-      "label": "보상안내 휴대전화",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 13,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_phone"
-      },
-      "placements": [
-        {
-          "x": 414,
-          "y": 499.2,
-          "width": 65,
-          "height": 10.2,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "account_relation",
-      "label": "피보험자와관계",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 19,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "account_relation"
-      },
-      "placements": [
-        {
-          "x": 170.15,
-          "y": 482.26,
-          "width": 81.5,
-          "height": 17,
-          "positionAnchor": "center",
-          "fontSize": 9,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_applicant_job",
-      "label": "claim_applicant_job",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_applicant_job"
-      },
-      "placements": [
-        {
-          "x": 295.55,
-          "y": 482.26,
-          "width": 82.7,
-          "height": 17,
-          "positionAnchor": "center",
-          "fontSize": 9,
-          "maskBackground": true,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_beneficiary_actual_owner",
-      "label": "claim_beneficiary_actual_owner",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_beneficiary_actual_owner"
-      },
-      "placements": [
-        {
-          "x": 130.2,
-          "y": 370.7,
-          "width": 7.4,
-          "height": 7.8,
           "fontSize": 7,
-          "align": "center",
-          "checkedValue": "yes",
+          "align": "left",
           "checkboxStyle": "check",
-          "page": 0
-        },
-        {
-          "x": 193.6,
-          "y": 370.7,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_email",
-      "label": "이메일주소",
-      "fieldType": "text",
-      "required": false,
-      "orderIndex": 18,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_email"
-      },
-      "placements": [
-        {
-          "x": 285.19,
-          "y": 430.5,
-          "width": 186.62,
-          "height": 10,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_address_home",
-      "label": "claim_address_home",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_address_home"
-      },
-      "placements": [
-        {
-          "x": 130.2,
-          "y": 421.8,
-          "width": 7.4,
-          "height": 7.4,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_address_work",
-      "label": "claim_address_work",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_address_work"
-      },
-      "placements": [
-        {
-          "x": 165.8,
-          "y": 421.8,
-          "width": 7.8,
-          "height": 7.4,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1599,14 +1121,567 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 375.19,
           "y": 425.5,
           "width": 366.62,
           "height": 8,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_medical_aid",
+      "label": "의료급여 수급권자",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 6,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 91,
+          "y": 579.5,
+          "width": 7.8,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_phone",
+      "label": "보상안내 휴대전화",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 13,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 414,
+          "y": 499.2,
+          "width": 65,
+          "height": 10.2,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "maskBackground": true,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_notify_email",
+      "label": "이메일주소",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 18,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 285.19,
+          "y": 430.5,
+          "width": 186.62,
+          "height": 10,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "account_relation",
+      "label": "피보험자와관계",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 19,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 170.15,
+          "y": 482.26,
+          "width": 81.5,
+          "height": 17,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "maskBackground": true,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_other_insurance_status",
+      "label": "타보험 해당",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 20,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 514.7,
+          "y": 607.2,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 537.4,
+          "y": 607.2,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "no",
+          "checkedValue": "no",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_type_injury",
+      "label": "상해",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 23,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 121.6,
+          "y": 664.4,
+          "width": 7.8,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_type_disease",
+      "label": "질병",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 24,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 91,
+          "y": 664.4,
+          "width": 7.8,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_type_traffic",
+      "label": "교통사고",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 25,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 165.1,
+          "y": 664.4,
+          "width": 7.8,
+          "height": 7.4,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_intake_additional",
+      "label": "추가청구",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 26,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 244.7,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_auto_insurance",
+      "label": "자동차보험 처리",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 27,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 213.4,
+          "y": 650,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_datetime",
+      "label": "사고(발병)일시",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 31,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 142.19,
+          "y": 639.8,
+          "width": 24.57,
+          "height": 10.2,
+          "fontSize": 7,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 175.04,
+          "y": 639.8,
+          "width": 17.13,
+          "height": 10.2,
+          "fontSize": 7,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 204.17,
+          "y": 639.8,
+          "width": 17.13,
+          "height": 10.2,
+          "fontSize": 7,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 235.58,
+          "y": 639.8,
+          "width": 21.7,
+          "height": 10.2,
+          "fontSize": 7,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "hour",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 266.99,
+          "y": 639.8,
+          "width": 17.13,
+          "height": 10.2,
+          "fontSize": 7,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "minute",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 2
+      }
+    },
+    {
+      "fieldKey": "claim_accident_place",
+      "label": "사고장소",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 32,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 477.5,
+          "y": 639.7,
+          "width": 162,
+          "height": 10,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "maskBackground": true,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_description",
+      "label": "사고(내원)경위",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 33,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 129.4,
+          "y": 620.16,
+          "width": 207.5,
+          "height": 11.2,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "minFontSize": 6
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_death",
+      "label": "사망",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 36,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 182.8,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_disability",
+      "label": "장해",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 37,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 214.1,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_diagnosis",
+      "label": "진단",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 38,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 290,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_surgery",
+      "label": "수술",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 39,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 91,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_inpatient",
+      "label": "입원",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 40,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 121.6,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_accident_outpatient",
+      "label": "통원",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 41,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 381.8,
+          "y": 678.5,
+          "width": 7.8,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1618,18 +1693,45 @@
       "orderIndex": 41,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "payment_bank_name"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 201.52,
           "y": 411.5,
           "width": 89.96,
           "height": 10,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
-          "page": 0
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_coverage_actual_medical",
+      "label": "실손",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 42,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 412.1,
+          "y": 678.5,
+          "width": 7.4,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1641,19 +1743,46 @@
       "orderIndex": 42,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "payment_account_number"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 389.15,
           "y": 411.5,
           "width": 134.7,
           "height": 10,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_coverage_other",
+      "label": "기타담보",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 43,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 474.4,
+          "y": 678.5,
+          "width": 7.4,
+          "height": 7.8,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1665,144 +1794,46 @@
       "orderIndex": 43,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "payment_account_holder"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 533,
           "y": 411.5,
           "width": 67,
           "height": 10,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
         }
       ]
     },
     {
-      "fieldKey": "claim_notify_progress_sms",
-      "label": "claim_notify_progress_sms",
+      "fieldKey": "claim_treatment_dental",
+      "label": "치아",
       "fieldType": "checkbox",
       "required": false,
-      "orderIndex": 0,
+      "orderIndex": 44,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_progress_sms"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
-          "x": 381.8,
-          "y": 478.3,
+          "page": 0,
+          "x": 443,
+          "y": 678.5,
           "width": 7.8,
           "height": 7.8,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_progress_email",
-      "label": "claim_notify_progress_email",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_progress_email"
-      },
-      "placements": [
-        {
-          "x": 412.1,
-          "y": 478.3,
-          "width": 7.4,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_progress_phone",
-      "label": "claim_notify_progress_phone",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_progress_phone"
-      },
-      "placements": [
-        {
-          "x": 239.6,
-          "y": 370.7,
-          "width": 7.4,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_notify_progress_mail",
-      "label": "claim_notify_progress_mail",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_progress_mail"
-      },
-      "placements": [
-        {
-          "x": 276.0,
-          "y": 370.7,
-          "width": 7.4,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_email_notice",
-      "label": "claim_email_notice",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_email_notice"
-      },
-      "placements": [
-        {
-          "x": 330.7,
-          "y": 435.8,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1814,19 +1845,46 @@
       "orderIndex": 44,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_written_date"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 495,
           "y": 173,
           "width": 127,
           "height": 11,
-          "positionAnchor": "center",
-          "fontSize": 6.5,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
           "maskBackground": true,
-          "page": 0
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_applicant_name",
+      "label": "청구인 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 45,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 170.15,
+          "y": 499.36,
+          "width": 81.5,
+          "height": 11.2,
+          "fontSize": 7,
+          "align": "left",
+          "checkboxStyle": "check",
+          "maskBackground": true,
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1838,18 +1896,18 @@
       "orderIndex": 46,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "insured"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 135,
           "y": 148,
-          "page": 0,
-          "align": "left",
           "width": 75,
           "height": 13,
-          "fontSize": 6
+          "fontSize": 6,
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1861,18 +1919,18 @@
       "orderIndex": 47,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "guardian"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 350,
           "y": 148,
-          "page": 0,
-          "align": "left",
           "width": 80,
           "height": 13,
-          "fontSize": 6
+          "fontSize": 6,
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     }
