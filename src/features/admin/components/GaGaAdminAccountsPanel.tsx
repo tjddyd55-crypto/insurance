@@ -12,6 +12,11 @@ import {
 } from '../../auth/authApi'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import { AdminFormDialogFooter } from '../../ga-admin/components/AdminFormDialogFooter'
+import {
+  DELEGATE_PASSWORD_HINT,
+  getDelegatePasswordResetValidationError,
+  getDelegatePasswordValidationError,
+} from '../delegatePasswordRule'
 
 const CREATE_FORM_ID = 'super-admin-ga-admin-create'
 const EDIT_FORM_ID = 'super-admin-ga-admin-edit'
@@ -96,6 +101,11 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
       setCreateErr('초기 비밀번호를 입력해 주세요.')
       return
     }
+    const createPasswordErr = getDelegatePasswordValidationError(createPassword)
+    if (createPasswordErr) {
+      setCreateErr(createPasswordErr)
+      return
+    }
     setCreateBusy(true)
     try {
       await createSuperAdminGaAdminAccount(token, gaId, {
@@ -136,6 +146,11 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
   async function onEditSubmit(e: FormEvent) {
     e.preventDefault()
     if (!token?.trim() || !editing) return
+    const editPasswordErr = getDelegatePasswordResetValidationError(editPassword)
+    if (editPasswordErr) {
+      setEditErr(editPasswordErr)
+      return
+    }
     setEditErr('')
     setEditBusy(true)
     try {
@@ -233,12 +248,13 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
           <FieldWrapper label="아이디" required>
             <FormInput value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} autoComplete="off" />
           </FieldWrapper>
-          <FieldWrapper label="초기 비밀번호" required>
+          <FieldWrapper label="초기 비밀번호" required helperText={DELEGATE_PASSWORD_HINT}>
             <FormInput
               type="password"
               value={createPassword}
               onChange={(e) => setCreatePassword(e.target.value)}
               autoComplete="new-password"
+              placeholder={DELEGATE_PASSWORD_HINT}
             />
           </FieldWrapper>
           <FieldWrapper label="휴대폰 번호">
@@ -274,12 +290,13 @@ export function GaGaAdminAccountsPanel({ gaId }: GaGaAdminAccountsPanelProps) {
             <FieldWrapper label="휴대폰 번호">
               <FormInput value={editPhone} onChange={(e) => setEditPhone(e.target.value)} inputMode="tel" />
             </FieldWrapper>
-            <FieldWrapper label="비밀번호 재설정 (변경 시만 입력)">
+            <FieldWrapper label="비밀번호 재설정 (변경 시만 입력)" helperText={DELEGATE_PASSWORD_HINT}>
               <FormInput
                 type="password"
                 value={editPassword}
                 onChange={(e) => setEditPassword(e.target.value)}
                 autoComplete="new-password"
+                placeholder={DELEGATE_PASSWORD_HINT}
               />
             </FieldWrapper>
             <FieldWrapper label="상태">

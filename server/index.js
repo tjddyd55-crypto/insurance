@@ -56,6 +56,7 @@ import { registerTodosApi } from './apis/todosApi.js'
 import { registerTaCallApi } from './apis/taCallApi.js'
 import { registerSuperAdminAnalyticsApi } from './registerSuperAdminAnalyticsApi.js'
 import { mapGaDelegateAdminRow } from './lib/mapGaDelegateAdminRow.js'
+import { validateDelegatePassword } from './lib/delegatePasswordRule.js'
 import {
   mapAdminUserListRow,
   parseAdminUserHasPhoneFilter,
@@ -4823,12 +4824,17 @@ async function tryCreateGaDelegateFromRequest(req, options = {}) {
     return { ok: false, status: 400, message: '역할을 확인할 수 없습니다.' }
   }
 
-  const validationMessage = validateCredentials(username, password)
-  if (validationMessage) {
-    return { ok: false, status: 400, message: validationMessage }
+  if (typeof username !== 'string' || typeof password !== 'string') {
+    return { ok: false, status: 400, message: '아이디와 비밀번호를 입력해 주세요.' }
   }
-
   const normalizedUsername = String(username).trim()
+  if (!normalizedUsername || normalizedUsername.length < 3 || normalizedUsername.length > 30) {
+    return { ok: false, status: 400, message: '아이디는 3~30자여야 합니다.' }
+  }
+  const passwordMessage = validateDelegatePassword(password)
+  if (passwordMessage) {
+    return { ok: false, status: 400, message: passwordMessage }
+  }
   const displayName = String(name ?? '').trim()
   if (await isUsernameTakenGlobally(pool, normalizedUsername)) {
     return { ok: false, status: 409, message: '이미 사용 중인 아이디입니다.' }
@@ -4999,8 +5005,9 @@ apiRouter.patch('/admin/delegates/:id', requireAuth, requireSuperAdmin, async (r
     if (Object.prototype.hasOwnProperty.call(body, 'password')) {
       const p = body.password
       if (typeof p === 'string' && p.trim() !== '') {
-        if (p.length < 4 || p.length > 100) {
-          res.status(400).json({ message: '비밀번호는 4~100자여야 합니다.' })
+        const passwordMessage = validateDelegatePassword(p)
+        if (passwordMessage) {
+          res.status(400).json({ message: passwordMessage })
           return
         }
         passwordUpdate = p
