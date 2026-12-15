@@ -201,6 +201,7 @@ function personNameFromCommon(common, role, overrides, effective) {
   }
   if (role === 'guardian') return text(common?.guardian?.name)
   if (role === 'guardian2') return text(common?.guardian2?.name)
+  if (role === 'joint_custody') return text(common?.guardian2?.name)
   if (role === 'delegate') return text(common?.claimant?.name)
   return ''
 }

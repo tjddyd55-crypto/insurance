@@ -11,6 +11,7 @@ import { resolveEffectiveRequestData } from './claimCaseService.js'
 test('signatureRoleFromField maps preset keys', () => {
   assert.equal(signatureRoleFromField('signature_insured', ''), 'insured')
   assert.equal(signatureRoleFromField('consent_p3_signature_guardian_2', ''), 'guardian2')
+  assert.equal(signatureRoleFromField('consent_p1_signature_joint_custody', ''), 'joint_custody')
   assert.equal(signatureRoleFromField('consent_p2_signature_delegate', '위임'), 'delegate')
 })
 
@@ -54,6 +55,46 @@ test('requiredSignersForRequest adds contractor when different', () => {
     signers.map((s) => s.role).sort(),
     ['contractor', 'insured'],
   )
+})
+
+test('requiredSignersForRequest joint_custody uses guardian2 name and is not missingSigner', () => {
+  const common = {
+    insured: { name: '미성년', ssn: '1501011', birthDate: '20150101' },
+    contractorMode: 'same',
+    contractor: {},
+    beneficiaryMode: 'insured',
+    beneficiary: {},
+    guardian: { name: '친권자1' },
+    guardian2: { name: '공동친권자', ssn: '8001011', birthDate: '19800101' },
+    claimant: null,
+  }
+  const effective = resolveEffectiveRequestData(common, {})
+  const fields = [
+    { fieldType: 'signature', fieldKey: 'consent_p1_signature_guardian_1', label: '' },
+    { fieldType: 'signature', fieldKey: 'consent_p1_signature_joint_custody', label: '' },
+  ]
+  const signers = requiredSignersForRequest(common, {}, effective, [], fields)
+  const joint = signers.find((s) => s.role === 'joint_custody')
+  assert.ok(joint, 'joint_custody signer included when form has joint_custody field')
+  assert.equal(joint.personName, '공동친권자')
+  assert.notEqual(joint.missingSigner, true)
+})
+
+test('requiredSignersForRequest omits joint_custody when guardian2 name missing', () => {
+  const common = {
+    insured: { name: '미성년', birthDate: '20150101', ssn: '' },
+    contractorMode: 'same',
+    contractor: {},
+    beneficiaryMode: 'insured',
+    beneficiary: {},
+    guardian: { name: '친권자1' },
+    guardian2: null,
+    claimant: null,
+  }
+  const effective = resolveEffectiveRequestData(common, {})
+  const fields = [{ fieldType: 'signature', fieldKey: 'consent_p1_signature_joint_custody', label: '' }]
+  const signers = requiredSignersForRequest(common, {}, effective, [], fields)
+  assert.equal(signers.some((s) => s.role === 'joint_custody'), false)
 })
 
 test('isInsuredMinorAtKstToday uses KST age boundary', () => {
