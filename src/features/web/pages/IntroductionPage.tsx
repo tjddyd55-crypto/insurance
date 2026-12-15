@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { submitPublicInquiry, toPublicInquiryPayload } from '../api/publicInquiryApi'
 import { BusinessInfoFooter } from '../components/BusinessInfoFooter'
 import {
@@ -8,7 +9,9 @@ import {
   IntroMobileMenu,
 } from '../components/introduction/landing'
 import type { IntroContactFormValues } from '../components/introduction/landing/introContactFormValidation'
+import { INTRO_DOCUMENT_TITLE } from '../config/introductionLandingContent'
 import { useIntroductionLandingState } from '../hooks/useIntroductionLandingState'
+import { useIntroductionPricing } from '../hooks/useIntroductionPricing'
 import '../introduction-landing.css'
 
 /**
@@ -26,6 +29,15 @@ type IntroductionPageProps = {
 
 export function IntroductionPage({ showFacebookPromo = false }: IntroductionPageProps) {
   const state = useIntroductionLandingState()
+  const pricing = useIntroductionPricing()
+
+  useEffect(() => {
+    const previous = document.title
+    document.title = INTRO_DOCUMENT_TITLE
+    return () => {
+      document.title = previous
+    }
+  }, [])
 
   const handleContactSubmit = async (values: IntroContactFormValues) => {
     await submitPublicInquiry(toPublicInquiryPayload(values))
@@ -35,9 +47,10 @@ export function IntroductionPage({ showFacebookPromo = false }: IntroductionPage
     <div className="intro-landing">
       <IntroLandingHeader state={state} />
       <IntroMobileMenu state={state} />
-      <main id="introduction-main">
+      <main id="introduction-main" role="main">
         <IntroLandingSections
           goToSection={state.goToSection}
+          pricing={pricing}
           contactForm={<IntroContactForm onValidSubmit={handleContactSubmit} />}
           promoSlot={showFacebookPromo ? <IntroFacebookPromoSection /> : null}
         />
