@@ -1,6 +1,9 @@
 import { Button } from '../../../../components/ui/Button'
 import { FieldWrapper, FormInput } from '../../../../components/form'
-import { formatMonthlyEquivalent, formatUsageMonthsSummary } from '../../../billing/billingPlanCycleDisplay'
+import {
+  formatIndependentYearlyUsageLabel,
+  formatMonthlyEquivalent,
+} from '../../../billing/billingPlanCycleDisplay'
 import { formatBillingDotDate, formatBillingKoreanDate, formatKrw } from '../../billingManageViewUtils'
 import type { BillingCheckoutViewProps } from './billingCheckoutViewProps'
 
@@ -66,10 +69,7 @@ export function CheckoutPlanSection({ props }: { props: BillingCheckoutViewProps
   const monthlyTotal = monthlyOffer?.totalAmount ?? plan?.monthlyTotal ?? 14900
   const yearlyTotal = yearlyOffer?.totalAmount ?? plan?.yearlyTotal ?? 178800
   const yearlyUsageMonths = yearlyOffer?.totalUsageMonths ?? 12
-  const yearlyUsageLabel =
-    yearlyOffer != null
-      ? formatUsageMonthsSummary(yearlyOffer.baseUsageMonths, yearlyOffer.bonusUsageMonths)
-      : null
+  const yearlyUsageLabel = formatIndependentYearlyUsageLabel(yearlyOffer)
   const yearlyMonthlyEquiv = formatMonthlyEquivalent(yearlyTotal, yearlyUsageMonths)
 
   if (isActiveEntitled) {
@@ -263,6 +263,8 @@ export function CheckoutSummaryPanel({ props }: { props: BillingCheckoutViewProp
   const discount = quote?.discountAmount ?? 0
   const today = quote?.todayChargeAmount ?? base
   const next = quote?.nextChargeAmount ?? base
+  const yearlyUsageLabel =
+    billingCycle === 'yearly' ? formatIndependentYearlyUsageLabel(summary?.planChoices?.yearly) : null
 
   return (
     <section className="insurance-billing-card insurance-billing-checkout-summary">
@@ -272,6 +274,12 @@ export function CheckoutSummaryPanel({ props }: { props: BillingCheckoutViewProp
         <span>{billingCycle === 'yearly' ? '연간 이용권' : '월간 이용권'}</span>
         <span>{formatKrw(base)}</span>
       </div>
+      {yearlyUsageLabel ? (
+        <div className="insurance-billing-summary-row">
+          <span>이용기간</span>
+          <span data-testid="checkout-summary-yearly-usage">{yearlyUsageLabel}</span>
+        </div>
+      ) : null}
       <div className="insurance-billing-summary-row">
         <span>쿠폰 할인</span>
         <span>{discount > 0 ? `−${formatKrw(discount)}` : formatKrw(0)}</span>
