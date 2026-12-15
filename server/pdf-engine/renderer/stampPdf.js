@@ -203,21 +203,9 @@ async function stampSignatureField(pdfDoc, pages, field, pngBytes) {
     if (!page) {
       continue
     }
-    const rect = computeSignatureDrawRect(placement, iw, ih)
-    let { x, y, width, height } = rect
-
-    // 회전 페이지: 텍스트 스탬프와 동일하게 user-space 좌표를 변환하지 않는다(현행 템플릿은 rotation 0).
-    const rotationAngle = page.getRotation().angle
-    if (rotationAngle !== 0) {
-      /* 의도적 no-op — /Rotate 보정은 텍스트·서명 공통 미적용 */
-    }
-
-    const mediaBox = page.getMediaBox()
-    if (mediaBox.x !== 0 || mediaBox.y !== 0) {
-      x += mediaBox.x
-      y += mediaBox.y
-    }
-
+    // 좌표계: 텍스트 스탬프와 동일하게 페이지 user-space 그대로 사용(/Rotate·MediaBox 원점 보정 없음).
+    // 현행 청구서·동의서 템플릿은 모두 rotation 0, MediaBox 원점 (0,0) — 서명만 따로 보정하면 텍스트와 어긋난다.
+    const { x, y, width, height } = computeSignatureDrawRect(placement, iw, ih)
     page.drawImage(image, { x, y, width, height })
   }
 }
