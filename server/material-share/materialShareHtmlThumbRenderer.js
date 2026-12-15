@@ -11,8 +11,15 @@ const JPEG_QUALITY = 82
 
 const CHROMIUM_MISSING_MSG = '썸네일 렌더러가 설치되어 있지 않습니다.'
 
+const SYSTEM_CHROMIUM_CANDIDATES = [
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+]
+
 /**
- * @param {{ uid?: number, gid?: number }} [opts]
+ * @param {{ uid?: number; gid?: number }} [opts]
  */
 export function buildMaterialShareHtmlThumbBrowserLaunchOptions(opts = {}) {
   const uid = opts.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 1000)
@@ -40,20 +47,40 @@ export function buildMaterialShareHtmlThumbContextOptions() {
 }
 
 /**
+ * Sync probe: env + common system paths only (no npm binary extraction).
  * @returns {string | null}
  */
 export function resolveMaterialShareChromiumPath() {
   const fromEnv = String(process.env.MATERIAL_SHARE_CHROMIUM_PATH ?? '').trim()
   if (fromEnv && fs.existsSync(fromEnv)) return fromEnv
-  for (const candidate of [
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-  ]) {
+  for (const candidate of SYSTEM_CHROMIUM_CANDIDATES) {
     if (fs.existsSync(candidate)) return candidate
   }
   return null
+}
+
+/**
+ * @returns {Promise<{ executablePath: string, launchArgs: string[] } | null>}
+ */
+export async function resolveMaterialShareChromiumLaunch() {
+  const fromSync = resolveMaterialShareChromiumPath()
+  if (fromSync) {
+    const hardened = buildMaterialShareHtmlThumbBrowserLaunchOptions()
+    return { executablePath: fromSync, launchArgs: hardened.args }
+  }
+
+  try {
+    const sparticuz = await import('@sparticuz/chromium')
+    const chromiumPkg = sparticuz.default ?? sparticuz
+    const executablePath = await chromiumPkg.executablePath()
+    if (!executablePath || !fs.existsSync(executablePath)) return null
+    const hardened = buildMaterialShareHtmlThumbBrowserLaunchOptions()
+    const sparticuzArgs = Array.isArray(chromiumPkg.args) ? chromiumPkg.args : []
+    const launchArgs = [...new Set([...sparticuzArgs, ...hardened.args])]
+    return { executablePath, launchArgs }
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -61,8 +88,8 @@ export function resolveMaterialShareChromiumPath() {
  * @returns {Promise<Buffer>}
  */
 export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
-  const executablePath = resolveMaterialShareChromiumPath()
-  if (!executablePath) {
+  const launch = await resolveMaterialShareChromiumLaunch()
+  if (!launch) {
     throw Object.assign(new Error(CHROMIUM_MISSING_MSG), { code: 'CHROMIUM_MISSING' })
   }
 
@@ -75,8 +102,10 @@ export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
   let browser
   try {
     browser = await chromium.launch({
-      executablePath,
-      ...buildMaterialShareHtmlThumbBrowserLaunchOptions(),
+      executablePath: launch.executablePath,
+      headless: true,
+      args: launch.launchArgs,
+      acceptDownloads: false,
       timeout: HTML_THUMB_TIMEOUT_MS,
     })
     const context = await browser.newContext(buildMaterialShareHtmlThumbContextOptions())
@@ -89,7 +118,7 @@ export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
       await route.abort()
     })
     const page = await context.newPage()
-  try {
+    try {
       await page.setContent(html, { waitUntil: 'load', timeout: HTML_THUMB_TIMEOUT_MS })
       const shot = await page.screenshot({
         type: 'jpeg',

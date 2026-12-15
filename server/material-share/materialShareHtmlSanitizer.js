@@ -104,6 +104,9 @@ const ALLOWED_TAGS = [
 
 const DANGEROUS_URL = /^(?:javascript|vbscript|data:text\/html)/i
 
+const DANGEROUS_STYLE_DECL =
+  /expression\s*\(|javascript\s*:|vbscript\s*:|data:text\/html|-moz-binding|behavior\s*:|@import\b/i
+
 const GLOBAL_ATTRS = [
   'class',
   'id',
@@ -151,9 +154,64 @@ const GLOBAL_ATTRS = [
 ]
 
 /**
+ * @param {string} urlContent
+ */
+function isUnsafeCssUrlValue(urlContent) {
+  const inner = String(urlContent ?? '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+  if (!inner) return false
+  if (/^javascript:/i.test(inner)) return true
+  if (/^vbscript:/i.test(inner)) return true
+  if (/^data:text\/html/i.test(inner)) return true
+  if (/^data:/i.test(inner) && !/^data:image\//i.test(inner)) return true
+  const schemeMatch = /^([a-z][a-z0-9+.-]*):/i.exec(inner)
+  if (!schemeMatch) return false
+  const scheme = schemeMatch[1].toLowerCase()
+  if (scheme === 'http' || scheme === 'https') return false
+  if (scheme === 'data') return !/^data:image\//i.test(inner)
+  return true
+}
+
+/**
+ * @param {string} declaration
+ */
+function declarationHasUnsafeUrl(declaration) {
+  let unsafe = false
+  const decl = String(declaration ?? '')
+  decl.replace(/url\s*\(\s*([^)]*)\)/gi, (_m, urlPart) => {
+    if (isUnsafeCssUrlValue(urlPart)) unsafe = true
+    return _m
+  })
+  return unsafe
+}
+
+/**
+ * Sanitize a single inline style attribute value (declaration list).
  * @param {string} raw
  */
-function stripDangerousCss(raw) {
+export function sanitizeMaterialShareInlineStyle(raw) {
+  const input = String(raw ?? '')
+  if (!input.trim()) return ''
+
+  const declarations = input.split(';')
+  const kept = []
+  for (const chunk of declarations) {
+    const part = chunk.trim()
+    if (!part) continue
+    if (DANGEROUS_STYLE_DECL.test(part)) continue
+    if (declarationHasUnsafeUrl(part)) continue
+    kept.push(part)
+  }
+  if (kept.length === 0) return ''
+  const joined = kept.join(';')
+  return input.trimEnd().endsWith(';') ? `${joined};` : joined
+}
+
+/**
+ * @param {string} raw
+ */
+function stripDangerousCssBlock(raw) {
   let css = String(raw ?? '')
   css = css.replace(/@import\s+(?!['"]?https?:)/gi, '/* blocked */')
   css = css.replace(/@import\s+url\s*\(\s*['"]?(?!https?:)/gi, '/* blocked */')
@@ -161,6 +219,8 @@ function stripDangerousCss(raw) {
   css = css.replace(/javascript\s*:/gi, '/* blocked */')
   css = css.replace(/url\s*\(\s*['"]?javascript:/gi, 'url(about:blank')
   css = css.replace(/url\s*\(\s*['"]?data:text\/html/gi, 'url(about:blank')
+  css = css.replace(/-moz-binding\s*:/gi, '/* blocked */')
+  css = css.replace(/behavior\s*:/gi, '/* blocked */')
   return css
 }
 
@@ -197,6 +257,19 @@ function sanitizeSrcset(srcset) {
 }
 
 /**
+ * @param {Record<string, string>} attribs
+ * @returns {Record<string, string>}
+ */
+function withSanitizedInlineStyle(attribs) {
+  if (attribs.style == null || attribs.style === '') return attribs
+  const next = { ...attribs }
+  const cleaned = sanitizeMaterialShareInlineStyle(next.style)
+  if (cleaned) next.style = cleaned
+  else delete next.style
+  return next
+}
+
+/**
  * @param {unknown} html
  * @param {{ linkMode?: 'blank' | 'same-document' }} [options]
  */
@@ -208,7 +281,7 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
     /<style\b[^>]*>([\s\S]*?)<\/style>/gi,
     (_match, cssText) => {
       const index = styleBlocks.length
-      styleBlocks.push(stripDangerousCss(cssText))
+      styleBlocks.push(stripDangerousCssBlock(cssText))
       return `<style data-ms-style-idx="${index}"></style>`
     },
   )
@@ -263,60 +336,6 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
       video: ['http', 'https', 'data'],
       audio: ['http', 'https', 'data'],
     },
-    allowedStyles: {
-      '*': {
-        color: [/^./],
-        'background-color': [/^./],
-        background: [/^./],
-        'background-image': [/^./],
-        border: [/^./],
-        'border-radius': [/^./],
-        margin: [/^./],
-        padding: [/^./],
-        display: [/^./],
-        width: [/^./],
-        height: [/^./],
-        'max-width': [/^./],
-        'min-width': [/^./],
-        'max-height': [/^./],
-        'min-height': [/^./],
-        'font-size': [/^./],
-        'font-weight': [/^./],
-        'font-family': [/^./],
-        'line-height': [/^./],
-        'text-align': [/^./],
-        'flex-direction': [/^./],
-        'flex-wrap': [/^./],
-        'justify-content': [/^./],
-        'align-items': [/^./],
-        flex: [/^./],
-        gap: [/^./],
-        grid: [/^./],
-        'grid-template-columns': [/^./],
-        'grid-column': [/^./],
-        position: [/^./],
-        top: [/^./],
-        left: [/^./],
-        right: [/^./],
-        bottom: [/^./],
-        overflow: [/^./],
-        'box-sizing': [/^./],
-        opacity: [/^./],
-        transform: [/^./],
-        transition: [/^./],
-        'object-fit': [/^./],
-        'vertical-align': [/^./],
-        'white-space': [/^./],
-        'word-break': [/^./],
-        'list-style': [/^./],
-        'text-decoration': [/^./],
-        'box-shadow': [/^./],
-        'z-index': [/^./],
-        order: [/^./],
-        visibility: [/^./],
-        clip: [/^./],
-      },
-    },
     parser: {
       lowerCaseTags: true,
       lowerCaseAttributeNames: true,
@@ -350,8 +369,13 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
       return false
     },
     transformTags: {
+      '*': (tagName, attribs) => ({
+        tagName,
+        attribs: withSanitizedInlineStyle(attribs),
+      }),
       a: (_tag, attribs) => {
-        const href = String(attribs.href ?? '').trim()
+        const base = withSanitizedInlineStyle(attribs)
+        const href = String(base.href ?? '').trim()
         if (!isSafeUrl(href)) {
           return { tagName: 'span', attribs: {} }
         }
@@ -359,7 +383,7 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
           return {
             tagName: 'a',
             attribs: {
-              href: attribs.href,
+              href: base.href,
               rel: 'nofollow',
             },
           }
@@ -367,18 +391,19 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
         return {
           tagName: 'a',
           attribs: {
-            href: attribs.href,
+            href: base.href,
             target: '_blank',
             rel: 'noopener noreferrer nofollow',
           },
         }
       },
       img: (_tag, attribs) => {
-        const src = String(attribs.src ?? '').trim()
+        const base = withSanitizedInlineStyle(attribs)
+        const src = String(base.src ?? '').trim()
         if (!isSafeUrl(src)) {
           return { tagName: 'span', attribs: {} }
         }
-        const next = { ...attribs }
+        const next = { ...base }
         if (next.srcset) {
           next.srcset = sanitizeSrcset(next.srcset)
           if (!next.srcset) delete next.srcset
@@ -386,11 +411,12 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
         return { tagName: 'img', attribs: next }
       },
       source: (_tag, attribs) => {
-        const src = String(attribs.src ?? '').trim()
+        const base = withSanitizedInlineStyle(attribs)
+        const src = String(base.src ?? '').trim()
         if (src && !isSafeUrl(src)) {
           return { tagName: 'span', attribs: {} }
         }
-        const next = { ...attribs }
+        const next = { ...base }
         if (next.srcset) {
           next.srcset = sanitizeSrcset(next.srcset)
           if (!next.srcset) delete next.srcset
@@ -402,7 +428,7 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
         for (const key of ['disabled', 'class', 'id', 'title', 'aria-label']) {
           if (attribs[key] != null && attribs[key] !== '') next[key] = attribs[key]
         }
-        if (attribs.style) next.style = stripDangerousCss(attribs.style)
+        if (attribs.style) next.style = sanitizeMaterialShareInlineStyle(attribs.style)
         return { tagName: 'button', attribs: next }
       },
     },
@@ -416,9 +442,7 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
     cleaned = cleaned.replace(re, `<style>${styleBlocks[i]}</style>`)
   }
 
-  return cleaned.replace(/\sstyle=(["'])([^"']*)\1/gi, (_m, q, styleVal) => {
-    return ` style=${q}${stripDangerousCss(styleVal)}${q}`
-  })
+  return cleaned
 }
 
 /** iframe 공개 HTML 라우트용 CSP */
