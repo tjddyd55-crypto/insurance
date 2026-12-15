@@ -107,11 +107,11 @@ function manageSummary(overrides: Partial<CheckoutSummary> = {}): CheckoutSummar
 }
 
 describe('resolvePlanDisplayName', () => {
-  it('독립 연간 구독: summary.planName(월간) 대신 연간 요금제명', () => {
+  it('서버가 내려준 subscription.planName 우선 (DEV 독립 연간)', () => {
     const sub: BillingManageSubscription = {
       status: 'active_paid',
-      planCode: 'insurance_annual',
-      planName: '보험 CRM 기본 요금제',
+      planCode: 'insurance_basic',
+      planName: '보험 CRM 연간 요금제',
       billingCycle: 'yearly',
       currentPeriodStart: null,
       currentPeriodEnd: null,
@@ -135,24 +135,7 @@ describe('resolvePlanDisplayName', () => {
     )
   })
 
-  it('레거시 연간(월간 요금제 행): 월간 요금제명 유지', () => {
-    const summary = manageSummary({
-      planChoices: {
-        monthly: manageSummary().planChoices!.monthly,
-        yearly: {
-          planCode: 'insurance_basic',
-          label: '보험 CRM 기본 요금제',
-          totalAmount: 88000,
-          cycle: 'monthly',
-          billingCycle: 'yearly',
-          baseUsageMonths: 1,
-          bonusUsageMonths: 0,
-          totalUsageMonths: 12,
-          legacyDerived: true,
-          independentYearly: false,
-        },
-      },
-    })
+  it('레거시 연간: 서버 planName(월간) + summary.planName 폴백 동일', () => {
     const sub: BillingManageSubscription = {
       status: 'active_paid',
       planCode: 'insurance_basic',
@@ -162,6 +145,6 @@ describe('resolvePlanDisplayName', () => {
       currentPeriodEnd: null,
       nextBillingAt: null,
     }
-    expect(resolvePlanDisplayName(sub, summary)).toBe('보험 CRM 기본 요금제')
+    expect(resolvePlanDisplayName(sub, manageSummary())).toBe('보험 CRM 기본 요금제')
   })
 })
