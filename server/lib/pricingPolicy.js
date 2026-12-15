@@ -33,6 +33,18 @@ export const BILLING_PLAN_DB_CODES = Object.freeze({
  * @param {number} [vatRate]
  * @returns {{ supplyAmount: number; vatAmount: number; totalAmount: number; vatRate: number }}
  */
+/**
+ * @param {number} totalAmount
+ * @param {string | null | undefined} cycle
+ * @param {{ applyVat?: boolean }} [opts]
+ */
+export function formatDisplayPriceWithVatNote(totalAmount, cycle, opts = {}) {
+  const displayPrice = `${Math.max(0, Math.round(Number(totalAmount) || 0)).toLocaleString('ko-KR')}원`
+  const unit = String(cycle ?? 'monthly').trim().toLowerCase() === 'yearly' ? '연' : '월'
+  const vatNote = opts.applyVat === false ? 'VAT 미적용' : 'VAT 포함'
+  return `${displayPrice} / ${unit} (${vatNote})`
+}
+
 export function calculateVatIncludedPrice(supplyAmount, vatRate = VAT_RATE) {
   const supply = Math.max(Math.round(Number(supplyAmount) || 0), 0)
   const rate = Number.isFinite(vatRate) ? vatRate : VAT_RATE
@@ -178,6 +190,7 @@ export function buildPlanDefinitionFromDbRow(row) {
   }
 
   const displayPrice = `${totalAmount.toLocaleString('ko-KR')}원`
+  const planCycle = String(row.cycle ?? 'monthly').trim().toLowerCase()
   return {
     key: dbCode,
     code: dbCode,
@@ -188,7 +201,7 @@ export function buildPlanDefinitionFromDbRow(row) {
     vatAmount,
     totalAmount,
     displayPrice,
-    displayPriceWithVatNote: `${displayPrice} / 월 (VAT 포함)`,
+    displayPriceWithVatNote: formatDisplayPriceWithVatNote(totalAmount, planCycle, { applyVat }),
     ...referral,
     isActive: row.is_active !== false,
     description: row.description ?? null,

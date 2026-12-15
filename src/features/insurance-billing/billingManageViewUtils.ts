@@ -1,4 +1,7 @@
-import { formatIndependentYearlyUsageLabel } from '../billing/billingPlanCycleDisplay'
+import {
+  formatIndependentYearlyUsageLabel,
+  isIndependentYearlyPlanOffer,
+} from '../billing/billingPlanCycleDisplay'
 import type { AutoRenewStatus, CheckoutSummary } from './api/insuranceBillingApi'
 import { formatKstDateDots } from '../../utils/displayDateTime'
 
@@ -147,6 +150,15 @@ export function resolvePlanDisplayName(
   subscription: BillingManageSubscription | null | undefined,
   summary: CheckoutSummary | null | undefined,
 ) {
+  const billingCycle = subscription?.billingCycle ?? summary?.billingCycle ?? 'monthly'
+  const yearlyOffer = summary?.planChoices?.yearly
+  if (billingCycle === 'yearly' && yearlyOffer && isIndependentYearlyPlanOffer(yearlyOffer)) {
+    const yearlyLabel = yearlyOffer.label?.trim()
+    if (yearlyLabel) {
+      return yearlyLabel
+    }
+  }
+
   const planName = subscription?.planName ?? summary?.planName ?? summary?.plan?.name
   if (planName && planName.trim()) {
     return planName.trim()
