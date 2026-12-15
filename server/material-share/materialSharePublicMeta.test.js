@@ -24,6 +24,8 @@ test('og meta escapes title and uses absolute og image url', () => {
   assert.match(out, /<title>제목 &quot;특수&quot;<\/title>/)
   assert.doesNotMatch(out, /<script>/)
   assert.match(out, /property="og:image" content="https:\/\/example\.com\/api\/public\/material-shares/)
+  assert.match(out, /property="og:image:width" content="1200"/)
+  assert.match(out, /property="og:image:height" content="630"/)
   const ogUrl = buildMaterialShareOgImageUrl(req, 'abc123')
   assert.equal(ogUrl, 'https://example.com/api/public/material-shares/abc123/og.jpg')
 })

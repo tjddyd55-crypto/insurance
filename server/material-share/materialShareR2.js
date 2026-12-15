@@ -13,6 +13,9 @@ import {
 export const MATERIAL_SHARE_MAX_READ_BYTES = 100 * 1024 * 1024
 
 export function assertMaterialShareR2Configured() {
+  if (process.env.MATERIAL_SHARE_TEST_LOCAL_STORAGE === '1') {
+    return
+  }
   if (!isConsentR2Enabled()) {
     throw Object.assign(new Error('파일 저장소가 구성되지 않았습니다.'), { httpStatus: 503 })
   }

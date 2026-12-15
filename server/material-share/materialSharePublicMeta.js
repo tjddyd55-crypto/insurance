@@ -1,4 +1,5 @@
 import { escapeHtmlAttr } from '../lib/customerInviteRegistrationPublic.js'
+import { MATERIAL_SHARE_OG_HEIGHT, MATERIAL_SHARE_OG_WIDTH } from './materialShareOgImage.js'
 
 export const MATERIAL_SHARE_FALLBACK_TITLE = '공유 자료'
 
@@ -51,6 +52,8 @@ export function injectMaterialSharePublicMeta(html, payload, req) {
     <meta property="og:description" content="${d}" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="${img}" />
+    <meta property="og:image:width" content="${MATERIAL_SHARE_OG_WIDTH}" />
+    <meta property="og:image:height" content="${MATERIAL_SHARE_OG_HEIGHT}" />
     <meta property="og:url" content="${url}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${t}" />
@@ -67,6 +70,8 @@ export function injectMaterialSharePublicMeta(html, payload, req) {
     .replace(/<meta\s+property=["']og:description["'][^>]*>/gi, '')
     .replace(/<meta\s+property=["']og:type["'][^>]*>/gi, '')
     .replace(/<meta\s+property=["']og:image["'][^>]*>/gi, '')
+    .replace(/<meta\s+property=["']og:image:width["'][^>]*>/gi, '')
+    .replace(/<meta\s+property=["']og:image:height["'][^>]*>/gi, '')
     .replace(/<meta\s+property=["']og:url["'][^>]*>/gi, '')
     .replace(/<meta\s+name=["']twitter:card["'][^>]*>/gi, '')
     .replace(/<meta\s+name=["']twitter:title["'][^>]*>/gi, '')
