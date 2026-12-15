@@ -4,22 +4,26 @@ import {
   ONE_FC_APP_STORE_URL,
 } from '../constants/appInstallLinks'
 import { businessInfo, formatPhoneForTelLink } from '../../../config/businessInfo.config'
+import type { IntroScreenImage } from '../components/introduction/landing/IntroScreenFigure'
+
+export const INTRO_DOCUMENT_TITLE = 'ONE FC — 보험업무 통합 플랫폼'
 
 export const INTRO_TEL_HREF = `tel:${formatPhoneForTelLink(businessInfo.customerServicePhone)}`
 export const INTRO_PHONE_DISPLAY = businessInfo.customerServicePhone
 
 export const INTRO_NAV_ITEMS = [
   { id: 'overview', label: 'ONE FC' },
-  { id: 'fc', label: 'FC' },
-  { id: 'branch', label: '지점' },
-  { id: 'insurer', label: '원수사' },
-  { id: 'customer', label: '고객앱' },
   { id: 'solution', label: '주요 기능' },
+  { id: 'pricing', label: '이용요금' },
   { id: 'download', label: '다운로드' },
+  { id: 'contact', label: '문의' },
 ] as const
 
-export const INTRO_SECTION_IDS = [
-  'overview',
+/**
+ * 이전 랜딩 앵커·북마크 호환용 id 문자열 (DOM 에 없을 수 있음).
+ * 서버 SSOT 테스트·외부 링크가 참조하는 id 를 config 에 유지한다.
+ */
+export const INTRO_LEGACY_SECTION_ANCHORS = [
   'problem',
   'integration',
   'fc',
@@ -28,204 +32,235 @@ export const INTRO_SECTION_IDS = [
   'customer',
   'structure',
   'comparison',
-  'solution',
-  'sync',
-  'download',
   'start',
+] as const
+
+export const INTRO_SECTION_IDS = [
+  'overview',
+  'pc-dashboard',
+  'mobile-app',
+  'solution',
+  'customers',
+  'claims',
+  'sms',
+  'insurer-news',
+  'work-convenience',
+  'file-share',
+  'fax',
+  'sync',
+  'pricing',
+  'coupon',
+  'download',
   'contact',
 ] as const
 
 export type IntroSectionId = (typeof INTRO_SECTION_IDS)[number]
 
+export const INTRO_SCREEN_SHOTS = {
+  pcDashboard: {
+    src: '/introduction/screens/pc-dashboard.png',
+    alt: 'ONE FC PC 업무 대시보드 화면 예시',
+    width: 1280,
+    height: 800,
+  },
+  pcCustomers: {
+    src: '/introduction/screens/pc-customers.png',
+    alt: 'ONE FC PC 고객관리 화면 예시',
+    width: 1280,
+    height: 800,
+  },
+  pcClaims: {
+    src: '/introduction/screens/pc-claims.png',
+    alt: 'ONE FC PC 보험금 청구 화면 예시',
+    width: 1280,
+    height: 800,
+  },
+  pcSms: {
+    src: '/introduction/screens/pc-sms.png',
+    alt: 'ONE FC PC 문자 및 AI 문자 화면 예시',
+    width: 1280,
+    height: 800,
+  },
+  pcNews: {
+    src: '/introduction/screens/pc-news.png',
+    alt: 'ONE FC PC 원수사 소식지 화면 예시',
+    width: 1280,
+    height: 800,
+  },
+  mobileDashboard: {
+    src: '/introduction/screens/mobile-dashboard.png',
+    alt: 'ONE FC 모바일 화면 — 대시보드 예시',
+    width: 390,
+    height: 844,
+  },
+  mobileCustomers: {
+    src: '/introduction/screens/mobile-customers.png',
+    alt: 'ONE FC 모바일 화면 — 고객관리 예시',
+    width: 390,
+    height: 844,
+  },
+} as const satisfies Record<string, IntroScreenImage>
+
+export type IntroFeatureAvailability = 'available' | 'coming'
+
 export const INTRO_HERO = {
   eyebrow: '보험업무 통합 플랫폼',
   title: '보험업무에 필요한\n모든 기능을 하나로',
-  body: '고객관리부터 문자, 메모, 청구, 지점 공지와 원수사 소식까지. 여러 프로그램을 오가던 복잡한 업무를 ONE FC 하나로 통합하세요.',
+  body: '고객관리부터 문자, 청구, 원수사 소식과 업무편의까지. 여러 프로그램을 오가던 복잡한 업무를 ONE FC 하나로 통합하세요.',
   primaryCta: 'ONE FC 설치하기',
   secondaryCta: '주요 기능 살펴보기',
   helperStrong: '사용할 기기에 맞는 ONE FC를 설치하세요.',
   helperSub: '회원가입은 설치한 앱 또는 PC 프로그램에서 진행됩니다.',
-  helperCombined:
-    'Android 앱, iPhone 앱 또는 PC 프로그램을 설치한 뒤 프로그램 안에서 회원가입하고 이용할 수 있습니다.',
-  diagramSources: ['고객관리', '문자', '메모', '청구', '지점 공지', '원수사 소식'] as const,
+  diagramSources: ['고객관리', '문자', '청구', '원수사 소식', '업무편의', '동기화'] as const,
 } as const
 
-export const INTRO_PROBLEM = {
-  eyebrow: 'PROBLEM',
-  title: '보험업무, 아직도 여러 프로그램을 오가고 있나요?',
-  body: '도구가 늘어날수록 정보는 흩어지고, 같은 일을 반복하게 됩니다.',
-  tools: [
-    '엑셀 고객관리',
-    '문자 발송 사이트',
-    '메모 프로그램',
-    '카카오톡',
-    '밴드',
-    '이메일과 파일',
-    '원수사별 소통방',
-    '사무실 PC 저장',
-  ] as const,
-  results: [
-    '정보 분산',
-    '반복 작업',
-    '자료 누락',
-    '외부 확인 어려움',
-    '개인 PC 종속',
-    '이전 자료 검색 어려움',
-  ] as const,
+export const INTRO_PC_DASHBOARD = {
+  eyebrow: 'PC DASHBOARD',
+  title: '실제 PC 업무 대시보드',
+  body: '사무실 PC에서 고객·업무·알림을 한 화면에서 확인하는 ONE FC 대시보드입니다.',
 } as const
 
-export const INTRO_INTEGRATION = {
-  eyebrow: 'INTEGRATION',
-  title: 'ONE FC가 업무와 사람을 연결합니다',
-  body: '흩어져 있던 업무를 한곳으로 모으고, FC·지점·원수사·고객이 같은 흐름 안에서 움직입니다.',
-  works: [
-    '고객관리',
-    '상담 및 메모',
-    '문자와 알림',
-    '보험금 청구',
-    '고객 요청',
-    '계정관리',
-    '지점 공지',
-    '원수사 소식',
-    '파일과 자료',
-  ] as const,
-  participants: [
-    { title: 'FC', desc: '고객관리 · 문자 · 메모' },
-    { title: 'GA·지점', desc: '공지 · 자료 · 운영' },
-    { title: '원수사 담당자', desc: '시책 · 상품 · 공지' },
-    { title: '고객', desc: '요청 · 첨부 · 확인' },
-  ] as const,
+export const INTRO_MOBILE_APP = {
+  eyebrow: 'MOBILE',
+  title: '모바일 화면',
+  body: '스마트폰 앱에서 고객 정보와 요청을 확인할 수 있습니다. 아래는 ONE FC 모바일 화면 예시입니다.',
+  screenLabel: '모바일 화면',
 } as const
 
-export const INTRO_FC = {
-  eyebrow: 'FOR FC',
-  title: 'FC는 고객에게만 집중하세요',
-  body: '고객을 선택하면 기본정보부터 상담, 메모, 계약, 문자, 청구 요청과 파일까지 한곳에서 확인할 수 있습니다.',
-  features: [
-    '고객정보 통합관리',
-    '상담 및 메모',
-    '보험계약 관리',
-    '개인·단체·자동문자',
-    '보험금 청구 요청',
-    '고객별 파일',
-    '보험회사 계정관리',
-    '카드 수납 관리',
-    'PC·모바일 확인',
-  ] as const,
-  highlight: '엑셀을 열고, 문자 사이트에 접속하고, 다시 메모 프로그램을 실행할 필요가 없습니다.',
-} as const
-
-export const INTRO_BRANCH = {
-  eyebrow: 'FOR BRANCH',
-  title: '지점의 공지와 자료를 하나의 공간에',
-  before: [
-    '카카오톡 단체방',
-    '밴드',
-    '개별 파일 전달',
-    '신규 FC에게 반복 전달',
-    '과거 자료 검색 어려움',
-  ] as const,
-  after: [
-    '지점 공지',
-    '업무자료',
-    '교육자료',
-    '운영 안내',
-    '소속 FC 공유',
-    '지속적인 자료 보관',
-  ] as const,
-  highlight: '대화 속에 묻히는 자료가 아니라 지점의 업무 자산으로 축적합니다.',
-} as const
-
-export const INTRO_INSURER = {
-  eyebrow: 'INSURER NEWS',
-  title: '원수사별 시책과 상품 소식을 한곳에서',
-  flow: ['원수사 담당자', 'ONE FC 소식지', 'GA·지점', '소속 FC'] as const,
-  uses: [
-    '시책 안내',
-    '신상품 소식',
-    '가입 및 심사 기준',
-    '업무 공지',
-    '교육자료',
-    '프로모션',
-    '담당자 안내',
-  ] as const,
-  note: '소식지는 담당자가 등록한 공용 안내를 소속 FC가 확인하는 구조입니다.',
-} as const
-
-export const INTRO_CUSTOMER = {
-  eyebrow: 'CUSTOMER APP',
-  title: '고객의 요청도 담당 FC에게 바로 연결됩니다',
-  steps: [
-    '고객이 청구 또는 문의 등록',
-    '사진과 파일 첨부',
-    '담당 FC 업무 화면에 요청 연결',
-    'FC가 고객별 요청 확인',
-    '업무 처리 기록 보존',
-  ] as const,
-  note: '고객이 등록한 요청을 담당 FC가 ONE FC에서 확인할 수 있습니다.',
-} as const
-
-export const INTRO_STRUCTURE = {
-  eyebrow: 'STRUCTURE',
-  title: '전체 연결 구조',
-  body: '원수사·지점·FC·고객이 ONE FC를 중심으로 연결됩니다.',
-} as const
-
-export const INTRO_COMPARISON = {
-  eyebrow: 'COMPARISON',
-  title: '기존 방식과 ONE FC 비교',
-  rows: [
-    { before: '엑셀 고객정보', after: '온라인 통합관리' },
-    { before: '문자 사이트', after: '고객 화면에서 문자' },
-    { before: '별도 메모', after: '고객별 상담·메모' },
-    { before: '카카오톡 청구자료', after: '고객앱 청구자료' },
-    { before: '밴드·단체방 공지', after: '지점 자료 보관' },
-    { before: '원수사별 채팅방', after: '원수사 소식지' },
-    { before: '사무실 PC만', after: 'PC·모바일' },
-    { before: '개인 자료', after: '조직 업무자산' },
-  ] as const,
-} as const
-
-export const INTRO_SOLUTION = {
+export const INTRO_SOLUTION_BRIDGE = {
   eyebrow: 'SOLUTION',
-  title: '주요 기능 요약',
-  groups: [
-    {
-      title: '고객관리',
-      items: ['고객 정보', '상담·메모', '계약', '파일', '지도'],
-    },
-    {
-      title: '소통',
-      items: ['개인문자', '단체문자', '자동문자', '고객앱 요청'],
-    },
-    {
-      title: '청구',
-      items: ['청구 요청', '첨부파일', '진행 확인'],
-    },
-    {
-      title: '지점·소식',
-      items: ['지점 공지', '업무자료', '원수사 소식지'],
-    },
-    {
-      title: '업무 편의',
-      items: ['보험사 계정', '신청서 PDF', '카드 수납'],
-    },
-    {
-      title: '멀티 디바이스',
-      items: ['PC 프로그램', 'Android 앱', 'iPhone 앱'],
-    },
-  ] as const,
-  note: '사용자가 선택한 Google Calendar 및 Google Tasks의 일정과 할 일을 ONE FC 일정 관리 화면에서 함께 확인하고, 허용한 경우 ONE FC에서 직접 추가·수정할 수 있도록 연동합니다.',
+  title: '주요 기능',
+  body: 'ONE FC가 보험 FC 업무의 핵심 흐름을 어떻게 돕는지 기능별로 살펴보세요.',
 } as const
+
+export type IntroFeatureSectionContent = {
+  id: IntroSectionId
+  availability: IntroFeatureAvailability
+  eyebrow: string
+  title: string
+  body: string
+  bullets: readonly string[]
+  imageKey?: keyof typeof INTRO_SCREEN_SHOTS
+  comingBadge: string
+  comingBody: string
+  extraNote?: string
+}
+
+export const INTRO_GOOGLE_INTEGRATION_NOTE =
+  '사용자가 선택한 Google Calendar 및 Google Tasks의 일정과 할 일을 ONE FC 일정 관리 화면에서 함께 확인하고, 허용한 경우 ONE FC에서 직접 추가·수정할 수 있도록 연동합니다.'
+
+/** @deprecated googleOAuthPublicPages 테스트 호환 — 신규 코드는 INTRO_GOOGLE_INTEGRATION_NOTE 사용 */
+export const INTRO_SOLUTION = {
+  note: INTRO_GOOGLE_INTEGRATION_NOTE,
+} as const
+
+export const INTRO_FEATURE_SECTIONS: readonly IntroFeatureSectionContent[] = [
+  {
+    id: 'customers',
+    availability: 'available',
+    eyebrow: 'CUSTOMERS',
+    title: '고객관리',
+    body: '고객을 선택하면 기본 정보, 상담, 계약, 파일을 한곳에서 이어서 확인할 수 있습니다.',
+    bullets: ['고객 검색·목록', '상담·메모', '계약·파일', '지도·지역 관리'],
+    imageKey: 'pcCustomers',
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+  },
+  {
+    id: 'claims',
+    availability: 'available',
+    eyebrow: 'CLAIMS',
+    title: '보험금 청구',
+    body: '청구 요청과 첨부 자료, 진행 상태를 고객 단위로 정리해 확인합니다.',
+    bullets: ['청구 요청 접수', '첨부파일', '진행 확인', '고객앱 연동'],
+    imageKey: 'pcClaims',
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+  },
+  {
+    id: 'sms',
+    availability: 'available',
+    eyebrow: 'SMS & AI',
+    title: '문자 및 AI 문자',
+    body: '개인·단체 문자와 업무에 맞춘 자동 발송, AI 문자 작성 보조를 PC 업무 화면에서 이용할 수 있습니다.',
+    bullets: ['개인·단체 문자', '자동 문자', 'AI 문자 초안', '발송 이력'],
+    imageKey: 'pcSms',
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+  },
+  {
+    id: 'insurer-news',
+    availability: 'available',
+    eyebrow: 'INSURER NEWS',
+    title: '원수사 소식지',
+    body: '원수사별 시책·상품·공지를 소식지 형태로 모아 소속 FC가 확인합니다.',
+    bullets: ['시책·상품 안내', '업무 공지', '교육 자료', '담당자 안내'],
+    imageKey: 'pcNews',
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+  },
+  {
+    id: 'work-convenience',
+    availability: 'available',
+    eyebrow: 'PRODUCTIVITY',
+    title: '업무편의 기능',
+    body: '반복 업무를 줄이는 보험사 계정 관리, 신청서 PDF, 일정 연동 등 업무 편의 도구를 제공합니다.',
+    bullets: ['보험사 계정', '신청서 PDF', '카드 수납', '일정·할 일 연동'],
+    imageKey: 'pcDashboard',
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+    extraNote: INTRO_GOOGLE_INTEGRATION_NOTE,
+  },
+  {
+    id: 'file-share',
+    availability: 'coming',
+    eyebrow: 'SHARE',
+    title: '자료 공유 기능',
+    body: '팀·지점 단위 자료 공유를 ONE FC 안에서 정리해 제공할 예정입니다.',
+    bullets: ['공유 폴더', '권한 관리', '버전 보관'],
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+  },
+  {
+    id: 'fax',
+    availability: 'coming',
+    eyebrow: 'FAX',
+    title: '팩스 기능',
+    body: '업무 문서 전달을 위한 팩스 연동 기능을 준비 중입니다.',
+    bullets: ['수신함 정리', '발송 이력', '고객 파일 연결'],
+    comingBadge: '준비 중',
+    comingBody: '순차 제공 예정',
+  },
+] as const
 
 export const INTRO_SYNC = {
   eyebrow: 'SYNC',
-  title: 'PC와 모바일에서 같은 계정으로',
-  body: 'PC와 모바일은 같은 ONE FC 계정으로 이용할 수 있습니다.',
+  title: 'PC·모바일 데이터 동기화',
+  body: '같은 ONE FC 계정으로 PC와 모바일에서 데이터를 맞춰 볼 수 있습니다.',
   devices: [
     { title: 'PC 프로그램 · 웹', desc: '고객관리 · 문자 · 자료 정리' },
-    { title: '모바일 앱', desc: '고객정보 · 요청 확인 · 알림' },
+    { title: '모바일 앱', desc: '고객 정보 · 요청 확인' },
   ] as const,
+} as const
+
+export const INTRO_PRICING = {
+  eyebrow: 'PRICING',
+  title: '부담 없이 시작하는 ONE FC',
+  body: '한 달 무료로 체험하고, 이용 기간을 선택하세요.',
+  monthlyCardLabel: '월간 이용권',
+  annualCardLabel: '연간 이용권',
+  vatNote: '부가세 포함',
+  fallbackMessage: '요금 정보는 문의해 주세요',
+  fallbackCta: '문의하기',
+  loadingAria: '이용요금 정보를 불러오는 중',
+} as const
+
+export const INTRO_COUPON = {
+  eyebrow: 'COUPON',
+  title: '신규 가입 쿠폰',
+  copyButton: '코드 복사',
+  copiedFeedback: '복사됨',
+  registerHint: 'ONE FC 설치 후 회원가입하고 쿠폰을 등록하세요.',
 } as const
 
 export const INTRO_DOWNLOAD = {
@@ -255,7 +290,7 @@ export const INTRO_DOWNLOAD = {
     {
       id: 'android',
       eyebrow: 'ANDROID',
-      title: 'Android 앱',
+      title: 'Android 다운로드',
       desc: '안드로이드 휴대폰에서 ONE FC를 설치하고 이용하세요.',
       button: 'Android 앱 설치',
       note: '앱 설치 후 회원가입',
@@ -265,7 +300,7 @@ export const INTRO_DOWNLOAD = {
     {
       id: 'iphone',
       eyebrow: 'IPHONE',
-      title: 'iPhone 앱',
+      title: 'iOS 다운로드',
       desc: '아이폰에서 ONE FC를 설치하고 이용하세요.',
       button: 'iPhone 앱 설치',
       note: '앱 설치 후 회원가입',
@@ -275,7 +310,7 @@ export const INTRO_DOWNLOAD = {
     {
       id: 'pc',
       eyebrow: 'PC',
-      title: 'PC 프로그램',
+      title: 'PC 다운로드',
       desc: '사무실 PC에서 ONE FC를 설치하고 업무를 시작하세요.',
       button: 'PC 프로그램 다운로드',
       note: '프로그램 설치 후 회원가입',
@@ -286,16 +321,9 @@ export const INTRO_DOWNLOAD = {
   ] as const,
 } as const
 
-export const INTRO_FINAL = {
-  title: '이제 ONE FC 하나로 보험업무를 시작하세요',
-  body: '사용할 기기에 맞는 앱 또는 PC 프로그램을 설치하고, 프로그램 안에서 회원가입해 이용할 수 있습니다.',
-  primaryCta: 'ONE FC 설치하기',
-  secondaryCta: '도입 문의하기',
-} as const
-
 export const INTRO_CONTACT = {
   eyebrow: 'CONTACT',
-  title: '도입과 이용이 궁금하신가요?',
+  title: '문의 및 이용 안내',
   body: 'GA·지점 도입, 기능, 비용 또는 설치 방법이 궁금하시면 문의를 남겨 주세요.',
   phoneTitle: '전화 문의',
   phoneHours: '평일 09:00~18:00 · 상담 가능 시간을 남겨 주시면 맞춰 연락드립니다.',
