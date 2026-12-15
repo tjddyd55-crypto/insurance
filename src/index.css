@@ -8398,6 +8398,28 @@ div.cta-button.customers-page__action-btn[role='button']{
   gap: 6px;
 }
 
+.customer-detail-read .customer-medical-history-read__info-list{
+  gap: var(--customer-profile-item-gap);
+}
+
+.customer-basic-core-edit-fields .customer-medical-history-fields,
+.customer-edit-form .customer-medical-history-fields,
+.customer-form-internal .customer-medical-history-fields{
+  gap: var(--customer-profile-item-gap);
+}
+
+.customer-basic-core-edit-fields .customer-medical-history-fields__block,
+.customer-edit-form .customer-medical-history-fields__block,
+.customer-form-internal .customer-medical-history-fields__block{
+  gap: var(--customer-profile-label-gap);
+}
+
+.customer-basic-core-edit-fields .field,
+.customer-edit-form .customer-form-compact-grid .field,
+.customer-form-internal .customer-form-compact-grid .field{
+  gap: var(--customer-profile-label-gap);
+}
+
 .customer-medical-history-fields__label{
   font-size: 0.9rem;
   font-weight: 400;
@@ -8662,6 +8684,8 @@ div.cta-button.customers-page__action-btn[role='button']{
 
 /* 고객 상세 읽기 전용 — CustomerDetailReadView / cars grid / 연계 고객 헤더 공통 */
 .customer-detail-read{
+  --customer-profile-label-gap: var(--space-2);
+  --customer-profile-item-gap: 10px;
   font-size: 14px;
   line-height: 1.45;
   color: var(--text-main);
@@ -13302,7 +13326,9 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 }
 .customer-detail-read .customer-insurance-history-body.customer-detail-read__empty,
 .customer-detail-read .customer-account-number-read__value.customer-detail-read__empty,
-.customer-detail-read .customer-auto-debit-day-read__value.customer-detail-read__empty{
+.customer-detail-read .customer-auto-debit-day-read__value.customer-detail-read__empty,
+.customer-detail-read .customer-account-read__account.customer-detail-read__empty,
+.customer-detail-read .customer-account-read__debit.customer-detail-read__empty{
   font-weight: 400;
   color: var(--text-sub);
   opacity: 0.9;
@@ -13315,15 +13341,104 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customer-auto-debit-day-read{
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 10px;
+  gap: var(--customer-profile-label-gap);
+  margin-top: var(--customer-profile-item-gap);
 }
+.customer-basic-core-edit-fields,
+.customer-edit-form,
+.customer-form-internal{
+  --customer-profile-label-gap: var(--space-2);
+  --customer-profile-item-gap: var(--space-3);
+}
+
+.customer-account-section-fields{
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-profile-item-gap);
+  width: 100%;
+}
+
+.customer-account-section-fields__row--split{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--customer-profile-item-gap);
+  align-items: end;
+}
+
+@media (max-width: 520px){
+  .customer-account-section-fields__row--split{
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.customer-account-section-fields__row--account{
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-profile-label-gap);
+  width: 100%;
+}
+
+.customer-account-section-fields__account-label{
+  display: block;
+  margin: 0;
+}
+
+.customer-bank-name-field,
 .customer-auto-debit-day{
-  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-profile-label-gap);
+  min-width: 0;
 }
+
+.customer-auto-debit-day{
+  margin-top: 0;
+}
+
+.customer-auto-debit-day__label,
+.customer-bank-name-field__label{
+  display: block;
+  margin: 0;
+}
+
+.customer-account-read__line{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--customer-profile-label-gap) 12px;
+}
+
+.customer-account-read__bank-account-cluster{
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--customer-profile-label-gap) 8px;
+  min-width: 0;
+}
+
+.customer-account-read__bank,
+.customer-account-read__account,
+.customer-account-read__debit{
+  word-break: break-all;
+}
+
+.customer-detail-read .customer-account-read__account:not(.customer-detail-read__empty),
+.customer-detail-read .customer-account-read__bank,
+.customer-detail-read .customer-account-read__debit:not(.customer-detail-read__empty){
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.customer-detail-read .customer-account-read__account.customer-detail-read__empty,
+.customer-detail-read .customer-account-read__debit.customer-detail-read__empty{
+  font-weight: 400;
+  color: var(--text-sub);
+  opacity: 0.9;
+}
+
 .customer-auto-debit-day__label{
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 0;
 }
 .customer-form-section--profile .customer-form-section__title{
   font-weight: 400;
@@ -13338,14 +13453,20 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 /* 고객 기본정보 편집·등록: 필드 라벨만 보조색(자동차·사업자·화재·커스텀필드·메모 등은 제외) */
 .customer-basic-core-edit-fields .field > .field__label,
 .customer-basic-core-edit-fields .customer-auto-debit-day__label,
+.customer-basic-core-edit-fields .customer-bank-name-field__label,
+.customer-basic-core-edit-fields .customer-account-section-fields__account-label,
 .customer-basic-core-edit-fields .customer-sms-opt-out-field__checkbox,
 .customer-edit-form .customer-form-compact-grid .field > .field__label,
 .customer-edit-form .field-grid-customers > .field.field--wide:has(.address-search-field) > .field__label,
 .customer-edit-form .customer-auto-debit-day__label,
+.customer-edit-form .customer-bank-name-field__label,
+.customer-edit-form .customer-account-section-fields__account-label,
 .customer-edit-form .customer-form-compact-grid .customer-sms-opt-out-field__checkbox,
 .customer-form-internal .customer-form-compact-grid .field > .field__label,
 .customer-form-internal .field-grid-customers > .field.field--wide:has(.address-search-field) > .field__label,
 .customer-form-internal .customer-auto-debit-day__label,
+.customer-form-internal .customer-bank-name-field__label,
+.customer-form-internal .customer-account-section-fields__account-label,
 .customer-form-internal .customer-form-compact-grid .customer-sms-opt-out-field__checkbox,
 .customer-form-internal .customer-contract-status-field > .field__label{
   color: var(--text-sub);
@@ -13788,13 +13909,13 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customer-detail-read__field-list{
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--customer-profile-item-gap);
 }
 
 .customer-detail-read__field-row{
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: var(--customer-profile-label-gap) 12px;
   align-items: start;
 }
 
@@ -13807,7 +13928,7 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customer-detail-read__field-block--full{
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: var(--customer-profile-label-gap);
 }
 
 .customer-detail-read__field-question{

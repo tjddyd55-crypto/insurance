@@ -10,6 +10,8 @@ export type CustomerAutoDebitDayFieldProps = {
   disabled?: boolean
   onChange: (next: number | null) => void
   idSuffix?: string
+  /** 기본: 자동이체일 — 계좌 섹션에서는 이체일 */
+  label?: string
 }
 
 export function CustomerAutoDebitDayField({
@@ -17,12 +19,13 @@ export function CustomerAutoDebitDayField({
   disabled,
   onChange,
   idSuffix,
+  label = '자동이체일',
 }: CustomerAutoDebitDayFieldProps) {
   const selectId = `customer-auto-debit-day${idSuffix ? `-${idSuffix}` : ''}`
   return (
     <div className="customer-auto-debit-day">
       <label className="customer-auto-debit-day__label field__label" htmlFor={selectId}>
-        자동이체일
+        {label}
       </label>
       <FormSelect
         id={selectId}

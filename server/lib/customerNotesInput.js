@@ -1,6 +1,8 @@
 /**
- * customers.notes(jsonb) 입력·병합 — autoDebitDay(1~31|null) 포함.
+ * customers.notes(jsonb) 입력·병합 — bankName, autoDebitDay(1~31|null) 포함.
  */
+
+const BANK_NAME_MAX_LEN = 50
 
 function normalizeCustomerNoteItemsArray(itemsRaw) {
   const out = []
@@ -54,6 +56,42 @@ export function parseAutoDebitDayInput(rawObject) {
 }
 
 /** @param {number | null | undefined} stored */
+/**
+ * @param {unknown} rawObject notes 요청 객체
+ * @returns {{ ok: true, mode: 'absent' } | { ok: true, mode: 'unset' } | { ok: true, mode: 'set', value: string }}
+ */
+export function parseBankNameInput(rawObject) {
+  if (rawObject == null || typeof rawObject !== 'object' || Array.isArray(rawObject)) {
+    return { ok: true, mode: 'absent' }
+  }
+  if (!Object.prototype.hasOwnProperty.call(rawObject, 'bankName')) {
+    return { ok: true, mode: 'absent' }
+  }
+  const v = rawObject.bankName
+  if (v === null || v === undefined) {
+    return { ok: true, mode: 'unset' }
+  }
+  if (typeof v !== 'string' && typeof v !== 'number') {
+    return { ok: true, mode: 'unset' }
+  }
+  const trimmed = String(v).trim().slice(0, BANK_NAME_MAX_LEN)
+  if (!trimmed) {
+    return { ok: true, mode: 'unset' }
+  }
+  return { ok: true, mode: 'set', value: trimmed }
+}
+
+/** @param {unknown} stored */
+export function mapBankNameFromStored(stored) {
+  if (stored === null || stored === undefined) {
+    return ''
+  }
+  if (typeof stored !== 'string' && typeof stored !== 'number') {
+    return ''
+  }
+  return String(stored).trim().slice(0, BANK_NAME_MAX_LEN)
+}
+
 export function mapAutoDebitDayFromStored(stored) {
   if (stored === null || stored === undefined) {
     return null
@@ -81,7 +119,7 @@ export function normalizeCustomerNotesInputOrError(raw) {
   let treatmentHistoryNote = ''
   let medicationHistoryNote = ''
   let itemsRaw = raw
-  let autoDebitSource = null
+  let notesFieldSource = null
 
   if (raw != null && typeof raw === 'object' && !Array.isArray(raw)) {
     insuranceHistory = String(raw.insuranceHistory ?? '').trim().slice(0, insuranceHistoryMax)
@@ -89,13 +127,14 @@ export function normalizeCustomerNotesInputOrError(raw) {
     treatmentHistoryNote = String(raw.treatmentHistoryNote ?? '').trim().slice(0, medicalHistoryMax)
     medicationHistoryNote = String(raw.medicationHistoryNote ?? '').trim().slice(0, medicalHistoryMax)
     itemsRaw = raw.items
-    autoDebitSource = raw
+    notesFieldSource = raw
   }
 
-  const autoParsed = parseAutoDebitDayInput(autoDebitSource)
+  const autoParsed = parseAutoDebitDayInput(notesFieldSource)
   if (!autoParsed.ok) {
     return autoParsed
   }
+  const bankParsed = parseBankNameInput(notesFieldSource)
 
   const items = normalizeCustomerNoteItemsArray(itemsRaw)
   const notes = {
@@ -107,6 +146,9 @@ export function normalizeCustomerNotesInputOrError(raw) {
   }
   if (autoParsed.mode === 'set') {
     notes.autoDebitDay = autoParsed.value
+  }
+  if (bankParsed.mode === 'set') {
+    notes.bankName = bankParsed.value
   }
   return { ok: true, notes }
 }
@@ -127,8 +169,8 @@ export function normalizeCustomerNotesInput(raw) {
 }
 
 /**
- * PUT /customers/:id notes 패치 — 기존 autoDebitDay 병합 SQL.
- * @returns {{ sql: string, jsonParamIndex: number, autoDebitMode: 'absent'|'unset'|'set' }}
+ * PUT /customers/:id notes 패치 — 기존 bankName·autoDebitDay 병합 SQL.
+ * @returns {{ sql: string, jsonParamIndex: number, wrapUnset: Function, wrapPatchUnset: Function }}
  */
 export function buildCustomerNotesMergeSql(jsonParamIndex) {
   const base = `
@@ -140,18 +182,29 @@ export function buildCustomerNotesMergeSql(jsonParamIndex) {
       END
     ) || CAST($${jsonParamIndex} AS jsonb)
   `
+  const wrapPatchUnset = ({ autoDebitUnset, bankNameUnset }) => {
+    let sql = base
+    if (autoDebitUnset) {
+      sql = `(${sql}) - 'autoDebitDay'`
+    }
+    if (bankNameUnset) {
+      sql = `(${sql}) - 'bankName'`
+    }
+    return sql
+  }
   return {
     sql: base,
     jsonParamIndex,
-    wrapUnset(unset) {
-      return unset ? `(${base}) - 'autoDebitDay'` : base
+    wrapPatchUnset,
+    wrapUnset(autoDebitUnset) {
+      return wrapPatchUnset({ autoDebitUnset: Boolean(autoDebitUnset), bankNameUnset: false })
     },
   }
 }
 
 /**
  * @param {unknown} raw notes 요청
- * @returns {{ ok: true, notes: Record<string, unknown>, autoDebitMode: 'absent'|'unset'|'set' } | { ok: false, message: string }}
+ * @returns {{ ok: true, notes: Record<string, unknown>, autoDebitMode: 'absent'|'unset'|'set', bankNameMode: 'absent'|'unset'|'set' } | { ok: false, message: string }}
  */
 export function prepareCustomerNotesPatchPayload(raw) {
   const insuranceHistoryMax = 60000
@@ -162,7 +215,7 @@ export function prepareCustomerNotesPatchPayload(raw) {
   let treatmentHistoryNote = ''
   let medicationHistoryNote = ''
   let itemsRaw = raw
-  let autoDebitSource = null
+  let notesFieldSource = null
 
   if (raw != null && typeof raw === 'object' && !Array.isArray(raw)) {
     insuranceHistory = String(raw.insuranceHistory ?? '').trim().slice(0, insuranceHistoryMax)
@@ -170,13 +223,14 @@ export function prepareCustomerNotesPatchPayload(raw) {
     treatmentHistoryNote = String(raw.treatmentHistoryNote ?? '').trim().slice(0, medicalHistoryMax)
     medicationHistoryNote = String(raw.medicationHistoryNote ?? '').trim().slice(0, medicalHistoryMax)
     itemsRaw = raw.items
-    autoDebitSource = raw
+    notesFieldSource = raw
   }
 
-  const autoParsed = parseAutoDebitDayInput(autoDebitSource)
+  const autoParsed = parseAutoDebitDayInput(notesFieldSource)
   if (!autoParsed.ok) {
     return autoParsed
   }
+  const bankParsed = parseBankNameInput(notesFieldSource)
 
   const items = normalizeCustomerNoteItemsArray(itemsRaw)
   const notes = {
@@ -189,5 +243,13 @@ export function prepareCustomerNotesPatchPayload(raw) {
   if (autoParsed.mode === 'set') {
     notes.autoDebitDay = autoParsed.value
   }
-  return { ok: true, notes, autoDebitMode: autoParsed.mode }
+  if (bankParsed.mode === 'set') {
+    notes.bankName = bankParsed.value
+  }
+  return {
+    ok: true,
+    notes,
+    autoDebitMode: autoParsed.mode,
+    bankNameMode: bankParsed.mode,
+  }
 }
