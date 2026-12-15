@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import path from 'node:path'
 import test from 'node:test'
+
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 
 import {
   buildMaterialShareThumb,
   materialSharePdfjsAssetDir,
 } from './materialShareThumbs.js'
+
+async function onePageSmokePdf() {
+  const doc = await PDFDocument.create()
+  const page = doc.addPage([612, 792])
+  const font = await doc.embedFont(StandardFonts.Helvetica)
+  page.drawText('Material share thumb smoke', {
+    x: 72,
+    y: 700,
+    size: 18,
+    font,
+    color: rgb(0, 0, 0),
+  })
+  return Buffer.from(await doc.save())
+}
 
 test('pdfjs asset dirs are filesystem paths with trailing slash', () => {
   const fonts = materialSharePdfjsAssetDir('standard_fonts')
@@ -18,8 +32,7 @@ test('pdfjs asset dirs are filesystem paths with trailing slash', () => {
 })
 
 test('buildMaterialShareThumb renders smoke PDF without font load warning', async () => {
-  const fixture = path.resolve('/workspace/t1008-share/fixtures/smoke-test.pdf')
-  const pdfBuf = await readFile(fixture)
+  const pdfBuf = await onePageSmokePdf()
   const warnings = []
   const origWarn = console.warn
   console.warn = (...args) => {
