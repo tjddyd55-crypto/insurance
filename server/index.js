@@ -167,8 +167,9 @@ import { dedupeCustomersForSearch } from './lib/customerSearchDedupe.js'
 import {
   buildCustomerConsultationSummaryJoin,
   buildCustomerFollowUpSummaryJoin,
-  buildCustomerListWhereExtras,
-} from './lib/customerConsultationListQuery.js'
+  buildCustomersListSqlPlan,
+  normalizeCustomerListContractQuery,
+} from './lib/customersListSqlPlan.js'
 import { normalizeInflowSourceForDb, normalizeReferrerNameForDb } from './lib/customerInflowSource.js'
 import { resolveCustomerGenderForSave } from './lib/inferGenderFromResidentNumber.js'
 import {
@@ -8025,87 +8026,25 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
       return
     }
 
-    const plc = vis.params.length
-    const listQuery = { ...req.query }
-    const rawContractStatus =
-      listQuery.contractStatus === undefined || listQuery.contractStatus === ''
-        ? 'CONTRACTED'
-        : String(listQuery.contractStatus).trim()
-    if (rawContractStatus === 'ALL') {
-      delete listQuery.contractStatus
-    } else {
-      listQuery.contractStatus = rawContractStatus
-    }
-    const needsAppLinkedUser =
-      listQuery.appLinked === '1' || listQuery.appLinked === 1 || listQuery.appLinked === true
-    const lcUserPlace = `$${plc + 1}::text`
-    const lcGaPlace = `$${plc + (needsAppLinkedUser ? 2 : 1)}::int`
-    const paramStart = plc + (needsAppLinkedUser ? 2 : 1)
-    const filterBuilt = buildCustomerListWhereExtras(listQuery, {
-      userPlaceholder: lcUserPlace,
-      gaPlaceholder: lcGaPlace,
-      paramStart,
+    const listQuery = normalizeCustomerListContractQuery(req.query)
+    const plan = buildCustomersListSqlPlan({
+      visClause: vis.clause,
+      visParams: vis.params,
+      userId,
+      gaId,
+      listQuery,
+      limit,
+      offset,
+      useOffset,
     })
-    if (filterBuilt.errors.length > 0) {
-      res.status(400).json({ message: filterBuilt.errors[0] })
+    if (plan.errors.length > 0) {
+      res.status(400).json({ message: plan.errors[0] })
       return
     }
-    const filterClause =
-      filterBuilt.whereFragments.length > 0 ? ` AND ${filterBuilt.whereFragments.join(' AND ')}` : ''
-    const filterParams = filterBuilt.params
-    const limitPlace = `$${plc + 3 + filterParams.length}`
-    const offsetPlace = `$${plc + 4 + filterParams.length}`
-    const ownerExtras = needsAppLinkedUser ? [userId] : []
-    const listParams = [...vis.params, ...ownerExtras, ...filterParams, limit, ...(useOffset ? [offset] : [])]
-    const countParams = [...vis.params, ...ownerExtras, ...filterParams]
-    const summaryJoin = `${buildCustomerConsultationSummaryJoin(lcUserPlace, lcGaPlace)}${buildCustomerFollowUpSummaryJoin(lcUserPlace, lcGaPlace)}`
-    const orderBy = filterBuilt.orderBy
 
     const [result, countResult] = await Promise.all([
-      safeQuery(
-        pool,
-        `
-        SELECT
-          c.id, c.user_id, c.name, c.birth_date, c.ssn, c.phone, c.carrier, c.address, c.height, c.weight, c.job, c.driving, c.medical,
-          c.car_number, c.car_model, c.car_year, c.renewal_date,
-          c.gender, c.insurance_age, c.next_age_date, c.is_driver, c.car_type, c.notes,
-          c.is_favorite, c.created_at,
-          c.crm_extension,
-          c.inflow_source,
-          c.referrer_name,
-          c.sms_opt_out, c.contract_status,
-          CASE WHEN c.contract_status = 'UNCONTRACTED' THEN ARRAY(
-            SELECT DISTINCT cf.label
-            FROM customer_custom_fields cf
-            WHERE cf.customer_id = c.id AND cf.user_id = ${lcUserPlace}
-              AND cf.ga_id = ${lcGaPlace} AND cf.deleted_at IS NULL AND cf.value = '휴대폰 연락처'
-            ORDER BY cf.label
-          ) ELSE ARRAY[]::text[] END AS device_contact_labels,
-          lc.last_consult_date,
-          lc.consultation_count,
-          lcm.last_consultation_body,
-          fu.follow_up_next_contact_date,
-          fu.follow_up_status,
-          fu.follow_up_contact_result,
-          fu.follow_up_note
-        FROM customers c
-        ${summaryJoin}
-        WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-        ORDER BY ${orderBy}
-        LIMIT ${limitPlace}::integer ${useOffset ? `OFFSET ${offsetPlace}::integer` : ''}
-        `,
-        listParams,
-      ),
-      safeQuery(
-        pool,
-        `
-        SELECT COUNT(*) AS c
-        FROM customers c
-        ${summaryJoin}
-        WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-        `,
-        countParams,
-      ),
+      safeQuery(pool, plan.listSql, plan.listParams),
+      safeQuery(pool, plan.countSql, plan.countParams),
     ])
 
     const total = Number(countResult.rows[0]?.c ?? 0) || 0
