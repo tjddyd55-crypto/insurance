@@ -14,9 +14,14 @@
   color: var(--text-primary);
 }
 
-.work-dashboard--pc.work-dashboard {
+.work-dashboard-page--pc .work-dashboard {
   padding-left: 24px;
   padding-right: 24px;
+}
+
+.work-dashboard-page--mobile .work-dashboard {
+  max-width: 100%;
+  padding: 24px 16px 0;
 }
 
 .work-dashboard__hero {
@@ -82,11 +87,16 @@
 
 .work-dashboard__status-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 24px;
 }
 
+.work-dashboard-page--pc .work-dashboard__status-grid,
+.work-dashboard--pc .work-dashboard__status-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.work-dashboard-page--mobile .work-dashboard__status-grid,
 .work-dashboard--mobile .work-dashboard__status-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -154,7 +164,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 10px;
+}
+
+.work-dashboard__block > .work-dashboard__block-title {
+  margin: 0 0 10px;
 }
 
 .work-dashboard__block-title {
@@ -162,6 +177,27 @@
   font-size: 17px;
   font-weight: 700;
   color: #111827;
+  min-width: 0;
+}
+
+.work-dashboard-page--mobile .work-dashboard__block {
+  margin-bottom: 20px;
+}
+
+.work-dashboard-page--mobile .work-dashboard__hero {
+  margin-bottom: 20px;
+}
+
+.work-dashboard-page--mobile .work-dashboard__title {
+  font-size: 27px;
+}
+
+.work-dashboard-page--mobile .work-dashboard__subtitle {
+  font-size: 13px;
+}
+
+.work-dashboard-page--mobile .work-dashboard__status-grid {
+  margin-bottom: 20px;
 }
 
 .work-dashboard__block-link {
@@ -169,14 +205,21 @@
   font-weight: 700;
   color: #16a34a;
   text-decoration: none;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .work-dashboard__quick-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
+.work-dashboard-page--pc .work-dashboard__quick-grid,
+.work-dashboard--pc .work-dashboard__quick-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.work-dashboard-page--mobile .work-dashboard__quick-grid,
 .work-dashboard--mobile .work-dashboard__quick-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -202,12 +245,22 @@
 
 .work-dashboard__panels {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
+.work-dashboard-page--pc .work-dashboard__panels,
+.work-dashboard--pc .work-dashboard__panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.work-dashboard-page--mobile .work-dashboard__panels,
 .work-dashboard--mobile .work-dashboard__panels {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.work-dashboard-page--mobile .work-dashboard__panel {
+  min-width: 0;
+  width: 100%;
 }
 
 .work-dashboard__panel {
@@ -223,7 +276,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 12px;
+  min-width: 0;
 }
 
 .work-dashboard__panel-title {
@@ -231,6 +286,11 @@
   font-size: 15px;
   font-weight: 700;
   color: #111827;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .work-dashboard__panel-link {
@@ -238,6 +298,12 @@
   font-weight: 700;
   color: #16a34a;
   text-decoration: none;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.work-dashboard__list-body {
+  min-width: 0;
 }
 
 .work-dashboard__list {
@@ -284,6 +350,7 @@
   font-size: 13px;
   font-weight: 700;
   color: #111827;
+  overflow-wrap: anywhere;
 }
 
 .work-dashboard__list-meta {
@@ -298,6 +365,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .work-dashboard__badge--muted {
@@ -385,6 +453,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+
+.work-dashboard__news-row > div:first-child {
+  flex: 1;
+  min-width: 0;
 }
 
 .work-dashboard__news-title {
@@ -392,6 +466,7 @@
   font-size: 13px;
   font-weight: 700;
   color: #111827;
+  overflow-wrap: anywhere;
 }
 
 .work-dashboard__news-date {
@@ -412,6 +487,13 @@
   padding: 0 20px 24px;
   width: 100%;
   box-sizing: border-box;
+}
+
+.work-dashboard-page--mobile .dashboard-mobile-menu {
+  display: block;
+  max-width: 100%;
+  margin-top: 24px;
+  padding: 0 16px 24px;
 }
 
 .work-dashboard-page .dashboard-mobile-menu__title {
