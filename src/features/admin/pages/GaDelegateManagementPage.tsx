@@ -240,13 +240,11 @@ export default function GaDelegateManagementPage({
 
   const renderRow = (r: GaDelegateRow) => {
     const st = normalizeUserStatus(r.status)
-    const pw = String(r.password ?? '').trim()
     return (
       <tr key={r.id}>
       {!embedded ? <td>{r.gaName}</td> : null}
         <td style={{ fontVariantNumeric: 'tabular-nums' }}>{r.username}</td>
         <td>{formatDelegateRole(r.role)}</td>
-        <td style={{ wordBreak: 'break-all' }}>{pw || '—'}</td>
         <td>
           <StatusBadge labelKey={r.statusLabel} />
         </td>
@@ -276,7 +274,6 @@ export default function GaDelegateManagementPage({
 
   const renderCard = (r: GaDelegateRow) => {
     const st = normalizeUserStatus(r.status)
-    const pw = String(r.password ?? '').trim()
     return (
       <article key={r.id} className="admin-ga-card">
         {!embedded ? <div className="admin-ga-card__row">
@@ -290,10 +287,6 @@ export default function GaDelegateManagementPage({
         <div className="admin-ga-card__row">
           <span className="admin-ga-card__label">역할</span>
           <span className="admin-ga-card__value">{formatDelegateRole(r.role)}</span>
-        </div>
-        <div className="admin-ga-card__row">
-          <span className="admin-ga-card__label">비밀번호</span>
-          <span className="admin-ga-card__value">{pw || '—'}</span>
         </div>
         <div className="admin-ga-card__row">
           <span className="admin-ga-card__label">상태</span>
@@ -383,7 +376,6 @@ export default function GaDelegateManagementPage({
                 {!embedded ? <th>GA 이름</th> : null}
                 <th>아이디</th>
                 <th>역할</th>
-                <th>비밀번호</th>
                 <th>상태</th>
                 <th>생성일</th>
                 <th className="admin-table-cell--actions">관리</th>
@@ -392,7 +384,7 @@ export default function GaDelegateManagementPage({
             <tbody>
               {visibleRows.length === 0 && !isLoading ? (
                 <tr>
-              <td colSpan={embedded ? 6 : 7} style={{ padding: '20px 14px', color: 'var(--text-sub)' }}>
+              <td colSpan={embedded ? 5 : 6} style={{ padding: '20px 14px', color: 'var(--text-sub)' }}>
                     {staffOnly ? '등록된 스태프 계정이 없습니다.' : '등록된 담당자가 없습니다.'}
                   </td>
                 </tr>

@@ -55,6 +55,7 @@ import { registerUserInsurerAccountSharedListLinkApi } from './apis/userInsurerA
 import { registerTodosApi } from './apis/todosApi.js'
 import { registerTaCallApi } from './apis/taCallApi.js'
 import { registerSuperAdminAnalyticsApi } from './registerSuperAdminAnalyticsApi.js'
+import { mapGaDelegateAdminRow } from './lib/mapGaDelegateAdminRow.js'
 import {
   mapAdminUserListRow,
   parseAdminUserHasPhoneFilter,
@@ -566,29 +567,6 @@ async function loadInsurerManagerHealthSummary(executor, gaIdFilter) {
     nullCompany,
     fkBroken,
     gaMismatch,
-  }
-}
-
-function mapGaDelegateAdminRow(row) {
-  const st = String(row.status ?? 'active').toLowerCase()
-  let statusLabel = 'ACTIVE'
-  if (st === 'blocked') {
-    statusLabel = 'BLOCKED'
-  } else if (st === 'inactive') {
-    statusLabel = 'INACTIVE'
-  }
-  const code = row.ga_code ?? ''
-  return {
-    id: String(row.id),
-    ga_id: row.ga_id,
-    gaCode: typeof code === 'string' ? code.trim().toUpperCase() : '',
-    gaName: String(row.ga_name ?? '').trim(),
-    username: String(row.username ?? '').trim(),
-    password: String(row.delegate_password_plaintext ?? ''),
-    role: normalizeUserRole(row.role),
-    status: st,
-    statusLabel,
-    created_at: toIsoString(row.created_at),
   }
 }
 
@@ -4857,7 +4835,6 @@ async function tryCreateGaDelegateFromRequest(req, options = {}) {
   }
   const plainPassword = String(password)
   const passwordHash = await bcrypt.hash(plainPassword, 10)
-  const delegatePlaintext = targetRole === 'GA_ADMIN' ? null : plainPassword
   const id = randomUUID()
 
   const invitedBy = String(req.user?.id ?? '').trim()
@@ -4867,10 +4844,10 @@ async function tryCreateGaDelegateFromRequest(req, options = {}) {
 
   await safeQuery(pool,
     `
-    INSERT INTO users (id, username, password_hash, role, display_name, ga_id, delegate_password_plaintext, invited_by_user_id)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    INSERT INTO users (id, username, password_hash, role, display_name, ga_id, invited_by_user_id)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
     `,
-    [id, normalizedUsername, passwordHash, targetRole, displayName, targetGaId, delegatePlaintext, invitedBy],
+    [id, normalizedUsername, passwordHash, targetRole, displayName, targetGaId, invitedBy],
   )
 
   return { ok: true, id, username: normalizedUsername, role: targetRole, ga_id: targetGaId, displayName }
@@ -4921,7 +4898,6 @@ apiRouter.get('/admin/delegates', requireAuth, requireSuperAdmin, async (req, re
         u.status,
         u.created_at,
         u.ga_id,
-        u.delegate_password_plaintext,
         g.name AS ga_name,
         g.code AS ga_code
       FROM users u
@@ -4957,7 +4933,6 @@ apiRouter.post('/admin/delegates', requireAuth, requireSuperAdmin, async (req, r
         u.status,
         u.created_at,
         u.ga_id,
-        u.delegate_password_plaintext,
         g.name AS ga_name,
         g.code AS ga_code
       FROM users u
@@ -4986,7 +4961,7 @@ apiRouter.patch('/admin/delegates/:id', requireAuth, requireSuperAdmin, async (r
     const curQ = await systemQuery(
       pool,
       `
-      SELECT id, username, role, status, ga_id, delegate_password_plaintext
+      SELECT id, username, role, status, ga_id
       FROM users
       WHERE id = $1 AND is_deleted = false
       `,
@@ -5054,8 +5029,6 @@ apiRouter.patch('/admin/delegates/:id', requireAuth, requireSuperAdmin, async (r
     if (passwordUpdate != null) {
       setParts.push(`password_hash = $${n++}`)
       vals.push(await bcrypt.hash(passwordUpdate, 10))
-      setParts.push(`delegate_password_plaintext = $${n++}`)
-      vals.push(passwordUpdate)
     }
     if (setParts.length > 0) {
       const curGaId = parseGaId(cur.ga_id)
@@ -5085,7 +5058,6 @@ apiRouter.patch('/admin/delegates/:id', requireAuth, requireSuperAdmin, async (r
         u.status,
         u.created_at,
         u.ga_id,
-        u.delegate_password_plaintext,
         g.name AS ga_name,
         g.code AS ga_code
       FROM users u

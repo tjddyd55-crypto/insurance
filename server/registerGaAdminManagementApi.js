@@ -75,7 +75,6 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
           u.last_login_at,
           u.ga_id,
           u.display_name,
-          u.delegate_password_plaintext,
           g.name AS ga_name,
           g.code AS ga_code
         FROM users u
@@ -125,7 +124,6 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
           u.created_at,
           u.ga_id,
           u.display_name,
-          u.delegate_password_plaintext,
           g.name AS ga_name,
           g.code AS ga_code
         FROM users u
@@ -155,7 +153,7 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
       const curQ = await systemQuery(
         pool,
         `
-        SELECT id, username, role, status, ga_id, display_name, delegate_password_plaintext
+        SELECT id, username, role, status, ga_id, display_name
         FROM users
         WHERE id = $1 AND is_deleted = false
         `,
@@ -236,8 +234,6 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
       if (passwordUpdate != null) {
         setParts.push(`password_hash = $${n++}`)
         vals.push(await bcrypt.hash(passwordUpdate, 10))
-        setParts.push(`delegate_password_plaintext = $${n++}`)
-        vals.push(passwordUpdate)
       }
       if (setParts.length > 0) {
         vals.push(targetId, actorGaId)
@@ -266,7 +262,6 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
           u.last_login_at,
           u.ga_id,
           u.display_name,
-          u.delegate_password_plaintext,
           g.name AS ga_name,
           g.code AS ga_code
         FROM users u
