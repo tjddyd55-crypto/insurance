@@ -62,4 +62,35 @@ describe('customerDetailTypography', () => {
       /\.customer-detail-read \.customer-detail-read__info-answer--empty\s*\{[^}]*font-weight:\s*400/s,
     )
   })
+
+  it('scopes medical history sub-labels under detail read with normal weight', () => {
+    expect(medicalReadSource).toContain('customer-medical-history-read__sub-label')
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-medical-history-read__sub-label\s*\{[^}]*font-weight:\s*400/s,
+    )
+    expect(indexCss).not.toMatch(
+      /^\.customer-medical-history-read__sub-label\s*\{/m,
+    )
+  })
+
+  it('styles basic-info edit field labels as muted text without widening global field__label', () => {
+    expect(indexCss).toMatch(
+      /\.customer-basic-core-edit-fields \.field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-edit-form \.customer-form-compact-grid \.field > \.field__label[\s\S]*font-weight:\s*400/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-form-internal \.customer-form-compact-grid \.field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-edit-form \.customer-auto-debit-day__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
+    expect(indexCss).not.toMatch(
+      /^\.field__label\s*\{[^}]*color:\s*var\(--text-sub\)/m,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-edit-form \.field > \.field__label\s*\{/,
+    )
+  })
 })
