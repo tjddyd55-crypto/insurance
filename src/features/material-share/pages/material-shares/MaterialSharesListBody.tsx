@@ -159,7 +159,7 @@ export function MaterialSharesListBody({
           <FormButton
             variant="primary"
             disabled={!state.featureEnabled || state.loading}
-            onClick={() => void state.createAndEdit()}
+            onClick={() => state.openCreate()}
           >
             새 자료
           </FormButton>
