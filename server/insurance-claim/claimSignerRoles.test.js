@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  personRecordForSignerVerification,
   requiredSignersForRequest,
   signatureRoleFromField,
   signatureRoleFromFieldSpec,
@@ -78,6 +79,18 @@ test('requiredSignersForRequest joint_custody uses guardian2 name and is not mis
   assert.ok(joint, 'joint_custody signer included when form has joint_custody field')
   assert.equal(joint.personName, '공동친권자')
   assert.notEqual(joint.missingSigner, true)
+})
+
+test('personRecordForSignerVerification joint_custody uses guardian2 not insured', () => {
+  const common = {
+    insured: { name: '미성년', ssn: '1501011', birthDate: '20150101' },
+    guardian: { name: '친권자1', ssn: '7001011', birthDate: '19700101' },
+    guardian2: { name: '공동친권자', ssn: '8001011', birthDate: '19800101' },
+  }
+  const person = personRecordForSignerVerification(common, 'joint_custody', new Set())
+  assert.equal(person?.name, '공동친권자')
+  assert.equal(person?.ssn, '8001011')
+  assert.notEqual(person?.name, common.insured.name)
 })
 
 test('requiredSignersForRequest omits joint_custody when guardian2 name missing', () => {
