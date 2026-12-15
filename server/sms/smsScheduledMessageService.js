@@ -87,13 +87,34 @@ function normalizeScheduleType(raw) {
  * @param {import('pg').Pool | import('pg').PoolClient} executor
  * @param {{ tenantId: number; userId: string }} scope
  */
+const SCHEDULED_MESSAGES_SCOPE_WHERE = `
+    tenant_id = $1 AND user_id = $2 AND deleted_at IS NULL
+  `
+
+/**
+ * @param {import('pg').Pool | import('pg').PoolClient} executor
+ * @param {{ tenantId: number; userId: string }} scope
+ */
+export async function countScheduledMessages(executor, scope) {
+  const r = await systemQuery(
+    executor,
+    `
+    SELECT COUNT(*)::int AS c
+    FROM sms_scheduled_messages
+    WHERE ${SCHEDULED_MESSAGES_SCOPE_WHERE}
+    `,
+    [scope.tenantId, scope.userId],
+  )
+  return Number(r.rows[0]?.c ?? 0)
+}
+
 export async function listScheduledMessages(executor, scope) {
   const r = await systemQuery(
     executor,
     `
     SELECT *
     FROM sms_scheduled_messages
-    WHERE tenant_id = $1 AND user_id = $2 AND deleted_at IS NULL
+    WHERE ${SCHEDULED_MESSAGES_SCOPE_WHERE}
     ORDER BY updated_at DESC, id DESC
     `,
     [scope.tenantId, scope.userId],
