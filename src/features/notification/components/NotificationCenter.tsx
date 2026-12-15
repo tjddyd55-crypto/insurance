@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { FormButton } from '../../../components/form'
 import { ApiError } from '../../../lib/apiClient'
 import {
@@ -43,6 +43,7 @@ export type NotificationCenterProps = {
 
 export function NotificationCenter({ token }: NotificationCenterProps) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [items, setItems] = useState<NotificationRow[]>([])
   const [view, setView] = useState<NotificationListView>('active')
   const [loading, setLoading] = useState(true)
@@ -60,6 +61,14 @@ export function NotificationCenter({ token }: NotificationCenterProps) {
   const [googleSaved, setGoogleSaved] = useState<GoogleAutoSyncState | null>(null)
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set())
 
+  const newsletterOnly = searchParams.get('newsletter') === '1'
+
+  useEffect(() => {
+    if (searchParams.get('status') === 'unread') {
+      setView('active')
+    }
+  }, [searchParams])
+
   const load = useCallback(async () => {
     if (!token.trim()) {
       setItems([])
@@ -70,14 +79,17 @@ export function NotificationCenter({ token }: NotificationCenterProps) {
     setError('')
     try {
       const { notifications } = await fetchNotifications(token, { limit: 100, view, type: 'all' })
-      setItems(notifications)
+      const filtered = newsletterOnly
+        ? notifications.filter((row) => row.type === 'newsletter_published')
+        : notifications
+      setItems(filtered)
     } catch (e) {
       setItems([])
       setError(resolveNotificationLoadError(e))
     } finally {
       setLoading(false)
     }
-  }, [token, view])
+  }, [newsletterOnly, token, view])
 
   useEffect(() => {
     void load()
