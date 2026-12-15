@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { buildClaimRequestScopeWhere } from '../insurance-claim/claimRequestAccessScope.js'
+import {
+  buildClaimCaseScopeWhere,
+  buildClaimRequestScopeWhere,
+} from '../insurance-claim/claimRequestAccessScope.js'
 import { buildCustomerCountQuery, resolveNextScheduleLabel } from './workDashboardSummaryService.js'
+
+const SCHEDULED_SMS_COUNT_SQL = `
+    SELECT COUNT(*)::int AS c
+    FROM sms_scheduled_messages
+    WHERE tenant_id = $1 AND user_id = $2 AND deleted_at IS NULL
+  `
 
 /**
  * @param {string} sql
@@ -58,6 +67,36 @@ describe('work dashboard SQL placeholders', () => {
       user: { id: 'user-a', gaId: 10, customerAccess: 'none' },
     })
     assert.equal(scope.params.length, 0)
+  })
+
+  it('draft request count SQL matches scoped placeholders', () => {
+    const scope = buildClaimRequestScopeWhere({
+      user: { id: 'user-a', gaId: 10, customerAccess: 'own' },
+    })
+    const gaId = 10
+    const status = 'draft'
+    const extraClause = `r.status = $${scope.params.length + 1}`
+    const params = [...scope.params, status, gaId]
+    const gaPh = `$${scope.params.length + 2}`
+    const sql = `SELECT COUNT(*)::int AS c FROM insurance_claim_requests r
+      WHERE r.ga_id = ${gaPh} AND r.deleted_at IS NULL AND (${scope.clause}) AND (${extraClause})`
+    assertPgPlaceholdersMatchParams(sql, params)
+  })
+
+  it('unassigned case draft count SQL matches case scope placeholders', () => {
+    const scope = buildClaimCaseScopeWhere({
+      user: { id: 'user-a', gaId: 10, customerAccess: 'own' },
+    })
+    const gaId = 10
+    const params = [...scope.params, gaId]
+    const gaPh = `$${scope.params.length + 1}`
+    const sql = `SELECT COUNT(*)::int AS c FROM insurance_claim_cases k
+      WHERE k.ga_id = ${gaPh} AND k.deleted_at IS NULL AND (${scope.clause}) AND k.status = 'draft'`
+    assertPgPlaceholdersMatchParams(sql, params)
+  })
+
+  it('scheduled SMS count uses tenant and user placeholders only', () => {
+    assertPgPlaceholdersMatchParams(SCHEDULED_SMS_COUNT_SQL, [10, 'user-a'])
   })
 })
 
