@@ -2,6 +2,7 @@ import {
   formatGenderLabel,
   formatLocalYmd,
   getSangnyeongDday,
+  kstTodayCalendarDate,
   normalizeCustomerGender,
   resolveCustomerInsuranceMetrics,
 } from '../../shared/customerInsuranceMetrics.js'
@@ -178,7 +179,7 @@ export async function searchSmsRecipientCustomers(executor, scope, query = {}) {
         AND cf.deleted_at IS NULL AND cf.value = '휴대폰 연락처' AND cf.label = ANY($5::text[])
     )` : ''
   const includeBlocked = parseIncludeBlocked(query.includeBlocked)
-  const today = new Date()
+  const today = kstTodayCalendarDate()
 
   const r = await systemQuery(
     executor,
@@ -285,7 +286,7 @@ export async function loadSmsRecipientCustomersByIds(executor, scope, customerId
 
   const phones = r.rows.map((row) => normalizeSmsPhone(row.phone)).filter(Boolean)
   const optOutSet = await loadOptOutPhoneSet(executor, { tenantId: scope.tenantId, phones })
-  const today = new Date()
+  const today = kstTodayCalendarDate()
   const { customers: dedupedRows } = dedupeCustomersForSearch(r.rows)
   return dedupedRows.map((row) => mapCustomerRow(row, optOutSet, today))
 }

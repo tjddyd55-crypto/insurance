@@ -2,6 +2,7 @@ import { loadConfirmedRetrySources } from './smsRetryPolicy.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import {
   getSangnyeongDday,
+  kstTodayCalendarDate,
   normalizeCustomerGender,
   resolveCustomerInsuranceMetrics,
 } from '../../shared/customerInsuranceMetrics.js'
@@ -71,7 +72,7 @@ async function loadCampaignTargetCustomers(executor, scope, input) {
   return r.rows
 }
 
-function buildRecipientSnapshot(row, today = new Date()) {
+function buildRecipientSnapshot(row, today = kstTodayCalendarDate()) {
   const metrics = resolveCustomerInsuranceMetrics(row, today)
   const gender = normalizeCustomerGender(row.gender)
   const sangnyeongDday = metrics.maturityYmd ? getSangnyeongDday(metrics.maturityYmd, today) : null

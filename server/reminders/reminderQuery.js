@@ -1,4 +1,5 @@
 import { systemQuery } from '../utils/dbSafeQuery.js'
+import { buildCustomerNextAgeDateOccurrencesInRangeLateralSql } from '../lib/customerNextAgeDateSql.js'
 import { addDaysYmd, monthRangeYmd, seoulYmd } from '../lib/seoulCalendarDate.js'
 import {
   assembleReminderEvents,
@@ -23,18 +24,17 @@ const ASSIGNEE_JOIN = `
  */
 export async function loadReminderSourceRows(pool, scope) {
   const params = [scope.gaId, scope.userId, scope.fromYmd, scope.toYmd]
+  const sangnyeongOccJoin = buildCustomerNextAgeDateOccurrencesInRangeLateralSql('c', '$3::date', '$4::date')
   const age = await systemQuery(
     pool,
     `
     SELECT c.id AS customer_id, c.name AS customer_name, c.phone,
-           c.next_age_date AS event_date, c.created_at,
+           sangnyeong_occ.event_date AS event_date, c.created_at,
            COALESCE(u.display_name, u.username, '') AS assignee_name
     FROM customers c
     ${ASSIGNEE_JOIN}
+    ${sangnyeongOccJoin}
     WHERE ${OWNER_SQL}
-      AND c.next_age_date IS NOT NULL
-      AND c.next_age_date >= $3::date
-      AND c.next_age_date <= $4::date
     `,
     params,
   )
