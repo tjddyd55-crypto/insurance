@@ -165,25 +165,51 @@ function mapOwnerFileRow(row, materialId) {
 
 /**
  * @param {import('pg').Pool} pool
- * @param {object[]} files
- * @param {number} maxBytes
+ * @param {number} fileId
+ * @param {'none' | 'viewport-fit' | 'limited'} support
  */
-export async function enrichMaterialShareFilesWithHtmlScriptSupport(pool, files, maxBytes) {
+export async function persistMaterialShareHtmlScriptSupport(pool, fileId, support) {
+  await pool.query(
+    `UPDATE material_share_files SET html_script_support = $2, updated_at = NOW() WHERE id = $1`,
+    [fileId, support],
+  )
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {object} fileRow
+ * @param {number} [maxBytes]
+ * @returns {Promise<'none' | 'viewport-fit' | 'limited'>}
+ */
+export async function computeAndPersistMaterialShareHtmlScriptSupport(pool, fileRow, maxBytes) {
   const settings = await loadMaterialShareSettings(pool)
   const readMax = maxBytes ?? settings.maxFileBytes
+  try {
+    const buf = await getMaterialShareObjectBuffer(fileRow.storage_key, { maxBytes: readMax })
+    const support = analyzeMaterialShareHtmlScriptSupport(buf.toString('utf8'))
+    await persistMaterialShareHtmlScriptSupport(pool, fileRow.id, support)
+    return support
+  } catch {
+    await persistMaterialShareHtmlScriptSupport(pool, fileRow.id, 'limited')
+    return 'limited'
+  }
+}
+
+/**
+ * Lazily backfill html_script_support for rows missing the column value (detail polling must stay DB-only).
+ * @param {import('pg').Pool} pool
+ * @param {object[]} files
+ * @param {number} [maxBytes]
+ */
+export async function backfillMaterialShareHtmlScriptSupport(pool, files, maxBytes) {
   const out = []
   for (const file of files) {
-    if (file.kind !== 'html') {
+    if (file.kind !== 'html' || file.html_script_support) {
       out.push(file)
       continue
     }
-    try {
-      const buf = await getMaterialShareObjectBuffer(file.storage_key, { maxBytes: readMax })
-      const support = analyzeMaterialShareHtmlScriptSupport(buf.toString('utf8'))
-      out.push({ ...file, html_script_support: support })
-    } catch {
-      out.push({ ...file, html_script_support: 'limited' })
-    }
+    const support = await computeAndPersistMaterialShareHtmlScriptSupport(pool, file, maxBytes)
+    out.push({ ...file, html_script_support: support })
   }
   return out
 }
@@ -556,17 +582,23 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
         thumbStatus = 'pending'
       }
 
+      let htmlScriptSupport = null
+      if (classified.kind === 'html') {
+        htmlScriptSupport = analyzeMaterialShareHtmlScriptSupport(buf.toString('utf8'))
+      }
+
       const { rows: updated } = await client.query(
         `UPDATE material_share_files SET
           storage_key = $2,
           thumb_storage_key = $3,
           page_count = $4,
           thumb_status = $5,
+          html_script_support = COALESCE($6, html_script_support),
           thumb_updated_at = NOW(),
           updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
-        [fileRow.id, storageKey, thumbKey, pageCount, thumbStatus],
+        [fileRow.id, storageKey, thumbKey, pageCount, thumbStatus, htmlScriptSupport],
       )
       totalAdded += buf.length
       createdRows.push(updated[0])

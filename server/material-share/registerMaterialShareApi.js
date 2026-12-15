@@ -30,7 +30,7 @@ import {
   adminEnqueueMaterialShareThumbBackfill,
   streamMaterialShareFileContent,
   reorderMaterialShareFiles,
-  enrichMaterialShareFilesWithHtmlScriptSupport,
+  backfillMaterialShareHtmlScriptSupport,
   MATERIAL_SHARE_HTML_CSP,
   toPublicFileItem,
 } from './materialShareService.js'
@@ -116,7 +116,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         return
       }
       const settings = await loadMaterialShareSettings(pool)
-      const files = await enrichMaterialShareFilesWithHtmlScriptSupport(
+      const files = await backfillMaterialShareHtmlScriptSupport(
         pool,
         detail.files,
         settings.maxFileBytes,
@@ -149,7 +149,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       }
       const detail = await getMaterialShareDetail(pool, owner.userId, materialId)
       const settings = await loadMaterialShareSettings(pool)
-      const files = await enrichMaterialShareFilesWithHtmlScriptSupport(
+      const files = await backfillMaterialShareHtmlScriptSupport(
         pool,
         detail.files,
         settings.maxFileBytes,

@@ -1,25 +1,10 @@
 /**
- * ONE FC platform viewport-fit script (ES5). Injected at serve time only; never stored in R2.
- * CSP script-src hash must match this exact string (UTF-8).
+ * Shared viewport probes + base-width detection (ES5). Used by platform fit script and thumb evaluate.
  */
-export const MATERIAL_SHARE_HTML_FIT_SCRIPT = `(function(){
-var PROBE_A=360,PROBE_B=2400,MIN_BASE=240,EPS=1;
-var rafId=0;
-var noticeHidden=false;
-function debouncedRun(){
-  if(rafId){cancelAnimationFrame(rafId);}
-  rafId=requestAnimationFrame(function(){rafId=0;runFit();});
-}
+const MATERIAL_SHARE_HTML_FIT_DETECTION_CORE = `var PROBE_A=360,PROBE_B=2400,MIN_BASE=240,EPS=1;
 function parsePx(v){
   var n=parseFloat(v);
   return isNaN(n)?0:n;
-}
-function bodyMarginBoxWidth(){
-  var b=document.body;
-  if(!b){return 0;}
-  var r=b.getBoundingClientRect();
-  var cs=window.getComputedStyle(b);
-  return r.width+parsePx(cs.marginLeft)+parsePx(cs.marginRight);
 }
 function isInFlowVisible(el){
   if(!el||el.nodeType!==1){return false;}
@@ -31,6 +16,24 @@ function isInFlowVisible(el){
   var r=el.getBoundingClientRect();
   if(r.width<0.5&&r.height<0.5){return false;}
   return true;
+}
+function bodyBorderBoxWidth(){
+  var b=document.body;
+  if(!b){return 0;}
+  return b.getBoundingClientRect().width;
+}
+function bodyHorizontalExtraAtProbe(){
+  var b=document.body;
+  if(!b){return 0;}
+  var cs=window.getComputedStyle(b);
+  var rectW=bodyBorderBoxWidth();
+  var ml=parsePx(cs.marginLeft);
+  var mr=parsePx(cs.marginRight);
+  var probeW=document.documentElement.clientWidth||window.innerWidth||0;
+  var pad=parsePx(cs.paddingLeft)+parsePx(cs.paddingRight);
+  var autoCenter=Math.abs(ml-mr)<=EPS&&probeW>0&&rectW<probeW-EPS;
+  if(autoCenter){return pad;}
+  return pad+ml+mr;
 }
 function childrenUnionWidth(){
   var b=document.body;
@@ -47,40 +50,116 @@ function childrenUnionWidth(){
   if(minL===Infinity){return 0;}
   return maxR-minL;
 }
-function probeLayout(){
+function setHtmlProbe(html,probe){
+  html.style.width=probe+'px';
+  html.style.minWidth=probe+'px';
+  html.style.maxWidth=probe+'px';
+}
+function bfsInFlowNodes(maxDepth,maxNodes){
+  var b=document.body;
+  var out=[];
+  if(!b){return out;}
+  var q=[];
+  var i;
+  for(i=0;i<b.children.length;i++){q.push({el:b.children[i],depth:0});}
+  var head=0;
+  while(head<q.length&&out.length<maxNodes){
+    var item=q[head++];
+    var el=item.el;
+    if(isInFlowVisible(el)){
+      out.push({el:el,depth:item.depth});
+    }
+    if(item.depth>=maxDepth){continue;}
+    var ch=el.children;
+    for(i=0;i<ch.length;i++){
+      q.push({el:ch[i],depth:item.depth+1});
+    }
+  }
+  return out;
+}
+function nestedStableContentWidth(){
+  var nodes=bfsInFlowNodes(4,200);
+  if(!nodes.length){return 0;}
   var html=document.documentElement;
   var prevW=html.style.width;
   var prevMin=html.style.minWidth;
   var prevMax=html.style.maxWidth;
-  var out={bodyA:0,bodyB:0,unionA:0,unionB:0};
-  function measure(probe){
-    html.style.width=probe+'px';
-    html.style.minWidth=probe+'px';
-    html.style.maxWidth=probe+'px';
-    return {body:bodyMarginBoxWidth(),union:childrenUnionWidth()};
+  var widthsA=[],widthsB=[],meta=[],i;
+  setHtmlProbe(html,PROBE_A);
+  for(i=0;i<nodes.length;i++){
+    var r=nodes[i].el.getBoundingClientRect();
+    widthsA.push(r.width);
+    meta.push({depth:nodes[i].depth,height:r.height});
   }
-  var mA=measure(PROBE_A);
-  var mB=measure(PROBE_B);
-  out.bodyA=mA.body;out.bodyB=mB.body;out.unionA=mA.union;out.unionB=mB.union;
+  setHtmlProbe(html,PROBE_B);
+  for(i=0;i<nodes.length;i++){
+    widthsB.push(nodes[i].el.getBoundingClientRect().width);
+  }
   html.style.width=prevW;
   html.style.minWidth=prevMin;
   html.style.maxWidth=prevMax;
-  return out;
+  var bestW=0;
+  var bestDepth=999;
+  var bestH=0;
+  for(i=0;i<nodes.length;i++){
+    var wA=widthsA[i];
+    var wB=widthsB[i];
+    if(Math.abs(wA-wB)>EPS||wA<MIN_BASE){continue;}
+    var depth=meta[i].depth;
+    var height=meta[i].height;
+    if(depth<bestDepth||(depth===bestDepth&&height>bestH)||(depth===bestDepth&&height===bestH&&wA>bestW)){
+      bestDepth=depth;
+      bestH=height;
+      bestW=wA;
+    }
+  }
+  return bestW;
 }
 function widthsEqual(a,b){
   return Math.abs(a-b)<=EPS;
 }
 function detectBaseWidth(){
-  var p=probeLayout();
-  if(widthsEqual(p.bodyA,p.bodyB)&&p.bodyA>=MIN_BASE){return p.bodyA;}
-  if(widthsEqual(p.unionA,p.unionB)&&p.unionA>=MIN_BASE){
-    var b=document.body;
-    var cs=b?window.getComputedStyle(b):null;
-    var pad=0;
-    if(cs){pad=parsePx(cs.paddingLeft)+parsePx(cs.paddingRight)+parsePx(cs.marginLeft)+parsePx(cs.marginRight);}
-    return p.unionA+pad;
-  }
+  var html=document.documentElement;
+  var prevW=html.style.width;
+  var prevMin=html.style.minWidth;
+  var prevMax=html.style.maxWidth;
+  var bodyA,bodyB,unionA,unionB,extraA;
+  setHtmlProbe(html,PROBE_A);
+  bodyA=bodyBorderBoxWidth();
+  unionA=childrenUnionWidth();
+  extraA=bodyHorizontalExtraAtProbe();
+  setHtmlProbe(html,PROBE_B);
+  bodyB=bodyBorderBoxWidth();
+  unionB=childrenUnionWidth();
+  html.style.width=prevW;
+  html.style.minWidth=prevMin;
+  html.style.maxWidth=prevMax;
+  if(widthsEqual(bodyA,bodyB)&&bodyA>=MIN_BASE){return bodyA+extraA;}
+  if(widthsEqual(unionA,unionB)&&unionA>=MIN_BASE){return unionA+extraA;}
+  var nested=nestedStableContentWidth();
+  if(nested>=MIN_BASE){return nested+extraA;}
   return null;
+}`
+
+/**
+ * Playwright page.evaluate snippet — returns number | null (no user document scripts required).
+ */
+export const MATERIAL_SHARE_HTML_DETECT_BASE_WIDTH_EVAL = `(function(){
+${MATERIAL_SHARE_HTML_FIT_DETECTION_CORE}
+return detectBaseWidth();
+})()`
+
+/**
+ * ONE FC platform viewport-fit script (ES5). Injected at serve time only; never stored in R2.
+ * CSP script-src hash must match this exact string (UTF-8).
+ */
+export const MATERIAL_SHARE_HTML_FIT_SCRIPT = `(function(){
+${MATERIAL_SHARE_HTML_FIT_DETECTION_CORE}
+var rafId=0;
+var noticeHidden=false;
+function debouncedRun(){
+  if(rafId){cancelAnimationFrame(rafId);}
+  rafId=requestAnimationFrame(function(){rafId=0;runFit();});
 }
 function hasWidthMediaQueries(){
   var sheets=document.styleSheets;

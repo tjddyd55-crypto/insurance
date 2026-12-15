@@ -2,12 +2,15 @@ import fs from 'node:fs'
 
 import sharp from 'sharp'
 
-import { prepareMaterialShareHtmlForView } from './materialShareHtmlView.js'
+import { MATERIAL_SHARE_HTML_DETECT_BASE_WIDTH_EVAL } from './materialShareHtmlFitScript.js'
+import { MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlCsp.js'
+import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
 import { MATERIAL_SHARE_THUMB_WIDTH } from './materialShareThumbs.js'
 
 const THUMB_VIEWPORT = { width: 1280, height: 800 }
 const HTML_THUMB_TIMEOUT_MS = 30_000
 const JPEG_QUALITY = 82
+const THUMB_BASE_WIDTH_CLAMP = { min: MATERIAL_SHARE_THUMB_WIDTH, max: 2400 }
 
 const CHROMIUM_MISSING_MSG = '썸네일 렌더러가 설치되어 있지 않습니다.'
 
@@ -39,10 +42,13 @@ export function buildMaterialShareHtmlThumbBrowserLaunchOptions(opts = {}) {
  */
 export function buildMaterialShareHtmlThumbContextOptions() {
   return {
-    javaScriptEnabled: true,
+    javaScriptEnabled: false,
     acceptDownloads: false,
     serviceWorkers: 'block',
     viewport: { ...THUMB_VIEWPORT, deviceScaleFactor: 1 },
+    extraHTTPHeaders: {
+      'Content-Security-Policy': MATERIAL_SHARE_HTML_CSP,
+    },
   }
 }
 
@@ -84,6 +90,20 @@ export async function resolveMaterialShareChromiumLaunch() {
 }
 
 /**
+ * @param {number | null | undefined} baseWidth
+ */
+export function resolveMaterialShareHtmlThumbViewportWidth(baseWidth) {
+  const n = Number(baseWidth)
+  if (!Number.isFinite(n) || n <= 0) {
+    return THUMB_VIEWPORT.width
+  }
+  return Math.min(
+    THUMB_BASE_WIDTH_CLAMP.max,
+    Math.max(THUMB_BASE_WIDTH_CLAMP.min, Math.round(n)),
+  )
+}
+
+/**
  * @param {string} rawHtml
  * @returns {Promise<Buffer>}
  */
@@ -94,10 +114,10 @@ export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
   }
 
   const { chromium } = await import('playwright-core')
-  const prepared = prepareMaterialShareHtmlForView(String(rawHtml ?? ''))
-  const html = /<!DOCTYPE\s+html|<html[\s>]/i.test(prepared.html)
-    ? prepared.html
-    : `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${prepared.html}</body></html>`
+  const sanitized = sanitizeMaterialShareHtml(String(rawHtml ?? ''))
+  const html = /<!DOCTYPE\s+html|<html[\s>]/i.test(sanitized)
+    ? sanitized
+    : `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${sanitized}</body></html>`
 
   let browser
   try {
@@ -120,19 +140,18 @@ export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
     const page = await context.newPage()
     try {
       await page.setContent(html, { waitUntil: 'load', timeout: HTML_THUMB_TIMEOUT_MS })
-      await page
-        .waitForFunction(
-          () => {
-            const mode = document.documentElement.getAttribute('data-onefc-fit')
-            return mode === 'fit' || mode === 'shrink-only' || mode === 'none'
-          },
-          { timeout: HTML_THUMB_TIMEOUT_MS },
-        )
-        .catch(() => {})
+      const baseWidth = await page.evaluate(MATERIAL_SHARE_HTML_DETECT_BASE_WIDTH_EVAL)
+      const viewportWidth = resolveMaterialShareHtmlThumbViewportWidth(baseWidth)
+      if (viewportWidth !== THUMB_VIEWPORT.width) {
+        await page.setViewportSize({ width: viewportWidth, height: THUMB_VIEWPORT.height })
+        await new Promise((resolve) => {
+          setTimeout(resolve, 50)
+        })
+      }
       const shot = await page.screenshot({
         type: 'jpeg',
         quality: JPEG_QUALITY,
-        clip: { x: 0, y: 0, width: THUMB_VIEWPORT.width, height: THUMB_VIEWPORT.height },
+        clip: { x: 0, y: 0, width: viewportWidth, height: THUMB_VIEWPORT.height },
         timeout: HTML_THUMB_TIMEOUT_MS,
       })
       return sharp(shot)

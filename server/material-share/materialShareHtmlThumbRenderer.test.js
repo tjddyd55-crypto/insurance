@@ -6,11 +6,12 @@ import {
   buildMaterialShareHtmlThumbContextOptions,
 } from './materialShareHtmlThumbRenderer.js'
 
-test('html thumb browser enables JS for platform fit script only', () => {
+test('html thumb browser keeps document JS disabled', () => {
   const ctx = buildMaterialShareHtmlThumbContextOptions()
-  assert.equal(ctx.javaScriptEnabled, true)
+  assert.equal(ctx.javaScriptEnabled, false)
   assert.equal(ctx.serviceWorkers, 'block')
   assert.equal(ctx.acceptDownloads, false)
+  assert.match(ctx.extraHTTPHeaders['Content-Security-Policy'], /sandbox allow-scripts/)
 })
 
 test('launch options include no-sandbox only for root uid', () => {

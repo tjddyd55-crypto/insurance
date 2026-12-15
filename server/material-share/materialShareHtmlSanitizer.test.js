@@ -69,6 +69,14 @@ test('security fixture and extended attack vectors removed', () => {
   assert.doesNotMatch(out, /@import/)
 })
 
+test('restored style blocks escape angle brackets in css text', () => {
+  const raw =
+    '<style>.x{background:red} /* </style> break */ .y{color:blue}</style><p>ok</p>'
+  const out = sanitizeMaterialShareHtml(raw)
+  assert.match(out, /\/\* \\3c \/style> break \*\//)
+  assert.doesNotMatch(out, /\/\* <\/style> break \*\//)
+})
+
 test('same-document link mode omits target blank', () => {
   const out = sanitizeMaterialShareHtml('<a href="https://example.com">x</a>', {
     linkMode: 'same-document',

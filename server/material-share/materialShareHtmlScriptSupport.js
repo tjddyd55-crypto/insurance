@@ -4,11 +4,83 @@ const FORBIDDEN_IN_VIEWPORT_FIT =
   /\b(fetch\s*\(|XMLHttpRequest|WebSocket|document\.write|\.innerHTML|\.outerHTML|\blocation\b|\bcookie\b|localStorage|sessionStorage|\beval\s*\(|\bnew\s+Function\s*\(|import\s*\(|require\s*\()/i
 
 const WIDTH_FIT_SIGNAL =
-  /(?:style\s*\.\s*zoom|zoom\s*[:=]|transform\s*:\s*scale|transform\s*:\s*scaleX|clientWidth|innerWidth|documentElement\.clientWidth)/i
+  /(?:style\s*\.\s*zoom|zoom\s*[:=]|transform\s*:\s*scale|transform\s*:\s*scaleX|clientWidth|innerWidth|offsetWidth|documentElement\.clientWidth|screen\.width|visualViewport\.width)/i
+
+const STYLE_MUTATION_SIGNAL =
+  /(?:\.style\s*\.\s*(?:zoom|transform|width|transformOrigin)\s*=|\.style\s*\.\s*setProperty\s*\(\s*['"](?:zoom|transform|width|transform-origin)['"])/i
+
+const DISALLOWED_VIEWPORT_FIT_TOKENS =
+  /\b(innerText|outerText|textContent|createElement|appendChild|removeChild|insertBefore|replaceChild|setTimeout|setInterval|requestAnimationFrame|open\s*\(|alert\s*\(|confirm\s*\()/i
+
+const ALLOWED_ADD_EVENT_LISTENER =
+  /^addEventListener\s*\(\s*['"](resize|orientationchange|load|DOMContentLoaded)['"]/i
 
 const SCRIPT_TAG_RE = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi
 const SCRIPT_SRC_RE = /\bsrc\s*=\s*["']([^"']+)["']/i
 const ON_ATTR_RE = /\s(on\w+)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
+
+/**
+ * @param {string} scriptBody
+ */
+function stripJsCommentsAndWhitespace(scriptBody) {
+  let src = String(scriptBody ?? '')
+  src = src.replace(/\/\*[\s\S]*?\*\//g, '')
+  src = src.replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+  src = src.replace(/\s+/g, ' ')
+  return src.trim()
+}
+
+/**
+ * @param {string} compact
+ */
+function validateViewportFitGrammar(compact) {
+  if (!STYLE_MUTATION_SIGNAL.test(compact)) return false
+  if (DISALLOWED_VIEWPORT_FIT_TOKENS.test(compact)) return false
+
+  const listeners = compact.match(/addEventListener\s*\([^)]*\)/gi) ?? []
+  for (const call of listeners) {
+    if (!ALLOWED_ADD_EVENT_LISTENER.test(call)) return false
+  }
+
+  const declaredFns = new Set()
+  const fnDeclRe = /function\s+([a-zA-Z_$][\w$]*)\s*\(/g
+  let fnMatch
+  while ((fnMatch = fnDeclRe.exec(compact)) !== null) {
+    declaredFns.add(fnMatch[1])
+  }
+
+  const callMatches = compact.match(/\b([a-zA-Z_$][\w$]*)\s*\(/g) ?? []
+  const allowedCallRoots = new Set([
+    'function',
+    'addEventListener',
+    'parseFloat',
+    'parseInt',
+    'isNaN',
+    'Math',
+    'setProperty',
+    'getComputedStyle',
+    'getBoundingClientRect',
+    'querySelector',
+    'querySelectorAll',
+    'getElementById',
+    'getElementsByClassName',
+    'getElementsByTagName',
+    'round',
+    'min',
+    'max',
+    'abs',
+    'floor',
+    'ceil',
+  ])
+  for (const m of callMatches) {
+    const name = m.replace(/\s*\($/, '')
+    if (allowedCallRoots.has(name) || declaredFns.has(name)) continue
+    if (name === 'if' || name === 'for' || name === 'while') continue
+    return false
+  }
+
+  return true
+}
 
 /**
  * @param {string} scriptBody
@@ -18,7 +90,10 @@ export function isViewportFitOnlyScript(scriptBody) {
   if (!body || body.length >= VIEWPORT_FIT_MAX_LEN) return false
   if (FORBIDDEN_IN_VIEWPORT_FIT.test(body)) return false
   if (!WIDTH_FIT_SIGNAL.test(body)) return false
-  return true
+
+  const compact = stripJsCommentsAndWhitespace(body)
+  if (!compact) return false
+  return validateViewportFitGrammar(compact)
 }
 
 /**

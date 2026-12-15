@@ -24,18 +24,29 @@ function injectBeforeBodyClose(html, fragment) {
 
 /**
  * @param {string} sanitizedHtml
+ */
+function assertSanitizedHasNoScriptElements(sanitizedHtml) {
+  const withoutStyleBlocks = String(sanitizedHtml ?? '').replace(
+    /<style\b[^>]*>[\s\S]*?<\/style>/gi,
+    '',
+  )
+  const prior = withoutStyleBlocks.match(/<script\b/gi)
+  if (prior && prior.length > 0) {
+    throw new Error(`sanitized HTML must not contain script elements, found ${prior.length}`)
+  }
+}
+
+/**
+ * @param {string} sanitizedHtml
  * @param {{ injectSupportNotice?: boolean }} [opts]
  */
 export function injectMaterialShareHtmlPlatformAssets(sanitizedHtml, opts = {}) {
   let doc = String(sanitizedHtml ?? '')
+  assertSanitizedHasNoScriptElements(doc)
   if (opts.injectSupportNotice) {
     doc = injectBeforeBodyClose(doc, MATERIAL_SHARE_HTML_SUPPORT_NOTICE_HTML)
   }
   doc = injectBeforeBodyClose(doc, FIT_SCRIPT_TAG)
-  const scriptCount = (doc.match(/<script\b/gi) ?? []).length
-  if (scriptCount !== 1) {
-    throw new Error(`expected exactly one platform script, found ${scriptCount}`)
-  }
   return doc
 }
 

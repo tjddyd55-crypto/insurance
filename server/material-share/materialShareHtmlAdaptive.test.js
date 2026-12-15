@@ -74,10 +74,25 @@ test('viewport-fit classifier accepts zoom pattern and rejects fetch', () => {
   assert.equal(isViewportFitOnlyScript(`fetch('x')`), false)
 })
 
+test('viewport-fit classifier rejects scripts that mutate text or use timers', () => {
+  const limited = `var v=window.innerWidth;document.body.innerText='hi';document.body.style.zoom=v/720;`
+  assert.equal(isViewportFitOnlyScript(limited), false)
+})
+
+test('prepare does not fail when CSS contains script-like text', () => {
+  const raw = `<!DOCTYPE html><html><head><style>
+  .x { background: url('</script><script>'); content: "<script"; }
+  </style></head><body><p>ok</p></body></html>`
+  assert.doesNotThrow(() => prepareMaterialShareHtmlForView(raw))
+  const { html } = prepareMaterialShareHtmlForView(raw)
+  assert.equal((html.match(/<script\b/gi) ?? []).length, 1)
+})
+
 test('fixtures sanitize and embed fit script for serve pipeline', () => {
   for (const file of [
     'fixed-600.html',
     'fixed-960-wrapper.html',
+    'fixed-nested-840.html',
     'jszoom-800.html',
     'responsive-mq.html',
   ]) {

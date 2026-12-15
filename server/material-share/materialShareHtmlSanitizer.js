@@ -211,6 +211,10 @@ export function sanitizeMaterialShareInlineStyle(raw) {
 /**
  * @param {string} raw
  */
+function escapeCssForStyleElementRestore(css) {
+  return String(css ?? '').replace(/</g, '\\3c ')
+}
+
 function stripDangerousCssBlock(raw) {
   let css = String(raw ?? '')
   css = css.replace(/@import\s+(?!['"]?https?:)/gi, '/* blocked */')
@@ -283,20 +287,81 @@ export function stripMaterialShareHtmlScriptsAndHandlers(html) {
     .replace(/\s(on\w+)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
 }
 
+/**
+ * @param {string} html
+ */
+function replaceStyleBlocksWithPlaceholders(html) {
+  const styleBlocks = []
+  let out = ''
+  let i = 0
+  const doc = String(html ?? '')
+  while (i < doc.length) {
+    const openMatch = doc.slice(i).match(/<style\b[^>]*>/i)
+    if (!openMatch || openMatch.index == null) {
+      out += doc.slice(i)
+      break
+    }
+    const openStart = i + openMatch.index
+    out += doc.slice(i, openStart)
+    const openTag = openMatch[0]
+    const cssStart = openStart + openTag.length
+    let cursor = cssStart
+    let inSingle = false
+    let inDouble = false
+    let inComment = false
+    let closeStart = -1
+    while (cursor < doc.length) {
+      if (inComment) {
+        if (doc.startsWith('*/', cursor)) {
+          inComment = false
+          cursor += 2
+          continue
+        }
+        cursor += 1
+        continue
+      }
+      if (!inSingle && !inDouble && doc.startsWith('/*', cursor)) {
+        inComment = true
+        cursor += 2
+        continue
+      }
+      const ch = doc[cursor]
+      if (!inDouble && ch === "'") {
+        inSingle = !inSingle
+        cursor += 1
+        continue
+      }
+      if (!inSingle && ch === '"') {
+        inDouble = !inDouble
+        cursor += 1
+        continue
+      }
+      if (!inSingle && !inDouble && /^<\/style\b/i.test(doc.slice(cursor))) {
+        closeStart = cursor
+        break
+      }
+      cursor += 1
+    }
+    if (closeStart < 0) {
+      out += doc.slice(openStart)
+      break
+    }
+    const cssText = doc.slice(cssStart, closeStart)
+    const index = styleBlocks.length
+    styleBlocks.push(stripDangerousCssBlock(cssText))
+    out += `<style data-ms-style-idx="${index}"></style>`
+    const closeEnd = doc.indexOf('>', closeStart)
+    i = closeEnd >= 0 ? closeEnd + 1 : closeStart
+  }
+  return { html: out, styleBlocks }
+}
+
 export function sanitizeMaterialShareHtml(html, options = {}) {
   const linkMode = options.linkMode === 'same-document' ? 'same-document' : 'blank'
 
   const strippedScripts = stripMaterialShareHtmlScriptsAndHandlers(html)
 
-  const styleBlocks = []
-  const withStylePlaceholders = strippedScripts.replace(
-    /<style\b[^>]*>([\s\S]*?)<\/style>/gi,
-    (_match, cssText) => {
-      const index = styleBlocks.length
-      styleBlocks.push(stripDangerousCssBlock(cssText))
-      return `<style data-ms-style-idx="${index}"></style>`
-    },
-  )
+  const { html: withStylePlaceholders, styleBlocks } = replaceStyleBlocksWithPlaceholders(strippedScripts)
 
   let cleaned = sanitizeHtml(withStylePlaceholders, {
     parseStyleAttributes: false,
@@ -451,7 +516,7 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
       `<style\\s+data-ms-style-idx="${i}"\\s*(?:\\/>|>\\s*</style>)`,
       'i',
     )
-    cleaned = cleaned.replace(re, `<style>${styleBlocks[i]}</style>`)
+    cleaned = cleaned.replace(re, `<style>${escapeCssForStyleElementRestore(styleBlocks[i])}</style>`)
   }
 
   return cleaned
