@@ -23,7 +23,9 @@ export default function CustomerMedicalHistoryRead({
   const showDivider = hasBothMedicalHistoryNotes(treatment, medication)
 
   if (!treatment && !medication) {
-    return <p className="customer-detail-read__info-answer">—</p>
+    return (
+      <p className="customer-detail-read__info-answer customer-detail-read__info-answer--empty">—</p>
+    )
   }
 
   if (!showDivider) {

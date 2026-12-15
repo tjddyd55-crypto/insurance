@@ -10,6 +10,12 @@ import {
 } from './customerNotesInput.js'
 
 describe('parseAutoDebitDayInput', () => {
+  it('rejects arrays, objects and booleans', () => {
+    for (const bad of [[1], { a: 1 }, true]) {
+      assert.equal(parseAutoDebitDayInput({ autoDebitDay: bad }).ok, false)
+    }
+  })
+
   it('treats missing key as absent', () => {
     assert.deepEqual(parseAutoDebitDayInput({ accountNumber: 'x' }), { ok: true, mode: 'absent' })
   })

@@ -8788,6 +8788,11 @@ div.cta-button.customers-page__action-btn[role='button']{
   line-height: 1.45;
   color: var(--text-main);
 }
+.customer-detail-read .customer-detail-read__info-answer--empty{
+  font-weight: 400;
+  color: var(--text-sub);
+  opacity: 0.9;
+}
 
 .customer-detail-read__dday-inline{
   margin-left: 0;
@@ -13272,6 +13277,11 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+.customer-detail-read .customer-detail-read__field-value--empty{
+  font-weight: 400;
+  color: var(--text-sub);
+  opacity: 0.9;
+}
 .customer-detail-read__hint,
 .customer-detail-read__info-hint{
   margin: 0.35rem 0 0;
@@ -13296,6 +13306,11 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   font-weight: 400;
   color: var(--text-sub);
   opacity: 0.9;
+}
+.customer-detail-read .customer-insurance-history-body:not(.customer-detail-read__empty),
+.customer-detail-read .customer-account-number-read__value:not(.customer-detail-read__empty){
+  font-weight: 600;
+  color: var(--text-main);
 }
 .customer-auto-debit-day-read{
   display: flex;
@@ -13803,10 +13818,10 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   background: transparent;
 }
 
-.customer-detail-read__subsection-title{
+.customer-detail-read .customer-detail-read__subsection-title{
   margin: 0;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.45;
   color: var(--text-sub);
 }

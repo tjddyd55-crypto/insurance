@@ -48,6 +48,18 @@ describe('customerDetailTypography', () => {
 
   it('uses subsection titles as muted labels', () => {
     expect(basicSectionSource).toContain('customer-detail-read__subsection-title')
-    expect(indexCss).toMatch(/\.customer-detail-read__subsection-title\s*\{[^}]*color:\s*var\(--text-sub\)/s)
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-detail-read__subsection-title\s*\{[^}]*color:\s*var\(--text-sub\)/s,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-detail-read__subsection-title\s*\{[^}]*font-weight:\s*400/s,
+    )
+  })
+
+  it('styles empty medical history placeholder as muted text', () => {
+    expect(medicalReadSource).toContain('customer-detail-read__info-answer--empty')
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-detail-read__info-answer--empty\s*\{[^}]*font-weight:\s*400/s,
+    )
   })
 })
