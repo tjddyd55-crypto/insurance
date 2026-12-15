@@ -11,11 +11,14 @@ import {
   resolvePublicMaterialShare,
   resolvePublicMaterialFile,
 } from './materialShareService.js'
-import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
 import { buildMaterialShareContentDisposition } from './materialShareFilename.js'
+import {
+  MATERIAL_SHARE_STANDALONE_HTML_CSP,
+  MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP,
+} from './materialShareHtmlCsp.js'
+import { prepareMaterialShareHtmlForView } from './materialShareHtmlView.js'
 
-export const MATERIAL_SHARE_STANDALONE_HTML_CSP =
-  "sandbox; default-src 'none'; img-src data: https:; media-src data: https:; style-src 'unsafe-inline' https:; font-src data: https:; script-src 'none'; connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+export { MATERIAL_SHARE_STANDALONE_HTML_CSP, MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP }
 
 const OG_TWITTER_META_RE =
   /<meta\s+(?:property=["']og:[^"']+["']|name=["'](?:twitter:[^"']+|description)["'])\s*[^>]*\/?>/gi
@@ -107,7 +110,7 @@ export function isMaterialShareStandaloneDownloadRequest(req) {
  */
 export function applyStandaloneMaterialShareHtmlDownloadHeaders(res, originalName) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
-  res.setHeader('Content-Security-Policy', MATERIAL_SHARE_STANDALONE_HTML_CSP)
+  res.setHeader('Content-Security-Policy', MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP)
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-Robots-Tag', 'noindex, nofollow')
@@ -155,10 +158,12 @@ export async function tryServeStandaloneMaterialShareHtml(pool, token, req, res)
       res.status(200).send(buf)
       return true
     }
-    const sanitized = sanitizeMaterialShareHtml(buf.toString('utf8'), { linkMode: 'same-document' })
+    const prepared = prepareMaterialShareHtmlForView(buf.toString('utf8'), {
+      linkMode: 'same-document',
+    })
     const shareToken = resolved.material.share_token
     const body = buildStandaloneHtmlPage({
-      html: sanitized,
+      html: prepared.html,
       title: resolved.material.title,
       description: resolved.material.description,
       ogImageUrl: buildMaterialShareOgImageUrl(req, shareToken),

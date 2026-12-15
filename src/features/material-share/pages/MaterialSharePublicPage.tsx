@@ -58,7 +58,7 @@ function PublicItemBlock({
         <figcaption className="material-share-public-item__name">{item.name}</figcaption>
         <iframe
           src={absolutePublicUrl(item.viewUrl)}
-          sandbox=""
+          sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           loading="lazy"
           title={item.name}
@@ -183,7 +183,7 @@ export default function MaterialSharePublicPage() {
       >
         <iframe
           src={absolutePublicUrl(soloHtml.viewUrl)}
-          sandbox=""
+          sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           title={soloHtml.name}
           className="material-share-public-solo-html-frame"

@@ -763,6 +763,11 @@ function OwnerFileRow({
             <span className="material-shares-file-row__badge">썸네일 생성 중…</span>
           ) : null}
           {file.thumbStatus === 'failed' && file.thumbError ? ` · ${file.thumbError}` : ''}
+          {file.kind === 'html' && file.htmlScriptSupport === 'limited' ? (
+            <span className="material-shares-file-row__html-script-warn">
+              이 HTML의 일부 스크립트는 공유 화면에서 실행되지 않습니다. 표시는 자동으로 맞춥니다.
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="material-shares-file-row__controls">

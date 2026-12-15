@@ -290,6 +290,13 @@
   color: var(--text-secondary);
 }
 
+.material-shares-file-row__html-script-warn {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
 .material-shares-file-row__controls {
   display: flex;
   flex-wrap: wrap;

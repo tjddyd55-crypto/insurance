@@ -249,7 +249,7 @@ describe('MaterialSharePublicPage', () => {
     expect(document.querySelector('[data-testid="material-share-download-link"]')).toBeNull()
   })
 
-  it('iframe uses sandbox without allow-*', async () => {
+  it('html iframe sandbox allows scripts only for platform fit', async () => {
     vi.mocked(materialShareApi.fetchPublicMaterialShare).mockResolvedValueOnce({
       ...publicImagePayload,
       items: [
@@ -284,7 +284,7 @@ describe('MaterialSharePublicPage', () => {
       await Promise.resolve()
     })
     const iframe = document.querySelector('[data-testid="material-share-public-html"] iframe')
-    expect(iframe?.getAttribute('sandbox')).toBe('')
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts')
     expect(iframe?.getAttribute('src')).toMatch(/html\/11/)
   })
 
