@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
   MATERIAL_SHARE_HTML_CSP,
   sanitizeMaterialShareHtml,
 } from './materialShareHtmlSanitizer.js'
+
+const securityFixture = readFileSync(
+  '/workspace/t1008-share/fixtures/security-test.html',
+  'utf8',
+)
 
 test('html sanitizer strips script onerror iframe form and javascript urls', () => {
   const raw = `
@@ -29,6 +35,44 @@ test('html sanitizer strips script onerror iframe form and javascript urls', () 
   assert.match(out, /<style>/)
   assert.match(out, /target="_blank"/)
   assert.match(out, /noopener noreferrer nofollow/)
+})
+
+test('responsive structure preserved with semantic html5 tags', () => {
+  const raw = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>@media (max-width:768px){header{display:block}}</style>
+</head><body><header><nav>menu</nav></header><main><section><article>본문</article></section></main><footer>끝</footer></body></html>`
+  const out = sanitizeMaterialShareHtml(raw)
+  assert.match(out, /<html lang="ko"/)
+  assert.match(out, /<header>/)
+  assert.match(out, /<section>/)
+  assert.match(out, /<footer>/)
+  assert.match(out, /max-width:768px/)
+  assert.match(out, /viewport/)
+})
+
+test('security fixture and extended attack vectors removed', () => {
+  const extra = `${securityFixture}
+    <img srcset="https://ok.com/a.png 1x, javascript:alert(1) 2x">
+    <style>body{background:url(javascript:alert(1))} @import url('http://evil.com/x.css');</style>
+    <svg><g onload="alert(1)"><use href="https://evil"></use></g></svg>
+    <a href="vbscript:msgbox(1)">v</a>`
+  const out = sanitizeMaterialShareHtml(extra)
+  assert.doesNotMatch(out, /<script/i)
+  assert.doesNotMatch(out, /onload=/i)
+  assert.doesNotMatch(out, /javascript:/i)
+  assert.doesNotMatch(out, /vbscript:/i)
+  assert.doesNotMatch(out, /http-equiv\s*=\s*["']refresh/i)
+  assert.doesNotMatch(out, /<iframe/i)
+  assert.doesNotMatch(out, /<form/i)
+  assert.doesNotMatch(out, /@import/)
+})
+
+test('same-document link mode omits target blank', () => {
+  const out = sanitizeMaterialShareHtml('<a href="https://example.com">x</a>', {
+    linkMode: 'same-document',
+  })
+  assert.doesNotMatch(out, /target="_blank"/)
 })
 
 test('html CSP header contains sandbox without allow-same-origin', () => {
