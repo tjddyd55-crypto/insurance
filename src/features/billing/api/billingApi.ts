@@ -206,6 +206,8 @@ export const BILLING_STATUS_LABEL: Record<BillingSubscriptionStatus, string> = {
   expired: '만료',
 }
 
+export type PlanCycleKind = 'monthly' | 'yearly'
+
 export type BillingPlanSource =
   | 'explicit'
   | 'user_override'
@@ -230,7 +232,10 @@ export interface BillingPlanAdminRow {
   /** 유료 추천 1명당 월 할인(VAT 포함) — referralDiscountUnitSupplyAmount 별칭 */
   referralDiscountPerUser?: number
   freeReferralCount: number | null
-  /** 서버 파생 연간 금액(월 × 10) */
+  baseUsageMonths?: number
+  bonusUsageMonths?: number
+  totalUsageMonths?: number
+  /** 월간 요금제 행 기준 레거시 파생 연간(월×10) — cycle=yearly 독립 요금제는 null */
   annual?: {
     totalAmount: number
     regularTotalAmount: number
@@ -254,14 +259,20 @@ export interface GaBillingPlanAdminRow {
   gaName: string
   gaCode: string
   defaultPlanCode: string | null
+  yearlyPlanCode?: string | null
   effectivePlanCode: string
+  effectiveYearlyPlanCode?: string
   planLabel: string
+  yearlyPlanLabel?: string
   supplyAmount: number
   vatAmount: number
   totalAmount: number
+  yearlyTotalAmount?: number
   displayPriceWithVatNote: string
   userCount: number
   usesInsuranceBasicFallback: boolean
+  usesDefaultYearlyFallback?: boolean
+  planIsActive?: boolean
 }
 
 export interface BillingUserAdminRow {
@@ -314,10 +325,13 @@ export async function createAdminBillingPlan(
   body: {
     code?: string
     name: string
-    /** VAT 포함 최종 결제금액 (SSOT) */
+  /** VAT 포함 최종 결제금액 (SSOT) */
     totalAmount?: number
     /** legacy: 공급가 입력 */
     supplyAmount?: number
+    cycle?: PlanCycleKind | string
+    baseUsageMonths?: number
+    bonusUsageMonths?: number
     applyVat?: boolean
     vatRate?: number
     allowsReferralDiscount?: boolean
@@ -341,6 +355,9 @@ export async function updateAdminBillingPlan(
     name?: string
     totalAmount?: number
     supplyAmount?: number
+    cycle?: PlanCycleKind | string
+    baseUsageMonths?: number
+    bonusUsageMonths?: number
     applyVat?: boolean
     vatRate?: number
     allowsReferralDiscount?: boolean
@@ -383,12 +400,21 @@ export async function fetchAdminGaBillingPlans(token: string): Promise<{ gaPlans
 export async function updateAdminGaBillingPlan(
   token: string,
   gaId: number,
-  planCode: string | null,
-): Promise<{ gaId: number; defaultPlanCode: string | null; planLabel: string }> {
+  body: { monthlyPlanCode?: string | null; yearlyPlanCode?: string | null; planCode?: string | null },
+): Promise<Record<string, unknown>> {
+  const payload: Record<string, string | null> = {}
+  if (Object.prototype.hasOwnProperty.call(body, 'monthlyPlanCode')) {
+    payload.monthlyPlanCode = body.monthlyPlanCode ?? null
+  } else if (Object.prototype.hasOwnProperty.call(body, 'planCode')) {
+    payload.planCode = body.planCode ?? null
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'yearlyPlanCode')) {
+    payload.yearlyPlanCode = body.yearlyPlanCode ?? null
+  }
   return apiRequest(`/api/admin/billing/ga-plans/${gaId}`, {
     method: 'PATCH',
     token,
-    body: JSON.stringify({ planCode }),
+    body: JSON.stringify(payload),
   })
 }
 

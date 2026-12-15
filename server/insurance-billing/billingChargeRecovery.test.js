@@ -49,6 +49,31 @@ function makeMockClient(paymentRow) {
       if (text.includes('INSERT INTO billing_events') || text.includes('UPDATE billing_referrals')) {
         return { rows: [], rowCount: 0 }
       }
+      if (text.includes('FROM billing_plans') && text.includes('base_usage_months')) {
+        return {
+          rows: [{
+            code: paymentRow.plan_code,
+            amount: paymentRow.total_amount,
+            monthly_total: paymentRow.total_amount,
+            cycle: paymentRow.billing_cycle === 'yearly' ? 'yearly' : 'monthly',
+            base_usage_months: 1,
+            bonus_usage_months: 0,
+          }],
+          rowCount: 1,
+        }
+      }
+      if (text.includes('FROM billing_plans WHERE code')) {
+        return {
+          rows: [{
+            amount: paymentRow.total_amount,
+            monthly_total: paymentRow.total_amount,
+            yearly_total: paymentRow.total_amount,
+            apply_vat: true,
+            vat_rate: 0.1,
+          }],
+          rowCount: 1,
+        }
+      }
       throw new Error(`unexpected query: ${sql}`)
     },
   }

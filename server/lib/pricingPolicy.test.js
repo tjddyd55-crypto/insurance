@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BILLING_PLANS,
+  buildPlanDefinitionFromDbRow,
   calculateDiscountedTotalAmount,
   calculateVatIncludedPrice,
+  formatDisplayPriceWithVatNote,
   resolveBillingPlan,
 } from './pricingPolicy.js'
 
@@ -30,6 +32,22 @@ test('resolveBillingPlan: db code monthly_basic', () => {
   const plan = resolveBillingPlan('monthly_basic')
   assert.equal(plan.key, 'STANDARD_MONTHLY')
   assert.equal(plan.totalAmount, 8800)
+})
+
+test('formatDisplayPriceWithVatNote: 연간은 / 연', () => {
+  assert.equal(formatDisplayPriceWithVatNote(178800, 'yearly'), '178,800원 / 연 (VAT 포함)')
+  assert.equal(formatDisplayPriceWithVatNote(8800, 'monthly'), '8,800원 / 월 (VAT 포함)')
+})
+
+test('buildPlanDefinitionFromDbRow: cycle yearly → / 연 표기', () => {
+  const plan = buildPlanDefinitionFromDbRow({
+    code: 'insurance_annual',
+    name: '보험 CRM 연간 요금제',
+    amount: 178800,
+    cycle: 'yearly',
+    apply_vat: true,
+  })
+  assert.equal(plan.displayPriceWithVatNote, '178,800원 / 연 (VAT 포함)')
 })
 
 test('calculateDiscountedTotalAmount: 공급가 2,000 할인 → 6,600 결제', () => {

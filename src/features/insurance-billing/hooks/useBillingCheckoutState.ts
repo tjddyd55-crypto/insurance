@@ -104,7 +104,14 @@ export function useBillingCheckoutState(): BillingCheckoutViewProps & {
   const isActiveEntitled =
     ['legacy_entitled', 'active_paid', 'trialing'].includes(checkoutMode)
   const canRunTestCharge = resolveCanRunTestCharge(checkoutConfig, hasBillingKey)
-  const planCode = summary?.plan?.code ?? 'insurance_basic'
+  const planCode = useMemo(() => {
+    const choices = summary?.planChoices
+    if (choices) {
+      const offer = billingCycle === 'yearly' ? choices.yearly : choices.monthly
+      return offer.chargePlanCode ?? offer.planCode
+    }
+    return summary?.plan?.code ?? 'insurance_basic'
+  }, [summary?.planChoices, summary?.plan?.code, billingCycle])
 
   const refreshQuote = useCallback(
     async (cycle: 'monthly' | 'yearly', promotionCode: string | null) => {

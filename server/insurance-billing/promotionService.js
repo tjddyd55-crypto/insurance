@@ -6,19 +6,9 @@ import {
   PROMOTION_ALREADY_USED_ERROR_CODE,
 } from './billingPromotionRedemptionPolicy.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
-import { computeAnnualAmounts, splitVatInclusiveTotal } from '../lib/billingAmounts.js'
-
-/** 월 최종금액(VAT 포함)·VAT 설정에서 월/연간 금액 파생(연간 = 월 × 10). */
-function derivePlanCycleAmounts(plan) {
-  const monthlyTotal = Math.max(0, Math.round(Number(plan?.monthly_total ?? plan?.amount ?? 8800) || 0))
-  const vatOpts = {
-    applyVat: plan?.apply_vat !== false,
-    vatRate: plan?.vat_rate != null ? Number(plan.vat_rate) : undefined,
-  }
-  const monthly = splitVatInclusiveTotal(monthlyTotal, vatOpts)
-  const annual = computeAnnualAmounts(monthlyTotal, vatOpts)
-  return { monthly, annual }
-}
+import { splitVatInclusiveTotal } from '../lib/billingAmounts.js'
+import { resolvePlanPaymentAmountsFromRow } from '../billing/independentPlanPolicy.js'
+import { getGaBillingPlansForUser } from '../billing/gaPlanAssignment.js'
 
 function normalizeCode(raw) {
   return String(raw ?? '').trim().toUpperCase()
@@ -87,10 +77,11 @@ export function validatePromotionCodeRow(row, ctx = {}) {
  * @param {{ code: string; planCode?: string; billingCycle?: string; userId?: string | null }} params
  */
 export async function validateInsurancePromotionCode(executor, params) {
-  const planCode = String(params.planCode ?? INSURANCE_BASIC_PLAN_CODE).trim()
+  const chargePlanCode = String(params.planCode ?? INSURANCE_BASIC_PLAN_CODE).trim()
+  const promotionPlanCode = String(params.promotionPlanCode ?? chargePlanCode).trim() || chargePlanCode
   const billingCycle = String(params.billingCycle ?? 'monthly').trim().toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
   const row = await loadPromotionCodeRow(executor, { code: params.code })
-  const base = validatePromotionCodeRow(row, { planCode, billingCycle })
+  const base = validatePromotionCodeRow(row, { planCode: promotionPlanCode, billingCycle })
   if (!base.valid) {
     return {
       valid: false,
@@ -115,14 +106,14 @@ export async function validateInsurancePromotionCode(executor, params) {
   const planR = await systemQuery(
     executor,
     `
-    SELECT monthly_total, yearly_total, monthly_price, yearly_price, amount, apply_vat, vat_rate
+    SELECT monthly_total, yearly_total, monthly_price, yearly_price, amount, apply_vat, vat_rate, cycle,
+           base_usage_months, bonus_usage_months
     FROM billing_plans WHERE code = $1 AND is_active = true LIMIT 1
     `,
-    [planCode],
+    [chargePlanCode],
   )
   const plan = planR.rows[0]
-  const derived = derivePlanCycleAmounts(plan)
-  const baseAmount = billingCycle === 'yearly' ? derived.annual.annualTotal : derived.monthly.totalAmount
+  const baseAmount = resolvePlanPaymentAmountsFromRow(plan, billingCycle).totalAmount
 
   let finalAmount = baseAmount
   let discountAmount = 0
@@ -177,19 +168,24 @@ export async function getCheckoutSummary(executor, userId) {
     [userId],
   )
   const sub = await syncSubscriptionTrialExpiry(executor, subR.rows[0] ?? null)
-  const planCode = String(sub?.plan_code ?? INSURANCE_BASIC_PLAN_CODE)
   const billingCycle = String(sub?.billing_cycle ?? 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
 
-  const planR = await systemQuery(
-    executor,
-    `
-    SELECT code, name, monthly_price, monthly_vat, monthly_total,
-           yearly_price, yearly_vat, yearly_total, currency, amount, apply_vat, vat_rate
-    FROM billing_plans WHERE code = $1 LIMIT 1
-    `,
-    [planCode],
-  )
-  const plan = planR.rows[0]
+  const planChoices = await getGaBillingPlansForUser(executor, userId)
+  const monthlyOffer = planChoices.monthly
+  const yearlyOffer = planChoices.yearly
+  const monthlySplit = splitVatInclusiveTotal(monthlyOffer.totalAmount, { applyVat: true })
+  const yearlySplit = splitVatInclusiveTotal(yearlyOffer.totalAmount, { applyVat: true })
+  const plan = {
+    code: monthlyOffer.planCode,
+    name: monthlyOffer.label,
+    monthlyPrice: monthlySplit.supplyAmount,
+    monthlyVat: monthlySplit.vatAmount,
+    monthlyTotal: monthlyOffer.totalAmount,
+    yearlyPrice: yearlySplit.supplyAmount,
+    yearlyVat: yearlySplit.vatAmount,
+    yearlyTotal: yearlyOffer.totalAmount,
+    currency: 'KRW',
+  }
 
   const refR = await systemQuery(
     executor,
@@ -200,24 +196,18 @@ export async function getCheckoutSummary(executor, userId) {
 
   return enrichBillingManageSummary({
     subscriptionStatus: sub?.status ?? 'pending_payment',
-    plan: plan
-      ? {
-          code: plan.code,
-          name: plan.name,
-          ...(() => {
-            const d = derivePlanCycleAmounts(plan)
-            return {
-              monthlyPrice: d.monthly.supplyAmount,
-              monthlyVat: d.monthly.vatAmount,
-              monthlyTotal: d.monthly.totalAmount,
-              yearlyPrice: d.annual.supplyAmount,
-              yearlyVat: d.annual.vatAmount,
-              yearlyTotal: d.annual.annualTotal,
-            }
-          })(),
-          currency: plan.currency ?? 'KRW',
-        }
-      : null,
+    plan: {
+      code: plan.code,
+      name: plan.name,
+      monthlyPrice: plan.monthlyPrice,
+      monthlyVat: plan.monthlyVat,
+      monthlyTotal: plan.monthlyTotal,
+      yearlyPrice: plan.yearlyPrice,
+      yearlyVat: plan.yearlyVat,
+      yearlyTotal: plan.yearlyTotal,
+      currency: plan.currency,
+    },
+    planChoices,
     billingCycle,
     trialEndsAt: sub?.trial_ends_at ?? null,
     currentPeriodEnd: sub?.current_period_end ?? null,
