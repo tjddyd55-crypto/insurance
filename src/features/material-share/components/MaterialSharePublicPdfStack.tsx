@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getDocument, type PDFDocumentProxy } from 'pdfjs-dist'
+import { getDocument, type PDFDocumentProxy, type PDFDocumentLoadingTask } from 'pdfjs-dist'
 
 import FormButton from '../../../components/form/FormButton'
 import { getPdfJsCmapAndStandardFontUrls } from '../../../lib/pdfjs/pdfDocumentInitParams'
@@ -22,25 +22,58 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
   const [error, setError] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map())
+  const renderTasksRef = useRef<Set<{ cancel: () => void }>>(new Set())
 
   useEffect(() => {
     let cancelled = false
+    let loadingTask: PDFDocumentLoadingTask | null = null
+    let activeDoc: PDFDocumentProxy | null = null
+
+    const cancelRenderTasks = () => {
+      for (const task of renderTasksRef.current) {
+        try {
+          task.cancel()
+        } catch {
+          /* ignore */
+        }
+      }
+      renderTasksRef.current.clear()
+    }
+
     const absolute = pdfUrl.startsWith('http') ? pdfUrl : resolveApiUrl(pdfUrl)
     void (async () => {
       try {
-        const task = getDocument({
+        loadingTask = getDocument({
           url: absolute,
           ...getPdfJsCmapAndStandardFontUrls(),
           withCredentials: false,
         })
-        const pdf = await task.promise
-        if (!cancelled) setDoc(pdf)
+        const pdf = await loadingTask.promise
+        if (cancelled) {
+          void pdf.destroy()
+          void loadingTask.destroy()
+          return
+        }
+        activeDoc = pdf
+        setDoc(pdf)
+        setError('')
       } catch {
         if (!cancelled) setError('PDF를 불러오지 못했습니다.')
       }
     })()
+
     return () => {
       cancelled = true
+      cancelRenderTasks()
+      setDoc(null)
+      if (activeDoc) {
+        void activeDoc.destroy()
+        activeDoc = null
+      }
+      if (loadingTask) {
+        void loadingTask.destroy()
+        loadingTask = null
+      }
     }
   }, [pdfUrl])
 
@@ -61,7 +94,15 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
       canvas.height = Math.floor(viewport.height)
       canvas.style.width = '100%'
       canvas.style.height = 'auto'
-      await page.render({ canvasContext: ctx, viewport, canvas }).promise
+      const task = page.render({ canvasContext: ctx, viewport, canvas })
+      renderTasksRef.current.add(task)
+      try {
+        await task.promise
+      } catch {
+        /* cancelled render */
+      } finally {
+        renderTasksRef.current.delete(task)
+      }
     },
     [doc, zoom],
   )

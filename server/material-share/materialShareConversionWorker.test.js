@@ -4,7 +4,13 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { finishConversionJob, runSofficeConvert } from './materialShareConversionWorker.js'
+import {
+  commitConversionIfMaterialActive,
+  finishConversionJob,
+  MAX_ATTEMPTS,
+  reclaimStaleProcessingJobs,
+  runSofficeConvert,
+} from './materialShareConversionWorker.js'
 
 test('missing soffice marks failed with korean message', async () => {
   const prev = process.env.SOFFICE_PATH
@@ -101,4 +107,30 @@ test('finishConversionJob respects attempts limit messaging', async () => {
   await finishConversionJob(pool, 1, 'failed', '변환 실패')
   assert.equal(calls[0][1], 'failed')
   assert.equal(calls[0][2], '변환 실패')
+})
+
+test('reclaimStaleProcessingJobs marks max attempts as failed', async () => {
+  let sql = ''
+  const pool = {
+    query: async (q, params) => {
+      sql = String(q)
+      assert.equal(params[1], MAX_ATTEMPTS)
+      return { rows: [] }
+    },
+  }
+  await reclaimStaleProcessingJobs(pool)
+  assert.match(sql, /conversion_attempts >= \$2/)
+  assert.match(sql, /'failed'/)
+})
+
+test('commitConversionIfMaterialActive returns false when material deleted', async () => {
+  const pool = {
+    query: async () => ({ rows: [] }),
+  }
+  const ok = await commitConversionIfMaterialActive(pool, 1, 2, {
+    pdfKey: 'k/pdf',
+    thumbKey: 'k/thumb',
+    pageCount: 1,
+  })
+  assert.equal(ok, false)
 })

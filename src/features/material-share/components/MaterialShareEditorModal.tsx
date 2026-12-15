@@ -114,9 +114,12 @@ export function MaterialShareEditorModal({
     return () => window.clearInterval(id)
   }, [open, materialId, token, needsPoll])
 
+  const uploadReady = Boolean(materialId) && !loading && detail != null
+
   const validateUpload = (incoming: File[]): string | null => {
     if (!settings) return '설정을 불러오지 못했습니다.'
-    if (!detail) return '자료를 먼저 저장해 주세요.'
+    if (!materialId) return '자료를 먼저 저장해 주세요.'
+    if (loading || !detail) return '자료 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.'
     const maxFiles = settings.maxFilesPerMaterial
     const maxFileBytes = settings.maxFileBytes
     const quota = settings.perUserQuotaBytes
@@ -331,10 +334,10 @@ export function MaterialShareEditorModal({
             <FormButton
               variant="secondary"
               size="sm"
-              disabled={uploadBusy || !settings?.enabled}
+              disabled={uploadBusy || !settings?.enabled || !uploadReady}
               onClick={() => fileInputRef.current?.click()}
             >
-              파일 추가
+              {uploadBusy ? '업로드 중…' : loading && materialId ? '불러오는 중…' : '파일 추가'}
             </FormButton>
             <input
               ref={fileInputRef}
@@ -350,6 +353,7 @@ export function MaterialShareEditorModal({
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
+              if (!uploadReady || uploadBusy) return
               void handleFilesSelected(e.dataTransfer.files)
             }}
           >

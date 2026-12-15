@@ -10,6 +10,7 @@ import { generateMaterialShareToken, normalizeMaterialShareToken } from './mater
 import {
   deleteMaterialShareObjectsBestEffort,
   getMaterialShareObjectBuffer,
+  pipeMaterialShareObjectToResponse,
   putMaterialShareObject,
 } from './materialShareR2.js'
 import { loadMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
@@ -153,7 +154,7 @@ export function mapMaterialListItem(req, row) {
     viewCount: Number(row.view_count) || 0,
     fileCount: Number(row.file_count) || 0,
     totalBytes: Number(row.total_bytes) || 0,
-    coverThumbUrl: token ? buildMaterialShareOgImageUrl(req, token) : null,
+    coverThumbUrl: row.id ? `/api/material-shares/${row.id}/cover-thumb.jpg` : null,
     shareUrl: token ? buildMaterialSharePageUrl(req, token) : null,
     shareToken: token,
     createdAt: row.created_at,
@@ -382,10 +383,7 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
     throw Object.assign(new Error('저장 용량 한도를 초과합니다.'), { httpStatus: 400 })
   }
 
-  const created = []
-  let sortOrder = existingCount
-  let totalAdded = 0
-
+  const prepared = []
   for (const upload of uploads) {
     const diskPath = upload.path
     let buf
@@ -405,87 +403,111 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
     if (!isKindAllowedBySettings(classified.kind, settings.allowedTypes)) {
       throw Object.assign(new Error('허용되지 않는 파일 유형입니다.'), { httpStatus: 400 })
     }
+    prepared.push({ upload, buf, classified })
+  }
 
-    const conversionStatus =
-      classified.kind === 'office' ? 'pending' : 'none'
-    const { rows: inserted } = await pool.query(
-      `INSERT INTO material_share_files (
-        material_id, owner_user_id, kind, original_name, mime_type, ext, size_bytes,
-        storage_key, sort_order, conversion_status
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-      RETURNING *`,
-      [
-        materialId,
-        userId,
-        classified.kind,
-        String(upload.originalname ?? 'file').slice(0, 255),
-        classified.mimeType,
-        classified.ext,
-        buf.length,
-        'pending',
-        sortOrder,
-        conversionStatus,
-      ],
-    )
-    const fileRow = inserted[0]
-    sortOrder += 1
-    const storageKey = buildMaterialShareObjectKey({
-      ownerUserId: userId,
-      materialId,
-      fileId: fileRow.id,
-      ext: classified.ext,
-      variant: 'original',
-    })
-    await putMaterialShareObject(storageKey, buf, classified.mimeType)
+  const client = await pool.connect()
+  const uploadedKeys = []
+  const insertedFileIds = []
+  let totalAdded = 0
+  let sortOrder = existingCount
 
-    let thumbKey = null
-    let pageCount = null
-    if (classified.kind === 'image' || classified.kind === 'pdf') {
-      try {
-        const thumbBuf = await buildMaterialShareThumb(buf, classified.mimeType)
-        thumbKey = buildMaterialShareObjectKey({
-          ownerUserId: userId,
+  try {
+    await client.query('BEGIN')
+    const createdRows = []
+
+    for (const item of prepared) {
+      const { buf, classified, upload } = item
+      const conversionStatus = classified.kind === 'office' ? 'pending' : 'none'
+      const { rows: inserted } = await client.query(
+        `INSERT INTO material_share_files (
+          material_id, owner_user_id, kind, original_name, mime_type, ext, size_bytes,
+          storage_key, sort_order, conversion_status
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        RETURNING *`,
+        [
           materialId,
-          fileId: fileRow.id,
-          variant: 'thumb.jpg',
-        })
-        await putMaterialShareObject(thumbKey, thumbBuf, 'image/jpeg')
-      } catch {
-        /* thumb optional */
-      }
-      if (classified.kind === 'pdf') {
+          userId,
+          classified.kind,
+          String(upload.originalname ?? 'file').slice(0, 255),
+          classified.mimeType,
+          classified.ext,
+          buf.length,
+          'pending',
+          sortOrder,
+          conversionStatus,
+        ],
+      )
+      const fileRow = inserted[0]
+      insertedFileIds.push(fileRow.id)
+      sortOrder += 1
+
+      const storageKey = buildMaterialShareObjectKey({
+        ownerUserId: userId,
+        materialId,
+        fileId: fileRow.id,
+        ext: classified.ext,
+        variant: 'original',
+      })
+      await putMaterialShareObject(storageKey, buf, classified.mimeType)
+      uploadedKeys.push(storageKey)
+
+      let thumbKey = null
+      let pageCount = null
+      if (classified.kind === 'image' || classified.kind === 'pdf') {
         try {
-          pageCount = await countPdfPages(buf)
+          const thumbBuf = await buildMaterialShareThumb(buf, classified.mimeType)
+          thumbKey = buildMaterialShareObjectKey({
+            ownerUserId: userId,
+            materialId,
+            fileId: fileRow.id,
+            variant: 'thumb.jpg',
+          })
+          await putMaterialShareObject(thumbKey, thumbBuf, 'image/jpeg')
+          uploadedKeys.push(thumbKey)
         } catch {
+          /* thumb optional */
+        }
+        if (classified.kind === 'pdf') {
+          try {
+            pageCount = await countPdfPages(buf)
+          } catch {
+            pageCount = 1
+          }
+        } else {
           pageCount = 1
         }
-      } else {
-        pageCount = 1
       }
+
+      const { rows: updated } = await client.query(
+        `UPDATE material_share_files SET
+          storage_key = $2,
+          thumb_storage_key = $3,
+          page_count = $4,
+          updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [fileRow.id, storageKey, thumbKey, pageCount],
+      )
+      totalAdded += buf.length
+      createdRows.push(updated[0])
     }
 
-    const { rows: updated } = await pool.query(
-      `UPDATE material_share_files SET
-        storage_key = $2,
-        thumb_storage_key = $3,
-        page_count = $4,
-        updated_at = NOW()
-       WHERE id = $1
-       RETURNING *`,
-      [fileRow.id, storageKey, thumbKey, pageCount],
-    )
-    totalAdded += buf.length
-    created.push(updated[0])
+    if (totalAdded > 0) {
+      await client.query(
+        `UPDATE material_shares SET total_bytes = total_bytes + $2, updated_at = NOW() WHERE id = $1`,
+        [materialId, totalAdded],
+      )
+    }
+    await client.query('COMMIT')
+    return createdRows.map((row) => mapOwnerFileRow(row, materialId))
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {})
+    await deleteMaterialShareObjectsBestEffort(uploadedKeys)
+    throw err
+  } finally {
+    client.release()
   }
-
-  if (totalAdded > 0) {
-    await pool.query(
-      `UPDATE material_shares SET total_bytes = total_bytes + $2, updated_at = NOW() WHERE id = $1`,
-      [materialId, totalAdded],
-    )
-  }
-
-  return created.map((row) => mapOwnerFileRow(row, materialId))
 }
 
 /**
@@ -567,14 +589,12 @@ export async function retryMaterialShareConversion(pool, userId, materialId, fil
   if (file.conversion_status !== 'failed') {
     throw Object.assign(new Error('실패한 변환만 다시 시도할 수 있습니다.'), { httpStatus: 400 })
   }
-  if (Number(file.conversion_attempts) >= 3) {
-    throw Object.assign(new Error('변환 시도 횟수를 초과했습니다.'), { httpStatus: 400 })
-  }
   const { rows: updated } = await pool.query(
     `UPDATE material_share_files SET
       conversion_status = 'pending',
       conversion_error = NULL,
       conversion_locked_at = NULL,
+      conversion_attempts = 0,
       updated_at = NOW()
      WHERE id = $1
      RETURNING *`,
@@ -690,7 +710,30 @@ export function pickPublicContentKey(file) {
 export async function resolveOgThumbFile(pool, token) {
   const resolved = await resolvePublicMaterialShare(pool, token, {})
   if (resolved.status !== 'ok') return null
-  const { material, files } = resolved
+  return pickCoverThumbFromFileRows(resolved.material, resolved.files)
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {string} userId
+ * @param {number} materialId
+ */
+export async function resolveOwnerCoverThumbFile(pool, userId, materialId) {
+  const material = await loadOwnedMaterialRow(pool, userId, materialId)
+  if (!material) return null
+  const { rows: files } = await pool.query(
+    `SELECT id, kind, thumb_storage_key, sort_order
+     FROM material_share_files WHERE material_id = $1 ORDER BY sort_order, id`,
+    [materialId],
+  )
+  return pickCoverThumbFromFileRows(material, files)
+}
+
+/**
+ * @param {object} material
+ * @param {Array<{ id: number, thumb_storage_key?: string | null }>} files
+ */
+function pickCoverThumbFromFileRows(material, files) {
   let cover = null
   if (material.cover_file_id) {
     cover = files.find((f) => Number(f.id) === Number(material.cover_file_id))
@@ -700,6 +743,17 @@ export async function resolveOgThumbFile(pool, token) {
     if (f.thumb_storage_key) return f
   }
   return null
+}
+
+/**
+ * @param {import('express').Response} res
+ * @param {import('express').Request} req
+ * @param {object} opts
+ */
+export async function streamMaterialShareFileContent(res, req, opts) {
+  const { key, fileName, mimeType, download, allowDownload } = opts
+  applyPublicFileStreamHeaders(res, { download, allowDownload, fileName, mimeType })
+  await pipeMaterialShareObjectToResponse(res, key, { rangeHeader: req.headers.range })
 }
 
 /**

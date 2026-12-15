@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { unlink } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -6,7 +7,6 @@ import multer from 'multer'
 
 import {
   addMaterialShareFiles,
-  applyPublicFileStreamHeaders,
   assertPublicPayloadSafe,
   createMaterialShare,
   deleteMaterialShare,
@@ -21,15 +21,17 @@ import {
   pickPublicContentKey,
   resolveMaterialShareOwner,
   resolveOgThumbFile,
+  resolveOwnerCoverThumbFile,
   resolvePublicMaterialFile,
   resolvePublicMaterialShare,
   retryMaterialShareConversion,
+  streamMaterialShareFileContent,
   reorderMaterialShareFiles,
   sanitizeMaterialShareHtml,
   MATERIAL_SHARE_HTML_CSP,
   toPublicFileItem,
 } from './materialShareService.js'
-import { getMaterialShareObjectBuffer } from './materialShareR2.js'
+import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './materialShareR2.js'
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
 import { buildMaterialShareOgImageUrl } from './materialSharePublicMeta.js'
 import { startMaterialShareConversionWorker } from './materialShareConversionWorker.js'
@@ -181,7 +183,14 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       const settings = await loadMaterialShareSettings(pool)
       const upload = makeUpload(settings.maxFileBytes)
       upload.array('files', settings.maxFilesPerMaterial)(req, res, async (err) => {
+        const tempPaths = (Array.isArray(req.files) ? req.files : []).map((f) => f.path)
+        const cleanupTemps = async () => {
+          for (const p of tempPaths) {
+            await unlink(p).catch(() => {})
+          }
+        }
         if (err) {
+          await cleanupTemps()
           const status = err instanceof multer.MulterError ? 400 : 500
           res.status(status).json({ message: err.message || '업로드에 실패했습니다.' })
           return
@@ -189,6 +198,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         try {
           const files = Array.isArray(req.files) ? req.files : []
           if (!files.length) {
+            await cleanupTemps()
             res.status(400).json({ message: '업로드할 파일을 선택해 주세요.' })
             return
           }
@@ -204,6 +214,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
           )
           res.status(201).json({ files: created })
         } catch (error) {
+          await cleanupTemps()
           if (error?.httpStatus) {
             res.status(error.httpStatus).json({ message: error.message })
             return
@@ -291,6 +302,35 @@ export function registerMaterialShareApi(apiRouter, ctx) {
     },
   )
 
+  apiRouter.get('/material-shares/:id/cover-thumb.jpg', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      if (!materialId) {
+        res.status(404).end()
+        return
+      }
+      const thumbFile = await resolveOwnerCoverThumbFile(pool, owner.userId, materialId)
+      if (!thumbFile?.thumb_storage_key) {
+        res.status(404).end()
+        return
+      }
+      res.setHeader('Content-Type', 'image/jpeg')
+      res.setHeader('Cache-Control', 'private, max-age=300')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      await streamMaterialShareFileContent(res, req, {
+        key: thumbFile.thumb_storage_key,
+        fileName: 'cover.jpg',
+        mimeType: 'image/jpeg',
+        download: false,
+        allowDownload: false,
+      })
+    } catch {
+      res.status(404).end()
+    }
+  })
+
   apiRouter.get('/material-shares/:id/files/:fileId/content', requireAuth, async (req, res) => {
     try {
       const owner = resolveMaterialShareOwner(req, res)
@@ -316,7 +356,9 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         return
       }
       if (file.kind === 'html') {
-        const buf = await getMaterialShareObjectBuffer(file.storage_key)
+        const buf = await getMaterialShareObjectBuffer(file.storage_key, {
+          maxBytes: MATERIAL_SHARE_MAX_READ_BYTES,
+        })
         res.setHeader('Content-Type', 'text/html; charset=utf-8')
         res.setHeader('Cache-Control', 'private, no-store')
         res.send(buf.toString('utf8'))
@@ -327,14 +369,13 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         res.status(409).json({ message: '아직 열람할 수 없는 파일입니다.' })
         return
       }
-      const buf = await getMaterialShareObjectBuffer(content.key)
-      applyPublicFileStreamHeaders(res, {
-        download: false,
-        allowDownload: false,
+      await streamMaterialShareFileContent(res, req, {
+        key: content.key,
         fileName: content.name,
         mimeType: content.mimeType,
+        download: false,
+        allowDownload: false,
       })
-      res.send(buf)
     } catch (error) {
       if (error?.httpStatus) {
         res.status(error.httpStatus).json({ message: error.message })
@@ -432,15 +473,14 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         res.status(409).send('Not ready')
         return
       }
-      const buf = await getMaterialShareObjectBuffer(content.key)
       const download = String(req.query.download ?? '') === '1'
-      applyPublicFileStreamHeaders(res, {
-        download,
-        allowDownload: Boolean(resolved.material.allow_download),
+      await streamMaterialShareFileContent(res, req, {
+        key: content.key,
         fileName: content.name,
         mimeType: content.mimeType,
+        download,
+        allowDownload: Boolean(resolved.material.allow_download),
       })
-      res.send(buf)
     } catch (error) {
       if (error?.httpStatus === 404) {
         res.status(404).send('Not found')
@@ -462,7 +502,10 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         res.status(404).send('Not found')
         return
       }
-      const buf = await getMaterialShareObjectBuffer(resolved.file.storage_key)
+      const settings = await loadMaterialShareSettings(pool)
+      const buf = await getMaterialShareObjectBuffer(resolved.file.storage_key, {
+        maxBytes: settings.maxFileBytes,
+      })
       const html = sanitizeMaterialShareHtml(buf.toString('utf8'))
       res.status(200)
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -486,10 +529,16 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       }
       const thumbFile = await resolveOgThumbFile(pool, token)
       if (thumbFile?.thumb_storage_key) {
-        const buf = await getMaterialShareObjectBuffer(thumbFile.thumb_storage_key)
         res.setHeader('Content-Type', 'image/jpeg')
         res.setHeader('Cache-Control', 'public, max-age=600')
-        res.send(buf)
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        await streamMaterialShareFileContent(res, req, {
+          key: thumbFile.thumb_storage_key,
+          fileName: 'og.jpg',
+          mimeType: 'image/jpeg',
+          download: false,
+          allowDownload: false,
+        })
         return
       }
       const iconPath = path.join(process.cwd(), 'public', 'icon.png')

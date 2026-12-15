@@ -7,6 +7,7 @@ import {
   assertPublicPayloadSafe,
   getUserUsage,
   loadOwnedMaterialRow,
+  mapMaterialListItem,
   toPublicFileItem,
 } from './materialShareService.js'
 
@@ -60,6 +61,31 @@ test('usage sums only non-deleted materials', async () => {
   const usage = await getUserUsage(pool, 'u1')
   assert.equal(usage.materialCount, 2)
   assert.match(sql, /deleted_at IS NULL/)
+})
+
+test('list cover thumb uses owner API not public og', () => {
+  const item = mapMaterialListItem(
+    {
+      protocol: 'https',
+      headers: {},
+      get: (name) => (name === 'host' ? 'example.com' : undefined),
+    },
+    {
+      id: 42,
+      title: 't',
+      description: '',
+      is_active: false,
+      allow_download: false,
+      view_count: 0,
+      file_count: 0,
+      total_bytes: 0,
+      share_token: 'secret-tok',
+      created_at: null,
+      updated_at: null,
+    },
+  )
+  assert.equal(item.coverThumbUrl, '/api/material-shares/42/cover-thumb.jpg')
+  assert.doesNotMatch(String(item.coverThumbUrl), /public/)
 })
 
 test('download flag sets attachment disposition when allowed', () => {

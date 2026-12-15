@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import FormButton from '../../../../components/form/FormButton'
 import { resolveApiUrl } from '../../../../lib/apiClient'
 import { OverlayToast } from '../../../../components/OverlayToast'
@@ -9,6 +11,41 @@ import '../../material-share.css'
 
 type Props = MaterialSharesViewProps & {
   platformClass: 'material-shares-page--pc' | 'material-shares-page--mobile'
+}
+
+function OwnerCoverThumb({ materialId, token }: { materialId: string; token: string | null }) {
+  const [src, setSrc] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!token) {
+      setSrc(null)
+      return
+    }
+    let objectUrl: string | null = null
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch(resolveApiUrl(`/api/material-shares/${materialId}/cover-thumb.jpg`), {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok || cancelled) return
+        const blob = await res.blob()
+        objectUrl = URL.createObjectURL(blob)
+        if (!cancelled) setSrc(objectUrl)
+      } catch {
+        /* ignore */
+      }
+    })()
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [materialId, token])
+
+  if (!src) {
+    return <div className="material-shares-card__thumb material-shares-card__thumb--empty">미리보기 없음</div>
+  }
+  return <img className="material-shares-card__thumb" src={src} alt="" loading="lazy" />
 }
 
 export function MaterialSharesListBody({
@@ -73,12 +110,7 @@ export function MaterialSharesListBody({
         {state.items.map((item) => (
           <article key={item.id} className="material-shares-card" data-testid="material-share-card">
             {item.coverThumbUrl ? (
-              <img
-                className="material-shares-card__thumb"
-                src={item.coverThumbUrl.startsWith('http') ? item.coverThumbUrl : resolveApiUrl(item.coverThumbUrl)}
-                alt=""
-                loading="lazy"
-              />
+              <OwnerCoverThumb materialId={item.id} token={token} />
             ) : (
               <div className="material-shares-card__thumb material-shares-card__thumb--empty">미리보기 없음</div>
             )}

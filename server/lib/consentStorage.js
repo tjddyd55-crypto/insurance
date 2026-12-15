@@ -1,4 +1,5 @@
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   DeleteObjectCommand,
@@ -290,6 +291,117 @@ export async function consentGetBuffer(key, options = {}) {
 
   const { promiseWithTimeout } = await import('./promiseWithTimeout.js')
   return promiseWithTimeout(readTask(), timeoutMs, 'consentGetBuffer')
+}
+
+/**
+ * 객체 크기(bytes). 없으면 null.
+ * @param {string} key
+ */
+export async function consentHeadObjectSize(key) {
+  const c = r2Credentials()
+  const client = getS3()
+  if (client && c) {
+    const out = await client.send(
+      new HeadObjectCommand({
+        Bucket: c.bucket,
+        Key: key,
+      }),
+    )
+    const len = out.ContentLength
+    return typeof len === 'number' && len >= 0 ? len : null
+  }
+  const full = path.join(LOCAL_ROOT, key)
+  try {
+    const st = await stat(full)
+    return st.size
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 스트리밍 GET (Range 지원). R2 Body 또는 로컬 ReadStream.
+ * @param {string} key
+ * @param {{ range?: string }} [options]
+ * @returns {Promise<{ stream: import('stream').Readable, statusCode: number, contentLength?: number, contentRange?: string, contentType?: string, totalSize?: number }>}
+ */
+export async function consentOpenObjectStream(key, options = {}) {
+  const range = options.range?.trim() || undefined
+  const c = r2Credentials()
+  const client = getS3()
+  if (client && c) {
+    const out = await client.send(
+      new GetObjectCommand({
+        Bucket: c.bucket,
+        Key: key,
+        ...(range ? { Range: range } : {}),
+      }),
+    )
+    if (!out.Body) {
+      throw new Error('empty object body')
+    }
+    const statusCode = range ? 206 : 200
+    return {
+      stream: out.Body,
+      statusCode,
+      contentLength: out.ContentLength,
+      contentRange: out.ContentRange,
+      contentType: out.ContentType,
+      totalSize: out.ContentLength,
+    }
+  }
+  const full = path.join(LOCAL_ROOT, key)
+  const st = await stat(full)
+  const totalSize = st.size
+  if (!range) {
+    return {
+      stream: createReadStream(full),
+      statusCode: 200,
+      contentLength: totalSize,
+      totalSize,
+    }
+  }
+  const parsed = parseHttpByteRange(range, totalSize)
+  if (!parsed) {
+    const err = new Error('invalid range')
+    err.code = 'INVALID_RANGE'
+    throw err
+  }
+  const { start, end, size } = parsed
+  return {
+    stream: createReadStream(full, { start, end }),
+    statusCode: 206,
+    contentLength: size,
+    contentRange: `bytes ${start}-${end}/${totalSize}`,
+    totalSize,
+  }
+}
+
+/**
+ * @param {string} rangeHeader
+ * @param {number} totalSize
+ */
+export function parseHttpByteRange(rangeHeader, totalSize) {
+  if (!rangeHeader?.startsWith('bytes=')) return null
+  const spec = rangeHeader.slice(6).trim().split(',')[0]?.trim()
+  const m = /^(\d*)-(\d*)$/.exec(spec ?? '')
+  if (!m) return null
+  let start
+  let end
+  if (m[1] === '') {
+    const suffix = parseInt(m[2], 10)
+    if (!Number.isFinite(suffix) || suffix < 1) return null
+    start = Math.max(0, totalSize - suffix)
+    end = totalSize - 1
+  } else {
+    start = parseInt(m[1], 10)
+    end = m[2] === '' ? totalSize - 1 : parseInt(m[2], 10)
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start || start >= totalSize) {
+    return null
+  }
+  end = Math.min(end, totalSize - 1)
+  return { start, end, size: end - start + 1 }
 }
 
 /**

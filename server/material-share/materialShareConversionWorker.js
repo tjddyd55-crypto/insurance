@@ -5,12 +5,16 @@ import path from 'node:path'
 import { PDFDocument } from 'pdf-lib'
 
 import { buildMaterialShareObjectKey } from './materialShareStorageKeys.js'
-import { getMaterialShareObjectBuffer, putMaterialShareObject } from './materialShareR2.js'
+import {
+  deleteMaterialShareObjectsBestEffort,
+  getMaterialShareObjectBuffer,
+  putMaterialShareObject,
+} from './materialShareR2.js'
 import { buildMaterialShareThumb } from './materialShareThumbs.js'
 import { loadMaterialShareSettings } from './materialShareSettings.js'
 
 const STALE_PROCESSING_MS = 10 * 60 * 1000
-const MAX_ATTEMPTS = 3
+export const MAX_ATTEMPTS = 3
 const MAX_OUTPUT_PDF_BYTES = 100 * 1024 * 1024
 const MAX_PAGES = 300
 const DEFAULT_TIMEOUT_MS = Number(process.env.MATERIAL_SHARE_CONVERT_TIMEOUT_MS) || 120_000
@@ -21,13 +25,20 @@ const DEFAULT_TIMEOUT_MS = Number(process.env.MATERIAL_SHARE_CONVERT_TIMEOUT_MS)
 export async function reclaimStaleProcessingJobs(pool) {
   await pool.query(
     `UPDATE material_share_files SET
-      conversion_status = 'pending',
+      conversion_status = CASE
+        WHEN conversion_attempts >= $2 THEN 'failed'
+        ELSE 'pending'
+      END,
+      conversion_error = CASE
+        WHEN conversion_attempts >= $2 THEN COALESCE(conversion_error, '변환 작업이 중단되었습니다. 다시 시도해 주세요.')
+        ELSE conversion_error
+      END,
       conversion_locked_at = NULL,
       updated_at = NOW()
      WHERE conversion_status = 'processing'
        AND conversion_locked_at IS NOT NULL
        AND conversion_locked_at < NOW() - ($1::INT * INTERVAL '1 millisecond')`,
-    [STALE_PROCESSING_MS],
+    [STALE_PROCESSING_MS, MAX_ATTEMPTS],
   )
 }
 
@@ -95,6 +106,34 @@ export async function finishConversionJob(pool, fileId, status, error, extra = {
       extra.pageCount ?? null,
     ],
   )
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {number} materialId
+ * @param {number} fileId
+ * @param {{ pdfKey: string, thumbKey: string | null, pageCount: number }} artifacts
+ * @returns {Promise<boolean>} true if committed
+ */
+export async function commitConversionIfMaterialActive(pool, materialId, fileId, artifacts) {
+  const { rows } = await pool.query(
+    `UPDATE material_share_files SET
+      conversion_status = 'done',
+      conversion_error = NULL,
+      pdf_storage_key = $3,
+      thumb_storage_key = $4,
+      page_count = $5,
+      conversion_locked_at = NULL,
+      updated_at = NOW()
+     WHERE id = $2
+       AND EXISTS (
+         SELECT 1 FROM material_shares m
+         WHERE m.id = $1 AND m.deleted_at IS NULL
+       )
+     RETURNING id`,
+    [materialId, fileId, artifacts.pdfKey, artifacts.thumbKey, artifacts.pageCount],
+  )
+  return rows.length > 0
 }
 
 /**
@@ -168,6 +207,16 @@ export function runSofficeConvert(inputPath, outDir, profileDir, timeoutMs = DEF
   })
 }
 
+async function failConversionAfterJobError(pool, job, message, log) {
+  const attempts = Number(job.conversion_attempts) || 0
+  const finalStatus = attempts >= MAX_ATTEMPTS ? 'failed' : 'pending'
+  try {
+    await finishConversionJob(pool, job.id, finalStatus, message)
+  } catch (finishErr) {
+    log.error?.('[material-share] finishConversionJob after error', finishErr)
+  }
+}
+
 /**
  * @param {import('pg').Pool} pool
  * @param {object} job
@@ -176,14 +225,17 @@ export function runSofficeConvert(inputPath, outDir, profileDir, timeoutMs = DEF
 export async function processMaterialShareConversionJob(pool, job, opts = {}) {
   const log = opts.log ?? console
   const settings = await loadMaterialShareSettings(pool)
+  const readMaxBytes = Math.max(settings.maxFileBytes, MAX_OUTPUT_PDF_BYTES)
   const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'ms-conv-'))
   const profileDir = path.join(tmpRoot, 'profile')
   const outDir = path.join(tmpRoot, 'out')
+  const writtenKeys = []
+
   try {
     await mkdir(profileDir, { recursive: true })
     await mkdir(outDir, { recursive: true })
 
-    const original = await getMaterialShareObjectBuffer(job.storage_key)
+    const original = await getMaterialShareObjectBuffer(job.storage_key, { maxBytes: readMaxBytes })
     if (original.length > settings.maxFileBytes) {
       await finishConversionJob(pool, job.id, 'failed', '파일 크기가 한도를 초과합니다.')
       return
@@ -203,9 +255,7 @@ export async function processMaterialShareConversionJob(pool, job, opts = {}) {
           : err?.code === 'ENOENT'
             ? '문서 변환 엔진이 설치되어 있지 않습니다'
             : '문서 변환에 실패했습니다'
-      const attempts = Number(job.conversion_attempts) || 0
-      const finalStatus = attempts >= MAX_ATTEMPTS ? 'failed' : 'failed'
-      await finishConversionJob(pool, job.id, finalStatus, msg)
+      await failConversionAfterJobError(pool, job, msg, log)
       return
     }
 
@@ -237,11 +287,12 @@ export async function processMaterialShareConversionJob(pool, job, opts = {}) {
     }
 
     const { rows: matRows } = await pool.query(
-      `SELECT owner_user_id, id AS material_id FROM material_shares WHERE id = $1`,
+      `SELECT owner_user_id, id AS material_id, deleted_at
+       FROM material_shares WHERE id = $1`,
       [job.material_id],
     )
     const mat = matRows[0]
-    if (!mat) {
+    if (!mat || mat.deleted_at) {
       await finishConversionJob(pool, job.id, 'failed', '자료를 찾을 수 없습니다.')
       return
     }
@@ -253,6 +304,7 @@ export async function processMaterialShareConversionJob(pool, job, opts = {}) {
       variant: 'converted.pdf',
     })
     await putMaterialShareObject(pdfKey, pdfBuf, 'application/pdf')
+    writtenKeys.push(pdfKey)
 
     let thumbKey = null
     try {
@@ -264,15 +316,27 @@ export async function processMaterialShareConversionJob(pool, job, opts = {}) {
         variant: 'thumb.jpg',
       })
       await putMaterialShareObject(thumbKey, thumbBuf, 'image/jpeg')
+      writtenKeys.push(thumbKey)
     } catch (thumbErr) {
       log.warn?.('[material-share] conversion thumb failed', thumbErr)
     }
 
-    await finishConversionJob(pool, job.id, 'done', null, {
+    const committed = await commitConversionIfMaterialActive(pool, mat.material_id, job.id, {
       pdfKey,
       thumbKey,
       pageCount,
     })
+    if (!committed) {
+      await deleteMaterialShareObjectsBestEffort(writtenKeys, log)
+      await finishConversionJob(pool, job.id, 'failed', '자료가 삭제되어 변환 결과를 저장하지 않았습니다.')
+    }
+  } catch (err) {
+    log.error?.('[material-share] conversion job error', err)
+    if (writtenKeys.length) {
+      await deleteMaterialShareObjectsBestEffort(writtenKeys, log)
+    }
+    const msg = err instanceof Error ? err.message : '변환 중 오류가 발생했습니다.'
+    await failConversionAfterJobError(pool, job, msg, log)
   } finally {
     await rm(tmpRoot, { recursive: true, force: true }).catch(() => {})
   }

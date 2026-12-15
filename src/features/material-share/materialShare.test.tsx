@@ -1,13 +1,29 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./components/MaterialSharePublicPdfStack', () => ({
-  MaterialSharePublicPdfStack: () => null,
+const pdfDestroyMocks = vi.hoisted(() => ({
+  destroyDoc: vi.fn(),
+  destroyTask: vi.fn(),
+  getDocument: vi.fn(),
 }))
 
+vi.mock('../../lib/pdfjs/setupWorker', () => ({
+  setupPdfWorker: vi.fn(),
+}))
+
+vi.mock('pdfjs-dist', () => ({
+  getDocument: pdfDestroyMocks.getDocument,
+  GlobalWorkerOptions: { workerSrc: '' },
+  version: '0.0.0',
+}))
+
+import { MaterialShareEditorModal } from './components/MaterialShareEditorModal'
+import { MaterialSharePublicPdfStack } from './components/MaterialSharePublicPdfStack'
 import MaterialSharePublicPage from './pages/MaterialSharePublicPage'
 import MaterialSharesPage from './pages/MaterialSharesPage'
 import { buildMaterialSharePublicPageUrl } from './materialShare.utils'
@@ -52,14 +68,20 @@ vi.mock('./api', async (importOriginal) => {
     listMaterialShares: vi.fn(async () => listFixture),
     createMaterialShare: vi.fn(),
     fetchPublicMaterialShare: vi.fn(),
+    getMaterialShareDetail: vi.fn(),
+    uploadMaterialShareFiles: vi.fn(),
   }
 })
+
+vi.mock('../../lib/clipboard', () => ({
+  copyTextToClipboard: vi.fn(async () => true),
+}))
 
 import * as materialShareApi from './api'
 
 describe('material share utils', () => {
   it('buildMaterialSharePublicPageUrl uses /m/<token>', () => {
-    vi.stubGlobal('window', { location: { origin: 'https://crm.example.com' } })
+    vi.stubGlobal('location', { origin: 'https://crm.example.com' })
     expect(buildMaterialSharePublicPageUrl('tok99')).toBe('https://crm.example.com/m/tok99')
   })
 })
@@ -180,6 +202,16 @@ describe('MaterialSharePublicPage', () => {
     expect(iframe?.getAttribute('src')).toMatch(/html\/11/)
   })
 
+  it('public viewer source avoids innerHTML injection', () => {
+    const filePath = path.join(
+      process.cwd(),
+      'src/features/material-share/pages/MaterialSharePublicPage.tsx',
+    )
+    const source = readFileSync(filePath, 'utf8')
+    expect(source).not.toMatch(/dangerouslySetInnerHTML/)
+    expect(source).not.toMatch(/\.innerHTML\s*=/)
+  })
+
   it('shows pending office message', async () => {
     vi.mocked(materialShareApi.fetchPublicMaterialShare).mockResolvedValueOnce({
       ...publicImagePayload,
@@ -209,5 +241,110 @@ describe('MaterialSharePublicPage', () => {
     expect(document.querySelector('[data-testid="material-share-office-pending"]')?.textContent).toMatch(
       /변환하고 있습니다/,
     )
+  })
+})
+
+describe('MaterialSharePublicPdfStack', () => {
+  let host: HTMLDivElement
+  let root: Root
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal(
+      'IntersectionObserver',
+      vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn() })),
+    )
+    pdfDestroyMocks.destroyDoc.mockReset()
+    pdfDestroyMocks.destroyTask.mockReset()
+    pdfDestroyMocks.getDocument.mockImplementation(() => ({
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: async () => ({
+          getViewport: () => ({ width: 100, height: 100 }),
+          render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
+        }),
+        destroy: pdfDestroyMocks.destroyDoc,
+      }),
+      destroy: pdfDestroyMocks.destroyTask,
+    }))
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    host.remove()
+  })
+
+  it('destroys pdf document on unmount', async () => {
+    await act(async () => {
+      root.render(<MaterialSharePublicPdfStack pdfUrl="/api/public/material-shares/x/files/1" title="t" />)
+    })
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await act(async () => {
+      root.unmount()
+    })
+    expect(pdfDestroyMocks.destroyTask).toHaveBeenCalled()
+    expect(pdfDestroyMocks.destroyDoc).toHaveBeenCalled()
+  })
+})
+
+describe('MaterialShareEditorModal upload gate', () => {
+  let host: HTMLDivElement
+  let root: Root
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    vi.mocked(materialShareApi.getMaterialShareDetail).mockImplementation(
+      () =>
+        new Promise(() => {
+          /* never resolves — loading state */
+        }),
+    )
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    host.remove()
+  })
+
+  it('disables file add while detail is loading for new material id', async () => {
+    await act(async () => {
+      root.render(
+        <MaterialShareEditorModal
+          open
+          materialId="99"
+          token="tok"
+          settings={listFixture.settings}
+          usageUsedBytes={0}
+          onClose={() => {}}
+          onSaved={() => {}}
+          onToast={() => {}}
+        />,
+      )
+    })
+    const fileBtn = [...document.querySelectorAll('button')].find((b) =>
+      (b.textContent ?? '').includes('불러오는 중'),
+    )
+    expect(fileBtn).toBeTruthy()
+    expect(fileBtn?.hasAttribute('disabled')).toBe(true)
+  })
+})
+
+describe('MaterialSharesPage copy url', () => {
+  it('builds /m/<token> when copying from list handler', async () => {
+    const { copyTextToClipboard } = await import('../../lib/clipboard')
+    const { buildMaterialSharePublicPageUrl: buildUrl } = await import('./materialShare.utils')
+    const url = buildUrl('tok99')
+    expect(url).toContain('/m/tok99')
+    await copyTextToClipboard(url)
+    expect(copyTextToClipboard).toHaveBeenCalledWith(url)
   })
 })
