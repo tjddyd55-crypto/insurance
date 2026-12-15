@@ -91,6 +91,7 @@ import { registerCustomerCustomFieldsApi } from './apis/customerCustomFieldsApi.
 import { registerCustomerMapApi } from './apis/customerMapApi.js'
 import { registerCustomerRegionApi } from './apis/registerCustomerRegionApi.js'
 import { registerReminderCalendarApi } from './apis/registerReminderCalendarApi.js'
+import { registerWorkDashboardApi } from './work-dashboard/registerWorkDashboardApi.js'
 import { registerScheduleApi } from './apis/registerScheduleApi.js'
 import { registerScheduleViewPrefsApi } from './apis/registerScheduleViewPrefsApi.js'
 import { registerEducationScheduleApi } from './apis/registerEducationScheduleApi.js'
@@ -1828,6 +1829,7 @@ registerCustomerCarsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCustomerSpecialDatesApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCustomerRegionApi(apiRouter, { pool, requireAuth, handleDbError })
 registerReminderCalendarApi(apiRouter, { pool, requireAuth, handleDbError })
+registerWorkDashboardApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleViewPrefsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerOnefcScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
