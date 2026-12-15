@@ -21,6 +21,14 @@ export type MaterialShareClientSettings = {
   perUserQuotaBytes: number
 }
 
+export type MaterialShareEffectiveThumb = {
+  fileId: string | null
+  status: 'ready' | 'generating' | 'failed' | 'none'
+  url: string | null
+  isManual: boolean
+  error?: string | null
+}
+
 export type MaterialShareListItem = {
   id: string
   title: string
@@ -31,6 +39,7 @@ export type MaterialShareListItem = {
   fileCount: number
   totalBytes: number
   coverThumbUrl: string | null
+  effectiveThumb: MaterialShareEffectiveThumb
   shareUrl: string | null
   shareToken: string
   createdAt: string
@@ -61,6 +70,8 @@ export type MaterialShareOwnerFile = {
   conversionError: string | null
   pageCount: number | null
   hasThumb: boolean
+  thumbStatus: 'ready' | 'generating' | 'failed' | 'none'
+  thumbError: string | null
   ownerPreviewPath: string
 }
 
@@ -73,6 +84,7 @@ export type MaterialShareDetail = {
   viewCount: number
   totalBytes: number
   coverFileId: string | null
+  effectiveThumb: MaterialShareEffectiveThumb
   shareUrl: string | null
   shareToken: string
   createdAt: string
@@ -244,6 +256,32 @@ export function deleteMaterialShareFile(token: string | null, materialId: string
 export function retryMaterialShareConversion(token: string | null, materialId: string, fileId: string) {
   return apiRequest<{ ok: boolean }>(
     `/api/material-shares/${encodeURIComponent(materialId)}/files/${encodeURIComponent(fileId)}/retry-conversion`,
+    { method: 'POST', token: requireToken(token) },
+  )
+}
+
+export function regenerateMaterialShareThumbs(
+  token: string | null,
+  materialId: string,
+  body?: { all?: boolean },
+) {
+  return apiRequest<{ enqueued: number }>(
+    `/api/material-shares/${encodeURIComponent(materialId)}/regenerate-thumbs`,
+    {
+      method: 'POST',
+      token: requireToken(token),
+      body: JSON.stringify(body ?? {}),
+    },
+  )
+}
+
+export function regenerateMaterialShareFileThumb(
+  token: string | null,
+  materialId: string,
+  fileId: string,
+) {
+  return apiRequest<{ ok: boolean }>(
+    `/api/material-shares/${encodeURIComponent(materialId)}/files/${encodeURIComponent(fileId)}/regenerate-thumb`,
     { method: 'POST', token: requireToken(token) },
   )
 }

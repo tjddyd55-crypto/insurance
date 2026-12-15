@@ -10,7 +10,7 @@ import {
   type MaterialShareListItem,
   type MaterialShareListResponse,
 } from '../api'
-import { isConversionInProgress } from '../materialShare.utils'
+import { isConversionInProgress, isMaterialShareThumbGenerating } from '../materialShare.utils'
 
 export type MaterialSharesPageState = {
   loading: boolean
@@ -24,6 +24,7 @@ export type MaterialSharesPageState = {
   toast: string
   conversionNoteMaterialIds: ReadonlySet<string>
   refresh: () => Promise<void>
+  refreshSilent: () => Promise<void>
   openCreate: () => void
   openEdit: (id: string) => void
   closeEditor: () => void
@@ -107,6 +108,20 @@ export function useMaterialSharesPageState(token: string | null): MaterialShares
     }
     setConversionNoteMaterialIds(new Set(conversionWatchRef.current))
   }, [])
+
+  const listHasThumbGenerating = items.some((item) =>
+    isMaterialShareThumbGenerating(item.effectiveThumb?.status),
+  )
+
+  useEffect(() => {
+    if (!token) return
+    if (!listHasThumbGenerating && conversionWatchRef.current.size === 0) return
+
+    const intervalId = window.setInterval(() => {
+      void refreshSilent()
+    }, 4000)
+    return () => window.clearInterval(intervalId)
+  }, [token, listHasThumbGenerating, refreshSilent])
 
   useEffect(() => {
     if (!token) return
@@ -230,6 +245,7 @@ export function useMaterialSharesPageState(token: string | null): MaterialShares
     toast,
     conversionNoteMaterialIds,
     refresh,
+    refreshSilent,
     openCreate,
     openEdit,
     closeEditor,

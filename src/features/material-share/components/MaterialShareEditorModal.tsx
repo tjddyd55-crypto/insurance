@@ -6,7 +6,7 @@ import { useConfirmDialog } from '../../../components/dialog'
 import FormButton from '../../../components/form/FormButton'
 import FormInput from '../../../components/form/FormInput'
 import FormTextarea from '../../../components/form/FormTextarea'
-import { ApiError } from '../../../lib/apiClient'
+import { ApiError, resolveApiUrl } from '../../../lib/apiClient'
 import {
   createMaterialShare,
   deleteMaterialShare,
@@ -14,6 +14,8 @@ import {
   getMaterialShareDetail,
   patchMaterialShare,
   reorderMaterialShareFiles,
+  regenerateMaterialShareThumbs,
+  regenerateMaterialShareFileThumb,
   retryMaterialShareConversion,
   uploadMaterialShareFileWithProgress,
   type MaterialShareClientSettings,
@@ -33,6 +35,7 @@ import {
   isConversionInProgress,
   materialShareHasOfficeConversionPending,
   materialShareValidateFileExtension,
+  isMaterialShareThumbGenerating,
 } from '../materialShare.utils'
 
 type Props = {
@@ -155,10 +158,13 @@ export function MaterialShareEditorModal({
 
   const files = detail?.files ?? []
 
-  const needsPoll = useMemo(
-    () => files.some((f) => f.kind === 'office' && isConversionInProgress(f.conversionStatus)),
-    [files],
-  )
+  const needsPoll = useMemo(() => {
+    const officePending = files.some((f) => f.kind === 'office' && isConversionInProgress(f.conversionStatus))
+    const thumbPending =
+      isMaterialShareThumbGenerating(detail?.effectiveThumb?.status) ||
+      files.some((f) => isMaterialShareThumbGenerating(f.thumbStatus))
+    return officePending || thumbPending
+  }, [files, detail?.effectiveThumb?.status])
 
   useEffect(() => {
     if (!open || !effectiveMaterialId || !token || !needsPoll) return
@@ -169,7 +175,7 @@ export function MaterialShareEditorModal({
           syncConversionPending(effectiveMaterialId, data.files)
         })
         .catch(() => {})
-    }, 3000)
+    }, 4000)
     return () => window.clearInterval(id)
   }, [open, effectiveMaterialId, token, needsPoll, syncConversionPending])
 
@@ -226,6 +232,7 @@ export function MaterialShareEditorModal({
       viewCount: created.viewCount,
       totalBytes: 0,
       coverFileId: null,
+      effectiveThumb: created.effectiveThumb,
       shareUrl: created.shareUrl,
       shareToken: created.shareToken,
       createdAt: created.createdAt,
@@ -415,7 +422,7 @@ export function MaterialShareEditorModal({
     }
   }
 
-  const handleCoverChange = async (fileId: string) => {
+  const handleCoverChange = async (fileId: string | null) => {
     if (!token || !effectiveMaterialId) return
     try {
       await patchMaterialShare(token, effectiveMaterialId, { coverFileId: fileId })
@@ -424,6 +431,32 @@ export function MaterialShareEditorModal({
       onSaved()
     } catch (err) {
       onToast(err instanceof Error ? err.message : '대표 이미지 설정에 실패했습니다.')
+    }
+  }
+
+  const handleRegenerateThumbs = async (opts?: { all?: boolean }) => {
+    if (!token || !effectiveMaterialId) return
+    try {
+      await regenerateMaterialShareThumbs(token, effectiveMaterialId, opts)
+      const data = await getMaterialShareDetail(token, effectiveMaterialId)
+      setDetail(data)
+      onSaved()
+      onToast('썸네일을 다시 생성합니다.')
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : '썸네일 재생성에 실패했습니다.')
+    }
+  }
+
+  const handleRegenerateFileThumb = async (fileId: string) => {
+    if (!token || !effectiveMaterialId) return
+    try {
+      await regenerateMaterialShareFileThumb(token, effectiveMaterialId, fileId)
+      const data = await getMaterialShareDetail(token, effectiveMaterialId)
+      setDetail(data)
+      onSaved()
+      onToast('썸네일을 다시 생성합니다.')
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : '썸네일 재생성에 실패했습니다.')
     }
   }
 
@@ -549,6 +582,25 @@ export function MaterialShareEditorModal({
                   hintLines={hintLines}
                 />
               </div>
+              {sortedFiles.length > 0 ? (
+                <MaterialShareCoverSection
+                  coverFileId={detail?.coverFileId ?? null}
+                  files={sortedFiles}
+                  onCoverAuto={() => void handleCoverChange(null)}
+                  onCoverFile={(id) => void handleCoverChange(id)}
+                />
+              ) : null}
+              <div className="flex justify-end mt-2">
+                <FormButton
+                  variant="secondary"
+                  size="sm"
+                  disabled={!effectiveMaterialId || sortedFiles.length === 0}
+                  onClick={() => void handleRegenerateThumbs()}
+                  data-testid="material-share-editor-regenerate-thumbs"
+                >
+                  썸네일 다시 만들기
+                </FormButton>
+              </div>
               <div className="material-shares-editor-files mt-2">
                 {activeUploadRows.map((row) => (
                   <UploadingFileRow key={row.clientId} row={row} onRetry={() => retryUploadRow(row)} />
@@ -557,14 +609,15 @@ export function MaterialShareEditorModal({
                   <OwnerFileRow
                     key={file.id}
                     file={file}
-                    coverFileId={detail?.coverFileId ?? null}
                     isFirst={index === 0}
                     isLast={index === sortedFiles.length - 1}
                     onMoveUp={() => void moveFile(file.id, -1)}
                     onMoveDown={() => void moveFile(file.id, 1)}
                     onDelete={() => void handleDeleteFile(file)}
                     onRetry={() => void handleRetry(file)}
-                    onCover={() => void handleCoverChange(file.id)}
+                    materialId={effectiveMaterialId}
+                    token={token}
+                    onRegenerateThumb={() => void handleRegenerateFileThumb(file.id)}
                   />
                 ))}
               </div>
@@ -629,32 +682,74 @@ function UploadingFileRow({ row, onRetry }: { row: UploadQueueRow; onRetry: () =
   )
 }
 
+function MaterialShareCoverSection({
+  coverFileId,
+  files,
+  onCoverAuto,
+  onCoverFile,
+}: {
+  coverFileId: string | null
+  files: MaterialShareOwnerFile[]
+  onCoverAuto: () => void
+  onCoverFile: (fileId: string) => void
+}) {
+  return (
+    <div className="material-shares-editor-cover" data-testid="material-share-cover-section">
+      <p className="material-shares-editor-cover__title">대표 썸네일</p>
+      <label className="text-xs flex items-center gap-1">
+        <input
+          type="radio"
+          name="material-share-cover"
+          checked={coverFileId == null}
+          onChange={onCoverAuto}
+        />
+        자동 (첫 번째 파일)
+      </label>
+      {files
+        .filter((f) => f.hasThumb)
+        .map((f) => (
+          <label key={f.id} className="text-xs flex items-center gap-1 mt-1">
+            <input
+              type="radio"
+              name="material-share-cover"
+              checked={coverFileId === f.id}
+              onChange={() => onCoverFile(f.id)}
+            />
+            {f.originalName}
+          </label>
+        ))}
+    </div>
+  )
+}
+
 function OwnerFileRow({
   file,
-  coverFileId,
+  materialId,
+  token,
   isFirst,
   isLast,
   onMoveUp,
   onMoveDown,
   onDelete,
   onRetry,
-  onCover,
+  onRegenerateThumb,
 }: {
   file: MaterialShareOwnerFile
-  coverFileId: string | null
+  materialId: string | null
+  token: string | null
   isFirst: boolean
   isLast: boolean
   onMoveUp: () => void
   onMoveDown: () => void
   onDelete: () => void
   onRetry: () => void
-  onCover: () => void
+  onRegenerateThumb: () => void
 }) {
   const conversionBadge =
     file.kind === 'office' ? conversionStatusLabel(file.conversionStatus) : null
   return (
     <div className="material-shares-file-row" data-testid={`material-share-file-${file.id}`}>
-      <span aria-hidden>{fileIcon(file.kind)}</span>
+      <FileRowMiniThumb file={file} materialId={materialId} token={token} />
       <div className="material-shares-file-row__main">
         <div className="material-shares-file-row__name" title={file.originalName}>
           {file.originalName}
@@ -665,13 +760,11 @@ function OwnerFileRow({
             <span className="material-shares-file-row__badge">{conversionBadge}</span>
           ) : null}
           {file.conversionError ? ` · ${file.conversionError}` : ''}
+          {file.thumbStatus === 'generating' ? (
+            <span className="material-shares-file-row__badge">썸네일 생성 중…</span>
+          ) : null}
+          {file.thumbStatus === 'failed' && file.thumbError ? ` · ${file.thumbError}` : ''}
         </div>
-        {file.hasThumb ? (
-          <label className="text-xs flex items-center gap-1 mt-1">
-            <input type="radio" name="material-share-cover" checked={coverFileId === file.id} onChange={onCover} />
-            대표 이미지
-          </label>
-        ) : null}
       </div>
       <div className="material-shares-file-row__controls">
         <FormButton variant="secondary" size="sm" disabled={isFirst} onClick={onMoveUp} aria-label="위로">
@@ -685,10 +778,75 @@ function OwnerFileRow({
             재시도
           </FormButton>
         ) : null}
+        {file.thumbStatus === 'failed' ? (
+          <FormButton variant="secondary" size="sm" onClick={onRegenerateThumb}>
+            다시 생성
+          </FormButton>
+        ) : null}
         <FormButton variant="secondary" size="sm" onClick={onDelete}>
           삭제
         </FormButton>
       </div>
     </div>
   )
+}
+
+function FileRowMiniThumb({
+  file,
+  materialId,
+  token,
+}: {
+  file: MaterialShareOwnerFile
+  materialId: string | null
+  token: string | null
+}) {
+  const [src, setSrc] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!file.hasThumb || !token || !materialId) {
+      setSrc(null)
+      return
+    }
+    let objectUrl: string | null = null
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch(
+          resolveApiUrl(
+            `/api/material-shares/${materialId}/files/${encodeURIComponent(file.id)}/thumb.jpg`,
+          ),
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+        if (!res.ok || cancelled) return
+        const blob = await res.blob()
+        objectUrl = URL.createObjectURL(blob)
+        if (!cancelled) setSrc(objectUrl)
+      } catch {
+        /* per-file mini thumb optional */
+      }
+    })()
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [file.hasThumb, file.id, materialId, token])
+
+  if (!file.hasThumb) {
+    return (
+      <span
+        className="material-shares-file-row__mini-thumb material-shares-file-row__mini-thumb--placeholder"
+        aria-hidden
+      >
+        {fileIcon(file.kind)}
+      </span>
+    )
+  }
+  if (!src) {
+    return (
+      <span className="material-shares-file-row__mini-thumb material-shares-file-row__mini-thumb--placeholder">
+        …
+      </span>
+    )
+  }
+  return <img className="material-shares-file-row__mini-thumb" src={src} alt="" />
 }

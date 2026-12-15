@@ -41,6 +41,7 @@ const listFixture: MaterialShareListResponse = {
       fileCount: 1,
       totalBytes: 1024,
       coverThumbUrl: null,
+      effectiveThumb: { fileId: null, status: 'none', url: null, isManual: false, error: null },
       shareUrl: 'https://example.com/m/abc',
       shareToken: 'abc',
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -406,6 +407,7 @@ const detailFixture = {
   viewCount: 0,
   totalBytes: 100,
   coverFileId: null,
+  effectiveThumb: { fileId: null, status: 'none' as const, url: null, isManual: false, error: null },
   shareUrl: 'https://example.com/m/t',
   shareToken: 't',
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -453,6 +455,8 @@ describe('MaterialShareEditorModal save/upload UX', () => {
             conversionError: null,
             pageCount: 1,
             hasThumb: false,
+            thumbStatus: 'none' as const,
+            thumbError: null,
             ownerPreviewPath: '/x',
           },
         ]
@@ -522,6 +526,8 @@ describe('MaterialShareEditorModal save/upload UX', () => {
                 conversionError: null,
                 pageCount: 1,
                 hasThumb: false,
+                thumbStatus: 'none' as const,
+                thumbError: null,
                 ownerPreviewPath: '/x',
               },
             ])
@@ -664,6 +670,8 @@ describe('MaterialShareEditorModal save/upload UX', () => {
           conversionError: null,
           pageCount: null,
           hasThumb: false,
+          thumbStatus: 'none' as const,
+          thumbError: null,
           ownerPreviewPath: '/x',
         },
       ],
@@ -723,6 +731,70 @@ describe('MaterialSharePublicPage solo html', () => {
     expect(document.querySelector('[data-testid="material-share-public-solo-html"]')).not.toBeNull()
     expect(document.querySelector('.material-share-public-page__title')).toBeNull()
     expect(document.querySelector('.material-share-public-footer')).toBeNull()
+  })
+})
+
+describe('material share list thumb UI', () => {
+  it('renders generating state from effectiveThumb', async () => {
+    const { MaterialSharesListBody } = await import('./pages/material-shares/MaterialSharesListBody')
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const state = {
+      ...listFixture,
+      items: [
+        {
+          ...listFixture.items[0],
+          effectiveThumb: {
+            fileId: '9',
+            status: 'generating' as const,
+            url: null,
+            isManual: false,
+            error: null,
+          },
+        },
+      ],
+      loading: false,
+      error: '',
+      editorOpen: false,
+      editingId: null,
+      toast: '',
+      conversionNoteMaterialIds: new Set<string>(),
+      featureEnabled: true,
+      usage: listFixture.usage,
+      settings: listFixture.settings,
+      refresh: async () => {},
+      refreshSilent: async () => {},
+      openCreate: () => {},
+      openEdit: () => {},
+      closeEditor: () => {},
+      onEditorSaved: async () => {},
+      setMaterialConversionPending: () => {},
+      toggleActive: async () => {},
+      toggleDownload: async () => {},
+      remove: async () => false,
+      showToast: () => {},
+      createAndEdit: async () => {},
+    }
+    await act(async () => {
+      root.render(
+        <MaterialSharesListBody
+          state={state}
+          token="t"
+          settings={listFixture.settings}
+          platformClass="material-shares-page--pc"
+          onCopyUrl={() => {}}
+          onPreview={() => {}}
+          onDelete={async () => {}}
+          confirmDialog={null}
+        />,
+      )
+    })
+    expect(document.querySelector('[data-testid="material-share-card-thumb-generating"]')?.textContent).toContain(
+      '생성 중',
+    )
+    root.unmount()
+    container.remove()
   })
 })
 

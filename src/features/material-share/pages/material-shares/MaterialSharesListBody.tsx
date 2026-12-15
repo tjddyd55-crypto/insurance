@@ -9,6 +9,8 @@ import {
   MATERIAL_SHARE_PRIVACY_NOTICE_SHORT,
 } from '../../materialShare.constants'
 import { formatMaterialShareBytes, formatMaterialShareDate } from '../../materialShare.utils'
+import type { MaterialShareEffectiveThumb, MaterialShareListItem } from '../../api'
+import { regenerateMaterialShareThumbs } from '../../api'
 import type { MaterialSharesViewProps } from './materialSharesViewProps'
 import '../../material-share.css'
 
@@ -16,19 +18,15 @@ type Props = MaterialSharesViewProps & {
   platformClass: 'material-shares-page--pc' | 'material-shares-page--mobile'
 }
 
-function OwnerCoverThumb({ materialId, token }: { materialId: string; token: string | null }) {
+function OwnerCoverThumbImage({ thumbUrl, token }: { thumbUrl: string; token: string }) {
   const [src, setSrc] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!token) {
-      setSrc(null)
-      return
-    }
     let objectUrl: string | null = null
     let cancelled = false
     void (async () => {
       try {
-        const res = await fetch(resolveApiUrl(`/api/material-shares/${materialId}/cover-thumb.jpg`), {
+        const res = await fetch(resolveApiUrl(thumbUrl), {
           headers: { Authorization: `Bearer ${token}` },
         })
         if (!res.ok || cancelled) return
@@ -43,12 +41,69 @@ function OwnerCoverThumb({ materialId, token }: { materialId: string; token: str
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [materialId, token])
+  }, [thumbUrl, token])
 
   if (!src) {
-    return <div className="material-shares-card__thumb material-shares-card__thumb--empty">미리보기 없음</div>
+    return (
+      <div
+        className="material-shares-card__thumb material-shares-card__thumb--empty"
+        data-testid="material-share-card-thumb-loading"
+      >
+        …
+      </div>
+    )
   }
-  return <img className="material-shares-card__thumb" src={src} alt="" loading="lazy" />
+  return (
+    <img
+      className="material-shares-card__thumb"
+      src={src}
+      alt=""
+      loading="lazy"
+      data-testid="material-share-card-thumb-image"
+    />
+  )
+}
+
+function MaterialShareCardThumb({
+  thumb,
+  token,
+  onRegenerate,
+}: {
+  thumb: MaterialShareEffectiveThumb
+  token: string | null
+  onRegenerate: () => void
+}) {
+  if (thumb.status === 'generating') {
+    return (
+      <div
+        className="material-shares-card__thumb material-shares-card__thumb--generating"
+        data-testid="material-share-card-thumb-generating"
+      >
+        생성 중…
+      </div>
+    )
+  }
+  if (thumb.status === 'failed') {
+    return (
+      <div
+        className="material-shares-card__thumb material-shares-card__thumb--failed"
+        data-testid="material-share-card-thumb-failed"
+      >
+        <span className="material-shares-card__thumb-msg">{thumb.error ?? '썸네일 생성 실패'}</span>
+        <FormButton variant="secondary" size="sm" onClick={onRegenerate}>
+          다시 생성
+        </FormButton>
+      </div>
+    )
+  }
+  if (thumb.status === 'ready' && thumb.url && token) {
+    return <OwnerCoverThumbImage thumbUrl={thumb.url} token={token} />
+  }
+  return (
+    <div className="material-shares-card__thumb material-shares-card__thumb--empty" data-testid="material-share-card-thumb-none">
+      미리보기 없음
+    </div>
+  )
 }
 
 export function MaterialSharesListBody({
@@ -64,6 +119,17 @@ export function MaterialSharesListBody({
   const usage = state.usage
   const usedPct =
     usage && usage.quotaBytes > 0 ? Math.min(100, (usage.usedBytes / usage.quotaBytes) * 100) : 0
+
+  const handleRegenerateCardThumbs = async (item: MaterialShareListItem) => {
+    if (!token) return
+    try {
+      await regenerateMaterialShareThumbs(token, item.id)
+      await state.refreshSilent?.()
+      state.showToast('썸네일을 다시 생성합니다.')
+    } catch (err) {
+      state.showToast(err instanceof Error ? err.message : '썸네일 재생성에 실패했습니다.')
+    }
+  }
 
   return (
     <main className={`page material-shares-page ${platformClass} page--with-back`}>
@@ -112,11 +178,11 @@ export function MaterialSharesListBody({
       <div className="material-shares-list" data-testid="material-shares-list">
         {state.items.map((item) => (
           <article key={item.id} className="material-shares-card" data-testid="material-share-card">
-            {item.coverThumbUrl ? (
-              <OwnerCoverThumb materialId={item.id} token={token} />
-            ) : (
-              <div className="material-shares-card__thumb material-shares-card__thumb--empty">미리보기 없음</div>
-            )}
+            <MaterialShareCardThumb
+              thumb={item.effectiveThumb}
+              token={token}
+              onRegenerate={() => void handleRegenerateCardThumbs(item)}
+            />
             <div>
               <div className="material-shares-card__head">
                 <h2 className="material-shares-card__title">{item.title}</h2>
@@ -146,6 +212,7 @@ export function MaterialSharesListBody({
                 onToggleDownload={() => void state.toggleDownload(item)}
                 onEdit={() => state.openEdit(item.id)}
                 onDelete={() => void onDelete(item)}
+                onRegenerateThumbs={() => void handleRegenerateCardThumbs(item)}
               />
             </div>
           </article>
@@ -178,6 +245,7 @@ function CardActions({
   onToggleDownload,
   onEdit,
   onDelete,
+  onRegenerateThumbs,
 }: {
   onCopy: () => void
   onPreview: () => void
@@ -185,6 +253,7 @@ function CardActions({
   onToggleDownload: () => void
   onEdit: () => void
   onDelete: () => void
+  onRegenerateThumbs: () => void
 }) {
   return (
     <div className="material-shares-card__actions">
@@ -202,6 +271,9 @@ function CardActions({
       </FormButton>
       <FormButton variant="secondary" size="sm" onClick={onEdit}>
         편집
+      </FormButton>
+      <FormButton variant="secondary" size="sm" onClick={onRegenerateThumbs} data-testid="material-share-regenerate-thumbs">
+        썸네일 다시 만들기
       </FormButton>
       <FormButton variant="secondary" size="sm" onClick={onDelete}>
         삭제

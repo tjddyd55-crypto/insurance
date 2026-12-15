@@ -36,6 +36,12 @@ export function fileAcceptFromAllowedTypes(allowedTypes: string[]): string {
   return parts.join(',')
 }
 
+export function isMaterialShareThumbGenerating(
+  status: string | null | undefined,
+): boolean {
+  return status === 'generating'
+}
+
 export function conversionStatusLabel(status: string | null | undefined): string {
   switch (status) {
     case 'pending':
