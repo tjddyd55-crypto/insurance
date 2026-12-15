@@ -270,7 +270,7 @@ export function regenerateMaterialShareThumbs(
     {
       method: 'POST',
       token: requireToken(token),
-      body: JSON.stringify(body ?? {}),
+      body: JSON.stringify({ all: true, ...body }),
     },
   )
 }

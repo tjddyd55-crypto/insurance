@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import {
@@ -7,8 +9,9 @@ import {
   sanitizeMaterialShareHtml,
 } from './materialShareHtmlSanitizer.js'
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const securityFixture = readFileSync(
-  '/workspace/t1008-share/fixtures/security-test.html',
+  path.join(__dirname, '__fixtures__', 'security-test.html'),
   'utf8',
 )
 

@@ -103,7 +103,6 @@ export function MaterialShareEditorModal({
   const [uploadQueue, setUploadQueue] = useState<UploadQueueRow[]>([])
   const [uploadBatchInFlight, setUploadBatchInFlight] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const [extraUsageBytes, setExtraUsageBytes] = useState(0)
 
   const effectiveMaterialId = materialIdProp ?? localMaterialId
 
@@ -130,7 +129,6 @@ export function MaterialShareEditorModal({
       setSaveError('')
       setUploadQueue([])
       setUploadBatchInFlight(false)
-      setExtraUsageBytes(0)
     }
 
     if (materialIdProp && token && opening) {
@@ -181,7 +179,10 @@ export function MaterialShareEditorModal({
 
   const editorShowsConversionNote = materialShareHasOfficeConversionPending(files)
 
-  const effectiveUsage = usageUsedBytes + extraUsageBytes
+  const inFlightUploadCount = useMemo(
+    () => uploadQueue.filter((r) => r.state === 'queued' || r.state === 'uploading').length,
+    [uploadQueue],
+  )
 
   const validateFile = useCallback(
     (file: File): string | null => {
@@ -192,16 +193,15 @@ export function MaterialShareEditorModal({
         return `「${file.name}」이(가) 파일당 최대 크기(${formatMaterialShareBytes(settings.maxFileBytes)})를 초과합니다.`
       }
       const maxFiles = settings.maxFilesPerMaterial
-      const queuedCount = uploadQueue.filter((r) => r.state !== 'failed').length
-      if (files.length + queuedCount >= maxFiles) {
+      if (files.length + inFlightUploadCount >= maxFiles) {
         return `자료당 최대 ${maxFiles}개 파일까지 업로드할 수 있습니다.`
       }
-      if (effectiveUsage + file.size > settings.perUserQuotaBytes) {
+      if (usageUsedBytes + file.size > settings.perUserQuotaBytes) {
         return `저장 용량 한도(${formatMaterialShareBytes(settings.perUserQuotaBytes)})를 초과합니다.`
       }
       return null
     },
-    [settings, files.length, uploadQueue, effectiveUsage],
+    [settings, files.length, inFlightUploadCount, usageUsedBytes],
   )
 
   const ensureMaterialForUpload = async (): Promise<string | null> => {
@@ -260,7 +260,6 @@ export function MaterialShareEditorModal({
       syncConversionPending(prev.id, merged)
       return next
     })
-    setExtraUsageBytes((n) => n + uploaded.reduce((sum, f) => sum + f.sizeBytes, 0))
     onSaved()
   }
 
@@ -401,7 +400,6 @@ export function MaterialShareEditorModal({
       await deleteMaterialShareFile(token, effectiveMaterialId, file.id)
       const data = await getMaterialShareDetail(token, effectiveMaterialId)
       setDetail(data)
-      setExtraUsageBytes((n) => Math.max(0, n - file.sizeBytes))
       syncConversionPending(effectiveMaterialId, data.files)
       onSaved()
     } catch (err) {

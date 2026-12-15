@@ -317,7 +317,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         return
       }
       const result = await regenerateMaterialShareThumbs(pool, owner.userId, materialId, {
-        all: Boolean(req.body?.all),
+        all: req.body?.all !== false,
       })
       if (!result) {
         res.status(404).json({ message: '자료를 찾을 수 없습니다.' })

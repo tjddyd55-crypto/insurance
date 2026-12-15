@@ -439,7 +439,7 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
     if (!isKindAllowedBySettings(classified.kind, settings.allowedTypes)) {
       throw Object.assign(new Error('허용되지 않는 파일 유형입니다.'), { httpStatus: 400 })
     }
-    prepared.push({ upload, buf, classified })
+    prepared.push({ upload, buf, classified, originalName })
   }
 
   const client = await pool.connect()
@@ -453,7 +453,7 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
     const createdRows = []
 
     for (const item of prepared) {
-      const { buf, classified, upload } = item
+      const { buf, classified, originalName } = item
       const conversionStatus = classified.kind === 'office' ? 'pending' : 'none'
       const { rows: inserted } = await client.query(
         `INSERT INTO material_share_files (
@@ -780,7 +780,10 @@ export async function resolveOwnerCoverThumbFile(pool, userId, materialId) {
 export async function regenerateMaterialShareThumbs(pool, userId, materialId, opts = {}) {
   const material = await loadOwnedMaterialRow(pool, userId, materialId)
   if (!material) return null
-  const count = await enqueueMaterialShareThumbRegeneration(pool, materialId, opts)
+  const count = await enqueueMaterialShareThumbRegeneration(pool, materialId, {
+    ...opts,
+    all: opts.all ?? true,
+  })
   return { enqueued: count }
 }
 

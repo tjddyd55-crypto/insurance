@@ -3,7 +3,9 @@ import test from 'node:test'
 
 import {
   MATERIAL_SHARE_STANDALONE_HTML_CSP,
+  applyStandaloneMaterialShareHtmlDownloadHeaders,
   buildStandaloneHtmlPage,
+  isMaterialShareStandaloneDownloadRequest,
 } from './materialShareHtmlPage.js'
 
 test('standalone page injects og tags and strips original og duplicates', () => {
@@ -32,4 +34,28 @@ test('standalone CSP blocks same-origin sandbox escapes', () => {
   assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /sandbox/)
   assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /frame-ancestors 'none'/)
   assert.doesNotMatch(MATERIAL_SHARE_STANDALONE_HTML_CSP, /allow-same-origin/)
+})
+
+test('download query detects ?download=1 only', () => {
+  assert.equal(isMaterialShareStandaloneDownloadRequest({ query: { download: '1' } }), true)
+  assert.equal(isMaterialShareStandaloneDownloadRequest({ query: { download: 1 } }), true)
+  assert.equal(isMaterialShareStandaloneDownloadRequest({ query: { download: '0' } }), false)
+  assert.equal(isMaterialShareStandaloneDownloadRequest({ query: {} }), false)
+})
+
+test('standalone HTML download headers use attachment and RFC 5987 Korean filename', () => {
+  const headers = {}
+  const res = {
+    setHeader(name, value) {
+      headers[name] = value
+    },
+    removeHeader() {},
+  }
+  applyStandaloneMaterialShareHtmlDownloadHeaders(res, '보험 안내.html')
+  assert.equal(headers['Content-Type'], 'text/html; charset=utf-8')
+  assert.equal(headers['Content-Security-Policy'], MATERIAL_SHARE_STANDALONE_HTML_CSP)
+  assert.equal(headers['X-Content-Type-Options'], 'nosniff')
+  assert.match(headers['Content-Disposition'], /^attachment/)
+  assert.match(headers['Content-Disposition'], /filename\*=UTF-8''/)
+  assert.match(decodeURIComponent(headers['Content-Disposition'].split("UTF-8''")[1]), /보험/)
 })

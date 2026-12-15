@@ -12,6 +12,7 @@ import {
   resolvePublicMaterialFile,
 } from './materialShareService.js'
 import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
+import { buildMaterialShareContentDisposition } from './materialShareFilename.js'
 
 export const MATERIAL_SHARE_STANDALONE_HTML_CSP =
   "sandbox; default-src 'none'; img-src data: https:; media-src data: https:; style-src 'unsafe-inline' https:; font-src data: https:; script-src 'none'; connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -93,6 +94,32 @@ export function applyStandaloneMaterialShareHtmlHeaders(res) {
 }
 
 /**
+ * @param {import('express').Request} req
+ */
+export function isMaterialShareStandaloneDownloadRequest(req) {
+  const raw = req.query?.download
+  return raw === '1' || raw === 1
+}
+
+/**
+ * @param {import('express').Response} res
+ * @param {string} originalName
+ */
+export function applyStandaloneMaterialShareHtmlDownloadHeaders(res, originalName) {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8')
+  res.setHeader('Content-Security-Policy', MATERIAL_SHARE_STANDALONE_HTML_CSP)
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow')
+  res.setHeader('Cache-Control', 'no-cache')
+  res.setHeader(
+    'Content-Disposition',
+    buildMaterialShareContentDisposition('attachment', originalName),
+  )
+  res.removeHeader('Set-Cookie')
+}
+
+/**
  * HTML 단일 파일 공유면 본문 HTML을 직접 응답. 불가/오류면 false (SPA 폴백).
  * @param {import('pg').Pool} pool
  * @param {string} token
@@ -121,6 +148,13 @@ export async function tryServeStandaloneMaterialShareHtml(pool, token, req, res)
     const buf = await getMaterialShareObjectBuffer(fileResolved.file.storage_key, {
       maxBytes: settings.maxFileBytes,
     })
+    const allowDownload = Boolean(resolved.material.allow_download)
+    if (isMaterialShareStandaloneDownloadRequest(req) && allowDownload) {
+      const originalName = String(fileResolved.file.original_name ?? 'document.html')
+      applyStandaloneMaterialShareHtmlDownloadHeaders(res, originalName)
+      res.status(200).send(buf)
+      return true
+    }
     const sanitized = sanitizeMaterialShareHtml(buf.toString('utf8'), { linkMode: 'same-document' })
     const shareToken = resolved.material.share_token
     const body = buildStandaloneHtmlPage({

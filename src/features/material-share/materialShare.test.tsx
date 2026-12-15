@@ -497,6 +497,90 @@ describe('MaterialShareEditorModal save/upload UX', () => {
     expect(document.querySelector('[data-testid="material-share-file-uploader"] .file-uploader')).not.toBeNull()
   })
 
+  it('does not count completed upload queue rows toward per-material file limit', async () => {
+    const existingFile: import('./api').MaterialShareOwnerFile = {
+      id: 'existing',
+      kind: 'pdf',
+      originalName: 'first.pdf',
+      mimeType: 'application/pdf',
+      ext: 'pdf',
+      sizeBytes: 100,
+      sortOrder: 0,
+      conversionStatus: null,
+      conversionError: null,
+      pageCount: 1,
+      hasThumb: false,
+      thumbStatus: 'none',
+      thumbError: null,
+      ownerPreviewPath: '/x',
+    }
+    vi.mocked(materialShareApi.getMaterialShareDetail).mockResolvedValue({
+      ...detailFixture,
+      files: [existingFile],
+    })
+    const limitSettings = { ...listFixture.settings, maxFilesPerMaterial: 2 }
+    await act(async () => {
+      root.render(
+        <MaterialShareEditorModal
+          open
+          materialId="99"
+          token="tok"
+          settings={limitSettings}
+          usageUsedBytes={100}
+          onClose={onClose}
+          onSaved={onSaved}
+          onToast={onToast}
+        />,
+      )
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const file = new File(['second'], 'second.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('.file-uploader input[type="file"]') as HTMLInputElement
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [file] })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(onToast).not.toHaveBeenCalledWith(
+      expect.stringMatching(/자료당 최대 2개 파일까지/),
+    )
+    expect(materialShareApi.uploadMaterialShareFileWithProgress).toHaveBeenCalled()
+  })
+
+  it('does not double-count usage against quota after parent refreshes usageUsedBytes', async () => {
+    const limitSettings = { ...listFixture.settings, perUserQuotaBytes: 200 }
+    await act(async () => {
+      root.render(
+        <MaterialShareEditorModal
+          open
+          materialId="99"
+          token="tok"
+          settings={limitSettings}
+          usageUsedBytes={160}
+          onClose={onClose}
+          onSaved={onSaved}
+          onToast={onToast}
+        />,
+      )
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const fit = new File(['1234567890'], 'fit.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('.file-uploader input[type="file"]') as HTMLInputElement
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [fit] })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(onToast).not.toHaveBeenCalledWith(expect.stringMatching(/저장 용량 한도/))
+    expect(materialShareApi.uploadMaterialShareFileWithProgress).toHaveBeenCalled()
+  })
+
   it('shows upload progress row states and blocks double upload', async () => {
     await renderModal(null)
     const titleInput = document.querySelector('input') as HTMLInputElement
