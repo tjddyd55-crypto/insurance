@@ -17,8 +17,8 @@ describe('resolveAuthLandingPath — 역할별 랜딩', () => {
     expect(GA_ADMIN_LANDING_PATH).toBe('/ga-admin/workspace')
   })
 
-  it('USER / GA_STAFF / SUPER_ADMIN 기존 랜딩을 유지한다', () => {
-    expect(resolveAuthLandingPath(false, 'USER')).toBe('/customers')
+  it('USER는 /dashboard, GA_STAFF / SUPER_ADMIN 기존 랜딩을 유지한다', () => {
+    expect(resolveAuthLandingPath(false, 'USER')).toBe('/dashboard')
     expect(resolveAuthLandingPath(true, 'USER')).toBe('/dashboard')
     expect(resolveAuthLandingPath(false, 'GA_STAFF')).toBe('/insurance/contacts')
     expect(resolveAuthLandingPath(false, 'SUPER_ADMIN')).toBe('/dashboard')

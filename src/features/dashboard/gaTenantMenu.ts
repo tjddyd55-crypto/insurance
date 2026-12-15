@@ -698,15 +698,23 @@ export function buildAppMenuForSession(
   })()
 
   const filtered = subscriptionExpired ? filterMenuForExpired(withTeam) : withTeam
+  const userDashboardEntry: GaTenantDashboardMenuEntry = {
+    type: 'link',
+    label: '대시보드',
+    path: '/dashboard',
+    directTopLevel: true,
+  }
+  const userDashboardPrefix = role === 'USER' ? [userDashboardEntry] : []
   // DEV AI 비서: USER 기존 업무, GA_ADMIN·GA_STAFF 원수사 소식지 일괄 등록.
   const withAiAssistant =
     (role === 'USER' || role === 'GA_ADMIN' || role === 'GA_STAFF') && isAiFeatureVisible()
       ? [
+          ...userDashboardPrefix,
           { type: 'link' as const, label: AI_SECRETARY_MENU_ITEM.label, path: AI_SECRETARY_MENU_ITEM.path },
           { type: 'divider' as const },
           ...filtered,
         ]
-      : filtered
+      : [...userDashboardPrefix, ...filtered]
   return applyEntitlementBadgesForSession(withAiAssistant, gaCode, gaName, options)
 }
 

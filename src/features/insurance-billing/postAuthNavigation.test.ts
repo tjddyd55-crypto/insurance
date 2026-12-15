@@ -55,6 +55,38 @@ describe('resolvePostAuthNavigationPath', () => {
     expect(path).toBe('/customers')
   })
 
+  it('sends entitled USER to dashboard when returnPath is omitted', async () => {
+    vi.mocked(fetchCheckoutSummary).mockResolvedValue({
+      subscriptionStatus: 'active_paid',
+      status: 'active_paid',
+      isEntitled: true,
+    } as Awaited<ReturnType<typeof fetchCheckoutSummary>>)
+
+    const path = await resolvePostAuthNavigationPath('token', user, false, null)
+    expect(path).toBe('/dashboard')
+  })
+
+  it('uses role landing paths without billing for non-USER roles', async () => {
+    const cases: Array<{ role: AuthUser['role']; expected: string }> = [
+      { role: 'SUPER_ADMIN', expected: '/dashboard' },
+      { role: 'GA_ADMIN', expected: '/ga-admin/workspace' },
+      { role: 'GA_STAFF', expected: '/insurance/contacts' },
+      { role: 'INSURER_MANAGER', expected: '/insurer/news' },
+      { role: 'LOSS_ADJUSTER', expected: '/adjuster/news' },
+    ]
+
+    for (const { role, expected } of cases) {
+      const path = await resolvePostAuthNavigationPath(
+        'token',
+        { ...user, role },
+        false,
+        null,
+      )
+      expect(path).toBe(expected)
+    }
+    expect(fetchCheckoutSummary).not.toHaveBeenCalled()
+  })
+
   it('sends expired users to billing required', async () => {
     vi.mocked(fetchCheckoutSummary).mockResolvedValue({
       subscriptionStatus: 'expired',
