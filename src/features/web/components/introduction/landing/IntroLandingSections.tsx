@@ -1,24 +1,24 @@
 import type { ReactNode } from 'react'
 import {
-  INTRO_BRANCH,
-  INTRO_COMPARISON,
   INTRO_CONTACT,
-  INTRO_CUSTOMER,
   INTRO_DOWNLOAD,
-  INTRO_FC,
-  INTRO_FINAL,
+  INTRO_FEATURE_SECTIONS,
   INTRO_HERO,
-  INTRO_INSURER,
-  INTRO_INTEGRATION,
+  INTRO_MOBILE_APP,
+  INTRO_PC_DASHBOARD,
   INTRO_PHONE_DISPLAY,
-  INTRO_PROBLEM,
-  INTRO_SOLUTION,
-  INTRO_STRUCTURE,
+  INTRO_SCREEN_SHOTS,
+  INTRO_SOLUTION_BRIDGE,
   INTRO_SYNC,
   INTRO_TEL_HREF,
 } from '../../../config/introductionLandingContent'
+import {
+  INTRODUCTION_PRICING_INITIAL,
+  type IntroductionPricingState,
+} from '../../../hooks/useIntroductionPricing'
 import IntroContactForm from './IntroContactForm'
-import { INTRO_BRAND_NAME } from './introLandingConstants'
+import { IntroCouponSection, IntroPricingSection } from './IntroPricingBlock'
+import { IntroScreenFigure } from './IntroScreenFigure'
 import {
   IntroChipList,
   IntroSectionHeading,
@@ -26,24 +26,6 @@ import {
   IntroSectionShell,
 } from './introLandingPrimitives'
 
-/**
- * ONE FC 랜딩 본문 — 14개 섹션을 형제로 나열한다.
- *
- * 구성 원칙:
- *   - 카피/링크는 전부 `introductionLandingContent.ts` 에서만 온다. 이 파일에는 문구를 두지 않는다.
- *     (예외: 표 헤더 라벨처럼 마크업 구조에 종속된 최소 라벨은 상단 상수로 모아둔다.)
- *   - 섹션 하나 = 함수 하나. 섹션 추가/삭제는 아래 `IntroLandingSections` 나열만 수정한다.
- *   - 스크롤 이동은 상위(useIntroductionLandingState)가 주는 `goToSection` 만 사용한다.
- */
-
-const SECTION_LABEL = {
-  comparisonBefore: '기존 방식',
-  comparisonAfter: INTRO_BRAND_NAME,
-} as const
-
-const ARROW_GLYPH = '→'
-
-/** CTA 가 가리키는 섹션. 문구가 아니라 이동 대상이므로 이 파일이 소유한다. */
 const CTA_TARGET = {
   download: 'download',
   solution: 'solution',
@@ -55,18 +37,9 @@ type IntroSectionProps = {
 }
 
 type IntroLandingSectionsProps = IntroSectionProps & {
-  /** 문의 폼 주입 지점. 미지정 시 기본(클라이언트 전용) 폼을 사용한다. */
   contactForm?: ReactNode
-  /** Hero 직후 삽입 슬롯 (Facebook 프로모션 등). */
   promoSlot?: ReactNode
-}
-
-function IntroFlowArrow() {
-  return (
-    <span className="intro-landing-arrow" aria-hidden="true">
-      {ARROW_GLYPH}
-    </span>
-  )
+  pricing?: IntroductionPricingState
 }
 
 function HeroSection({ goToSection }: IntroSectionProps) {
@@ -79,6 +52,7 @@ function HeroSection({ goToSection }: IntroSectionProps) {
         body={INTRO_HERO.body}
         asPageTitle
       />
+      <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} loading="eager" className="intro-landing-hero__screen" />
       <div className="intro-landing-hero__actions">
         <IntroSectionLink
           sectionId={CTA_TARGET.download}
@@ -108,255 +82,80 @@ function HeroSection({ goToSection }: IntroSectionProps) {
   )
 }
 
-function ProblemSection() {
+function PcDashboardSection() {
   return (
-    <IntroSectionShell id="problem" tone="soft">
+    <IntroSectionShell id="pc-dashboard" tone="soft">
       <IntroSectionHeading
-        sectionId="problem"
-        eyebrow={INTRO_PROBLEM.eyebrow}
-        title={INTRO_PROBLEM.title}
-        body={INTRO_PROBLEM.body}
+        sectionId="pc-dashboard"
+        eyebrow={INTRO_PC_DASHBOARD.eyebrow}
+        title={INTRO_PC_DASHBOARD.title}
+        body={INTRO_PC_DASHBOARD.body}
       />
-      <div className="intro-landing-problem">
-        <IntroChipList
-          items={INTRO_PROBLEM.tools}
-          label="흩어져 있는 업무 도구"
-          className="intro-landing-problem__tools"
-        />
-        <IntroFlowArrow />
-        <IntroChipList
-          items={INTRO_PROBLEM.results}
-          label="그 결과 생기는 문제"
-          className="intro-landing-problem__results"
-        />
+      <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} />
+    </IntroSectionShell>
+  )
+}
+
+function MobileAppSection() {
+  return (
+    <IntroSectionShell id="mobile-app" tone="light">
+      <IntroSectionHeading
+        sectionId="mobile-app"
+        eyebrow={INTRO_MOBILE_APP.eyebrow}
+        title={INTRO_MOBILE_APP.title}
+        body={INTRO_MOBILE_APP.body}
+      />
+      <p className="intro-landing-mobile__label">{INTRO_MOBILE_APP.screenLabel}</p>
+      <div className="intro-landing-mobile__screens">
+        <IntroScreenFigure image={INTRO_SCREEN_SHOTS.mobileDashboard} />
+        <IntroScreenFigure image={INTRO_SCREEN_SHOTS.mobileCustomers} />
       </div>
     </IntroSectionShell>
   )
 }
 
-function IntegrationSection() {
+function SolutionBridgeSection() {
   return (
-    <IntroSectionShell id="integration" tone="light">
-      <IntroSectionHeading
-        sectionId="integration"
-        eyebrow={INTRO_INTEGRATION.eyebrow}
-        title={INTRO_INTEGRATION.title}
-        body={INTRO_INTEGRATION.body}
-      />
-      <div className="intro-landing-integration">
-        <IntroChipList
-          items={INTRO_INTEGRATION.works}
-          label="통합되는 업무"
-          className="intro-landing-integration__works"
-        />
-        <p className="intro-landing-integration__hub">{INTRO_BRAND_NAME}</p>
-        <ul className="intro-landing-integration__participants" aria-label="연결되는 참여자">
-          {INTRO_INTEGRATION.participants.map((participant) => (
-            <li key={participant.title} className="intro-landing-integration__participant">
-              <strong>{participant.title}</strong>
-              <span>{participant.desc}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </IntroSectionShell>
-  )
-}
-
-function FcSection() {
-  return (
-    <IntroSectionShell id="fc" tone="light">
-      <IntroSectionHeading
-        sectionId="fc"
-        eyebrow={INTRO_FC.eyebrow}
-        title={INTRO_FC.title}
-        body={INTRO_FC.body}
-      />
-      <IntroChipList
-        items={INTRO_FC.features}
-        label="FC 업무 기능"
-        className="intro-landing-fc__features"
-      />
-      <p className="intro-landing-highlight">{INTRO_FC.highlight}</p>
-    </IntroSectionShell>
-  )
-}
-
-function BranchSection() {
-  return (
-    <IntroSectionShell id="branch" tone="soft">
-      <IntroSectionHeading
-        sectionId="branch"
-        eyebrow={INTRO_BRANCH.eyebrow}
-        title={INTRO_BRANCH.title}
-      />
-      <div className="intro-landing-beforeafter">
-        <article className="intro-landing-beforeafter__col intro-landing-beforeafter__col--before">
-          <h3 className="intro-landing-beforeafter__title">{SECTION_LABEL.comparisonBefore}</h3>
-          <ul className="intro-landing-beforeafter__list">
-            {INTRO_BRANCH.before.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </article>
-        <IntroFlowArrow />
-        <article className="intro-landing-beforeafter__col intro-landing-beforeafter__col--after">
-          <h3 className="intro-landing-beforeafter__title">{SECTION_LABEL.comparisonAfter}</h3>
-          <ul className="intro-landing-beforeafter__list">
-            {INTRO_BRANCH.after.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </article>
-      </div>
-      <p className="intro-landing-highlight">{INTRO_BRANCH.highlight}</p>
-    </IntroSectionShell>
-  )
-}
-
-function InsurerSection() {
-  const lastIndex = INTRO_INSURER.flow.length - 1
-  return (
-    <IntroSectionShell id="insurer" tone="light">
-      <IntroSectionHeading
-        sectionId="insurer"
-        eyebrow={INTRO_INSURER.eyebrow}
-        title={INTRO_INSURER.title}
-      />
-      <ol className="intro-landing-flow" aria-label="원수사 소식 전달 흐름">
-        {INTRO_INSURER.flow.map((step, index) => (
-          <li key={step} className="intro-landing-flow__node">
-            <span className="intro-landing-flow__label">{step}</span>
-            {index < lastIndex ? <IntroFlowArrow /> : null}
-          </li>
-        ))}
-      </ol>
-      <IntroChipList
-        items={INTRO_INSURER.uses}
-        label="소식지 활용"
-        className="intro-landing-insurer__uses"
-      />
-      <p className="intro-landing-note">{INTRO_INSURER.note}</p>
-    </IntroSectionShell>
-  )
-}
-
-function CustomerSection() {
-  return (
-    <IntroSectionShell id="customer" tone="soft">
-      <IntroSectionHeading
-        sectionId="customer"
-        eyebrow={INTRO_CUSTOMER.eyebrow}
-        title={INTRO_CUSTOMER.title}
-      />
-      <ol className="intro-landing-steps" aria-label="고객 요청 처리 순서">
-        {INTRO_CUSTOMER.steps.map((step, index) => (
-          <li key={step} className="intro-landing-steps__item">
-            <span className="intro-landing-steps__num" aria-hidden="true">
-              {index + 1}
-            </span>
-            <span className="intro-landing-steps__text">{step}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="intro-landing-note">{INTRO_CUSTOMER.note}</p>
-    </IntroSectionShell>
-  )
-}
-
-function StructureSection() {
-  const lastIndex = INTRO_INTEGRATION.participants.length - 1
-  return (
-    <IntroSectionShell id="structure" tone="light">
-      <IntroSectionHeading
-        sectionId="structure"
-        eyebrow={INTRO_STRUCTURE.eyebrow}
-        title={INTRO_STRUCTURE.title}
-        body={INTRO_STRUCTURE.body}
-      />
-      <div className="intro-landing-structure">
-        <p className="intro-landing-structure__hub">{INTRO_BRAND_NAME}</p>
-        <ol className="intro-landing-structure__flow" aria-label="참여자 연결 구조">
-          {INTRO_INTEGRATION.participants.map((participant, index) => (
-            <li key={participant.title} className="intro-landing-structure__node">
-              <strong className="intro-landing-structure__node-title">{participant.title}</strong>
-              <span className="intro-landing-structure__node-desc">{participant.desc}</span>
-              {index < lastIndex ? <IntroFlowArrow /> : null}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </IntroSectionShell>
-  )
-}
-
-function ComparisonSection() {
-  return (
-    <IntroSectionShell id="comparison" tone="soft">
-      <IntroSectionHeading
-        sectionId="comparison"
-        eyebrow={INTRO_COMPARISON.eyebrow}
-        title={INTRO_COMPARISON.title}
-      />
-      {/* PC 는 표, 모바일은 카드. 노출은 CSS 가 결정하며 display:none 이면 접근성 트리에서도 빠진다. */}
-      <div className="intro-landing-comparison__pc">
-        <table className="intro-landing-comparison__table">
-          <thead>
-            <tr>
-              <th scope="col">{SECTION_LABEL.comparisonBefore}</th>
-              <th scope="col">{SECTION_LABEL.comparisonAfter}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {INTRO_COMPARISON.rows.map((row) => (
-              <tr key={row.before}>
-                <td>{row.before}</td>
-                <td>{row.after}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ul className="intro-landing-comparison__mobile">
-        {INTRO_COMPARISON.rows.map((row) => (
-          <li key={row.before} className="intro-landing-comparison__card">
-            <p className="intro-landing-comparison__row">
-              <span className="intro-landing-comparison__key">{SECTION_LABEL.comparisonBefore}</span>
-              <span className="intro-landing-comparison__value">{row.before}</span>
-            </p>
-            <p className="intro-landing-comparison__row intro-landing-comparison__row--after">
-              <span className="intro-landing-comparison__key">{SECTION_LABEL.comparisonAfter}</span>
-              <span className="intro-landing-comparison__value">{row.after}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
-    </IntroSectionShell>
-  )
-}
-
-function SolutionSection() {
-  return (
-    <IntroSectionShell id="solution" tone="light">
+    <IntroSectionShell id="solution" tone="soft">
       <IntroSectionHeading
         sectionId="solution"
-        eyebrow={INTRO_SOLUTION.eyebrow}
-        title={INTRO_SOLUTION.title}
+        eyebrow={INTRO_SOLUTION_BRIDGE.eyebrow}
+        title={INTRO_SOLUTION_BRIDGE.title}
+        body={INTRO_SOLUTION_BRIDGE.body}
       />
-      <div className="intro-landing-solution">
-        {INTRO_SOLUTION.groups.map((group) => (
-          <article key={group.title} className="intro-landing-solution__group">
-            <h3 className="intro-landing-solution__group-title">{group.title}</h3>
-            <ul className="intro-landing-solution__items">
-              {group.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </article>
-        ))}
-      </div>
-      <p className="intro-landing-solution__note">{INTRO_SOLUTION.note}</p>
     </IntroSectionShell>
+  )
+}
+
+function FeatureSection() {
+  return (
+    <>
+      {INTRO_FEATURE_SECTIONS.map((feature) => {
+        const image = feature.imageKey ? INTRO_SCREEN_SHOTS[feature.imageKey] : undefined
+        const isComing = feature.availability === 'coming'
+
+        return (
+          <IntroSectionShell key={feature.id} id={feature.id} tone={isComing ? 'soft' : 'light'}>
+            <IntroSectionHeading
+              sectionId={feature.id}
+              eyebrow={feature.eyebrow}
+              title={feature.title}
+              body={isComing ? feature.comingBody : feature.body}
+            />
+            {isComing ? (
+              <p className="intro-landing-availability">
+                <span className="intro-landing-availability__badge">{feature.comingBadge}</span>
+                <span>{feature.comingBody}</span>
+              </p>
+            ) : (
+              <IntroChipList items={feature.bullets} label={`${feature.title} 기능`} className="intro-landing-feature__chips" />
+            )}
+            {image && !isComing ? <IntroScreenFigure image={image} /> : null}
+            {feature.extraNote ? <p className="intro-landing-note">{feature.extraNote}</p> : null}
+          </IntroSectionShell>
+        )
+      })}
+    </>
   )
 }
 
@@ -376,6 +175,10 @@ function SyncSection() {
             <p className="intro-landing-sync__card-desc">{device.desc}</p>
           </article>
         ))}
+      </div>
+      <div className="intro-landing-sync__screens">
+        <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} caption="PC" />
+        <IntroScreenFigure image={INTRO_SCREEN_SHOTS.mobileDashboard} caption={INTRO_MOBILE_APP.screenLabel} />
       </div>
     </IntroSectionShell>
   )
@@ -443,30 +246,6 @@ function DownloadSection() {
   )
 }
 
-function FinalCtaSection({ goToSection }: IntroSectionProps) {
-  return (
-    <IntroSectionShell id="start" tone="accent">
-      <IntroSectionHeading sectionId="start" title={INTRO_FINAL.title} body={INTRO_FINAL.body} />
-      <div className="intro-landing-final__actions">
-        <IntroSectionLink
-          sectionId={CTA_TARGET.download}
-          className="intro-landing-btn intro-landing-btn--primary"
-          onNavigate={goToSection}
-        >
-          {INTRO_FINAL.primaryCta}
-        </IntroSectionLink>
-        <IntroSectionLink
-          sectionId={CTA_TARGET.contact}
-          className="intro-landing-btn intro-landing-btn--secondary"
-          onNavigate={goToSection}
-        >
-          {INTRO_FINAL.secondaryCta}
-        </IntroSectionLink>
-      </div>
-    </IntroSectionShell>
-  )
-}
-
 function ContactSection({ goToSection, contactForm }: IntroLandingSectionsProps) {
   return (
     <IntroSectionShell id="contact" tone="soft">
@@ -516,23 +295,24 @@ function ContactSection({ goToSection, contactForm }: IntroLandingSectionsProps)
   )
 }
 
-export function IntroLandingSections({ goToSection, contactForm, promoSlot }: IntroLandingSectionsProps) {
+export function IntroLandingSections({
+  goToSection,
+  contactForm,
+  promoSlot,
+  pricing = INTRODUCTION_PRICING_INITIAL,
+}: IntroLandingSectionsProps) {
   return (
     <>
       <HeroSection goToSection={goToSection} />
       {promoSlot}
-      <ProblemSection />
-      <IntegrationSection />
-      <FcSection />
-      <BranchSection />
-      <InsurerSection />
-      <CustomerSection />
-      <StructureSection />
-      <ComparisonSection />
-      <SolutionSection />
+      <PcDashboardSection />
+      <MobileAppSection />
+      <SolutionBridgeSection />
+      <FeatureSection />
       <SyncSection />
+      <IntroPricingSection pricing={pricing} goToSection={goToSection} />
+      <IntroCouponSection pricing={pricing} />
       <DownloadSection />
-      <FinalCtaSection goToSection={goToSection} />
       <ContactSection goToSection={goToSection} contactForm={contactForm} />
     </>
   )
