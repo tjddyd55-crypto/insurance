@@ -36,9 +36,10 @@ test('standalone page injects og tags and strips original og duplicates', () => 
 test('standalone view CSP allows hashed platform script', () => {
   assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /sandbox allow-scripts/)
   assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /frame-ancestors 'none'/)
-  assert.match(
-    MATERIAL_SHARE_STANDALONE_HTML_CSP,
-    new RegExp(`script-src 'sha256-${MATERIAL_SHARE_HTML_FIT_SCRIPT_SHA256}'`),
+  assert.ok(
+    MATERIAL_SHARE_STANDALONE_HTML_CSP.includes(
+      `script-src 'sha256-${MATERIAL_SHARE_HTML_FIT_SCRIPT_SHA256}'`,
+    ),
   )
   assert.doesNotMatch(MATERIAL_SHARE_STANDALONE_HTML_CSP, /allow-same-origin/)
 })

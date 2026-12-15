@@ -1,14 +1,22 @@
 /**
  * Shared viewport probes + base-width detection (ES5). Used by platform fit script and thumb evaluate.
  */
-const MATERIAL_SHARE_HTML_FIT_DETECTION_CORE = `var PROBE_A=360,PROBE_B=2400,MIN_BASE=240,EPS=1;
+export const MATERIAL_SHARE_HTML_FIT_DETECTION_CORE = `var PROBE_A=360,PROBE_B=2400,MIN_BASE=240,EPS=1;
 function parsePx(v){
   var n=parseFloat(v);
   return isNaN(n)?0:n;
 }
+function isSupportNoticeNode(el){
+  if(!el||el.nodeType!==1){return false;}
+  if(el.id==='onefc-ms-support-notice'){return true;}
+  var n=document.getElementById('onefc-ms-support-notice');
+  if(n&&n.contains&&n.contains(el)){return true;}
+  return false;
+}
 function isInFlowVisible(el){
   if(!el||el.nodeType!==1){return false;}
   if(el===document.body||el===document.documentElement){return false;}
+  if(isSupportNoticeNode(el)){return false;}
   var cs=window.getComputedStyle(el);
   if(!cs||cs.display==='none'||cs.visibility==='hidden'){return false;}
   var pos=cs.position;
@@ -22,18 +30,24 @@ function bodyBorderBoxWidth(){
   if(!b){return 0;}
   return b.getBoundingClientRect().width;
 }
-function bodyHorizontalExtraAtProbe(){
+function bodyMarginsAtProbe(){
   var b=document.body;
   if(!b){return 0;}
   var cs=window.getComputedStyle(b);
   var rectW=bodyBorderBoxWidth();
-  var ml=parsePx(cs.marginLeft);
-  var mr=parsePx(cs.marginRight);
+  var rawMl=parsePx(cs.marginLeft);
+  var rawMr=parsePx(cs.marginRight);
   var probeW=document.documentElement.clientWidth||window.innerWidth||0;
+  var autoCenter=Math.abs(rawMl-rawMr)<=EPS&&probeW>0&&rectW<probeW-EPS;
+  if(autoCenter){return 0;}
+  return Math.max(0,rawMl)+Math.max(0,rawMr);
+}
+function bodyUnionHorizontalExtra(){
+  var b=document.body;
+  if(!b){return 0;}
+  var cs=window.getComputedStyle(b);
   var pad=parsePx(cs.paddingLeft)+parsePx(cs.paddingRight);
-  var autoCenter=Math.abs(ml-mr)<=EPS&&probeW>0&&rectW<probeW-EPS;
-  if(autoCenter){return pad;}
-  return pad+ml+mr;
+  return pad+bodyMarginsAtProbe();
 }
 function childrenUnionWidth(){
   var b=document.body;
@@ -66,9 +80,9 @@ function bfsInFlowNodes(maxDepth,maxNodes){
   while(head<q.length&&out.length<maxNodes){
     var item=q[head++];
     var el=item.el;
-    if(isInFlowVisible(el)){
-      out.push({el:el,depth:item.depth});
-    }
+    if(isSupportNoticeNode(el)){continue;}
+    if(!isInFlowVisible(el)){continue;}
+    out.push({el:el,depth:item.depth});
     if(item.depth>=maxDepth){continue;}
     var ch=el.children;
     for(i=0;i<ch.length;i++){
@@ -84,16 +98,18 @@ function nestedStableContentWidth(){
   var prevW=html.style.width;
   var prevMin=html.style.minWidth;
   var prevMax=html.style.maxWidth;
-  var widthsA=[],widthsB=[],meta=[],i;
+  var widthsA=[],widthsB=[],heightsB=[],depths=[],i;
   setHtmlProbe(html,PROBE_A);
   for(i=0;i<nodes.length;i++){
-    var r=nodes[i].el.getBoundingClientRect();
-    widthsA.push(r.width);
-    meta.push({depth:nodes[i].depth,height:r.height});
+    widthsA.push(nodes[i].el.getBoundingClientRect().width);
+    depths.push(nodes[i].depth);
   }
   setHtmlProbe(html,PROBE_B);
+  var bodyScrollH=document.body?document.body.scrollHeight:0;
   for(i=0;i<nodes.length;i++){
-    widthsB.push(nodes[i].el.getBoundingClientRect().width);
+    var rB=nodes[i].el.getBoundingClientRect();
+    widthsB.push(rB.width);
+    heightsB.push(rB.height);
   }
   html.style.width=prevW;
   html.style.minWidth=prevMin;
@@ -105,8 +121,9 @@ function nestedStableContentWidth(){
     var wA=widthsA[i];
     var wB=widthsB[i];
     if(Math.abs(wA-wB)>EPS||wA<MIN_BASE){continue;}
-    var depth=meta[i].depth;
-    var height=meta[i].height;
+    if(bodyScrollH>0&&heightsB[i]<bodyScrollH*0.5){continue;}
+    var depth=depths[i];
+    var height=heightsB[i];
     if(depth<bestDepth||(depth===bestDepth&&height>bestH)||(depth===bestDepth&&height===bestH&&wA>bestW)){
       bestDepth=depth;
       bestH=height;
@@ -123,21 +140,22 @@ function detectBaseWidth(){
   var prevW=html.style.width;
   var prevMin=html.style.minWidth;
   var prevMax=html.style.maxWidth;
-  var bodyA,bodyB,unionA,unionB,extraA;
+  var bodyA,bodyB,unionA,unionB,bodyExtra,unionExtra;
   setHtmlProbe(html,PROBE_A);
   bodyA=bodyBorderBoxWidth();
   unionA=childrenUnionWidth();
-  extraA=bodyHorizontalExtraAtProbe();
   setHtmlProbe(html,PROBE_B);
   bodyB=bodyBorderBoxWidth();
   unionB=childrenUnionWidth();
+  bodyExtra=bodyMarginsAtProbe();
+  unionExtra=bodyUnionHorizontalExtra();
   html.style.width=prevW;
   html.style.minWidth=prevMin;
   html.style.maxWidth=prevMax;
-  if(widthsEqual(bodyA,bodyB)&&bodyA>=MIN_BASE){return bodyA+extraA;}
-  if(widthsEqual(unionA,unionB)&&unionA>=MIN_BASE){return unionA+extraA;}
+  if(widthsEqual(bodyA,bodyB)&&bodyB>=MIN_BASE){return bodyB+bodyExtra;}
+  if(widthsEqual(unionA,unionB)&&unionB>=MIN_BASE){return unionB+unionExtra;}
   var nested=nestedStableContentWidth();
-  if(nested>=MIN_BASE){return nested+extraA;}
+  if(nested>=MIN_BASE){return nested+unionExtra;}
   return null;
 }`
 

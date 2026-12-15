@@ -30,7 +30,7 @@ function loadFixture(name) {
 test('view CSP uses sandbox allow-scripts and exact fit script sha256', () => {
   const csp = buildMaterialShareHtmlViewCsp()
   assert.match(csp, /sandbox allow-scripts/)
-  assert.match(csp, new RegExp(`script-src 'sha256-${MATERIAL_SHARE_HTML_FIT_SCRIPT_SHA256}'`))
+  assert.ok(csp.includes(`script-src 'sha256-${MATERIAL_SHARE_HTML_FIT_SCRIPT_SHA256}'`))
   assert.doesNotMatch(csp, /allow-same-origin/)
   assert.equal(MATERIAL_SHARE_HTML_CSP, buildMaterialShareHtmlViewCsp({ frameAncestors: "'self'" }))
   assert.equal(

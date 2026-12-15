@@ -33,6 +33,15 @@ function stripJsCommentsAndWhitespace(scriptBody) {
 /**
  * @param {string} compact
  */
+function stripStringLiterals(compact) {
+  return compact
+    .replace(/'(?:\\.|[^'\\])*'/g, "''")
+    .replace(/"(?:\\.|[^"\\])*"/g, '""')
+}
+
+/**
+ * @param {string} compact
+ */
 function validateViewportFitGrammar(compact) {
   if (!STYLE_MUTATION_SIGNAL.test(compact)) return false
   if (DISALLOWED_VIEWPORT_FIT_TOKENS.test(compact)) return false
@@ -49,7 +58,7 @@ function validateViewportFitGrammar(compact) {
     declaredFns.add(fnMatch[1])
   }
 
-  const callMatches = compact.match(/\b([a-zA-Z_$][\w$]*)\s*\(/g) ?? []
+  const callMatches = stripStringLiterals(compact).match(/\b([a-zA-Z_$][\w$]*)\s*\(/g) ?? []
   const allowedCallRoots = new Set([
     'function',
     'addEventListener',
@@ -57,6 +66,10 @@ function validateViewportFitGrammar(compact) {
     'parseInt',
     'isNaN',
     'Math',
+    'String',
+    'Number',
+    'toFixed',
+    'toPrecision',
     'setProperty',
     'getComputedStyle',
     'getBoundingClientRect',
@@ -71,6 +84,8 @@ function validateViewportFitGrammar(compact) {
     'abs',
     'floor',
     'ceil',
+    'pow',
+    'sqrt',
   ])
   for (const m of callMatches) {
     const name = m.replace(/\s*\($/, '')
