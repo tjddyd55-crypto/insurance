@@ -67,6 +67,84 @@ test('추천 할인 회귀: 요금제별 단위·상한 동일', () => {
   assert.equal(plan.totalAmount - d.referralDiscountAmount, 2800)
 })
 
+test('신규 연간 청구: 기본 insurance_annual (GA 미지정)', async () => {
+  const executor = {
+    query: async (sql, params = []) => {
+      if (String(sql).includes('FROM users') && String(sql).includes('ga_id')) {
+        return { rows: [{ ga_id: 1 }], rowCount: 1 }
+      }
+      if (String(sql).includes('FROM ga_billing_settings')) {
+        return { rows: [], rowCount: 0 }
+      }
+      if (String(sql).includes('FROM billing_plans') && params?.[0] === DEFAULT_ANNUAL_PLAN_CODE) {
+        const annualRow = {
+          code: DEFAULT_ANNUAL_PLAN_CODE,
+          amount: SEED_DEFAULT_ANNUAL_TOTAL,
+          is_active: true,
+          cycle: 'yearly',
+          name: 'Annual',
+        }
+        if (String(sql).includes('SELECT code')) {
+          return { rows: [{ code: annualRow.code }], rowCount: 1 }
+        }
+        return { rows: [annualRow], rowCount: 1 }
+      }
+      if (String(sql).includes("cycle = 'yearly'") && String(sql).includes('is_active')) {
+        return { rows: [{ code: DEFAULT_ANNUAL_PLAN_CODE }], rowCount: 1 }
+      }
+      if (String(sql).includes('override_plan_code')) {
+        return { rows: [{ ga_id: 1, override_plan_code: null }], rowCount: 1 }
+      }
+      if (String(sql).includes('FROM billing_plans') && params?.[0] === 'insurance_basic') {
+        return {
+          rows: [{ code: 'insurance_basic', amount: 14900, is_active: true, cycle: 'monthly', name: 'Basic' }],
+          rowCount: 1,
+        }
+      }
+      return { rows: [], rowCount: 0 }
+    },
+  }
+  const code = await resolveChargePlanCodeForUser(executor, 'u1', 'yearly')
+  assert.equal(code, DEFAULT_ANNUAL_PLAN_CODE)
+})
+
+test('활성 독립 연간 없음 → 레거시 월간 행으로 연간 청구 (기존 안전 처리)', async () => {
+  const executor = {
+    query: async (sql, params = []) => {
+      if (String(sql).includes('FROM users') && String(sql).includes('ga_id')) {
+        return { rows: [{ ga_id: 2 }], rowCount: 1 }
+      }
+      if (String(sql).includes('FROM ga_billing_settings')) {
+        return { rows: [], rowCount: 0 }
+      }
+      if (params?.[0] === DEFAULT_ANNUAL_PLAN_CODE) {
+        return { rows: [], rowCount: 0 }
+      }
+      if (String(sql).includes("cycle = 'yearly'") && String(sql).includes('is_active')) {
+        return { rows: [], rowCount: 0 }
+      }
+      if (String(sql).includes('FROM billing_plans') && params?.[0] === DEFAULT_ANNUAL_PLAN_CODE) {
+        return {
+          rows: [{ code: DEFAULT_ANNUAL_PLAN_CODE, amount: SEED_DEFAULT_ANNUAL_TOTAL, is_active: false, cycle: 'yearly' }],
+          rowCount: 1,
+        }
+      }
+      if (String(sql).includes('override_plan_code')) {
+        return { rows: [{ ga_id: 2, override_plan_code: null }], rowCount: 1 }
+      }
+      if (String(sql).includes('FROM billing_plans') && params?.[0] === 'insurance_basic') {
+        return {
+          rows: [{ code: 'insurance_basic', amount: 14900, is_active: true, cycle: 'monthly', name: 'Basic' }],
+          rowCount: 1,
+        }
+      }
+      return { rows: [], rowCount: 0 }
+    },
+  }
+  const code = await resolveChargePlanCodeForUser(executor, 'u2', 'yearly')
+  assert.equal(code, 'insurance_basic')
+})
+
 test('GA 지정: 연간 plan code 우선순위', async () => {
   const calls = []
   const executor = {

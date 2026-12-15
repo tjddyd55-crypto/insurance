@@ -14,6 +14,7 @@ import { listGaCompanies, patchGaCompany, type GaCompanyRow } from '../../auth/a
 import { formatKstDateTimeDisplay } from '../../../utils/displayDateTime'
 import { GaGaAdminAccountsPanel } from '../components/GaGaAdminAccountsPanel'
 import GaDelegateManagementPage from './GaDelegateManagementPage'
+import { buildBillingPlanSelectOptions } from '../../billing/components/BillingPlanFormDialog'
 import {
   fetchAdminBillingPlans,
   fetchAdminGaBillingPlans,
@@ -41,6 +42,7 @@ export default function GaCompanyManagePage() {
   const [planRows, setPlanRows] = useState<BillingPlanAdminRow[]>([])
   const [gaBilling, setGaBilling] = useState<GaBillingPlanAdminRow | null>(null)
   const [planDraft, setPlanDraft] = useState('')
+  const [yearlyPlanDraft, setYearlyPlanDraft] = useState('')
   const [billingMessage, setBillingMessage] = useState('')
   const [billingBusy, setBillingBusy] = useState(false)
   const [gaMeta, setGaMeta] = useState<{ name: string; code: string } | null>(null)
@@ -99,9 +101,18 @@ export default function GaCompanyManagePage() {
     try {
       const [plans, rows] = await Promise.all([fetchAdminBillingPlans(token), fetchAdminGaBillingPlans(token)])
       const row = rows.gaPlans.find((item) => item.gaId === gaId) ?? null
-      setPlanRows(plans.plans.filter((plan) => plan.isActive || plan.dbCode === 'insurance_basic' || plan.dbCode === row?.defaultPlanCode))
+      setPlanRows(
+        plans.plans.filter(
+          (plan) =>
+            plan.isActive ||
+            plan.dbCode === 'insurance_basic' ||
+            plan.dbCode === row?.defaultPlanCode ||
+            plan.dbCode === row?.yearlyPlanCode,
+        ),
+      )
       setGaBilling(row)
       setPlanDraft(row?.defaultPlanCode ?? '')
+      setYearlyPlanDraft(row?.yearlyPlanCode ?? '')
     } catch (error) {
       setBillingMessage(error instanceof Error ? error.message : 'GA 요금 정보를 불러오지 못했습니다.')
     }
@@ -114,8 +125,11 @@ export default function GaCompanyManagePage() {
     setBillingBusy(true)
     setBillingMessage('')
     try {
-      await updateAdminGaBillingPlan(token, gaId, planDraft || null)
-      setBillingMessage('GA 기본 요금제가 저장되었습니다.')
+      await updateAdminGaBillingPlan(token, gaId, {
+        monthlyPlanCode: planDraft || null,
+        yearlyPlanCode: yearlyPlanDraft || null,
+      })
+      setBillingMessage('GA 요금제 지정이 저장되었습니다.')
       await loadBilling()
     } catch (error) {
       setBillingMessage(error instanceof Error ? error.message : '저장에 실패했습니다.')
@@ -351,23 +365,42 @@ export default function GaCompanyManagePage() {
 
         {tab === 'billing' ? (
           <section className="admin-data-card">
-            <h2 className="admin-data-card__title">GA 기본 요금제</h2>
-            <p>별도 지정하지 않으면 보험 CRM 기본 요금제를 상속합니다. 기존 invoice는 변경되지 않습니다.</p>
+            <h2 className="admin-data-card__title">GA 요금제 지정</h2>
             <p>
-              <strong>현재 적용:</strong> {gaBilling?.displayPriceWithVatNote ?? '불러오는 중…'}
-              {gaBilling?.usesInsuranceBasicFallback ? ' · 보험 CRM 기본 요금제 상속' : ''}
+              월간·연간 요금제를 각각 지정할 수 있습니다. 미지정 시 월간은 보험 CRM 기본, 연간은 시스템 기본 연간 요금제가
+              적용됩니다.
+            </p>
+            <p>
+              <strong>월간 적용:</strong> {gaBilling?.displayPriceWithVatNote ?? '불러오는 중…'}
+              {gaBilling?.usesInsuranceBasicFallback ? ' · CRM 기본 상속' : ''}
+            </p>
+            <p>
+              <strong>연간 적용:</strong>{' '}
+              {gaBilling?.yearlyTotalAmount != null
+                ? `${gaBilling.yearlyPlanLabel ?? gaBilling.effectiveYearlyPlanCode ?? ''} ${gaBilling.yearlyTotalAmount.toLocaleString('ko-KR')}원`
+                : '불러오는 중…'}
+              {gaBilling?.usesDefaultYearlyFallback ? ' · 시스템 기본 연간' : ''}
             </p>
             <div className="billing-page__actions">
-              <FieldWrapper label="기본 요금제">
+              <FieldWrapper label="월간 요금제">
                 <FormSelect
                   value={planDraft}
+                  data-testid="ga-monthly-plan-select"
                   onChange={(event) => setPlanDraft(event.target.value)}
                   options={[
                     { value: '', label: '보험 CRM 기본 요금제 상속' },
-                    ...planRows.map((plan) => ({
-                      value: plan.dbCode,
-                      label: `${plan.label} · ${plan.displayPriceWithVatNote}`,
-                    })),
+                    ...buildBillingPlanSelectOptions(planRows, [planDraft], { cycle: 'monthly' }),
+                  ]}
+                />
+              </FieldWrapper>
+              <FieldWrapper label="연간 요금제">
+                <FormSelect
+                  value={yearlyPlanDraft}
+                  data-testid="ga-yearly-plan-select"
+                  onChange={(event) => setYearlyPlanDraft(event.target.value)}
+                  options={[
+                    { value: '', label: '시스템 기본 연간 요금제 (insurance_annual)' },
+                    ...buildBillingPlanSelectOptions(planRows, [yearlyPlanDraft], { cycle: 'yearly' }),
                   ]}
                 />
               </FieldWrapper>

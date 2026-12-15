@@ -1,5 +1,6 @@
 import { Button } from '../../../../components/ui/Button'
 import { FieldWrapper, FormInput } from '../../../../components/form'
+import { formatMonthlyEquivalent, formatUsageMonthsSummary } from '../../../billing/billingPlanCycleDisplay'
 import { formatBillingDotDate, formatBillingKoreanDate, formatKrw } from '../../billingManageViewUtils'
 import type { BillingCheckoutViewProps } from './billingCheckoutViewProps'
 
@@ -60,9 +61,16 @@ export function CheckoutStatusBanner({ props }: { props: BillingCheckoutViewProp
 export function CheckoutPlanSection({ props }: { props: BillingCheckoutViewProps }) {
   const { summary, billingCycle, onSelectCycle, isActiveEntitled } = props
   const plan = summary?.plan
-  const monthlyTotal = plan?.monthlyTotal ?? 8800
-  const yearlyTotal = plan?.yearlyTotal ?? 88000
-  const yearlyMonthly = Math.round(yearlyTotal / 12)
+  const monthlyOffer = summary?.planChoices?.monthly
+  const yearlyOffer = summary?.planChoices?.yearly
+  const monthlyTotal = monthlyOffer?.totalAmount ?? plan?.monthlyTotal ?? 14900
+  const yearlyTotal = yearlyOffer?.totalAmount ?? plan?.yearlyTotal ?? 178800
+  const yearlyUsageMonths = yearlyOffer?.totalUsageMonths ?? 12
+  const yearlyUsageLabel =
+    yearlyOffer != null
+      ? formatUsageMonthsSummary(yearlyOffer.baseUsageMonths, yearlyOffer.bonusUsageMonths)
+      : null
+  const yearlyMonthlyEquiv = formatMonthlyEquivalent(yearlyTotal, yearlyUsageMonths)
 
   if (isActiveEntitled) {
     return (
@@ -83,21 +91,29 @@ export function CheckoutPlanSection({ props }: { props: BillingCheckoutViewProps
         <button
           type="button"
           className={`insurance-billing-plan-card ${billingCycle === 'monthly' ? 'is-active' : ''}`}
+          data-testid="checkout-plan-monthly"
           onClick={() => onSelectCycle('monthly')}
         >
-          <span className="insurance-billing-plan-card__label">월간</span>
+          <span className="insurance-billing-plan-card__label">
+            월간{monthlyOffer?.label ? ` · ${monthlyOffer.label}` : ''}
+          </span>
           <strong>{formatKrw(monthlyTotal)} / 월</strong>
           <span className="insurance-billing-plan-card__note">VAT 포함</span>
         </button>
         <button
           type="button"
           className={`insurance-billing-plan-card ${billingCycle === 'yearly' ? 'is-active' : ''}`}
+          data-testid="checkout-plan-yearly"
           onClick={() => onSelectCycle('yearly')}
         >
-          <span className="insurance-billing-plan-card__label">연간</span>
-          <strong>{formatKrw(yearlyTotal)} / 년</strong>
-          <span className="insurance-billing-plan-card__note">
-            VAT 포함 · 월 환산 약 {formatKrw(yearlyMonthly)}
+          <span className="insurance-billing-plan-card__label">
+            연간{yearlyOffer?.label ? ` · ${yearlyOffer.label}` : ''}
+          </span>
+          <strong data-testid="checkout-yearly-price">{formatKrw(yearlyTotal)} / 년</strong>
+          <span className="insurance-billing-plan-card__note" data-testid="checkout-yearly-usage">
+            VAT 포함
+            {yearlyUsageLabel ? <> · {yearlyUsageLabel}</> : null}
+            <> · 월 환산 약 {yearlyMonthlyEquiv}원</>
           </span>
         </button>
       </div>
