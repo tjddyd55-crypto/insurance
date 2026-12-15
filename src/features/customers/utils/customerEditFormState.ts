@@ -52,6 +52,7 @@ export function recordToEditForm(c: CustomerRecord): CustomerEditFormState {
     medicationHistoryNote: medicalHistory.medicationHistoryNote,
     insuranceHistory: normalizeCustomerNotesBag(c.notes).insuranceHistory,
     accountNumber: normalizeCustomerNotesBag(c.notes).accountNumber,
+    bankName: normalizeCustomerNotesBag(c.notes).bankName,
     autoDebitDay: normalizeCustomerNotesBag(c.notes).autoDebitDay,
     cars: customerRecordToCarFormItems(c),
     businessInfo: customerBusinessInfoToForm(c.businessInfo),

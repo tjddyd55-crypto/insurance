@@ -18,8 +18,7 @@ import CustomerMedicalHistoryFields from './CustomerMedicalHistoryFields'
 import CustomerMobileCarrierSelect from './CustomerMobileCarrierSelect'
 import { resolveGenderAfterSsnInput } from '../utils/inferGenderFromResidentNumberDigits'
 import type { CustomerEditFormState } from '../types/customerEditForm'
-import { CustomerAccountNumberField } from './CustomerAccountNumberField'
-import { CustomerAutoDebitDayField } from './CustomerAutoDebitDayField'
+import { CustomerAccountSectionFields } from './CustomerAccountSectionFields'
 import { CustomerBusinessInfoFields } from './CustomerBusinessInfoFields'
 import { CustomerCarsEditor } from './CustomerCarsEditor'
 import { CustomerFireInsuranceLocationsEditor } from './CustomerFireInsuranceLocationsEditor'
@@ -307,22 +306,21 @@ export default function CustomerEditForm({
               />
             </label>
           </CustomerFormSection>
-          <CustomerFormSection title="계좌번호" className="field field--wide" profileTitle>
-            <label className="customer-form-section__solo">
-              <CustomerAccountNumberField
-                value={editForm.accountNumber ?? ''}
-                onChange={(next) =>
-                  setEditForm((prev) => (prev ? { ...prev, accountNumber: next } : prev))
-                }
-                idSuffix={`edit-${customerId}`}
-              />
-            </label>
-            <CustomerAutoDebitDayField
-              value={editForm.autoDebitDay ?? null}
-              onChange={(next) =>
+          <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
+            <CustomerAccountSectionFields
+              bankName={editForm.bankName ?? ''}
+              accountNumber={editForm.accountNumber ?? ''}
+              autoDebitDay={editForm.autoDebitDay ?? null}
+              idSuffix={`edit-${customerId}`}
+              onBankNameChange={(next) =>
+                setEditForm((prev) => (prev ? { ...prev, bankName: next } : prev))
+              }
+              onAccountNumberChange={(next) =>
+                setEditForm((prev) => (prev ? { ...prev, accountNumber: next } : prev))
+              }
+              onAutoDebitDayChange={(next) =>
                 setEditForm((prev) => (prev ? { ...prev, autoDebitDay: next } : prev))
               }
-              idSuffix={`edit-${customerId}`}
             />
           </CustomerFormSection>
           <CustomerCustomFieldsEditor

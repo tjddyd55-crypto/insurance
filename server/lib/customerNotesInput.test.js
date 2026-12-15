@@ -3,9 +3,11 @@ import { describe, it } from 'node:test'
 import {
   buildCustomerNotesMergeSql,
   mapAutoDebitDayFromStored,
+  mapBankNameFromStored,
   normalizeCustomerNotesInput,
   normalizeCustomerNotesInputOrError,
   parseAutoDebitDayInput,
+  parseBankNameInput,
   prepareCustomerNotesPatchPayload,
 } from './customerNotesInput.js'
 
@@ -84,6 +86,47 @@ describe('prepareCustomerNotesPatchPayload', () => {
     assert.equal(r.autoDebitMode, 'unset')
     assert.equal('autoDebitDay' in r.notes, false)
   })
+
+  it('omits bankName when absent and stores when set', () => {
+    const absent = prepareCustomerNotesPatchPayload({ items: [], insuranceHistory: 'h' })
+    assert.equal(absent.ok, true)
+    assert.equal(absent.bankNameMode, 'absent')
+    assert.equal('bankName' in absent.notes, false)
+
+    const set = prepareCustomerNotesPatchPayload({ items: [], bankName: '국민은행' })
+    assert.equal(set.ok, true)
+    assert.equal(set.bankNameMode, 'set')
+    assert.equal(set.notes.bankName, '국민은행')
+
+    const unset = prepareCustomerNotesPatchPayload({ items: [], bankName: '' })
+    assert.equal(unset.ok, true)
+    assert.equal(unset.bankNameMode, 'unset')
+    assert.equal('bankName' in unset.notes, false)
+  })
+})
+
+describe('parseBankNameInput', () => {
+  it('treats missing key as absent', () => {
+    assert.deepEqual(parseBankNameInput({ accountNumber: 'x' }), { ok: true, mode: 'absent' })
+  })
+
+  it('treats empty string as unset', () => {
+    assert.deepEqual(parseBankNameInput({ bankName: '' }), { ok: true, mode: 'unset' })
+    assert.deepEqual(parseBankNameInput({ bankName: '   ' }), { ok: true, mode: 'unset' })
+  })
+
+  it('trims and caps length', () => {
+    assert.deepEqual(parseBankNameInput({ bankName: '  우리은행  ' }), {
+      ok: true,
+      mode: 'set',
+      value: '우리은행',
+    })
+    const long = '가'.repeat(60)
+    const r = parseBankNameInput({ bankName: long })
+    assert.equal(r.ok, true)
+    assert.equal(r.mode, 'set')
+    assert.equal(r.value.length, 50)
+  })
 })
 
 describe('buildCustomerNotesMergeSql', () => {
@@ -94,6 +137,13 @@ describe('buildCustomerNotesMergeSql', () => {
     assert.match(sql, /CAST\(\$3 AS jsonb\)/)
     assert.match(sql, /- 'autoDebitDay'/)
   })
+
+  it('supports bankName unset subtraction', () => {
+    const { wrapPatchUnset } = buildCustomerNotesMergeSql(2)
+    const sql = wrapPatchUnset({ autoDebitUnset: false, bankNameUnset: true })
+    assert.match(sql, /- 'bankName'/)
+    assert.doesNotMatch(sql, /- 'autoDebitDay'/)
+  })
 })
 
 describe('normalizeCustomerNotesInput throw', () => {
@@ -102,6 +152,13 @@ describe('normalizeCustomerNotesInput throw', () => {
       () => normalizeCustomerNotesInput({ items: [], autoDebitDay: 0 }),
       /1~31/,
     )
+  })
+})
+
+describe('mapBankNameFromStored', () => {
+  it('normalizes stored bank name', () => {
+    assert.equal(mapBankNameFromStored(' 우리 '), '우리')
+    assert.equal(mapBankNameFromStored(null), '')
   })
 })
 

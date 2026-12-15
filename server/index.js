@@ -7684,7 +7684,10 @@ apiRouter.put('/customers/:id', requireAuth, async (req, res) => {
         return
       }
       const notesMerge = buildCustomerNotesMergeSql(n)
-      const notesSql = notesMerge.wrapUnset(notesPatch.autoDebitMode === 'unset')
+      const notesSql = notesMerge.wrapPatchUnset({
+        autoDebitUnset: notesPatch.autoDebitMode === 'unset',
+        bankNameUnset: notesPatch.bankNameMode === 'unset',
+      })
       parts.push(`notes = ${notesSql}`)
       vals.push(JSON.stringify(notesPatch.notes))
       n++

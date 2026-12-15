@@ -23,6 +23,8 @@ export interface CustomerNotesBag {
   insuranceHistory: string
   /** 계좌번호 — 은행명/예금주 등 자유 텍스트 허용(포맷 강제 없음) */
   accountNumber: string
+  /** 은행명(선택) — 계좌번호 문자열과 분리 저장, 기존 혼합 문자열은 변경하지 않음 */
+  bankName: string
   /** 5년 이내 수술/치료 관련 병력 */
   treatmentHistoryNote: string
   /** 5년 이내 약복용 관련 병력 */
@@ -37,6 +39,7 @@ export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
       items: raw as CustomerNote[],
       insuranceHistory: '',
       accountNumber: '',
+      bankName: '',
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
       autoDebitDay: null,
@@ -47,12 +50,14 @@ export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
     const items = Array.isArray(o.items) ? (o.items as CustomerNote[]) : []
     const ih = o.insuranceHistory
     const acc = o.accountNumber
+    const bank = o.bankName
     const treatment = o.treatmentHistoryNote
     const medication = o.medicationHistoryNote
     return {
       items,
       insuranceHistory: typeof ih === 'string' ? ih : '',
       accountNumber: typeof acc === 'string' ? acc : '',
+      bankName: typeof bank === 'string' ? bank.trim().slice(0, 50) : '',
       treatmentHistoryNote: typeof treatment === 'string' ? treatment : '',
       medicationHistoryNote: typeof medication === 'string' ? medication : '',
       autoDebitDay: parseAutoDebitDayFromUnknown(o.autoDebitDay),
@@ -62,6 +67,7 @@ export function normalizeCustomerNotesBag(raw: unknown): CustomerNotesBag {
     items: [],
     insuranceHistory: '',
     accountNumber: '',
+    bankName: '',
     treatmentHistoryNote: '',
     medicationHistoryNote: '',
     autoDebitDay: null,
