@@ -34,7 +34,6 @@ import {
 import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './materialShareR2.js'
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
 import { buildMaterialShareOgImageUrl } from './materialSharePublicMeta.js'
-import { startMaterialShareConversionWorker } from './materialShareConversionWorker.js'
 import { normalizeMaterialShareToken } from './materialShareToken.js'
 
 /**
@@ -554,6 +553,4 @@ export function registerMaterialShareApi(apiRouter, ctx) {
     }
   })
 
-  const worker = startMaterialShareConversionWorker(pool)
-  return { worker }
 }

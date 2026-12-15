@@ -145,7 +145,7 @@ function AdminUsageBlock({ usage }: { usage: AdminMaterialShareUsage }) {
         <ul className="mt-2 mb-0 pl-4">
           {usage.topUsers.slice(0, 10).map((row) => (
             <li key={row.userId}>
-              {row.name} ({row.email}) — {formatMaterialShareBytes(row.bytes)}, 자료 {row.materials}
+              {row.name} ({row.username}) — {formatMaterialShareBytes(row.bytes)}, 자료 {row.materials}
             </li>
           ))}
         </ul>

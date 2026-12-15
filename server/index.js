@@ -269,6 +269,7 @@ import { registerCoverageSimulatorStorageApi } from './apis/coverageSimulatorSto
 import { registerCoverageSimulatorPreviewShareApi } from './apis/coverageSimulatorPreviewShareApi.js'
 import { registerPersonalBinderApi } from './apis/personalBinderApi.js'
 import { registerMaterialShareApi } from './material-share/registerMaterialShareApi.js'
+import { startMaterialShareConversionWorker } from './material-share/materialShareConversionWorker.js'
 import {
   injectMaterialSharePublicMeta,
   MATERIAL_SHARE_FALLBACK_TITLE,
@@ -8688,6 +8689,7 @@ async function startServer() {
   }
 
   await runInitDbOnStartup()
+  startMaterialShareConversionWorker(pool)
   try {
     await runSemanticCatalogStartupAudit(pool)
     const genericQueryAudit = auditGenericCustomerQueryCompileCoverage()

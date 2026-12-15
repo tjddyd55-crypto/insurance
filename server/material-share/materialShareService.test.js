@@ -5,9 +5,11 @@ import { generateMaterialShareToken } from './materialShareToken.js'
 import {
   applyPublicFileStreamHeaders,
   assertPublicPayloadSafe,
+  getAdminMaterialShareUsage,
   getUserUsage,
   loadOwnedMaterialRow,
   mapMaterialListItem,
+  MATERIAL_SHARE_ADMIN_TOP_USERS_SQL,
   toPublicFileItem,
 } from './materialShareService.js'
 
@@ -48,6 +50,28 @@ test('owner isolation returns null for wrong user', async () => {
   }
   const row = await loadOwnedMaterialRow(pool, 'owner-a', 99)
   assert.equal(row, null)
+})
+
+test('admin top users SQL uses username not email column', () => {
+  assert.match(MATERIAL_SHARE_ADMIN_TOP_USERS_SQL, /\bu\.username\b/)
+  assert.doesNotMatch(MATERIAL_SHARE_ADMIN_TOP_USERS_SQL, /\bu\.email\b/)
+})
+
+test('admin usage masks owner login id', async () => {
+  const pool = {
+    query: async (q) => {
+      const text = String(q)
+      if (text.includes('failed_conversions')) {
+        return { rows: [{ materials: 1, files: 2, bytes: 3, failed_conversions: 0 }] }
+      }
+      return {
+        rows: [{ id: 'u1', name: '홍길동', username: 'honguser', materials: 1, bytes: 100 }],
+      }
+    },
+  }
+  const usage = await getAdminMaterialShareUsage(pool)
+  assert.equal(usage.topUsers[0].username, 'h****r')
+  assert.equal(usage.topUsers[0].name, '홍*동')
 })
 
 test('usage sums only non-deleted materials', async () => {
