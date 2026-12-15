@@ -282,6 +282,7 @@ import {
   injectMaterialSharePublicMeta,
   MATERIAL_SHARE_FALLBACK_TITLE,
 } from './material-share/materialSharePublicMeta.js'
+import { tryServeStandaloneMaterialShareHtml } from './material-share/materialShareHtmlPage.js'
 import { resolvePublicMaterialShare } from './material-share/materialShareService.js'
 import { normalizeMaterialShareToken } from './material-share/materialShareToken.js'
 import { registerNewsletterCollectionsApi } from './apis/newsletterCollectionsApi.js'
@@ -8550,6 +8551,9 @@ if (fs.existsSync(DIST_PATH)) {
         const htmlPath = path.join(DIST_PATH, 'index.html')
         const raw = fs.readFileSync(htmlPath, 'utf8')
         if (token) {
+          const servedStandalone = await tryServeStandaloneMaterialShareHtml(pool, token, req, res)
+          if (servedStandalone) return
+
           const resolved = await resolvePublicMaterialShare(pool, token, {})
           if (resolved.status === 'ok') {
             res
