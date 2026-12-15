@@ -608,6 +608,7 @@ function mapFormRow(row) {
   }
 }
 
+/** customers.next_age_date 는 캐시·폴백용이며 조회 SSOT가 아님. 저장 시점 KST 기준 다음 상령일만 기록한다. */
 function calculateInsuranceInfoFromRrn(rrnRaw) {
   const metrics = calculateInsuranceAgeFromRrn(rrnRaw)
   return { age: metrics?.insuranceAge ?? null, nextAgeDate: metrics?.maturityDate ?? null }

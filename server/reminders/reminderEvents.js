@@ -88,7 +88,7 @@ export function assembleReminderEvents(input) {
       phone: String(row.phone ?? ''),
       assigneeName: String(row.assignee_name ?? ''),
       content: `${REMINDER_TYPE_LABEL.insurance_age_date} ${startDate}`,
-      source: 'customers.next_age_date',
+      source: 'customers.computed_next_age_date',
       sourceId: null,
       sourceDate: null,
       sourceTitle: null,

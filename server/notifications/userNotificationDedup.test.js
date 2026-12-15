@@ -61,7 +61,7 @@ function handleSyncLookups(sql, params, handlers) {
   if (sql.includes('FROM customers c') && sql.includes('renewal_date')) {
     return handlers.cars ? handlers.cars(params) : { rows: [] }
   }
-  if (sql.includes('next_age_date')) {
+  if (sql.includes('maturity_dates') && sql.includes('MIN(candidate)')) {
     return handlers.ages ? handlers.ages(params) : { rows: [] }
   }
   return null
@@ -76,7 +76,7 @@ test('syncDueUserNotifications queries car expiry and insurance age within inclu
       captured.carSql = sql
       captured.carParams = params
     }
-    if (sql.includes('next_age_date')) {
+    if (sql.includes('maturity_dates') && sql.includes('MIN(candidate)')) {
       captured.ageSql = sql
       captured.ageParams = params
     }
@@ -97,8 +97,9 @@ test('syncDueUserNotifications queries car expiry and insurance age within inclu
   assert.match(captured.carSql, /renewal_date <= \$4::date/)
   assert.equal(captured.carParams.length, 4)
   assert.ok(captured.carParams[2] <= captured.carParams[3])
-  assert.match(captured.ageSql, /next_age_date >= \$3::date/)
-  assert.match(captured.ageSql, /next_age_date <= \$4::date/)
+  assert.match(captured.ageSql, /MIN\(candidate\)/)
+  assert.match(captured.ageSql, /candidate >= \$3::date/)
+  assert.match(captured.ageSql, /<=\s*\$4::date/)
   assert.equal(captured.ageParams.length, 4)
   assert.ok(captured.ageParams[2] <= captured.ageParams[3])
   assert.equal(captured.ageParams[3], addDaysToDateOnly(captured.ageParams[2], 30))
@@ -234,7 +235,7 @@ test('parallel syncDueUserNotifications inserts one row per notification key', a
       await new Promise((resolve) => setTimeout(resolve, 5))
       return handleRetireUpdate(sql) ?? { rows: [] }
     }
-    if (sql.includes('next_age_date')) {
+    if (sql.includes('maturity_dates') && sql.includes('MIN(candidate)')) {
       await new Promise((resolve) => setTimeout(resolve, 5))
       return {
         rows: [{ customer_id: 11, customer_name: '김진우', next_age_date: '2026-07-01' }],
