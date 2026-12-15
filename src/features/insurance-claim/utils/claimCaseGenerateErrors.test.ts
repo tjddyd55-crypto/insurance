@@ -33,6 +33,28 @@ describe('mapClaimGenerateError', () => {
     expect(view.type).toBe('pdf_overflow')
     if (view.type === 'pdf_overflow') {
       expect(view.fieldLabel).toBe('사고 경위')
+      expect(view.problems.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('maps pdf overflow problems array', () => {
+    const err = new ApiError('A 청구서의 "사고장소" 칸에는 약 10자까지 들어갑니다(현재 20자).', 400, {
+      code: 'PDF_TEXT_OVERFLOW',
+      data: {
+        problems: [
+          {
+            fieldLabel: '사고장소',
+            maxChars: 10,
+            currentChars: 20,
+            message: 'A 청구서의 "사고장소" 칸에는 약 10자까지 들어갑니다(현재 20자).',
+          },
+        ],
+      },
+    })
+    const view = mapClaimGenerateError(err)
+    expect(view.type).toBe('pdf_overflow')
+    if (view.type === 'pdf_overflow') {
+      expect(view.problems[0].message).toContain('10자')
     }
   })
 })

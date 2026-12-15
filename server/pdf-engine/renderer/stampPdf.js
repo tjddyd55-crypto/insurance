@@ -7,7 +7,7 @@ import { embedKoreanFont } from './fontProvider.js'
 import {
   DEFAULT_FONT_SIZE_PT,
   computeMultilineStampPlan,
-  computeSingleLineStampPlan,
+  computeTextTypeStampPlan,
   effectiveFontSizePt,
   resolvePlacementBox,
 } from './pdfTextLayout.js'
@@ -44,11 +44,26 @@ function fontSizeForField(fieldKey, placement, overridesByFieldKey) {
   return effectiveFontSizePt(placement?.fontSize ?? null, overridesByFieldKey ?? {}, fieldKey)
 }
 
-function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey }) {
+function stampSingleLine({ page, font, placement, value, overridesByFieldKey, fieldKey, field }) {
   if (!value) return
   drawPlacementBackgroundMask(page, placement)
   const fontSizePt = fontSizeForField(fieldKey, placement, overridesByFieldKey)
-  const plan = computeSingleLineStampPlan({ font, value, placement, fontSizePt })
+  const wrapped = computeTextTypeStampPlan({ font, value, placement, fontSizePt, field })
+  if (wrapped.mode === 'multiline') {
+    const plan = wrapped.plan
+    plan.drawLines.forEach((line, idx) => {
+      if (!line) return
+      page.drawText(line, {
+        x: plan.xs[idx],
+        y: plan.baselines[idx],
+        size: plan.fontSize,
+        font,
+        color: STAMP_COLOR_BLACK,
+      })
+    })
+    return
+  }
+  const plan = wrapped.plan
   if (!plan.text) return
   page.drawText(plan.text, {
     x: plan.x,
@@ -269,6 +284,7 @@ export async function stampPdf(
         value: placementValue,
         overridesByFieldKey: overrides,
         fieldKey: field.fieldKey,
+        field,
       })
     }
   }

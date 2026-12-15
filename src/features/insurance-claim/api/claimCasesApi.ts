@@ -94,6 +94,21 @@ export type ClaimCaseRequestSummary = {
   downloadLog?: ClaimDownloadLogEntry[]
 }
 
+export type ClaimPdfLayoutProblem = {
+  companyName?: string | null
+  documentKind?: 'claim' | 'consent' | string
+  fieldKey?: string
+  fieldLabel: string
+  maxChars: number
+  currentChars: number
+  message: string
+}
+
+export type ClaimLayoutCheckResponse = {
+  ok: boolean
+  problems: ClaimPdfLayoutProblem[]
+}
+
 export type ClaimGenerateErrorPayload = {
   code?: string
   message?: string
@@ -101,6 +116,7 @@ export type ClaimGenerateErrorPayload = {
   roles?: string[]
   fieldKey?: string
   fieldLabel?: string
+  problems?: ClaimPdfLayoutProblem[]
 }
 
 export type ClaimFaxPrepResponse = {
@@ -437,6 +453,12 @@ export async function createClaimCaseSignLink(
   })
 }
 
+export async function fetchClaimCaseLayoutCheck(token: string, caseId: number) {
+  return apiRequest<ClaimLayoutCheckResponse>(`/api/insurance-claim/cases/${caseId}/layout-check`, {
+    token,
+  })
+}
+
 export async function generateClaimCaseDocuments(
   token: string,
   caseId: number,
@@ -459,6 +481,7 @@ export async function generateClaimCaseDocuments(
     roles?: string[]
     fieldKey?: string
     fieldLabel?: string
+    problems?: ClaimPdfLayoutProblem[]
   }
   if (!response.ok) {
     throw new ApiError(payload.message ?? 'PDF 생성에 실패했습니다.', response.status, {
@@ -468,6 +491,7 @@ export async function generateClaimCaseDocuments(
         roles: payload.roles,
         fieldKey: payload.fieldKey,
         fieldLabel: payload.fieldLabel,
+        problems: payload.problems,
       } satisfies ClaimGenerateErrorPayload,
     })
   }
