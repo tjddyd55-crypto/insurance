@@ -37,6 +37,12 @@ export function parseAutoDebitDayInput(rawObject) {
   if (v === null || v === undefined || v === '') {
     return { ok: true, mode: 'unset' }
   }
+  if (typeof v !== 'number' && typeof v !== 'string') {
+    return {
+      ok: false,
+      message: '자동이체일은 1~31 사이의 정수이거나 미설정(null)이어야 합니다.',
+    }
+  }
   const n = typeof v === 'number' ? v : Number(String(v).trim())
   if (!Number.isInteger(n) || n < 1 || n > 31) {
     return {
