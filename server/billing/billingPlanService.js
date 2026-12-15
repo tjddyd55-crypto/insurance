@@ -10,9 +10,16 @@ import {
 } from '../lib/pricingPolicy.js'
 import {
   DEFAULT_REFERRAL_DISCOUNT_PER_USER,
-  computeAnnualAmounts,
   splitVatInclusiveTotal,
 } from '../lib/billingAmounts.js'
+import {
+  normalizePlanCycle,
+  parsePlanCycleInput,
+  parsePlanUsageMonths,
+  previewLegacyDerivedAnnual,
+  resolvePlanBaseUsageMonths,
+  resolvePlanBonusUsageMonths,
+} from './independentPlanPolicy.js'
 
 /**
  * 유료 추천 1명당 월 할인(VAT 포함 원). 0 이상 정수만 허용.
@@ -34,6 +41,7 @@ const SYSTEM_BILLING_PLAN_CODES = new Set([INSURANCE_BASIC_PLAN_CODE])
 const PLAN_ROW_SELECT = `
   code, name, amount, supply_amount, vat_rate, apply_vat, cycle, is_active,
   allows_referral_discount, referral_discount_start_count, referral_discount_unit_supply_amount,
+  base_usage_months, bonus_usage_months,
   description, created_at, updated_at
 `
 
@@ -57,18 +65,16 @@ function mapPlanRowToAdminDto(row) {
     /** 유료 추천 1명당 월 할인(VAT 포함). referralDiscountUnitSupplyAmount 와 동일 값(명확한 별칭). */
     referralDiscountPerUser: plan.referralDiscountUnitSupplyAmount,
     freeReferralCount,
-    annual: (() => {
-      const a = computeAnnualAmounts(plan.totalAmount, { applyVat: row.apply_vat !== false, vatRate: plan.vatRate })
-      return {
-        totalAmount: a.annualTotal,
-        regularTotalAmount: a.regularTotal,
-        discountAmount: a.annualDiscount,
-        supplyAmount: a.supplyAmount,
-        vatAmount: a.vatAmount,
-        usageMonths: a.usageMonths,
-        paidMonths: a.paidMonths,
-      }
-    })(),
+    baseUsageMonths: resolvePlanBaseUsageMonths(row),
+    bonusUsageMonths: resolvePlanBonusUsageMonths(row),
+    totalUsageMonths: resolvePlanBaseUsageMonths(row) + resolvePlanBonusUsageMonths(row),
+    annual:
+      normalizePlanCycle(row.cycle) === 'yearly'
+        ? null
+        : previewLegacyDerivedAnnual(plan.totalAmount, {
+            applyVat: row.apply_vat !== false,
+            vatRate: plan.vatRate,
+          }),
     isActive: row.is_active !== false,
     description: row.description ?? null,
     cycle: String(row.cycle ?? 'monthly'),
@@ -100,11 +106,14 @@ export async function listBillingPlanRows(executor, opts = {}) {
       bp.allows_referral_discount,
       bp.referral_discount_start_count,
       bp.referral_discount_unit_supply_amount,
+      bp.base_usage_months,
+      bp.bonus_usage_months,
       bp.description,
       bp.created_at,
       bp.updated_at,
       (
-        SELECT COUNT(*)::int FROM ga_billing_settings gbs WHERE gbs.default_plan_code = bp.code
+        SELECT COUNT(*)::int FROM ga_billing_settings gbs
+        WHERE gbs.default_plan_code = bp.code OR gbs.yearly_plan_code = bp.code
       ) AS ga_usage_count,
       (
         SELECT COUNT(*)::int FROM user_billing_settings ubs WHERE ubs.override_plan_code = bp.code
@@ -266,6 +275,17 @@ export async function createBillingPlanAdmin(executor, body) {
     rawPerUser == null ? DEFAULT_REFERRAL_DISCOUNT_PER_USER : parseReferralDiscountPerUser(rawPerUser)
   const description = String(body.description ?? '').trim() || null
   const isActive = body.isActive !== false
+  const planCycle = parsePlanCycleInput(body.cycle ?? 'monthly')
+  const baseUsageMonths =
+    body.baseUsageMonths != null || body.base_usage_months != null
+      ? parsePlanUsageMonths(body.baseUsageMonths ?? body.base_usage_months, 'base')
+      : planCycle === 'yearly'
+        ? 12
+        : 1
+  const bonusUsageMonths =
+    body.bonusUsageMonths != null || body.bonus_usage_months != null
+      ? parsePlanUsageMonths(body.bonusUsageMonths ?? body.bonus_usage_months, 'bonus')
+      : 0
 
   const insertPlan = (code) => systemQuery(
     executor,
@@ -273,9 +293,10 @@ export async function createBillingPlanAdmin(executor, body) {
     INSERT INTO billing_plans (
       code, name, amount, supply_amount, vat_rate, apply_vat, cycle, is_active,
       allows_referral_discount, referral_discount_start_count, referral_discount_unit_supply_amount,
-      description, monthly_total, monthly_price, monthly_vat
+      description, monthly_total, monthly_price, monthly_vat,
+      base_usage_months, bonus_usage_months
     )
-    VALUES ($1, $2, $3, $4, $5, $6, 'monthly', $7, $8, $9, $10, $11, $3, $4, $12)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $3, $4, $13, $14, $15)
     `,
     [
       code,
@@ -284,12 +305,15 @@ export async function createBillingPlanAdmin(executor, body) {
       amounts.supplyAmount,
       amounts.vatRate,
       amounts.applyVat,
+      planCycle,
       isActive,
       allowsReferralDiscount,
       referralDiscountStartCount,
       referralDiscountUnitSupplyAmount,
       description,
       amounts.vatAmount,
+      baseUsageMonths,
+      bonusUsageMonths,
     ],
   )
 
@@ -371,6 +395,16 @@ export async function updateBillingPlanAdmin(executor, code, body) {
     body.description != null ? String(body.description).trim() || null : existing.description ?? null
   const isInsuranceBasic = planCode === INSURANCE_BASIC_PLAN_CODE
   const isActive = isInsuranceBasic || (body.isActive != null ? body.isActive !== false : existing.is_active !== false)
+  const planCycle =
+    body.cycle != null ? parsePlanCycleInput(body.cycle) : normalizePlanCycle(existing.cycle)
+  const baseUsageMonths =
+    body.baseUsageMonths != null || body.base_usage_months != null
+      ? parsePlanUsageMonths(body.baseUsageMonths ?? body.base_usage_months, 'base')
+      : resolvePlanBaseUsageMonths(existing)
+  const bonusUsageMonths =
+    body.bonusUsageMonths != null || body.bonus_usage_months != null
+      ? parsePlanUsageMonths(body.bonusUsageMonths ?? body.bonus_usage_months, 'bonus')
+      : resolvePlanBonusUsageMonths(existing)
 
   await systemQuery(
     executor,
@@ -381,14 +415,17 @@ export async function updateBillingPlanAdmin(executor, code, body) {
         supply_amount = $4,
         vat_rate = $5,
         apply_vat = $6,
-        allows_referral_discount = $7,
-        referral_discount_start_count = $8,
-        referral_discount_unit_supply_amount = $9,
-        description = $10,
-        is_active = $11,
+        cycle = $7,
+        allows_referral_discount = $8,
+        referral_discount_start_count = $9,
+        referral_discount_unit_supply_amount = $10,
+        description = $11,
+        is_active = $12,
         monthly_total = $3,
         monthly_price = $4,
-        monthly_vat = $12,
+        monthly_vat = $13,
+        base_usage_months = $14,
+        bonus_usage_months = $15,
         updated_at = NOW()
     WHERE code = $1
     `,
@@ -399,12 +436,15 @@ export async function updateBillingPlanAdmin(executor, code, body) {
       amounts.supplyAmount,
       amounts.vatRate,
       amounts.applyVat,
+      planCycle,
       allowsReferralDiscount,
       referralDiscountStartCount,
       referralDiscountUnitSupplyAmount,
       description,
       isActive,
       amounts.vatAmount,
+      baseUsageMonths,
+      bonusUsageMonths,
     ],
   )
 
@@ -583,40 +623,49 @@ export async function listGaBillingPlansAdmin(executor) {
       gc.name,
       gc.code,
       gbs.default_plan_code,
+      gbs.yearly_plan_code,
       COUNT(u.id)::int AS user_count
     FROM ga_companies gc
     LEFT JOIN ga_billing_settings gbs ON gbs.ga_id = gc.id
     LEFT JOIN users u ON u.ga_id = gc.id AND u.is_deleted = false
     WHERE gc.is_deleted = false
-    GROUP BY gc.id, gc.name, gc.code, gbs.default_plan_code
+    GROUP BY gc.id, gc.name, gc.code, gbs.default_plan_code, gbs.yearly_plan_code
     ORDER BY gc.code ASC
     `,
   )
 
+  const { resolveGaBillingPlanAssignmentAdmin } = await import('./gaPlanAssignment.js')
   const rows = []
   for (const row of r.rows) {
+    const gaId = Number(row.id)
+    const assignment = await resolveGaBillingPlanAssignmentAdmin(executor, gaId)
     const defaultPlanCode = row.default_plan_code ? String(row.default_plan_code) : null
-    const effectivePlanCode = defaultPlanCode ?? INSURANCE_BASIC_PLAN_CODE
-    const plan =
-      effectivePlanCode === INSURANCE_BASIC_PLAN_CODE
+    const yearlyPlanCode = row.yearly_plan_code ? String(row.yearly_plan_code) : null
+  const plan =
+      assignment.effectiveMonthlyPlanCode === INSURANCE_BASIC_PLAN_CODE
         ? await fetchInsuranceBasicPlanDefinition(executor)
-        : await fetchBillingPlanDefinition(executor, effectivePlanCode, {
+        : await fetchBillingPlanDefinition(executor, assignment.effectiveMonthlyPlanCode, {
             allowInactive: true,
             requireActive: false,
           })
     rows.push({
-      gaId: Number(row.id),
+      gaId,
       gaName: String(row.name ?? ''),
       gaCode: String(row.code ?? ''),
       defaultPlanCode,
+      yearlyPlanCode,
       effectivePlanCode: plan.dbCode,
+      effectiveYearlyPlanCode: assignment.effectiveYearlyPlanCode,
       planLabel: plan.label,
+      yearlyPlanLabel: assignment.yearlyPlanLabel,
       supplyAmount: plan.supplyAmount,
       vatAmount: plan.vatAmount,
       totalAmount: plan.totalAmount,
+      yearlyTotalAmount: assignment.yearlyTotalAmount,
       displayPriceWithVatNote: plan.displayPriceWithVatNote,
       userCount: Number(row.user_count ?? 0),
       usesInsuranceBasicFallback: !defaultPlanCode,
+      usesDefaultYearlyFallback: !yearlyPlanCode,
       planIsActive: plan.isActive !== false,
     })
   }

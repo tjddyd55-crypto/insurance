@@ -18,6 +18,7 @@ import {
   updateGaDefaultBillingPlan,
   updateUserBillingPlanOverride,
 } from './billing/billingPlanService.js'
+import { getGaBillingPlansForUser, updateGaBillingPlanAssignment } from './billing/gaPlanAssignment.js'
 import { REFUND_POLICY_NOTICE } from './billing/policy.js'
 import {
   getPaymentSettingsAdmin,
@@ -108,6 +109,9 @@ export function registerBillingApi(apiRouter, ctx) {
       },
       billing_plan_system_default: { status: 409, message: '시스템 기본 요금제는 삭제할 수 없습니다.' },
       billing_plan_system_default_active: { status: 409, message: '보험 CRM 기본 요금제는 항상 활성 상태로 유지해야 합니다.' },
+      invalid_plan_cycle: { status: 400, message: '요금제 주기는 monthly 또는 yearly만 가능합니다.' },
+      invalid_base_usage_months: { status: 400, message: '기본 이용 개월 수는 1 이상의 정수여야 합니다.' },
+      invalid_bonus_usage_months: { status: 400, message: '무료(보너스) 개월 수는 0 이상의 정수여야 합니다.' },
     })
     const mapped = table[code]
     if (mapped) {
@@ -286,16 +290,40 @@ export function registerBillingApi(apiRouter, ctx) {
   apiRouter.patch('/admin/billing/ga-plans/:gaId', requireAuth, requireSuperAdmin, async (req, res) => {
     try {
       const gaId = Number(req.params.gaId)
-      const rawPlanCode = req.body?.planCode ?? req.body?.plan_code
-      const planCode = rawPlanCode == null ? '' : String(rawPlanCode).trim()
       if (!Number.isFinite(gaId) || gaId <= 0) {
         res.status(400).json({ message: 'GA를 확인해 주세요.' })
         return
       }
+      const body = req.body ?? {}
+      const hasYearly =
+        Object.prototype.hasOwnProperty.call(body, 'yearlyPlanCode')
+        || Object.prototype.hasOwnProperty.call(body, 'yearly_plan_code')
+      const hasMonthly =
+        Object.prototype.hasOwnProperty.call(body, 'monthlyPlanCode')
+        || Object.prototype.hasOwnProperty.call(body, 'monthly_plan_code')
+        || Object.prototype.hasOwnProperty.call(body, 'planCode')
+        || Object.prototype.hasOwnProperty.call(body, 'plan_code')
+      if (hasYearly || hasMonthly) {
+        const updated = await updateGaBillingPlanAssignment(pool, gaId, body)
+        res.json(updated)
+        return
+      }
+      const rawPlanCode = body.planCode ?? body.plan_code
+      const planCode = rawPlanCode == null ? '' : String(rawPlanCode).trim()
       const updated = await updateGaDefaultBillingPlan(pool, gaId, planCode)
       res.json(updated)
     } catch (e) {
       if (mapBillingError(e, res)) return
+      handleDbError(e, req, res)
+    }
+  })
+
+  apiRouter.get('/billing/ga-plans/me', requireAuth, requireBillingSubject, async (req, res) => {
+    try {
+      const userId = String(req.user?.id ?? '').trim()
+      const plans = await getGaBillingPlansForUser(pool, userId)
+      res.json({ plans })
+    } catch (e) {
       handleDbError(e, req, res)
     }
   })

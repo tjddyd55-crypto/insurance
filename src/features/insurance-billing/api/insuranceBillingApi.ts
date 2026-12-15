@@ -15,6 +15,23 @@ export type BillingCheckoutConfig = {
   cardNumberMasked?: string | null
 }
 
+export type GaPlanCheckoutOffer = {
+  planCode: string
+  chargePlanCode?: string
+  displayPlanCode?: string
+  label: string
+  totalAmount: number
+  cycle: string
+  billingCycle: 'monthly' | 'yearly'
+  baseUsageMonths: number
+  bonusUsageMonths: number
+  totalUsageMonths: number
+  legacyDerived?: boolean
+  independentYearly?: boolean
+  source?: string
+  fallbackReason?: string
+}
+
 export type CheckoutSummary = {
   subscriptionStatus: string
   status?: string
@@ -38,6 +55,10 @@ export type CheckoutSummary = {
     yearlyTotal: number
     currency: string
   } | null
+  planChoices?: {
+    monthly: GaPlanCheckoutOffer
+    yearly: GaPlanCheckoutOffer
+  }
   referral: { code: string; status: string } | null
   billingEnabled?: boolean
   enforceAccess?: boolean

@@ -10,6 +10,7 @@ import {
   resolveEffectiveRenewalBillingCycle,
   resolveNextChargeAmountFromPlan,
 } from './subscriptionManageActions.js'
+import { resolveRenewalChargePlanCode } from './renewalChargePlan.js'
 
 /**
  * @param {object} row
@@ -165,10 +166,18 @@ export async function buildBillingManageSummaryResponse(executor, userId) {
   ])
 
   const summary = enrichBillingManageSummary(checkoutSummary)
-  const planAmounts = await loadBillingPlanAmounts(
-    executor,
-    subRaw?.plan_code ?? summary.accessPlan ?? INSURANCE_BASIC_PLAN_CODE,
-  )
+  const nextChargeCyclePreview = resolveEffectiveRenewalBillingCycle({
+    billingCycle: subRaw?.billing_cycle ?? summary.billingCycle,
+    pendingBillingCycle: subRaw?.pending_billing_cycle,
+  })
+  const subPlanCode = subRaw?.plan_code ?? summary.accessPlan ?? INSURANCE_BASIC_PLAN_CODE
+  const subPlanRow = await loadBillingPlanAmounts(executor, subPlanCode)
+  const chargePlanCode =
+    subRaw?.status === 'active_paid'
+      ? await resolveRenewalChargePlanCode(executor, userId, subRaw)
+      : subPlanCode
+  const planAmounts =
+    chargePlanCode === subPlanCode ? subPlanRow : await loadBillingPlanAmounts(executor, chargePlanCode)
   const subscription = buildManageSubscriptionView(subRaw, {
     planName: summary.planName,
     planCode: summary.accessPlan,
