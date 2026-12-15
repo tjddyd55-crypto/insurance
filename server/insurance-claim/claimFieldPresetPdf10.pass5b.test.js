@@ -80,11 +80,11 @@ test('tongyang-life.claim_form.v1 — manifest·로드·필드 36개', async () 
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('tongyang-life.consent_form.v1 — manifest·로드·필드 25개', async () => {
+test('tongyang-life.consent_form.v1 — manifest·로드·필드 27개', async () => {
   assert.equal(resolvePresetManifestForCompany('동양생명', 'consent_form')?.presetId, 'tongyang-life.consent_form.v1')
   const preset = await loadClaimFieldPresetById('tongyang-life.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 25)
+  assert.equal(preset.fields.length, 27)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -104,12 +104,12 @@ test('metlife.consent_form.v1 — manifest·로드·필드 25개', async () => {
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('db-life.claim_form.v1 — manifest·로드·필드 43개', async () => {
+test('db-life.claim_form.v1 — manifest·로드·필드 44개', async () => {
   assert.equal(resolvePresetManifestForCompany('DB생명', 'claim_form')?.presetId, 'db-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('DB손해보험', 'claim_form')?.presetId, 'db-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('db-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 43)
+  assert.equal(preset.fields.length, 44)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -172,11 +172,11 @@ test('kdb-life.consent_form.v1 — manifest·로드·필드 14개', async () => 
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('kyobo-life.claim_form.v1 — manifest·로드·필드 35개', async () => {
+test('kyobo-life.claim_form.v1 — manifest·로드·필드 36개', async () => {
   assert.equal(resolvePresetManifestForCompany('교보생명', 'claim_form')?.presetId, 'kyobo-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('kyobo-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 35)
+  assert.equal(preset.fields.length, 36)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
