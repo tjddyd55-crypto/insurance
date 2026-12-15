@@ -169,6 +169,7 @@ export function personRecordForSignerVerification(common, signerRole, rolesInFor
   if (signerRole === 'beneficiary') return common?.beneficiary
   if (signerRole === 'guardian') return common?.guardian
   if (signerRole === 'guardian2') return common?.guardian2
+  if (signerRole === 'joint_custody') return common?.guardian2
   if (signerRole === 'delegate') return common?.claimant
   return common?.insured
 }
@@ -201,6 +202,7 @@ function personNameFromCommon(common, role, overrides, effective) {
   }
   if (role === 'guardian') return text(common?.guardian?.name)
   if (role === 'guardian2') return text(common?.guardian2?.name)
+  if (role === 'joint_custody') return text(common?.guardian2?.name)
   if (role === 'delegate') return text(common?.claimant?.name)
   return ''
 }

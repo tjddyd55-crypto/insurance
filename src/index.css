@@ -8422,9 +8422,9 @@ div.cta-button.customers-page__action-btn[role='button']{
   gap: 4px;
 }
 
-.customer-medical-history-read__sub-label{
+.customer-detail-read .customer-medical-history-read__sub-label{
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.45;
   color: var(--text-sub);
 }
@@ -13325,9 +13325,7 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   display: block;
   margin-bottom: 6px;
 }
-.customer-edit-form .customer-form-section__title,
-.customer-form-internal .customer-form-section__title,
-.customer-basic-core-edit-fields .customer-form-section__title{
+.customer-form-section--profile .customer-form-section__title{
   font-weight: 400;
   color: var(--text-sub);
 }
@@ -13336,6 +13334,22 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customer-basic-core-edit-fields .customer-medical-history-fields__label{
   font-weight: 400;
   color: var(--text-sub);
+}
+/* 고객 기본정보 편집·등록: 필드 라벨만 보조색(자동차·사업자·화재·커스텀필드·메모 등은 제외) */
+.customer-basic-core-edit-fields .field > .field__label,
+.customer-basic-core-edit-fields .customer-auto-debit-day__label,
+.customer-basic-core-edit-fields .customer-sms-opt-out-field__checkbox,
+.customer-edit-form .customer-form-compact-grid .field > .field__label,
+.customer-edit-form .field-grid-customers > .field.field--wide:has(.address-search-field) > .field__label,
+.customer-edit-form .customer-auto-debit-day__label,
+.customer-edit-form .customer-form-compact-grid .customer-sms-opt-out-field__checkbox,
+.customer-form-internal .customer-form-compact-grid .field > .field__label,
+.customer-form-internal .field-grid-customers > .field.field--wide:has(.address-search-field) > .field__label,
+.customer-form-internal .customer-auto-debit-day__label,
+.customer-form-internal .customer-form-compact-grid .customer-sms-opt-out-field__checkbox,
+.customer-form-internal .customer-contract-status-field > .field__label{
+  color: var(--text-sub);
+  font-weight: 400;
 }
 .customer-quick-crud-section{
   display: flex;
