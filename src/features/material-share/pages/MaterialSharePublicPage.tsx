@@ -38,7 +38,7 @@ function PublicItemBlock({
         <img src={absolutePublicUrl(item.viewUrl)} alt={item.name} loading="lazy" style={{ width: '100%' }} />
         {allowDownload ? (
           <p className="mt-1">
-            <a href={downloadHref(item.viewUrl)} download>
+            <a href={downloadHref(item.viewUrl)} data-testid="material-share-download-link">
               다운로드
             </a>
             {showKakaoHint ? (
@@ -62,11 +62,11 @@ function PublicItemBlock({
           referrerPolicy="no-referrer"
           loading="lazy"
           title={item.name}
-          style={{ width: '100%', height: '80vh', border: '1px solid var(--border-default, #ddd)' }}
+          className="material-share-public-html-frame"
         />
         {allowDownload ? (
           <p className="mt-1">
-            <a href={downloadHref(item.viewUrl)} download>
+            <a href={downloadHref(item.viewUrl)} data-testid="material-share-download-link">
               다운로드
             </a>
             {showKakaoHint ? (
@@ -103,7 +103,7 @@ function PublicItemBlock({
       <MaterialSharePublicPdfStack pdfUrl={pdfUrl} title={item.name} />
       {allowDownload ? (
         <p className="mt-1">
-          <a href={downloadHref(pdfUrl)} download data-testid="material-share-download-link">
+          <a href={downloadHref(pdfUrl)} data-testid="material-share-download-link">
             다운로드
           </a>
           {showKakaoHint ? (
@@ -172,6 +172,27 @@ export default function MaterialSharePublicPage() {
   }
 
   const { payload } = state
+  const soloHtml =
+    payload.items.length === 1 && payload.items[0]?.kind === 'html' ? payload.items[0] : null
+
+  if (soloHtml) {
+    return (
+      <div
+        className="material-share-public-page material-share-public-page--solo-html"
+        data-testid="material-share-public-page"
+      >
+        <iframe
+          src={absolutePublicUrl(soloHtml.viewUrl)}
+          sandbox=""
+          referrerPolicy="no-referrer"
+          title={soloHtml.name}
+          className="material-share-public-solo-html-frame"
+          data-testid="material-share-public-solo-html"
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="material-share-public-page" data-testid="material-share-public-page">
       <h1 className="material-share-public-page__title">{payload.title}</h1>

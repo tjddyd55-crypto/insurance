@@ -89,4 +89,31 @@ export async function ensureMaterialShareSchema(executor) {
     ON material_share_files (conversion_status)
     WHERE conversion_status = 'pending'
   `)
+
+  await executor.query(`
+    ALTER TABLE material_share_files
+    ADD COLUMN IF NOT EXISTS thumb_status TEXT NOT NULL DEFAULT 'none'
+  `)
+  await executor.query(`
+    ALTER TABLE material_share_files
+    ADD COLUMN IF NOT EXISTS thumb_error TEXT
+  `)
+  await executor.query(`
+    ALTER TABLE material_share_files
+    ADD COLUMN IF NOT EXISTS thumb_attempts INTEGER NOT NULL DEFAULT 0
+  `)
+  await executor.query(`
+    ALTER TABLE material_share_files
+    ADD COLUMN IF NOT EXISTS thumb_locked_at TIMESTAMPTZ
+  `)
+  await executor.query(`
+    ALTER TABLE material_share_files
+    ADD COLUMN IF NOT EXISTS thumb_updated_at TIMESTAMPTZ
+  `)
+
+  await executor.query(`
+    CREATE INDEX IF NOT EXISTS material_share_files_thumb_pending_idx
+    ON material_share_files (thumb_status)
+    WHERE thumb_status = 'pending'
+  `)
 }

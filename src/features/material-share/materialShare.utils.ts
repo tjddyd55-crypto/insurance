@@ -36,6 +36,12 @@ export function fileAcceptFromAllowedTypes(allowedTypes: string[]): string {
   return parts.join(',')
 }
 
+export function isMaterialShareThumbGenerating(
+  status: string | null | undefined,
+): boolean {
+  return status === 'generating'
+}
+
 export function conversionStatusLabel(status: string | null | undefined): string {
   switch (status) {
     case 'pending':
@@ -53,6 +59,43 @@ export function conversionStatusLabel(status: string | null | undefined): string
 
 export function isConversionInProgress(status: string | null | undefined): boolean {
   return status === 'pending' || status === 'processing'
+}
+
+export function materialShareHasOfficeConversionPending(
+  files: { kind: string; conversionStatus: string | null }[],
+): boolean {
+  return files.some((f) => f.kind === 'office' && isConversionInProgress(f.conversionStatus))
+}
+
+const EXT_KIND: Record<string, 'image' | 'pdf' | 'office' | 'html'> = {
+  jpg: 'image',
+  jpeg: 'image',
+  png: 'image',
+  webp: 'image',
+  pdf: 'pdf',
+  ppt: 'office',
+  pptx: 'office',
+  doc: 'office',
+  docx: 'office',
+  html: 'html',
+  htm: 'html',
+}
+
+export function materialShareFileKindFromName(fileName: string): string | null {
+  const lower = String(fileName ?? '').toLowerCase()
+  const idx = lower.lastIndexOf('.')
+  if (idx < 1) return null
+  return EXT_KIND[lower.slice(idx + 1)] ?? null
+}
+
+export function materialShareValidateFileExtension(
+  fileName: string,
+  allowedTypes: string[],
+): string | null {
+  const kind = materialShareFileKindFromName(fileName)
+  if (!kind) return `「${fileName}」은(는) 지원하지 않는 형식입니다.`
+  if (!allowedTypes.includes(kind)) return `「${fileName}」은(는) 허용되지 않는 파일 형식입니다.`
+  return null
 }
 
 export function isKakaoInAppBrowser(): boolean {

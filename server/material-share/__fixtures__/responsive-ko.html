@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가상 보험 상담 안내</title>
+<style>
+:root {
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --brand: #1d4ed8;
+  --footer: #0f2747;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid #dbe3ef;
+}
+nav ul {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hero {
+  padding: 3rem 1.5rem;
+  background: linear-gradient(135deg, #1d4ed8 0%, #60a5fa 100%);
+  color: #fff;
+}
+.hero h1 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.6rem, 4vw, 2.75rem);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.card {
+  background: var(--card);
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 6px 20px rgba(15,23,42,0.06);
+}
+.card img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  align-items: center;
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem auto;
+  max-width: 1100px;
+}
+table.data th, table.data td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem;
+  text-align: left;
+  font-size: 0.9rem;
+}
+footer {
+  margin-top: 2rem;
+  padding: 2rem 1.5rem;
+  background: var(--footer);
+  color: #e2e8f0;
+}
+@media (max-width: 1024px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  header { flex-direction: column; align-items: flex-start; }
+  nav ul { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr; }
+  .split { grid-template-columns: 1fr; }
+  table.data thead { display: none; }
+  table.data tr { display: block; margin-bottom: 0.75rem; border: 1px solid #cbd5e1; }
+  table.data td {
+    display: block;
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+}
+@media (max-width: 480px) {
+  .hero { padding: 2rem 1rem; }
+  footer { font-size: 0.9rem; }
+}
+</style>
+</head>
+<body style="margin:0;color:inherit">
+<header>
+  <strong>가상손해보험 상담센터</strong>
+  <nav><ul><li>상품안내</li><li>보장비교</li><li>문의</li></ul></nav>
+</header>
+<section class="hero">
+  <h1>가족 맞춤 보험 상담 안내 (데모)</h1>
+  <p>본 페이지는 검증용 가상 자료입니다. 실제 계약·개인정보는 포함되지 않습니다.</p>
+</section>
+<section class="grid" style="display:grid;gap:12px;transform:translateY(2px)">
+  <article class="card"><img alt="카드1" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAABQCAYAAADSm7GJAAACc0lEQVR42u3R10IOYADH4a5ECZEoUaSU6vvae+9lZWSvjKzsPbL3OhayQgoRIYXITCGyFeLk7/26Boe/g+cKHrse/idkYx9QKvvAUjlYTsrBeko9g2xOyzG4TI4hZeoVeka9w4zws+oTca6bU+R5OUVdUN9oI6Zc/WLL5Rx7Uc5xl9Q/3ki4LJfECrkkVWhA8hWjUgNTKuWaWiXXtCq5pV+VW8Y1Dcq0uS73rGq5Z1drcM4NDck18m7KI69GHqNq5Dn6ljzH3NbQsca4Wg3Lr5VX/h15jb+r4ROMiffkPalO3gV18im4L5/J9RoxpV6+UxvkO61BftMfyG/GQ420mflI/rMa5T+7UQFzHitwrlH4RJbCJlnmNck6/6msC54paKFR9FzBRS8UsshY/FKhS4ylrxS2rFlhxc0KL36t8OUtiljRosiVrYpc1aqo1W+Mt4peY6x9p5h1bYpZ36bYDe8Vt9Hmg+I3tSt+c7sStnxUwtZPStxmlHxWUskXJW83dnxVyk5j1zel7v7eLW3PD6Xt7VD6vg5l7O9UxoFOZR78afxS1iHj8G9lH+lS9tEu5Rz7o9zjf2VHMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEE/6/gf1U8SbPxye0sAAAAAElFTkSuQmCC"><h3>실손 보장</h3><p>의료비 부담을 줄이는 기본 플랜 요약</p></article>
+  <article class="card"><img alt="카드2" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAABQCAYAAADSm7GJAAAB+klEQVR42u3R2SKWYRiGUTupVCplSMlQZplPSmZCpgaEIoT8v1KGTCVCSCqVkhSKDujO834Owea1sY5gBRzpy5Pjy1Og77oC/SZfR/s9x54UeJ4W6rgZKFTQQJGCnplinXjuOTlY4hkq1SkzXKrg4TIFj5hynX7hOTN6wzNWobNmvEIh45UKmTBVOjfpOf/ypudVtUKnDryuUZiZrlW4mTF1inhj6nVh9sDcLUWa+du6aN6aO7q0YO4qatE0KGqpQZfNu0ZFm+UmJ+a9uafYFdOs2A/NijMfW3TFfGp1rq7u+3zfif/ywEn4atqUsNamxLV2JX5rV5L5/tBJXu9wUn6YTqVsdCp1o0upP7uUZjYfOdd+dTvpv02P0rd6lLHVq4ztXmWancdO1p8+J/uv8Sl716ecXb9y9vzK/devAIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJphgggkmmGCCCSaYYIIJJviwgv8DSGerO//245EAAAAASUVORK5CYII="><h3>암 보장</h3><p>진단비·치료비 중심 구성 예시</p></article>
+  <article class="card"><img alt="카드3" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAABQCAYAAADSm7GJAAACRUlEQVR42u3R1VoTAByHYU5hG4ONWALbvCO7uzuwu7u7u1uaAQZ2Yic2iq0o1sHP/57dgoffwXsFb0pRy1QlFLcyrVNV0sa0TVNpuzSVtTcd0lTe0aHyTg5VmMrOpotD8a5Oxbs5VdXdqeoepqdLNb1Mb5dO9nHpVELfdJ3uZ/qn68yAdNUOdKt2kFtnB5shbp0bmqHzw5IuDDcjMnRxZKYujTKFmbo82ozx6MpYj66OM+M9upYwwavrE726MclM9qpuSpbqpmbp5rQs3ZpuZmTr9sykO7OydXe2mZOje3PNvBzdn28W5OrBwlw9XJT0aLFZ4tPjpT49WWaW+1S/wq/6lX49XeXXs9VmTUDPE9YG9GJdQC/Xmw1BvdpoNgX1enNQDVtCatga0pttSW+3h9S4I6zGnWG922V2h/V+T54+7DX78vRxvzmQr0/m80FzKF9fDpsjBfp6tEDfjpnjBWo6EVFTUUTfiyP6kVASUXNpVM1lUf0sj+pXhamM6XfcVMX0pzqmvzUtlEIwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQT/r+B/r6QXFezTL6oAAAAASUVORK5CYII="><h3>운전자 보장</h3><p>교통 관련 리스크 대비 요약</p></article>
+</section>
+<table class="data">
+<thead><tr><th>구분</th><th>가상 플랜</th><th>월 보험료</th><th>보장한도</th><th>면책</th><th>갱신</th><th>특약</th><th>비고</th><th>문의</th></tr></thead>
+<tbody>
+<tr><td style="font-weight:600">실손</td><td>표준형</td><td>3.2만원</td><td>5천만원</td><td>1일</td><td>1년</td><td>입원</td><td>데모</td><td>1588-0000</td></tr>
+<tr><td>암</td><td>진단형</td><td>4.1만원</td><td>1억원</td><td>90일</td><td>10년</td><td>재진단</td><td>데모</td><td>1588-0000</td></tr>
+</tbody>
+</table>
+<section class="split">
+  <figure><img alt="상담 이미지" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAABQCAYAAADSm7GJAAACc0lEQVR42u3R10IOYADH4a5ECZEoUaSU6vvae+9lZWSvjKzsPbL3OhayQgoRIYXITCGyFeLk7/26Boe/g+cKHrse/idkYx9QKvvAUjlYTsrBeko9g2xOyzG4TI4hZeoVeka9w4zws+oTca6bU+R5OUVdUN9oI6Zc/WLL5Rx7Uc5xl9Q/3ki4LJfECrkkVWhA8hWjUgNTKuWaWiXXtCq5pV+VW8Y1Dcq0uS73rGq5Z1drcM4NDck18m7KI69GHqNq5Dn6ljzH3NbQsca4Wg3Lr5VX/h15jb+r4ROMiffkPalO3gV18im4L5/J9RoxpV6+UxvkO61BftMfyG/GQ420mflI/rMa5T+7UQFzHitwrlH4RJbCJlnmNck6/6msC54paKFR9FzBRS8UsshY/FKhS4ylrxS2rFlhxc0KL36t8OUtiljRosiVrYpc1aqo1W+Mt4peY6x9p5h1bYpZ36bYDe8Vt9Hmg+I3tSt+c7sStnxUwtZPStxmlHxWUskXJW83dnxVyk5j1zel7v7eLW3PD6Xt7VD6vg5l7O9UxoFOZR78afxS1iHj8G9lH+lS9tEu5Rz7o9zjf2VHMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEEE0wwwQQTTDDBBBNMMMEE/6/gf1U8SbPxye0sAAAAAElFTkSuQmCC" style="width:100%;border-radius:12px"></figure>
+  <div><h2>상담 전 체크리스트</h2><p>보험 가입 목적, 기존 보장, 예산 범위를 정리하면 비교가 쉬워집니다. 모든 수치는 가상 예시입니다.</p></div>
+</section>
+<footer>© 2026 가상 보험 상담 안내 · ONE FC 자료 공유 반응형 픽스처</footer>
+</body>
+</html>

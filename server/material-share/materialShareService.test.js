@@ -107,9 +107,21 @@ test('list cover thumb uses owner API not public og', () => {
       created_at: null,
       updated_at: null,
     },
+    [
+      {
+        id: 9,
+        sort_order: 0,
+        kind: 'pdf',
+        conversion_status: 'none',
+        thumb_storage_key: 'k/thumb.jpg',
+        thumb_status: 'done',
+        thumb_updated_at: '2026-06-01T12:00:00.000Z',
+      },
+    ],
   )
-  assert.equal(item.coverThumbUrl, '/api/material-shares/42/cover-thumb.jpg')
+  assert.match(String(item.coverThumbUrl), /^\/api\/material-shares\/42\/cover-thumb\.jpg\?v=/)
   assert.doesNotMatch(String(item.coverThumbUrl), /public/)
+  assert.equal(item.effectiveThumb.status, 'ready')
 })
 
 test('download flag sets attachment disposition when allowed', () => {
