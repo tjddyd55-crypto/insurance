@@ -6,6 +6,7 @@ import { mapBusinessInfoFromRow } from './customerBusinessInfo.js'
 import { summarizeConsultationBody } from './customerConsultationListQuery.js'
 import { isClosedFollowUpStatus } from './customerConsultationFollowUp.js'
 import { inflowSourceFromDbRow, referrerNameFromDbRow } from './customerInflowSource.js'
+import { mapAutoDebitDayFromStored } from './customerNotesInput.js'
 
 export function normalizeExpiryDate(value) {
   if (typeof value !== 'string') {
@@ -56,13 +57,14 @@ function normalizeCustomerNoteItemsArray(itemsRaw) {
   return out
 }
 
-/** API 응답: { items, insuranceHistory, accountNumber, treatmentHistoryNote, medicationHistoryNote } — 레거시 배열도 수용 */
+/** API 응답: { items, insuranceHistory, accountNumber, autoDebitDay, treatmentHistoryNote, medicationHistoryNote } — 레거시 배열도 수용 */
 export function mapCustomerNotesJson(raw) {
   if (raw == null) {
     return {
       items: [],
       insuranceHistory: '',
       accountNumber: '',
+      autoDebitDay: null,
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
     }
@@ -72,6 +74,7 @@ export function mapCustomerNotesJson(raw) {
       items: normalizeCustomerNoteItemsArray(raw),
       insuranceHistory: '',
       accountNumber: '',
+      autoDebitDay: null,
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
     }
@@ -82,12 +85,21 @@ export function mapCustomerNotesJson(raw) {
     const treatmentHistoryNote = String(raw.treatmentHistoryNote ?? '').trim()
     const medicationHistoryNote = String(raw.medicationHistoryNote ?? '').trim()
     const items = normalizeCustomerNoteItemsArray(raw.items)
-    return { items, insuranceHistory, accountNumber, treatmentHistoryNote, medicationHistoryNote }
+    const autoDebitDay = mapAutoDebitDayFromStored(raw.autoDebitDay)
+    return {
+      items,
+      insuranceHistory,
+      accountNumber,
+      autoDebitDay,
+      treatmentHistoryNote,
+      medicationHistoryNote,
+    }
   }
   return {
     items: [],
     insuranceHistory: '',
     accountNumber: '',
+    autoDebitDay: null,
     treatmentHistoryNote: '',
     medicationHistoryNote: '',
   }

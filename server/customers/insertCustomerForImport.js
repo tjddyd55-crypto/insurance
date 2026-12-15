@@ -18,6 +18,7 @@ function normalizeExpiryDate(value) {
   return s.slice(0, 10)
 }
 import { resolveTenantByAuthenticatedLegacyGaId } from '../lib/resolveTenantByAuthenticatedLegacyGaId.js'
+import { normalizeCustomerNotesInputOrError } from '../lib/customerNotesInput.js'
 
 function calculateInsuranceInfoFromRrn(rrnRaw) {
   const metrics = calculateInsuranceAgeFromRrn(rrnRaw)
@@ -32,6 +33,16 @@ function nextAgeDateToSqlDate(d) {
 }
 
 function normalizeCustomerNotesInput(raw) {
+  if (raw != null && typeof raw === 'object' && !Array.isArray(raw) && Array.isArray(raw.items)) {
+    const parsed = normalizeCustomerNotesInputOrError(raw)
+    if (!parsed.ok) {
+      const error = new Error(parsed.message)
+      // @ts-expect-error custom
+      error.httpStatus = 400
+      throw error
+    }
+    return parsed.notes
+  }
   if (raw == null) {
     return { items: [], insuranceHistory: '' }
   }
