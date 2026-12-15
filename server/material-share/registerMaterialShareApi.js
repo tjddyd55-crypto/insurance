@@ -1,0 +1,510 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import multer from 'multer'
+
+import {
+  addMaterialShareFiles,
+  applyPublicFileStreamHeaders,
+  assertPublicPayloadSafe,
+  createMaterialShare,
+  deleteMaterialShare,
+  deleteMaterialShareFile,
+  getAdminMaterialShareUsage,
+  getMaterialShareDetail,
+  listMaterialShares,
+  loadOwnedMaterialRow,
+  mapMaterialDetailResponse,
+  mapMaterialListItem,
+  patchMaterialShare,
+  pickPublicContentKey,
+  resolveMaterialShareOwner,
+  resolveOgThumbFile,
+  resolvePublicMaterialFile,
+  resolvePublicMaterialShare,
+  retryMaterialShareConversion,
+  reorderMaterialShareFiles,
+  sanitizeMaterialShareHtml,
+  MATERIAL_SHARE_HTML_CSP,
+  toPublicFileItem,
+} from './materialShareService.js'
+import { getMaterialShareObjectBuffer } from './materialShareR2.js'
+import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
+import { buildMaterialShareOgImageUrl } from './materialSharePublicMeta.js'
+import { startMaterialShareConversionWorker } from './materialShareConversionWorker.js'
+import { normalizeMaterialShareToken } from './materialShareToken.js'
+
+/**
+ * @param {import('express').Router} apiRouter
+ * @param {{ pool: import('pg').Pool, requireAuth: Function, requireSuperAdmin: Function, handleDbError: Function }} ctx
+ */
+export function registerMaterialShareApi(apiRouter, ctx) {
+  const { pool, requireAuth, requireSuperAdmin, handleDbError } = ctx
+
+  function positiveId(value) {
+    const id = Number(value)
+    return Number.isInteger(id) && id > 0 ? id : null
+  }
+
+  function makeUpload(maxBytes) {
+    const storage = multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, os.tmpdir()),
+      filename: (_req, file, cb) => {
+        const safe = String(file.originalname ?? 'upload').replace(/[^\w.\-()가-힣 ]+/g, '_')
+        cb(null, `ms-up-${Date.now()}-${Math.random().toString(36).slice(2)}-${safe}`)
+      },
+    })
+    return multer({
+      storage,
+      limits: { fileSize: maxBytes, files: 20 },
+    })
+  }
+
+  apiRouter.get('/material-shares', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const payload = await listMaterialShares(pool, owner.userId, req)
+      res.json(payload)
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/material-shares', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const row = await createMaterialShare(pool, {
+        userId: owner.userId,
+        gaId: owner.gaId,
+        title: req.body?.title,
+        description: req.body?.description,
+        allowDownload: req.body?.allowDownload,
+      })
+      res.status(201).json(mapMaterialListItem(req, { ...row, file_count: 0 }))
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/material-shares/:id', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      if (!materialId) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const detail = await getMaterialShareDetail(pool, owner.userId, materialId)
+      if (!detail) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      res.json(mapMaterialDetailResponse(req, detail.material, detail.files))
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.patch('/material-shares/:id', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      if (!materialId) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const row = await patchMaterialShare(pool, owner.userId, materialId, {
+        title: req.body?.title,
+        description: req.body?.description,
+        isActive: req.body?.isActive,
+        allowDownload: req.body?.allowDownload,
+        coverFileId: req.body?.coverFileId,
+      })
+      if (!row) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const detail = await getMaterialShareDetail(pool, owner.userId, materialId)
+      res.json(mapMaterialDetailResponse(req, detail.material, detail.files))
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.delete('/material-shares/:id', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      if (!materialId) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const deleted = await deleteMaterialShare(pool, owner.userId, materialId)
+      if (!deleted) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      res.json({ ok: true })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/material-shares/:id/files', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      if (!materialId) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const material = await loadOwnedMaterialRow(pool, owner.userId, materialId)
+      if (!material) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const settings = await loadMaterialShareSettings(pool)
+      const upload = makeUpload(settings.maxFileBytes)
+      upload.array('files', settings.maxFilesPerMaterial)(req, res, async (err) => {
+        if (err) {
+          const status = err instanceof multer.MulterError ? 400 : 500
+          res.status(status).json({ message: err.message || '업로드에 실패했습니다.' })
+          return
+        }
+        try {
+          const files = Array.isArray(req.files) ? req.files : []
+          if (!files.length) {
+            res.status(400).json({ message: '업로드할 파일을 선택해 주세요.' })
+            return
+          }
+          const created = await addMaterialShareFiles(
+            pool,
+            owner.userId,
+            materialId,
+            files.map((f) => ({
+              path: f.path,
+              originalname: f.originalname,
+              size: f.size,
+            })),
+          )
+          res.status(201).json({ files: created })
+        } catch (error) {
+          if (error?.httpStatus) {
+            res.status(error.httpStatus).json({ message: error.message })
+            return
+          }
+          handleDbError(error, req, res)
+        }
+      })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.patch('/material-shares/:id/files/order', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      const fileIds = req.body?.fileIds
+      if (!materialId || !Array.isArray(fileIds)) {
+        res.status(400).json({ message: '요청 형식이 올바르지 않습니다.' })
+        return
+      }
+      const ok = await reorderMaterialShareFiles(pool, owner.userId, materialId, fileIds)
+      if (!ok) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      res.json({ ok: true })
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.delete('/material-shares/:id/files/:fileId', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      const fileId = positiveId(req.params.fileId)
+      if (!materialId || !fileId) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      const deleted = await deleteMaterialShareFile(pool, owner.userId, materialId, fileId)
+      if (!deleted) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      res.json({ ok: true })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post(
+    '/material-shares/:id/files/:fileId/retry-conversion',
+    requireAuth,
+    async (req, res) => {
+      try {
+        const owner = resolveMaterialShareOwner(req, res)
+        if (!owner) return
+        const materialId = positiveId(req.params.id)
+        const fileId = positiveId(req.params.fileId)
+        if (!materialId || !fileId) {
+          res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+          return
+        }
+        const row = await retryMaterialShareConversion(pool, owner.userId, materialId, fileId)
+        if (!row) {
+          res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+          return
+        }
+        res.json({ ok: true })
+      } catch (error) {
+        if (error?.httpStatus) {
+          res.status(error.httpStatus).json({ message: error.message })
+          return
+        }
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.get('/material-shares/:id/files/:fileId/content', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      const fileId = positiveId(req.params.fileId)
+      if (!materialId || !fileId) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      const material = await loadOwnedMaterialRow(pool, owner.userId, materialId)
+      if (!material) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      const { rows } = await pool.query(
+        `SELECT * FROM material_share_files WHERE id = $1 AND material_id = $2`,
+        [fileId, materialId],
+      )
+      const file = rows[0]
+      if (!file) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      if (file.kind === 'html') {
+        const buf = await getMaterialShareObjectBuffer(file.storage_key)
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.send(buf.toString('utf8'))
+        return
+      }
+      const content = pickPublicContentKey(file)
+      if (!content) {
+        res.status(409).json({ message: '아직 열람할 수 없는 파일입니다.' })
+        return
+      }
+      const buf = await getMaterialShareObjectBuffer(content.key)
+      applyPublicFileStreamHeaders(res, {
+        download: false,
+        allowDownload: false,
+        fileName: content.name,
+        mimeType: content.mimeType,
+      })
+      res.send(buf)
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/admin/material-share/settings', requireAuth, requireSuperAdmin, async (req, res) => {
+    try {
+      const settings = await loadMaterialShareSettings(pool)
+      res.json(settingsForClient(settings))
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.put('/admin/material-share/settings', requireAuth, requireSuperAdmin, async (req, res) => {
+    try {
+      const updatedBy = String(req.user?.id ?? 'admin')
+      const body = req.body ?? {}
+      const settings = await updateMaterialShareSettings(
+        pool,
+        {
+          enabled: body.enabled,
+          perUserQuotaBytes: body.perUserQuotaBytes,
+          maxFileBytes: body.maxFileBytes,
+          maxFilesPerMaterial: body.maxFilesPerMaterial,
+          maxMaterialsPerUser: body.maxMaterialsPerUser,
+          allowedTypes: body.allowedTypes,
+        },
+        updatedBy,
+      )
+      res.json(settingsForClient(settings))
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/admin/material-share/usage', requireAuth, requireSuperAdmin, async (req, res) => {
+    try {
+      const usage = await getAdminMaterialShareUsage(pool)
+      res.json(usage)
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/public/material-shares/:token', async (req, res) => {
+    try {
+      const resolved = await resolvePublicMaterialShare(pool, req.params.token, {
+        recordView: true,
+        req,
+      })
+      if (resolved.status !== 'ok') {
+        res.status(404).json({ message: '공유 자료를 찾을 수 없습니다.' })
+        return
+      }
+      const token = resolved.material.share_token
+      const payload = {
+        title: resolved.material.title,
+        description: resolved.material.description,
+        allowDownload: Boolean(resolved.material.allow_download),
+        items: resolved.files.map((f) => toPublicFileItem(f, token)),
+        ogImageUrl: buildMaterialShareOgImageUrl(req, token),
+      }
+      assertPublicPayloadSafe(payload)
+      res.setHeader('Cache-Control', 'private, no-store')
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow')
+      res.json(payload)
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/public/material-shares/:token/files/:fileId', async (req, res) => {
+    try {
+      const fileId = positiveId(req.params.fileId)
+      if (!fileId) {
+        res.status(404).send('Not found')
+        return
+      }
+      const resolved = await resolvePublicMaterialFile(pool, req.params.token, fileId)
+      if (resolved.status !== 'ok') {
+        res.status(404).send('Not found')
+        return
+      }
+      const content = pickPublicContentKey(resolved.file)
+      if (!content) {
+        res.status(409).send('Not ready')
+        return
+      }
+      const buf = await getMaterialShareObjectBuffer(content.key)
+      const download = String(req.query.download ?? '') === '1'
+      applyPublicFileStreamHeaders(res, {
+        download,
+        allowDownload: Boolean(resolved.material.allow_download),
+        fileName: content.name,
+        mimeType: content.mimeType,
+      })
+      res.send(buf)
+    } catch (error) {
+      if (error?.httpStatus === 404) {
+        res.status(404).send('Not found')
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.get('/public/material-shares/:token/html/:fileId', async (req, res) => {
+    try {
+      const fileId = positiveId(req.params.fileId)
+      if (!fileId) {
+        res.status(404).send('Not found')
+        return
+      }
+      const resolved = await resolvePublicMaterialFile(pool, req.params.token, fileId)
+      if (resolved.status !== 'ok' || resolved.file.kind !== 'html') {
+        res.status(404).send('Not found')
+        return
+      }
+      const buf = await getMaterialShareObjectBuffer(resolved.file.storage_key)
+      const html = sanitizeMaterialShareHtml(buf.toString('utf8'))
+      res.status(200)
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.setHeader('Content-Security-Policy', MATERIAL_SHARE_HTML_CSP)
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      res.setHeader('Cache-Control', 'no-store')
+      res.removeHeader('Set-Cookie')
+      res.send(html)
+    } catch (error) {
+      res.status(404).send('Not found')
+    }
+  })
+
+  apiRouter.get('/public/material-shares/:token/og.jpg', async (req, res) => {
+    try {
+      const token = normalizeMaterialShareToken(req.params.token)
+      if (!token) {
+        res.status(404).end()
+        return
+      }
+      const thumbFile = await resolveOgThumbFile(pool, token)
+      if (thumbFile?.thumb_storage_key) {
+        const buf = await getMaterialShareObjectBuffer(thumbFile.thumb_storage_key)
+        res.setHeader('Content-Type', 'image/jpeg')
+        res.setHeader('Cache-Control', 'public, max-age=600')
+        res.send(buf)
+        return
+      }
+      const iconPath = path.join(process.cwd(), 'public', 'icon.png')
+      if (fs.existsSync(iconPath)) {
+        res.setHeader('Content-Type', 'image/png')
+        res.setHeader('Cache-Control', 'public, max-age=600')
+        res.sendFile(iconPath)
+        return
+      }
+      res.status(404).end()
+    } catch {
+      res.status(404).end()
+    }
+  })
+
+  const worker = startMaterialShareConversionWorker(pool)
+  return { worker }
+}
