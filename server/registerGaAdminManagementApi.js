@@ -1,6 +1,7 @@
 import { parseGaId } from './lib/parseGaId.js'
 import { normalizeRbacRole } from './lib/rbacScope.js'
 import { safeQuery } from './utils/dbSafeQuery.js'
+import { validateDelegatePassword } from './lib/delegatePasswordRule.js'
 
 /**
  * GA_ADMIN 전용 관리 API (스태프·자기 GA scope).
@@ -16,7 +17,6 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
     handleDbError,
     systemQuery,
     bcrypt,
-    validateCredentials,
     isUsernameTakenGlobally,
     parseEntityStatus,
     mapGaDelegateAdminRow,
@@ -194,8 +194,9 @@ export function registerGaAdminManagementApi(apiRouter, ctx) {
       if (Object.prototype.hasOwnProperty.call(body, 'password')) {
         const p = body.password
         if (typeof p === 'string' && p.trim() !== '') {
-          if (p.length < 4 || p.length > 100) {
-            res.status(400).json({ message: '비밀번호는 4~100자여야 합니다.' })
+          const passwordMessage = validateDelegatePassword(p)
+          if (passwordMessage) {
+            res.status(400).json({ message: passwordMessage })
             return
           }
           passwordUpdate = p
