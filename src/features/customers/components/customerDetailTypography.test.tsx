@@ -73,6 +73,24 @@ describe('customerDetailTypography', () => {
     )
   })
 
+  it('scopes muted profile section titles to customer-form-section--profile only', () => {
+    expect(indexCss).toMatch(
+      /\.customer-form-section--profile \.customer-form-section__title\s*\{[^}]*font-weight:\s*400/s,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-form-section--profile \.customer-form-section__title\s*\{[^}]*color:\s*var\(--text-sub\)/s,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-form-internal \.customer-form-section__title\s*\{/,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-edit-form \.customer-form-section__title\s*\{/,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-basic-core-edit-fields \.customer-form-section__title\s*\{/,
+    )
+  })
+
   it('styles basic-info edit field labels as muted text without widening global field__label', () => {
     expect(indexCss).toMatch(
       /\.customer-basic-core-edit-fields \.field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
@@ -91,6 +109,9 @@ describe('customerDetailTypography', () => {
     )
     expect(indexCss).not.toMatch(
       /\.customer-edit-form \.field > \.field__label\s*\{/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-form-internal \.customer-contract-status-field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
     )
   })
 })

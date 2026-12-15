@@ -11,7 +11,7 @@ export function CustomerContractStatusField({
   onChange: (value: CustomerContractStatus) => void
 }) {
   return (
-    <label className="field">
+    <label className="field customer-contract-status-field">
       <span className="field__label">계약 구분</span>
       <FormSelect
         value={value}

@@ -185,7 +185,7 @@ export function CustomerBasicCoreEditFields({
           onChange={onAddressChange}
         />
       </div>
-      <CustomerFormSection title="건강/보험 참고" className="field field--wide">
+      <CustomerFormSection title="건강/보험 참고" className="field field--wide" profileTitle>
         <CustomerMedicalHistoryFields
           treatmentHistoryNote={draft.treatmentHistoryNote}
           medicationHistoryNote={draft.medicationHistoryNote}
@@ -193,7 +193,7 @@ export function CustomerBasicCoreEditFields({
           onMedicationChange={(value) => patch({ medicationHistoryNote: value })}
         />
       </CustomerFormSection>
-      <CustomerFormSection title="보험 가입" className="field field--wide">
+      <CustomerFormSection title="보험 가입" className="field field--wide" profileTitle>
         <FormTextarea
           className="field__control customer-form-textarea customer-form-textarea--large customer-textarea--insurance-history"
           rows={4}
@@ -204,7 +204,7 @@ export function CustomerBasicCoreEditFields({
           onChange={(e) => patch({ insuranceHistory: e.target.value })}
         />
       </CustomerFormSection>
-      <CustomerFormSection title="계좌" className="field field--wide">
+      <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
         <CustomerAccountNumberField
           value={draft.accountNumber}
           disabled={disabled}

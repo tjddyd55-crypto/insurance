@@ -35,6 +35,7 @@ export default function CustomerMedicalHistoryFields({
     <CustomerFormSection
       title={CUSTOMER_MEDICAL_QUESTION_TEXT}
       className="field field--wide"
+      profileTitle
       description={
         showFormatHint ? '입력 형식은 아래 칸의 예시(placeholder)를 참고하세요.' : undefined
       }

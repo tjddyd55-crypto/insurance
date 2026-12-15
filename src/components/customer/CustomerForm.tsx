@@ -777,7 +777,7 @@ export function CustomerFormFields({
         showFormatHint={!isPublicRegistration}
       />
 
-      <CustomerFormSection title="보험가입내역" className="field field--wide">
+      <CustomerFormSection title="보험가입내역" className="field field--wide" profileTitle>
         <label className="customer-form-section__solo">
           <FormTextarea
 
@@ -796,7 +796,7 @@ export function CustomerFormFields({
         </label>
       </CustomerFormSection>
 
-      <CustomerFormSection title="계좌번호" className="field field--wide">
+      <CustomerFormSection title="계좌번호" className="field field--wide" profileTitle>
         <label className="customer-form-section__solo">
           <CustomerAccountNumberField
             value={form.accountNumber}
