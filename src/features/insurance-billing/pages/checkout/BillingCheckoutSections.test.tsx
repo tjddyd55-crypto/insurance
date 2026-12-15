@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { CheckoutPlanSection } from './BillingCheckoutSections'
+import { CheckoutPlanSection, CheckoutSummaryPanel } from './BillingCheckoutSections'
 import type { BillingCheckoutViewProps } from './billingCheckoutViewProps'
 
 function baseProps(): BillingCheckoutViewProps {
@@ -82,13 +82,48 @@ function baseProps(): BillingCheckoutViewProps {
 }
 
 describe('CheckoutPlanSection', () => {
-  it('월간·연간 금액과 14개월 이용 문구를 표시한다', () => {
+  it('월간·연간 금액과 12+2 이용기간 문구를 표시한다', () => {
     const html = renderToStaticMarkup(
       createElement(CheckoutPlanSection, { props: baseProps() }),
     )
     expect(html).toContain('14,900')
     expect(html).toContain('178,800')
-    expect(html).toContain('14개월')
+    expect(html).toContain('12개월 + 2개월 무료 (총 14개월)')
     expect(html).toContain('data-testid="checkout-plan-yearly"')
+  })
+
+  it('레거시 연간 선택지에는 무료 개월 문구를 붙이지 않는다', () => {
+    const props = baseProps()
+    props.summary = {
+      ...props.summary!,
+      planChoices: {
+        ...props.summary!.planChoices!,
+        yearly: {
+          planCode: 'insurance_basic',
+          label: '레거시 연간',
+          totalAmount: 88000,
+          cycle: 'monthly',
+          billingCycle: 'yearly',
+          baseUsageMonths: 1,
+          bonusUsageMonths: 0,
+          totalUsageMonths: 12,
+          legacyDerived: true,
+          independentYearly: false,
+        },
+      },
+    }
+    const html = renderToStaticMarkup(createElement(CheckoutPlanSection, { props }))
+    expect(html).not.toContain('무료')
+    expect(html).not.toContain('12개월 +')
+  })
+})
+
+describe('CheckoutSummaryPanel', () => {
+  it('연간 결제 요약에 이용기간 행을 표시한다', () => {
+    const props = baseProps()
+    props.billingCycle = 'yearly'
+    const html = renderToStaticMarkup(createElement(CheckoutSummaryPanel, { props }))
+    expect(html).toContain('data-testid="checkout-summary-yearly-usage"')
+    expect(html).toContain('12개월 + 2개월 무료 (총 14개월)')
   })
 })

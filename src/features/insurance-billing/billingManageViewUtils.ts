@@ -1,3 +1,4 @@
+import { formatIndependentYearlyUsageLabel } from '../billing/billingPlanCycleDisplay'
 import type { AutoRenewStatus, CheckoutSummary } from './api/insuranceBillingApi'
 import { formatKstDateDots } from '../../utils/displayDateTime'
 
@@ -187,6 +188,17 @@ export function formatBillingCycleLabel(cycle: string | null | undefined) {
 
 export function formatKrw(amount: number) {
   return `${amount.toLocaleString('ko-KR')}원`
+}
+
+/** 구독 관리 «연간으로 변경» 확인창 — 독립 연간일 때만 이용기간 문구 */
+export function resolveBillingCycleChangeYearlyUsageLine(
+  cycle: 'monthly' | 'yearly',
+  summary: CheckoutSummary | null | undefined,
+): string | null {
+  if (cycle !== 'yearly') {
+    return null
+  }
+  return formatIndependentYearlyUsageLabel(summary?.planChoices?.yearly)
 }
 
 export function formatChargePriceBreakdown(params: {

@@ -2,6 +2,35 @@
 
 export type PlanCycleKind = 'monthly' | 'yearly'
 
+/** 체크아웃 planChoices.yearly 등 — 이용 개월 라벨 판별에 필요한 최소 필드 */
+export type YearlyUsageLabelSource = {
+  baseUsageMonths?: number
+  bonusUsageMonths?: number
+  legacyDerived?: boolean
+  independentYearly?: boolean
+}
+
+/**
+ * 독립 연간 요금제일 때만 이용기간 문구 반환. 레거시(월×10 파생)는 null.
+ */
+export function formatIndependentYearlyUsageLabel(
+  offer: YearlyUsageLabelSource | null | undefined,
+): string | null {
+  if (!offer || offer.legacyDerived) {
+    return null
+  }
+  const hasMonthFields =
+    offer.baseUsageMonths != null && offer.bonusUsageMonths != null
+  const isIndependent = offer.independentYearly === true || hasMonthFields
+  if (!isIndependent) {
+    return null
+  }
+  return formatUsageMonthsSummary(
+    offer.baseUsageMonths ?? 1,
+    offer.bonusUsageMonths ?? 0,
+  )
+}
+
 export function formatUsageMonthsSummary(base: number, bonus: number): string {
   const baseMonths = Math.max(1, Math.floor(base) || 1)
   const bonusMonths = Math.max(0, Math.floor(bonus) || 0)
