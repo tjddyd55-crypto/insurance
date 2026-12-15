@@ -45,13 +45,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 115.7,
           "y": 710.7,
           "width": 163.1,
           "height": 15,
           "fontSize": 10,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -68,26 +69,28 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 370,
           "y": 712.5,
           "width": 80,
           "height": 12,
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "sliceStart": 0,
-          "sliceEnd": 6,
-          "page": 0
+          "sliceEnd": 6
         },
         {
+          "page": 0,
           "x": 470,
           "y": 712.5,
           "width": 85,
           "height": 12,
           "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "sliceStart": 6,
-          "sliceEnd": 13,
-          "page": 0
+          "sliceEnd": 13
         }
       ],
       "textOutput": {
@@ -108,22 +111,24 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 115.7,
           "y": 690.3,
           "width": 163.1,
           "height": 16.2,
           "fontSize": 10,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 399.2,
           "y": 298.8,
           "width": 165.2,
           "height": 15.3,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -140,13 +145,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 353.3,
           "y": 690.3,
           "width": 84.4,
           "height": 16.2,
           "fontSize": 8,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -160,28 +166,31 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 513.6,
-          "y": 695.0,
+          "y": 695,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 534.8,
-          "y": 695.0,
+          "y": 695,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "no",
           "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -198,13 +207,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 115.7,
           "y": 642.5,
           "width": 78.2,
           "height": 21.1,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -218,17 +228,19 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
-          "x": 200.0,
-          "y": 650.0,
+          "page": 0,
+          "x": 200,
+          "y": 650,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -245,26 +257,28 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 298,
           "y": 647.5,
           "width": 62,
           "height": 12,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "sliceStart": 0,
-          "sliceEnd": 6,
-          "page": 0
+          "sliceEnd": 6
         },
         {
+          "page": 0,
           "x": 368,
           "y": 647.5,
           "width": 62,
           "height": 12,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "center",
+          "checkboxStyle": "check",
           "sliceStart": 6,
-          "sliceEnd": 13,
-          "page": 0
+          "sliceEnd": 13
         }
       ],
       "textOutput": {
@@ -282,17 +296,19 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 439.4,
-          "y": 650.0,
+          "y": 650,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -308,22 +324,24 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 503.1,
           "y": 642.5,
           "width": 62.5,
           "height": 22,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 503.1,
           "y": 618.5,
           "width": 61.3,
           "height": 19.9,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -337,28 +355,31 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 130.9,
           "y": 624.8,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 168.7,
           "y": 624.8,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "no",
           "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -372,17 +393,19 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 297.6,
           "y": 623.8,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -394,18 +417,18 @@
       "orderIndex": 12,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_notify_phone"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 361.7,
           "y": 618.5,
           "width": 71.7,
           "height": 19.9,
           "fontSize": 8,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -419,17 +442,19 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 439.8,
           "y": 623.8,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -441,20 +466,21 @@
       "orderIndex": 14,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_disease"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 108.2,
-          "y": 551.0,
+          "y": 551,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -466,20 +492,21 @@
       "orderIndex": 15,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_injury"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 268.4,
-          "y": 551.0,
+          "y": 551,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -493,17 +520,19 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 498.8,
-          "y": 551.0,
+          "y": 551,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -515,20 +544,21 @@
       "orderIndex": 17,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_property"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 108.2,
           "y": 531.6,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -540,20 +570,21 @@
       "orderIndex": 18,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_type_liability"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 268.4,
           "y": 531.6,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -565,20 +596,21 @@
       "orderIndex": 19,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_intake_additional"
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 498.8,
-          "y": 532.0,
+          "y": 532,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -592,94 +624,103 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 108.2,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "inpatient",
           "checkedValue": "inpatient",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 147.5,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "outpatient",
           "checkedValue": "outpatient",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 186.7,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "surgery",
           "checkedValue": "surgery",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 225.2,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "diagnosis",
           "checkedValue": "diagnosis",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 263.8,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "death",
           "checkedValue": "death",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 302.3,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "disability",
           "checkedValue": "disability",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 340.8,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "driver",
           "checkedValue": "driver",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 386.9,
           "y": 512.2,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "dental",
           "checkedValue": "dental",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -695,13 +736,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 437.8,
           "y": 488.2,
           "width": 126.6,
           "height": 15,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -713,82 +755,69 @@
       "orderIndex": 22,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_datetime"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 158,
           "y": 490,
           "width": 36,
           "height": 12,
           "fontSize": 9,
           "align": "right",
-          "datePart": "year",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "year"
         },
         {
+          "page": 0,
           "x": 220,
           "y": 490,
           "width": 20,
           "height": 12,
           "fontSize": 9,
           "align": "right",
-          "datePart": "month",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "month"
         },
         {
+          "page": 0,
           "x": 258,
           "y": 490,
           "width": 20,
           "height": 12,
           "fontSize": 9,
           "align": "right",
-          "datePart": "day",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "day"
         },
         {
+          "page": 0,
           "x": 294,
           "y": 490,
           "width": 18,
           "height": 12,
           "fontSize": 9,
           "align": "right",
-          "datePart": "hour",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "hour"
         },
         {
+          "page": 0,
           "x": 322,
           "y": 490,
           "width": 18,
           "height": 12,
           "fontSize": 9,
           "align": "right",
-          "datePart": "minute",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "minute"
         }
       ],
       "textOutput": {
         "mode": "segments",
-        "valueKind": "datetime",
-        "yearDigits": 4,
-        "segments": [
-          {
-            "datePart": "year"
-          },
-          {
-            "datePart": "month"
-          },
-          {
-            "datePart": "day"
-          },
-          {
-            "datePart": "hour"
-          },
-          {
-            "datePart": "minute"
-          }
-        ]
+        "valueKind": "digits_only",
+        "yearDigits": 4
       }
     },
     {
@@ -799,18 +828,18 @@
       "orderIndex": 23,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_description"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 108,
           "y": 450,
-          "page": 0,
-          "align": "left",
           "width": 186,
           "height": 28,
           "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
           "minFontSize": 6
         }
       ]
@@ -823,18 +852,18 @@
       "orderIndex": 24,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_diagnosis"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 300.5,
           "y": 448.1,
           "width": 132.9,
           "height": 16,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -846,18 +875,18 @@
       "orderIndex": 25,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_accident_place"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 437.8,
           "y": 448.4,
           "width": 126.6,
           "height": 15.7,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -869,18 +898,18 @@
       "orderIndex": 26,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_hospital_name"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 105.6,
           "y": 428.2,
           "width": 190.8,
           "height": 15.8,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -892,18 +921,18 @@
       "orderIndex": 27,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_hospital_department"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 358,
           "y": 428.2,
           "width": 120,
           "height": 15.8,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -917,28 +946,31 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 179.2,
           "y": 413.5,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 207.2,
           "y": 413.5,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "no",
           "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -954,13 +986,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 356.4,
           "y": 408.8,
           "width": 77,
           "height": 15.2,
           "fontSize": 8,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -974,28 +1007,31 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 503.2,
           "y": 413.5,
           "width": 5.6,
           "height": 5.6,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "yes",
           "checkedValue": "yes",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 526.9,
           "y": 413.5,
           "width": 5.4,
           "height": 5.4,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "no",
           "checkedValue": "no",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1011,13 +1047,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 170,
           "y": 388.6,
           "width": 124,
           "height": 16,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1031,61 +1068,67 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 368.5,
           "y": 393.7,
           "width": 5.5,
           "height": 5.5,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "driver",
           "checkedValue": "driver",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 407.8,
           "y": 393.7,
           "width": 5.5,
           "height": 5.5,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "passenger",
           "checkedValue": "passenger",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 447.4,
           "y": 393.7,
           "width": 5.5,
           "height": 5.5,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "rear",
           "checkedValue": "rear",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
-          "x": 487.0,
+          "page": 0,
+          "x": 487,
           "y": 393.7,
           "width": 5.5,
           "height": 5.5,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "pedestrian",
           "checkedValue": "pedestrian",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         },
         {
+          "page": 0,
           "x": 526.2,
           "y": 393.7,
           "width": 5.5,
           "height": 5.5,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "other",
           "checkedValue": "other",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1101,13 +1144,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 356.4,
           "y": 368.4,
           "width": 209,
           "height": 16,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1119,18 +1163,18 @@
       "orderIndex": 34,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "payment_bank_name"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 81.6,
           "y": 318.5,
           "width": 106.5,
           "height": 14.3,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1142,18 +1186,18 @@
       "orderIndex": 35,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "payment_account_holder"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 242.9,
           "y": 318.5,
           "width": 100.7,
           "height": 14.3,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1165,18 +1209,18 @@
       "orderIndex": 36,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "payment_account_number"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 398.7,
           "y": 318.5,
           "width": 166.7,
           "height": 15.3,
           "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1193,13 +1237,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 81.6,
           "y": 298.8,
           "width": 262,
           "height": 15.3,
           "fontSize": 8,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1215,13 +1260,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 122,
           "y": 229,
           "width": 52,
           "height": 15.3,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1237,13 +1283,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 238.4,
           "y": 229,
           "width": 150.6,
           "height": 15.3,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1259,13 +1306,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 480,
           "y": 229,
           "width": 84.4,
           "height": 15.3,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1281,13 +1329,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 122,
           "y": 209.8,
           "width": 52,
           "height": 14.6,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1303,13 +1352,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 238.4,
           "y": 209.8,
           "width": 150.6,
           "height": 14.6,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1325,13 +1375,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 480,
           "y": 209.8,
           "width": 84.4,
           "height": 14.6,
-          "fontSize": 8.5,
+          "fontSize": 9,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1345,17 +1396,19 @@
       "dataMapping": {
         "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
+          "page": 0,
           "x": 505.7,
-          "y": 60.0,
+          "y": 60,
           "width": 6.7,
           "height": 6.7,
           "fontSize": 7,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1367,56 +1420,47 @@
       "orderIndex": 45,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "claim_written_date"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 98,
           "y": 33,
           "width": 32,
           "height": 12,
-          "fontSize": 9.5,
+          "fontSize": 10,
           "align": "right",
-          "datePart": "year",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "year"
         },
         {
+          "page": 0,
           "x": 160,
           "y": 33,
           "width": 22,
           "height": 12,
-          "fontSize": 9.5,
+          "fontSize": 10,
           "align": "right",
-          "datePart": "month",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "month"
         },
         {
+          "page": 0,
           "x": 203,
           "y": 33,
           "width": 22,
           "height": 12,
-          "fontSize": 9.5,
+          "fontSize": 10,
           "align": "right",
-          "datePart": "day",
-          "page": 0
+          "checkboxStyle": "check",
+          "datePart": "day"
         }
       ],
       "textOutput": {
         "mode": "segments",
-        "valueKind": "date",
-        "yearDigits": 4,
-        "segments": [
-          {
-            "datePart": "year"
-          },
-          {
-            "datePart": "month"
-          },
-          {
-            "datePart": "day"
-          }
-        ]
+        "valueKind": "digits_only",
+        "yearDigits": 4
       }
     },
     {
@@ -1432,13 +1476,14 @@
       },
       "placements": [
         {
+          "page": 0,
           "x": 412,
           "y": 26.2,
           "width": 62,
           "height": 26.3,
-          "fontSize": 9.5,
+          "fontSize": 10,
           "align": "left",
-          "page": 0
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1450,18 +1495,18 @@
       "orderIndex": 47,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "insured"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
+          "page": 0,
           "x": 478,
           "y": 30,
           "width": 46,
           "height": 18,
           "fontSize": 9,
-          "fieldTypeHint": "signature",
-          "page": 0
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     }
