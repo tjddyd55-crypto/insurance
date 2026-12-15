@@ -25,12 +25,16 @@ import {
   resolvePublicMaterialFile,
   resolvePublicMaterialShare,
   retryMaterialShareConversion,
+  regenerateMaterialShareThumbs,
+  regenerateMaterialShareFileThumb,
+  adminEnqueueMaterialShareThumbBackfill,
   streamMaterialShareFileContent,
   reorderMaterialShareFiles,
   sanitizeMaterialShareHtml,
   MATERIAL_SHARE_HTML_CSP,
   toPublicFileItem,
 } from './materialShareService.js'
+import { buildMaterialShareOgJpeg } from './materialShareOgImage.js'
 import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './materialShareR2.js'
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
 import { buildMaterialShareOgImageUrl } from './materialSharePublicMeta.js'
@@ -303,6 +307,57 @@ export function registerMaterialShareApi(apiRouter, ctx) {
     },
   )
 
+  apiRouter.post('/material-shares/:id/regenerate-thumbs', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      if (!materialId) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      const result = await regenerateMaterialShareThumbs(pool, owner.userId, materialId, {
+        all: Boolean(req.body?.all),
+      })
+      if (!result) {
+        res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
+        return
+      }
+      res.json(result)
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/material-shares/:id/files/:fileId/regenerate-thumb', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      const fileId = positiveId(req.params.fileId)
+      if (!materialId || !fileId) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      const result = await regenerateMaterialShareFileThumb(pool, owner.userId, materialId, fileId)
+      if (!result) {
+        res.status(404).json({ message: '파일을 찾을 수 없습니다.' })
+        return
+      }
+      res.json(result)
+    } catch (error) {
+      if (error?.httpStatus) {
+        res.status(error.httpStatus).json({ message: error.message })
+        return
+      }
+      handleDbError(error, req, res)
+    }
+  })
+
   apiRouter.get('/material-shares/:id/cover-thumb.jpg', requireAuth, async (req, res) => {
     try {
       const owner = resolveMaterialShareOwner(req, res)
@@ -323,6 +378,44 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       await streamMaterialShareFileContent(res, req, {
         key: thumbFile.thumb_storage_key,
         fileName: 'cover.jpg',
+        mimeType: 'image/jpeg',
+        download: false,
+        allowDownload: false,
+      })
+    } catch {
+      res.status(404).end()
+    }
+  })
+
+  apiRouter.get('/material-shares/:id/files/:fileId/thumb.jpg', requireAuth, async (req, res) => {
+    try {
+      const owner = resolveMaterialShareOwner(req, res)
+      if (!owner) return
+      const materialId = positiveId(req.params.id)
+      const fileId = positiveId(req.params.fileId)
+      if (!materialId || !fileId) {
+        res.status(404).end()
+        return
+      }
+      const material = await loadOwnedMaterialRow(pool, owner.userId, materialId)
+      if (!material) {
+        res.status(404).end()
+        return
+      }
+      const { rows } = await pool.query(
+        `SELECT thumb_storage_key FROM material_share_files WHERE id = $1 AND material_id = $2`,
+        [fileId, materialId],
+      )
+      const file = rows[0]
+      if (!file?.thumb_storage_key) {
+        res.status(404).end()
+        return
+      }
+      res.setHeader('Content-Type', 'image/jpeg')
+      res.setHeader('Cache-Control', 'private, max-age=300')
+      await streamMaterialShareFileContent(res, req, {
+        key: file.thumb_storage_key,
+        fileName: 'thumb.jpg',
         mimeType: 'image/jpeg',
         download: false,
         allowDownload: false,
@@ -417,6 +510,15 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         res.status(error.httpStatus).json({ message: error.message })
         return
       }
+      handleDbError(error, req, res)
+    }
+  })
+
+  apiRouter.post('/admin/material-share/backfill-thumbs', requireAuth, requireSuperAdmin, async (req, res) => {
+    try {
+      const result = await adminEnqueueMaterialShareThumbBackfill(pool)
+      res.json(result)
+    } catch (error) {
       handleDbError(error, req, res)
     }
   })
@@ -530,16 +632,15 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       }
       const thumbFile = await resolveOgThumbFile(pool, token)
       if (thumbFile?.thumb_storage_key) {
+        const settings = await loadMaterialShareSettings(pool)
+        const thumbBuf = await getMaterialShareObjectBuffer(thumbFile.thumb_storage_key, {
+          maxBytes: settings.maxFileBytes,
+        })
+        const ogBuf = await buildMaterialShareOgJpeg(thumbBuf)
         res.setHeader('Content-Type', 'image/jpeg')
         res.setHeader('Cache-Control', 'public, max-age=600')
         res.setHeader('X-Content-Type-Options', 'nosniff')
-        await streamMaterialShareFileContent(res, req, {
-          key: thumbFile.thumb_storage_key,
-          fileName: 'og.jpg',
-          mimeType: 'image/jpeg',
-          download: false,
-          allowDownload: false,
-        })
+        res.send(ogBuf)
         return
       }
       const iconPath = path.join(process.cwd(), 'public', 'icon.png')

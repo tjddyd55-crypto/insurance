@@ -6,6 +6,7 @@ import {
   buildMaterialSharePageUrl,
   MATERIAL_SHARE_FALLBACK_TITLE,
 } from './materialSharePublicMeta.js'
+import { MATERIAL_SHARE_OG_HEIGHT, MATERIAL_SHARE_OG_WIDTH } from './materialShareOgImage.js'
 import {
   resolvePublicMaterialShare,
   resolvePublicMaterialFile,
@@ -36,6 +37,8 @@ export function buildStandaloneHtmlPage({ html, title, description, ogImageUrl, 
 <meta property="og:description" content="${d}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="${img}">
+<meta property="og:image:width" content="${MATERIAL_SHARE_OG_WIDTH}">
+<meta property="og:image:height" content="${MATERIAL_SHARE_OG_HEIGHT}">
 <meta property="og:url" content="${url}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${t}">

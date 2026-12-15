@@ -11,6 +11,7 @@ import {
   putMaterialShareObject,
 } from './materialShareR2.js'
 import { buildMaterialShareThumb } from './materialShareThumbs.js'
+import { markMaterialShareFileThumbPending } from './materialShareThumbEnqueue.js'
 import { loadMaterialShareSettings } from './materialShareSettings.js'
 
 const STALE_PROCESSING_MS = 10 * 60 * 1000
@@ -98,6 +99,8 @@ export async function finishConversionJob(pool, fileId, status, error, extra = {
       conversion_error = $3,
       pdf_storage_key = COALESCE($4, pdf_storage_key),
       thumb_storage_key = COALESCE($5, thumb_storage_key),
+      thumb_status = CASE WHEN $5 IS NOT NULL THEN 'done' ELSE thumb_status END,
+      thumb_updated_at = CASE WHEN $5 IS NOT NULL THEN NOW() ELSE thumb_updated_at END,
       page_count = COALESCE($6, page_count),
       conversion_locked_at = NULL,
       updated_at = NOW()
@@ -127,6 +130,8 @@ export async function commitConversionIfMaterialActive(pool, materialId, fileId,
       conversion_error = NULL,
       pdf_storage_key = $3,
       thumb_storage_key = $4,
+      thumb_status = CASE WHEN $4 IS NOT NULL THEN 'done' ELSE thumb_status END,
+      thumb_updated_at = CASE WHEN $4 IS NOT NULL THEN NOW() ELSE thumb_updated_at END,
       page_count = $5,
       conversion_locked_at = NULL,
       updated_at = NOW()
@@ -324,6 +329,7 @@ export async function processMaterialShareConversionJob(pool, job, opts = {}) {
       writtenKeys.push(thumbKey)
     } catch (thumbErr) {
       log.warn?.('[material-share] conversion thumb failed', thumbErr)
+      await markMaterialShareFileThumbPending(pool, job.id)
     }
 
     const committed = await commitConversionIfMaterialActive(pool, mat.material_id, job.id, {

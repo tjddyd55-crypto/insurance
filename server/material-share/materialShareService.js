@@ -23,6 +23,16 @@ import {
   buildMaterialShareContentDisposition,
   normalizeMaterialShareOriginalName,
 } from './materialShareFilename.js'
+import {
+  computeMaterialEffectiveThumb,
+  mapFileThumbUiStatus,
+  pickEffectiveThumbFile,
+} from './materialShareEffectiveThumb.js'
+import {
+  enqueueMaterialShareThumbRegeneration,
+  enqueueSingleMaterialShareThumbRegeneration,
+  runtimeEnqueueThumbBackfill,
+} from './materialShareThumbEnqueue.js'
 
 export { MATERIAL_SHARE_HTML_CSP, sanitizeMaterialShareHtml }
 
@@ -135,6 +145,8 @@ function mapOwnerFileRow(row, materialId) {
     conversionError: row.conversion_error,
     pageCount: row.page_count != null ? Number(row.page_count) : null,
     hasThumb: Boolean(row.thumb_storage_key),
+    thumbStatus: mapFileThumbUiStatus(row),
+    thumbError: row.thumb_error ? String(row.thumb_error) : null,
     ownerPreviewPath: `/api/material-shares/${materialId}/files/${row.id}/content`,
   }
 }
@@ -143,8 +155,9 @@ function mapOwnerFileRow(row, materialId) {
  * @param {import('express').Request} req
  * @param {object} row
  */
-export function mapMaterialListItem(req, row) {
+export function mapMaterialListItem(req, row, files = []) {
   const token = row.share_token
+  const effectiveThumb = computeMaterialEffectiveThumb(row, files)
   return {
     id: String(row.id),
     title: row.title,
@@ -154,7 +167,14 @@ export function mapMaterialListItem(req, row) {
     viewCount: Number(row.view_count) || 0,
     fileCount: Number(row.file_count) || 0,
     totalBytes: Number(row.total_bytes) || 0,
-    coverThumbUrl: row.id ? `/api/material-shares/${row.id}/cover-thumb.jpg` : null,
+    coverThumbUrl: effectiveThumb.url,
+    effectiveThumb: {
+      fileId: effectiveThumb.fileId,
+      status: effectiveThumb.status,
+      url: effectiveThumb.url,
+      isManual: effectiveThumb.isManual,
+      error: effectiveThumb.error,
+    },
     shareUrl: token ? buildMaterialSharePageUrl(req, token) : null,
     shareToken: token,
     createdAt: row.created_at,
@@ -179,8 +199,22 @@ export async function listMaterialShares(pool, userId, req) {
      ORDER BY m.updated_at DESC`,
     [userId],
   )
+  const materialIds = rows.map((r) => Number(r.id)).filter((id) => id > 0)
+  const filesByMaterial = new Map()
+  if (materialIds.length > 0) {
+    const { rows: fileRows } = await pool.query(
+      `SELECT * FROM material_share_files WHERE material_id = ANY($1::BIGINT[])
+       ORDER BY material_id, sort_order, id`,
+      [materialIds],
+    )
+    for (const f of fileRows) {
+      const mid = Number(f.material_id)
+      if (!filesByMaterial.has(mid)) filesByMaterial.set(mid, [])
+      filesByMaterial.get(mid).push(f)
+    }
+  }
   return {
-    items: rows.map((row) => mapMaterialListItem(req, row)),
+    items: rows.map((row) => mapMaterialListItem(req, row, filesByMaterial.get(Number(row.id)) ?? [])),
     usage: {
       usedBytes: usage.usedBytes,
       quotaBytes: settings.perUserQuotaBytes,
@@ -455,6 +489,7 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
       uploadedKeys.push(storageKey)
 
       let thumbKey = null
+      let thumbStatus = 'none'
       let pageCount = null
       if (classified.kind === 'image' || classified.kind === 'pdf') {
         try {
@@ -467,8 +502,9 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
           })
           await putMaterialShareObject(thumbKey, thumbBuf, 'image/jpeg')
           uploadedKeys.push(thumbKey)
+          thumbStatus = 'done'
         } catch {
-          /* thumb optional */
+          thumbStatus = 'pending'
         }
         if (classified.kind === 'pdf') {
           try {
@@ -479,6 +515,8 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
         } else {
           pageCount = 1
         }
+      } else if (classified.kind === 'html') {
+        thumbStatus = 'pending'
       }
 
       const { rows: updated } = await client.query(
@@ -486,10 +524,12 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
           storage_key = $2,
           thumb_storage_key = $3,
           page_count = $4,
+          thumb_status = $5,
+          thumb_updated_at = NOW(),
           updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
-        [fileRow.id, storageKey, thumbKey, pageCount],
+        [fileRow.id, storageKey, thumbKey, pageCount, thumbStatus],
       )
       totalAdded += buf.length
       createdRows.push(updated[0])
@@ -712,7 +752,7 @@ export function pickPublicContentKey(file) {
 export async function resolveOgThumbFile(pool, token) {
   const resolved = await resolvePublicMaterialShare(pool, token, {})
   if (resolved.status !== 'ok') return null
-  return pickCoverThumbFromFileRows(resolved.material, resolved.files)
+  return pickEffectiveThumbFile(resolved.material, resolved.files)
 }
 
 /**
@@ -728,24 +768,47 @@ export async function resolveOwnerCoverThumbFile(pool, userId, materialId) {
      FROM material_share_files WHERE material_id = $1 ORDER BY sort_order, id`,
     [materialId],
   )
-  return pickCoverThumbFromFileRows(material, files)
+  return pickEffectiveThumbFile(material, files)
 }
 
 /**
- * @param {object} material
- * @param {Array<{ id: number, thumb_storage_key?: string | null }>} files
+ * @param {import('pg').Pool} pool
+ * @param {string} userId
+ * @param {number} materialId
+ * @param {{ all?: boolean }} [opts]
  */
-function pickCoverThumbFromFileRows(material, files) {
-  let cover = null
-  if (material.cover_file_id) {
-    cover = files.find((f) => Number(f.id) === Number(material.cover_file_id))
-  }
-  if (cover?.thumb_storage_key) return cover
-  for (const f of files) {
-    if (f.thumb_storage_key) return f
-  }
-  return null
+export async function regenerateMaterialShareThumbs(pool, userId, materialId, opts = {}) {
+  const material = await loadOwnedMaterialRow(pool, userId, materialId)
+  if (!material) return null
+  const count = await enqueueMaterialShareThumbRegeneration(pool, materialId, opts)
+  return { enqueued: count }
 }
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {string} userId
+ * @param {number} materialId
+ * @param {number} fileId
+ */
+export async function regenerateMaterialShareFileThumb(pool, userId, materialId, fileId) {
+  const material = await loadOwnedMaterialRow(pool, userId, materialId)
+  if (!material) return null
+  const ok = await enqueueSingleMaterialShareThumbRegeneration(pool, materialId, fileId)
+  if (!ok) {
+    throw Object.assign(new Error('썸네일을 만들 수 없는 파일입니다.'), { httpStatus: 400 })
+  }
+  return { ok: true }
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ */
+export async function adminEnqueueMaterialShareThumbBackfill(pool) {
+  const enqueued = await runtimeEnqueueThumbBackfill(pool)
+  return { enqueued }
+}
+
+export { pickEffectiveThumbFile, computeMaterialEffectiveThumb, mapFileThumbUiStatus }
 
 /**
  * @param {import('express').Response} res
@@ -830,6 +893,7 @@ export function applyPublicFileStreamHeaders(res, { download, allowDownload, fil
 }
 
 export function mapMaterialDetailResponse(req, material, files) {
+  const effectiveThumb = computeMaterialEffectiveThumb(material, files)
   return {
     id: String(material.id),
     title: material.title,
@@ -839,6 +903,13 @@ export function mapMaterialDetailResponse(req, material, files) {
     viewCount: Number(material.view_count) || 0,
     totalBytes: Number(material.total_bytes) || 0,
     coverFileId: material.cover_file_id != null ? String(material.cover_file_id) : null,
+    effectiveThumb: {
+      fileId: effectiveThumb.fileId,
+      status: effectiveThumb.status,
+      url: effectiveThumb.url,
+      isManual: effectiveThumb.isManual,
+      error: effectiveThumb.error,
+    },
     shareUrl: buildMaterialSharePageUrl(req, material.share_token),
     shareToken: material.share_token,
     createdAt: material.created_at,
