@@ -115,6 +115,26 @@ test('finishConversionJob respects attempts limit messaging', async () => {
   assert.equal(calls[0][2], '변환 실패')
 })
 
+test('finishConversionJob SQL casts pdf, thumb, and page_count parameters', async () => {
+  let sql = ''
+  const pool = {
+    query: async (q) => {
+      sql = String(q)
+      return { rows: [] }
+    },
+  }
+  await finishConversionJob(pool, 1, 'done', null, {
+    pdfKey: 'k/pdf',
+    thumbKey: 'k/thumb',
+    pageCount: 3,
+  })
+  assert.match(sql, /COALESCE\(\$4::text, pdf_storage_key\)/)
+  assert.match(sql, /COALESCE\(\$5::text, thumb_storage_key\)/)
+  assert.match(sql, /CASE WHEN \$5::text IS NOT NULL THEN 'done'/)
+  assert.match(sql, /CASE WHEN \$5::text IS NOT NULL THEN NOW\(\)/)
+  assert.match(sql, /COALESCE\(\$6::int, page_count\)/)
+})
+
 test('reclaimStaleProcessingJobs marks max attempts as failed', async () => {
   let sql = ''
   const pool = {
@@ -139,4 +159,25 @@ test('commitConversionIfMaterialActive returns false when material deleted', asy
     pageCount: 1,
   })
   assert.equal(ok, false)
+})
+
+test('commitConversionIfMaterialActive SQL casts pdf, thumb, and page_count parameters', async () => {
+  let sql = ''
+  const pool = {
+    query: async (q) => {
+      sql = String(q)
+      return { rows: [{ id: 2 }] }
+    },
+  }
+  const ok = await commitConversionIfMaterialActive(pool, 1, 2, {
+    pdfKey: 'k/pdf',
+    thumbKey: 'k/thumb',
+    pageCount: 1,
+  })
+  assert.equal(ok, true)
+  assert.match(sql, /pdf_storage_key = \$3::text/)
+  assert.match(sql, /thumb_storage_key = \$4::text/)
+  assert.match(sql, /CASE WHEN \$4::text IS NOT NULL THEN 'done'/)
+  assert.match(sql, /CASE WHEN \$4::text IS NOT NULL THEN NOW\(\)/)
+  assert.match(sql, /page_count = \$5::int/)
 })
