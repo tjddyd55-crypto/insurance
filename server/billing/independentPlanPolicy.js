@@ -134,6 +134,10 @@ export function resolvePlanPaymentAmountsFromRow(planRow, billingCycle) {
     }
   }
 
+  if (normalizePlanCycle(planRow?.cycle) === 'yearly') {
+    throw new Error('invalid_monthly_charge_for_yearly_plan_row')
+  }
+
   const split = splitVatInclusiveTotal(resolveMonthlyConfiguredTotal(planRow), vatOpts)
   return { billingCycle: cycle, ...split }
 }

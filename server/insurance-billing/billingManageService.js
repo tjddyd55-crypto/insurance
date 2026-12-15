@@ -10,8 +10,7 @@ import {
   resolveEffectiveRenewalBillingCycle,
   resolveNextChargeAmountFromPlan,
 } from './subscriptionManageActions.js'
-import { resolveChargePlanCodeForUser } from '../billing/gaPlanAssignment.js'
-import { normalizePlanCycle } from '../billing/independentPlanPolicy.js'
+import { resolveRenewalChargePlanCode } from './renewalChargePlan.js'
 
 /**
  * @param {object} row
@@ -173,14 +172,10 @@ export async function buildBillingManageSummaryResponse(executor, userId) {
   })
   const subPlanCode = subRaw?.plan_code ?? summary.accessPlan ?? INSURANCE_BASIC_PLAN_CODE
   const subPlanRow = await loadBillingPlanAmounts(executor, subPlanCode)
-  const isLegacyAnnualRenewal =
-    nextChargeCyclePreview === 'yearly'
-    && normalizeBillingCycle(subRaw?.billing_cycle) === 'yearly'
-    && normalizePlanCycle(subPlanRow?.cycle) === 'monthly'
-  let chargePlanCode = subPlanCode
-  if (nextChargeCyclePreview === 'yearly' && subRaw?.status === 'active_paid' && !isLegacyAnnualRenewal) {
-    chargePlanCode = await resolveChargePlanCodeForUser(executor, userId, 'yearly')
-  }
+  const chargePlanCode =
+    subRaw?.status === 'active_paid'
+      ? await resolveRenewalChargePlanCode(executor, userId, subRaw)
+      : subPlanCode
   const planAmounts =
     chargePlanCode === subPlanCode ? subPlanRow : await loadBillingPlanAmounts(executor, chargePlanCode)
   const subscription = buildManageSubscriptionView(subRaw, {

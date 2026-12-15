@@ -39,6 +39,10 @@ export async function ensureIndependentBillingPlansSchema(executor) {
     ALTER TABLE ga_billing_settings
     ADD COLUMN IF NOT EXISTS yearly_plan_code TEXT REFERENCES billing_plans(code)
   `)
+  await executor.query(`
+    ALTER TABLE ga_billing_settings
+    ALTER COLUMN default_plan_code DROP NOT NULL
+  `)
 
   const split = splitVatInclusiveTotal(SEED_DEFAULT_ANNUAL_TOTAL, { applyVat: true, vatRate: 0.1 })
   await executor.query(

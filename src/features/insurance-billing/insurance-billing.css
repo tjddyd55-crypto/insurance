@@ -370,13 +370,13 @@
 }
 
 @media (max-width: 390px) {
-  .insurance-billing-plan-card {
+  .billing-checkout-page--mobile .insurance-billing-plan-card {
     min-width: 0;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
 
-  .insurance-billing-plan-card strong {
+  .billing-checkout-page--mobile .insurance-billing-plan-card strong {
     font-size: 1rem;
   }
 }

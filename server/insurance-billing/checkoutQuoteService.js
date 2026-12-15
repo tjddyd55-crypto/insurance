@@ -119,7 +119,8 @@ export async function buildCheckoutQuote(executor, params) {
   if (promotionCodeRaw) {
     promoValidate = await validateInsurancePromotionCode(executor, {
       code: promotionCodeRaw,
-      planCode: promotionPlanCode,
+      planCode,
+      promotionPlanCode,
       billingCycle,
       userId,
     })

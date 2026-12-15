@@ -10,24 +10,6 @@ import { splitVatInclusiveTotal } from '../lib/billingAmounts.js'
 import { resolvePlanPaymentAmountsFromRow } from '../billing/independentPlanPolicy.js'
 import { getGaBillingPlansForUser } from '../billing/gaPlanAssignment.js'
 
-/** 월·연 청구 금액 — 독립 연간 요금제 또는 레거시(월간 행 + 연간 = 월×10). */
-function derivePlanCycleAmounts(plan) {
-  const monthlyAmounts = resolvePlanPaymentAmountsFromRow(plan, 'monthly')
-  const yearlyAmounts = resolvePlanPaymentAmountsFromRow(plan, 'yearly')
-  const monthly = splitVatInclusiveTotal(monthlyAmounts.totalAmount, {
-    applyVat: plan?.apply_vat !== false,
-    vatRate: plan?.vat_rate != null ? Number(plan.vat_rate) : undefined,
-  })
-  return {
-    monthly,
-    annual: {
-      annualTotal: yearlyAmounts.totalAmount,
-      supplyAmount: yearlyAmounts.supplyAmount,
-      vatAmount: yearlyAmounts.vatAmount,
-    },
-  }
-}
-
 function normalizeCode(raw) {
   return String(raw ?? '').trim().toUpperCase()
 }
@@ -95,10 +77,11 @@ export function validatePromotionCodeRow(row, ctx = {}) {
  * @param {{ code: string; planCode?: string; billingCycle?: string; userId?: string | null }} params
  */
 export async function validateInsurancePromotionCode(executor, params) {
-  const planCode = String(params.planCode ?? INSURANCE_BASIC_PLAN_CODE).trim()
+  const chargePlanCode = String(params.planCode ?? INSURANCE_BASIC_PLAN_CODE).trim()
+  const promotionPlanCode = String(params.promotionPlanCode ?? chargePlanCode).trim() || chargePlanCode
   const billingCycle = String(params.billingCycle ?? 'monthly').trim().toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
   const row = await loadPromotionCodeRow(executor, { code: params.code })
-  const base = validatePromotionCodeRow(row, { planCode, billingCycle })
+  const base = validatePromotionCodeRow(row, { planCode: promotionPlanCode, billingCycle })
   if (!base.valid) {
     return {
       valid: false,
@@ -123,14 +106,14 @@ export async function validateInsurancePromotionCode(executor, params) {
   const planR = await systemQuery(
     executor,
     `
-    SELECT monthly_total, yearly_total, monthly_price, yearly_price, amount, apply_vat, vat_rate
+    SELECT monthly_total, yearly_total, monthly_price, yearly_price, amount, apply_vat, vat_rate, cycle,
+           base_usage_months, bonus_usage_months
     FROM billing_plans WHERE code = $1 AND is_active = true LIMIT 1
     `,
-    [planCode],
+    [chargePlanCode],
   )
   const plan = planR.rows[0]
-  const derived = derivePlanCycleAmounts(plan)
-  const baseAmount = billingCycle === 'yearly' ? derived.annual.annualTotal : derived.monthly.totalAmount
+  const baseAmount = resolvePlanPaymentAmountsFromRow(plan, billingCycle).totalAmount
 
   let finalAmount = baseAmount
   let discountAmount = 0

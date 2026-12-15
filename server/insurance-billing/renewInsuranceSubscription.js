@@ -23,6 +23,7 @@ import {
 import {
   resolveEffectiveRenewalBillingCycle,
 } from './subscriptionManageActions.js'
+import { resolveRenewalChargePlanCode } from './renewalChargePlan.js'
 
 function isUniqueViolation(error) {
   return String(error?.code ?? '') === '23505'
@@ -255,6 +256,15 @@ export async function renewInsuranceSubscription(client, params) {
     return { outcome: 'skipped', reason: eligibility.reason }
   }
 
+  const periodKey = buildRenewalPeriodKey(sub.nextBillingAt)
+  const chargeBillingCycle = resolveEffectiveRenewalBillingCycle(sub)
+  const chargePlanCode = await resolveRenewalChargePlanCode(client, sub.userId, {
+    plan_code: sub.planCode,
+    billing_cycle: sub.billingCycle,
+    pending_billing_cycle: sub.pendingBillingCycle,
+    status: sub.status,
+  })
+
   const settings = await resolvePaymentSettingsInternal(client)
   if (settings.provider !== 'toss' || !settings.isEnabled || !settings.secretKey) {
     return { outcome: 'skipped', reason: 'toss_billing_not_enabled' }
@@ -270,14 +280,12 @@ export async function renewInsuranceSubscription(client, params) {
     return { outcome: 'skipped', reason: 'billing_credential_environment_mismatch' }
   }
 
-  const periodKey = buildRenewalPeriodKey(sub.nextBillingAt)
-  const chargeBillingCycle = resolveEffectiveRenewalBillingCycle(sub)
 
   let pending
   try {
     pending = await createPendingInsurancePaymentRow(client, {
       userId: sub.userId,
-      planCode: sub.planCode,
+      planCode: chargePlanCode,
       billingCycle: chargeBillingCycle,
       provider: 'toss',
       paymentSource: 'renewal',

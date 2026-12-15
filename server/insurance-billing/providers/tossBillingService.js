@@ -18,6 +18,7 @@ import { chargeTossBillingKey, issueTossBillingKey } from './toss/tossHttpClient
 import { normalizeTossApiFailure } from './toss/tossErrorNormalization.js'
 import { resolveCheckoutChargeAmounts } from '../checkoutQuoteService.js'
 import { validateInsurancePromotionCode } from '../promotionService.js'
+import { resolvePromotionPlanCodeForUser } from '../../billing/gaPlanAssignment.js'
 
 /**
  * @param {number | string} paymentId
@@ -46,7 +47,8 @@ async function loadInsurancePlanForPayment(client, planCode) {
     client,
     `
     SELECT code, amount, apply_vat, vat_rate, allows_referral_discount, referral_discount_unit_supply_amount,
-           monthly_total, yearly_total, monthly_price, yearly_price, is_active, name
+           monthly_total, yearly_total, monthly_price, yearly_price, is_active, name, cycle,
+           base_usage_months, bonus_usage_months
     FROM billing_plans
     WHERE code = $1
     LIMIT 1
@@ -113,9 +115,11 @@ export async function createPendingInsurancePaymentRow(client, params) {
       paymentTotal: amounts.paymentTotal,
     }
   } else {
+    const promotionPlanCode = await resolvePromotionPlanCodeForUser(client, userId, { explicitPlanCode: planCode })
     const validated = await validateInsurancePromotionCode(client, {
       code: promotionCode,
       planCode,
+      promotionPlanCode,
       billingCycle,
       userId,
     })
