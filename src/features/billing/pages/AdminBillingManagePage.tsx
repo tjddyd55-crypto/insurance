@@ -28,6 +28,7 @@ import {
   type ReferralBillingPolicyAdmin,
 } from '../api/billingApi'
 import { formatPricingBreakdown, formatReferralDiscountPolicySummary } from '../pricingPolicy'
+import { formatUsageMonthsSummary, planCycleLabel } from '../billingPlanCycleDisplay'
 import PromotionCodesAdminSection from '../components/PromotionCodesAdminSection'
 import BillingPaymentsAdminSection from '../components/BillingPaymentsAdminSection'
 import { AdminDataCard, AdminPageShell, AdminTabPanel } from '../../admin/components/layout'
@@ -171,6 +172,9 @@ function AdminBillingManageContent() {
       const payload = {
         ...(planFormMode === 'edit' ? { code: values.code } : {}),
         name: values.name,
+        cycle: values.cycle,
+        baseUsageMonths: Number(values.baseUsageMonths),
+        bonusUsageMonths: Number(values.bonusUsageMonths),
         totalAmount: Number(values.totalAmount),
         applyVat: values.applyVat,
         allowsReferralDiscount: values.allowsReferralDiscount,
@@ -189,6 +193,9 @@ function AdminBillingManageContent() {
       } else if (editingPlan) {
         await updateAdminBillingPlan(token, editingPlan.dbCode, {
           name: payload.name,
+          cycle: payload.cycle,
+          baseUsageMonths: payload.baseUsageMonths,
+          bonusUsageMonths: payload.bonusUsageMonths,
           totalAmount: payload.totalAmount,
           applyVat: payload.applyVat,
           allowsReferralDiscount: payload.allowsReferralDiscount,
@@ -361,7 +368,7 @@ function AdminBillingManageContent() {
                       {plan.label} ({plan.dbCode})
                     </strong>
                     <span>
-                      {plan.isActive ? plan.displayPriceWithVatNote : '비활성'}
+                      {planCycleLabel(plan.cycle)} · {plan.isActive ? plan.displayPriceWithVatNote : '비활성'}
                     </span>
                   </div>
                   <p className="billing-page__invoice-sub">
@@ -370,7 +377,16 @@ function AdminBillingManageContent() {
                       vatAmount: plan.vatAmount,
                       totalAmount: plan.totalAmount,
                     })}
+                    {plan.totalUsageMonths != null
+                      ? ` · ${formatUsageMonthsSummary(plan.baseUsageMonths ?? 1, plan.bonusUsageMonths ?? 0)}`
+                      : ''}
                   </p>
+                  {plan.annual ? (
+                    <p className="billing-page__invoice-sub billing-page__invoice-sub--muted">
+                      레거시 연간(월간 행 참고): {plan.annual.totalAmount.toLocaleString('ko-KR')}원 ·{' '}
+                      {plan.annual.usageMonths}개월 이용
+                    </p>
+                  ) : null}
                   <p className="billing-page__invoice-sub billing-page__invoice-sub--muted">
                     {formatReferralDiscountPolicySummary(plan)}
                   </p>

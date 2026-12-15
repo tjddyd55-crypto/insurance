@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BaseDialog } from '../../../components/dialog/BaseDialog'
 import { DialogActions } from '../../../components/dialog/DialogActions'
-import { FieldWrapper, FormButton, FormInput, FormTextarea } from '../../../components/form'
+import { FieldWrapper, FormButton, FormInput, FormSelect, FormTextarea } from '../../../components/form'
+import { formatMonthlyEquivalent, formatUsageMonthsSummary, planCycleLabel } from '../billingPlanCycleDisplay'
 import {
   ANNUAL_PAID_MONTHS,
   ANNUAL_USAGE_MONTHS,
@@ -20,6 +21,9 @@ import './billing-plan-form-modal.css'
 export type BillingPlanFormValues = {
   code: string
   name: string
+  cycle: 'monthly' | 'yearly'
+  baseUsageMonths: string
+  bonusUsageMonths: string
   /** VAT 포함 최종 결제금액 */
   totalAmount: string
   applyVat: boolean
@@ -46,6 +50,9 @@ type BillingPlanFormDialogProps = {
 const makeEmptyValues = (defaultPerUser: number): BillingPlanFormValues => ({
   code: '',
   name: '',
+  cycle: 'monthly',
+  baseUsageMonths: '1',
+  bonusUsageMonths: '0',
   totalAmount: '',
   applyVat: true,
   allowsReferralDiscount: true,
@@ -156,9 +163,14 @@ export function BillingPlanFormDialog({
     if (!open) return
     setLocalError('')
     if (mode === 'edit' && initialPlan) {
+      const cycle =
+        String(initialPlan.cycle ?? 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
       setValues({
         code: initialPlan.dbCode,
         name: initialPlan.label,
+        cycle,
+        baseUsageMonths: String(initialPlan.baseUsageMonths ?? (cycle === 'yearly' ? 12 : 1)),
+        bonusUsageMonths: String(initialPlan.bonusUsageMonths ?? 0),
         totalAmount: String(initialPlan.totalAmount),
         applyVat: initialPlan.applyVat,
         allowsReferralDiscount: initialPlan.allowsReferralDiscount,
@@ -180,10 +192,26 @@ export function BillingPlanFormDialog({
     return splitVatInclusiveTotal(raw, values.applyVat)
   }, [values.applyVat, values.totalAmount])
 
+  const isYearlyPlan = values.cycle === 'yearly'
+  const baseMonths = Number(values.baseUsageMonths)
+  const bonusMonths = Number(values.bonusUsageMonths)
   const annual = useMemo(
-    () => (priced ? computeAnnualAmounts(priced.totalAmount, values.applyVat) : null),
-    [priced, values.applyVat],
+    () => (priced && !isYearlyPlan ? computeAnnualAmounts(priced.totalAmount, values.applyVat) : null),
+    [priced, values.applyVat, isYearlyPlan],
   )
+  const independentYearlyPreview = useMemo(() => {
+    if (!priced || !isYearlyPlan || !Number.isInteger(baseMonths) || baseMonths < 1) {
+      return null
+    }
+    const bonus = Number.isInteger(bonusMonths) && bonusMonths >= 0 ? bonusMonths : 0
+    const totalMonths = baseMonths + bonus
+    return {
+      totalAmount: priced.totalAmount,
+      usageSummary: formatUsageMonthsSummary(baseMonths, bonus),
+      monthlyEquivalent: formatMonthlyEquivalent(priced.totalAmount, totalMonths),
+      totalMonths,
+    }
+  }, [priced, isYearlyPlan, baseMonths, bonusMonths])
 
   const perUser = useMemo(() => {
     const raw = values.referralDiscountUnitSupplyAmount
@@ -210,6 +238,14 @@ export function BillingPlanFormDialog({
     }
     if (!/^\d+$/.test(totalRaw) || !Number.isInteger(totalAmount) || totalAmount <= 0) {
       setLocalError('최종 결제금액은 1원 이상의 정수(음수·소수 불가)로 입력해 주세요.')
+      return
+    }
+    if (!/^\d+$/.test(values.baseUsageMonths.trim()) || Number(values.baseUsageMonths) < 1) {
+      setLocalError('기본 이용 개월은 1 이상의 정수로 입력해 주세요.')
+      return
+    }
+    if (!/^\d+$/.test(values.bonusUsageMonths.trim()) || Number(values.bonusUsageMonths) < 0) {
+      setLocalError('무료 이용 개월은 0 이상의 정수로 입력해 주세요.')
       return
     }
     if (values.allowsReferralDiscount && !/^\d+$/.test(values.referralDiscountUnitSupplyAmount.trim())) {
@@ -273,15 +309,62 @@ export function BillingPlanFormDialog({
                   placeholder="할인 이용료"
                 />
               </FieldWrapper>
+              <FieldWrapper label="결제 주기">
+                <FormSelect
+                  value={values.cycle}
+                  disabled={busy || mode === 'edit'}
+                  options={[
+                    { value: 'monthly', label: '월간' },
+                    { value: 'yearly', label: '연간 (독립 요금제)' },
+                  ]}
+                  onChange={(e) => {
+                    const cycle = e.target.value === 'yearly' ? 'yearly' : 'monthly'
+                    setValues((prev) => ({
+                      ...prev,
+                      cycle,
+                      baseUsageMonths: cycle === 'yearly' ? '12' : '1',
+                      bonusUsageMonths: cycle === 'yearly' ? '2' : '0',
+                    }))
+                  }}
+                />
+              </FieldWrapper>
+            </div>
+            <div className="billing-plan-form-modal__grid-2">
+              <FieldWrapper label="기본 이용 개월">
+                <FormInput
+                  inputMode="numeric"
+                  value={values.baseUsageMonths}
+                  disabled={busy}
+                  data-testid="base-usage-months-input"
+                  onChange={(e) =>
+                    setValues((prev) => ({ ...prev, baseUsageMonths: e.target.value.replace(/\D/g, '') }))
+                  }
+                />
+              </FieldWrapper>
+              <FieldWrapper label="무료 이용 개월">
+                <FormInput
+                  inputMode="numeric"
+                  value={values.bonusUsageMonths}
+                  disabled={busy}
+                  data-testid="bonus-usage-months-input"
+                  onChange={(e) =>
+                    setValues((prev) => ({ ...prev, bonusUsageMonths: e.target.value.replace(/\D/g, '') }))
+                  }
+                />
+              </FieldWrapper>
             </div>
           </FormSection>
 
           <div className="billing-plan-form-modal__pricing-grid" data-testid="pricing-flow">
             <div className="billing-plan-form-modal__pricing-col">
-              <FormSection title="① 월 최종 결제금액">
+              <FormSection title={isYearlyPlan ? '① 연간 최종 결제금액' : '① 월 최종 결제금액'}>
                 <AmountInput
-                  label="월 이용료 (VAT 포함 최종 결제금액)"
-                  helperText="고객이 매월 실제 결제하는 금액. 공급가·부가세는 자동 역산됩니다."
+                  label={
+                    isYearlyPlan
+                      ? '연간 이용료 (VAT 포함 최종 결제금액)'
+                      : '월 이용료 (VAT 포함 최종 결제금액)'
+                  }
+                  helperText="고객이 실제 결제하는 금액. 공급가·부가세는 자동 역산됩니다."
                   value={values.totalAmount}
                   disabled={busy}
                   testId="monthly-total-input"
@@ -297,7 +380,7 @@ export function BillingPlanFormDialog({
                 <div className="billing-plan-form-modal__price-preview" data-testid="monthly-preview">
                   {priced ? (
                     <dl>
-                      <dt>월 결제금액</dt>
+                      <dt>{isYearlyPlan ? '연 결제금액' : '월 결제금액'}</dt>
                       <dd className="billing-plan-form-modal__price-total">{formatKrwTotal(priced.totalAmount)}</dd>
                       <dt>공급가 / 부가세</dt>
                       <dd>
@@ -310,11 +393,28 @@ export function BillingPlanFormDialog({
                 </div>
               </FormSection>
 
-              <FormSection title="② 연간 결제금액 (자동 계산)">
+              <FormSection
+                title={
+                  isYearlyPlan ? '② 이용 기간·월 환산' : '② 레거시 연간 결제 (월간 요금제 한정 · 자동 계산)'
+                }
+              >
                 <div className="billing-plan-form-modal__price-preview" data-testid="annual-preview">
-                  {annual ? (
+                  {isYearlyPlan ? (
+                    independentYearlyPreview ? (
+                      <dl>
+                        <dt>이용 개월</dt>
+                        <dd data-testid="yearly-usage-summary">{independentYearlyPreview.usageSummary}</dd>
+                        <dt>월 환산 (참고)</dt>
+                        <dd data-testid="yearly-monthly-equiv">
+                          약 {independentYearlyPreview.monthlyEquivalent}원 / 월
+                        </dd>
+                      </dl>
+                    ) : (
+                      <p className="billing-plan-form-modal__hint">금액·이용 개월을 입력하면 요약이 표시됩니다.</p>
+                    )
+                  ) : annual ? (
                     <dl>
-                      <dt>연간 결제금액</dt>
+                      <dt>레거시 연간 결제금액</dt>
                       <dd className="billing-plan-form-modal__price-total" data-testid="annual-total">
                         {formatKrwTotal(annual.annualTotal)}
                       </dd>
@@ -328,11 +428,14 @@ export function BillingPlanFormDialog({
                       </dd>
                     </dl>
                   ) : (
-                    <p className="billing-plan-form-modal__hint">월 이용료를 입력하면 연간 금액이 자동 계산됩니다.</p>
+                    <p className="billing-plan-form-modal__hint">월 이용료를 입력하면 레거시 연간 금액이 자동 계산됩니다.</p>
                   )}
-                  <p className="billing-plan-form-modal__hint">
-                    {ANNUAL_USAGE_MONTHS}개월 이용 / {ANNUAL_PAID_MONTHS}개월분 결제 ({ANNUAL_USAGE_MONTHS - ANNUAL_PAID_MONTHS}개월 무료)
-                  </p>
+                  {!isYearlyPlan ? (
+                    <p className="billing-plan-form-modal__hint">
+                      신규 연간 결제는 별도 cycle=연간 요금제를 사용합니다. 아래는 기존 월간 구독의 연간 결제(월×10 ·{' '}
+                      {ANNUAL_USAGE_MONTHS}개월 이용) 참고용입니다.
+                    </p>
+                  ) : null}
                 </div>
               </FormSection>
             </div>
@@ -428,14 +531,26 @@ export function BillingPlanFormDialog({
           <FormSection title="현재 요금제 요약">
             {priced ? (
               <dl className="billing-plan-form-modal__summary" data-testid="plan-summary">
-                <dt>월 이용료</dt>
+                <dt>결제 주기</dt>
+                <dd>{planCycleLabel(values.cycle)}</dd>
+                <dt>{isYearlyPlan ? '연간 이용료' : '월 이용료'}</dt>
                 <dd>{priced ? formatKrwTotal(priced.totalAmount) : '—'}</dd>
-                <dt>연간 이용료</dt>
+                <dt>이용 개월</dt>
                 <dd>
-                  {annual
-                    ? `${formatKrwTotal(annual.annualTotal)} (${ANNUAL_USAGE_MONTHS}개월 이용 / ${ANNUAL_USAGE_MONTHS - ANNUAL_PAID_MONTHS}개월 무료)`
+                  {Number.isInteger(baseMonths) && baseMonths >= 1
+                    ? formatUsageMonthsSummary(baseMonths, Number.isInteger(bonusMonths) ? bonusMonths : 0)
                     : '—'}
                 </dd>
+                {!isYearlyPlan ? (
+                  <>
+                    <dt>레거시 연간(참고)</dt>
+                    <dd>
+                      {annual
+                        ? `${formatKrwTotal(annual.annualTotal)} (${ANNUAL_USAGE_MONTHS}개월 이용 / ${ANNUAL_USAGE_MONTHS - ANNUAL_PAID_MONTHS}개월 무료)`
+                        : '—'}
+                    </dd>
+                  </>
+                ) : null}
                 <dt>추천 할인</dt>
                 <dd>
                   {values.allowsReferralDiscount
@@ -485,12 +600,29 @@ export function BillingPlanFormDialog({
 export function buildBillingPlanSelectOptions(
   plans: BillingPlanAdminRow[],
   selectedCodes: string[] = [],
+  opts?: { cycle?: 'monthly' | 'yearly' },
 ) {
   const selected = new Set(selectedCodes.filter(Boolean))
+  const cycleFilter = opts?.cycle
   return plans
     .filter((plan) => plan.isActive || selected.has(plan.dbCode))
-    .map((plan) => ({
-      value: plan.dbCode,
-      label: `${plan.label} ${plan.totalAmount.toLocaleString('ko-KR')}원 / 월 (${plan.applyVat === false ? 'VAT 미적용' : 'VAT 포함'})${plan.isActive ? '' : ' · 비활성'}`,
-    }))
+    .filter((plan) => {
+      if (!cycleFilter) return true
+      const cycle = String(plan.cycle ?? 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
+      return cycle === cycleFilter
+    })
+    .map((plan) => {
+      const cycle = String(plan.cycle ?? 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
+      const cycleLabel = cycle === 'yearly' ? '연' : '월'
+      const months =
+        plan.totalUsageMonths != null
+          ? ` · ${plan.totalUsageMonths}개월`
+          : cycle === 'yearly' && plan.baseUsageMonths != null
+            ? ` · ${(plan.baseUsageMonths ?? 12) + (plan.bonusUsageMonths ?? 0)}개월`
+            : ''
+      return {
+        value: plan.dbCode,
+        label: `${plan.label} ${plan.totalAmount.toLocaleString('ko-KR')}원 / ${cycleLabel}${months} (${plan.applyVat === false ? 'VAT 미적용' : 'VAT 포함'})${plan.isActive ? '' : ' · 비활성'}`,
+      }
+    })
 }

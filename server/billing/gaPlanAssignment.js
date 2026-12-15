@@ -10,7 +10,16 @@ import {
   fetchInsuranceBasicPlanDefinition,
   getGaDefaultPlanCode,
 } from './billingPlanService.js'
-import { DEFAULT_ANNUAL_PLAN_CODE, normalizeBillingCycle } from './independentPlanPolicy.js'
+import {
+  DEFAULT_ANNUAL_PLAN_CODE,
+  isLegacyDerivedAnnualCharge,
+  normalizeBillingCycle,
+  normalizePlanCycle,
+  resolvePlanBaseUsageMonths,
+  resolvePlanBonusUsageMonths,
+  resolvePlanPaymentAmountsFromRow,
+  resolveSubscriptionUsageMonths,
+} from './independentPlanPolicy.js'
 import { resolveBillingPlanForUser } from './planResolver.js'
 
 /**
@@ -40,7 +49,7 @@ export async function fetchDefaultAnnualPlanCode(executor) {
     LIMIT 1
     `,
   )
-  return fallback.rows[0]?.code ? String(fallback.rows[0].code) : DEFAULT_ANNUAL_PLAN_CODE
+  return fallback.rows[0]?.code ? String(fallback.rows[0].code) : null
 }
 
 /**
@@ -73,13 +82,61 @@ export async function resolveGaEffectivePlanCodes(executor, gaId) {
   const monthlyExplicit = Number.isFinite(gaId) && gaId > 0 ? await getGaDefaultPlanCode(executor, gaId) : null
   const yearlyExplicit = Number.isFinite(gaId) && gaId > 0 ? await getGaYearlyPlanCode(executor, gaId) : null
   const monthlyPlanCode = monthlyExplicit ?? INSURANCE_BASIC_PLAN_CODE
-  const yearlyPlanCode = yearlyExplicit ?? (await fetchDefaultAnnualPlanCode(executor))
+  const defaultAnnual = await fetchDefaultAnnualPlanCode(executor)
+  const yearlyPlanCode = yearlyExplicit ?? defaultAnnual ?? DEFAULT_ANNUAL_PLAN_CODE
+  const yearlySource = yearlyExplicit
+    ? 'ga_yearly'
+    : defaultAnnual
+      ? 'system_default'
+      : 'legacy_monthly_row'
   return {
     gaId: Number.isFinite(gaId) ? gaId : null,
     monthlyPlanCode,
     yearlyPlanCode,
     monthlySource: monthlyExplicit ? 'ga_default' : 'system_default',
-    yearlySource: yearlyExplicit ? 'ga_yearly' : 'system_default',
+    yearlySource,
+  }
+}
+
+/**
+ * 신규 연간 결제에 쓸 활성 독립 연간 요금제 code. 없으면 null(레거시 월간 행 + 월×10).
+ * @param {import('pg').Pool | import('pg').PoolClient} executor
+ * @param {string | null | undefined} yearlyPlanCode
+ */
+async function resolveActiveIndependentYearlyPlanCode(executor, yearlyPlanCode) {
+  const code = yearlyPlanCode ? String(yearlyPlanCode).trim() : ''
+  if (!code) {
+    return null
+  }
+  const row = await fetchBillingPlanRowByCode(executor, code, { allowInactive: true })
+  if (!row || row.is_active === false || normalizePlanCycle(row.cycle) !== 'yearly') {
+    return null
+  }
+  return code
+}
+
+/**
+ * @param {Record<string, unknown>} planRow
+ * @param {'monthly' | 'yearly'} billingCycle
+ */
+function mapPlanOfferFromRow(planRow, billingCycle) {
+  const cycle = normalizeBillingCycle(billingCycle)
+  const amounts = resolvePlanPaymentAmountsFromRow(planRow, cycle)
+  const legacyDerived = isLegacyDerivedAnnualCharge(planRow, cycle)
+  const baseUsageMonths = resolvePlanBaseUsageMonths(planRow)
+  const bonusUsageMonths = resolvePlanBonusUsageMonths(planRow)
+  const totalUsageMonths = resolveSubscriptionUsageMonths(planRow, cycle)
+  return {
+    planCode: String(planRow.code ?? ''),
+    label: String(planRow.name ?? planRow.code ?? ''),
+    totalAmount: amounts.totalAmount,
+    cycle: normalizePlanCycle(planRow.cycle),
+    billingCycle: cycle,
+    baseUsageMonths,
+    bonusUsageMonths,
+    totalUsageMonths,
+    legacyDerived,
+    independentYearly: cycle === 'yearly' && !legacyDerived,
   }
 }
 
@@ -110,11 +167,12 @@ export async function resolveChargePlanCodeForUser(executor, userId, billingCycl
   )
   const gaId = Number(userR.rows[0]?.ga_id)
   const gaCodes = await resolveGaEffectivePlanCodes(executor, gaId)
-  const yearlyRow = await fetchBillingPlanRowByCode(executor, gaCodes.yearlyPlanCode, { allowInactive: true })
-  if (!yearlyRow) {
-    return resolveMonthlyPlanCodeForUser(executor, userId)
+  const activeYearly = await resolveActiveIndependentYearlyPlanCode(executor, gaCodes.yearlyPlanCode)
+  if (activeYearly) {
+    return activeYearly
   }
-  return gaCodes.yearlyPlanCode
+  // 기본/지정 연간 요금제가 없거나 비활성 → 기존 레거시(월간 요금제 행 + 월×10) 유지
+  return resolveMonthlyPlanCodeForUser(executor, userId)
 }
 
 /**
@@ -143,26 +201,38 @@ export async function getGaBillingPlansForUser(executor, userId) {
   )
   const gaId = Number(userR.rows[0]?.ga_id)
   const codes = await resolveGaEffectivePlanCodes(executor, gaId)
-  const [monthlyPlan, yearlyPlan] = await Promise.all([
-    fetchBillingPlanDefinition(executor, codes.monthlyPlanCode, { requireActive: false }),
-    fetchBillingPlanDefinition(executor, codes.yearlyPlanCode, { requireActive: false }),
-  ])
+  const monthlyRow = await fetchBillingPlanRowByCode(executor, codes.monthlyPlanCode, { allowInactive: true })
+  if (!monthlyRow) {
+    throw new Error('plan_not_found')
+  }
+  const monthly = {
+    ...mapPlanOfferFromRow(monthlyRow, 'monthly'),
+    source: codes.monthlySource,
+    chargePlanCode: codes.monthlyPlanCode,
+  }
+
+  const activeYearlyCode = await resolveActiveIndependentYearlyPlanCode(executor, codes.yearlyPlanCode)
+  if (activeYearlyCode) {
+    const yearlyRow = await fetchBillingPlanRowByCode(executor, activeYearlyCode, { allowInactive: true })
+    return {
+      monthly,
+      yearly: {
+        ...mapPlanOfferFromRow(yearlyRow ?? monthlyRow, 'yearly'),
+        source: codes.yearlySource,
+        chargePlanCode: activeYearlyCode,
+        displayPlanCode: activeYearlyCode,
+      },
+    }
+  }
+
   return {
-    monthly: {
-      planCode: codes.monthlyPlanCode,
-      source: codes.monthlySource,
-      label: monthlyPlan.label,
-      totalAmount: monthlyPlan.totalAmount,
-      cycle: 'monthly',
-      baseUsageMonths: 1,
-      bonusUsageMonths: 0,
-    },
+    monthly,
     yearly: {
-      planCode: codes.yearlyPlanCode,
+      ...mapPlanOfferFromRow(monthlyRow, 'yearly'),
       source: codes.yearlySource,
-      label: yearlyPlan.label,
-      totalAmount: yearlyPlan.totalAmount,
-      cycle: 'yearly',
+      chargePlanCode: codes.monthlyPlanCode,
+      displayPlanCode: codes.yearlyPlanCode ?? DEFAULT_ANNUAL_PLAN_CODE,
+      fallbackReason: 'no_active_independent_yearly_plan',
     },
   }
 }

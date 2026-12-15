@@ -8,6 +8,7 @@ import {
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { splitVatInclusiveTotal } from '../lib/billingAmounts.js'
 import { resolvePlanPaymentAmountsFromRow } from '../billing/independentPlanPolicy.js'
+import { getGaBillingPlansForUser } from '../billing/gaPlanAssignment.js'
 
 /** 월·연 청구 금액 — 독립 연간 요금제 또는 레거시(월간 행 + 연간 = 월×10). */
 function derivePlanCycleAmounts(plan) {
@@ -184,19 +185,24 @@ export async function getCheckoutSummary(executor, userId) {
     [userId],
   )
   const sub = await syncSubscriptionTrialExpiry(executor, subR.rows[0] ?? null)
-  const planCode = String(sub?.plan_code ?? INSURANCE_BASIC_PLAN_CODE)
   const billingCycle = String(sub?.billing_cycle ?? 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
 
-  const planR = await systemQuery(
-    executor,
-    `
-    SELECT code, name, monthly_price, monthly_vat, monthly_total,
-           yearly_price, yearly_vat, yearly_total, currency, amount, apply_vat, vat_rate
-    FROM billing_plans WHERE code = $1 LIMIT 1
-    `,
-    [planCode],
-  )
-  const plan = planR.rows[0]
+  const planChoices = await getGaBillingPlansForUser(executor, userId)
+  const monthlyOffer = planChoices.monthly
+  const yearlyOffer = planChoices.yearly
+  const monthlySplit = splitVatInclusiveTotal(monthlyOffer.totalAmount, { applyVat: true })
+  const yearlySplit = splitVatInclusiveTotal(yearlyOffer.totalAmount, { applyVat: true })
+  const plan = {
+    code: monthlyOffer.planCode,
+    name: monthlyOffer.label,
+    monthlyPrice: monthlySplit.supplyAmount,
+    monthlyVat: monthlySplit.vatAmount,
+    monthlyTotal: monthlyOffer.totalAmount,
+    yearlyPrice: yearlySplit.supplyAmount,
+    yearlyVat: yearlySplit.vatAmount,
+    yearlyTotal: yearlyOffer.totalAmount,
+    currency: 'KRW',
+  }
 
   const refR = await systemQuery(
     executor,
@@ -207,24 +213,18 @@ export async function getCheckoutSummary(executor, userId) {
 
   return enrichBillingManageSummary({
     subscriptionStatus: sub?.status ?? 'pending_payment',
-    plan: plan
-      ? {
-          code: plan.code,
-          name: plan.name,
-          ...(() => {
-            const d = derivePlanCycleAmounts(plan)
-            return {
-              monthlyPrice: d.monthly.supplyAmount,
-              monthlyVat: d.monthly.vatAmount,
-              monthlyTotal: d.monthly.totalAmount,
-              yearlyPrice: d.annual.supplyAmount,
-              yearlyVat: d.annual.vatAmount,
-              yearlyTotal: d.annual.annualTotal,
-            }
-          })(),
-          currency: plan.currency ?? 'KRW',
-        }
-      : null,
+    plan: {
+      code: plan.code,
+      name: plan.name,
+      monthlyPrice: plan.monthlyPrice,
+      monthlyVat: plan.monthlyVat,
+      monthlyTotal: plan.monthlyTotal,
+      yearlyPrice: plan.yearlyPrice,
+      yearlyVat: plan.yearlyVat,
+      yearlyTotal: plan.yearlyTotal,
+      currency: plan.currency,
+    },
+    planChoices,
     billingCycle,
     trialEndsAt: sub?.trial_ends_at ?? null,
     currentPeriodEnd: sub?.current_period_end ?? null,
