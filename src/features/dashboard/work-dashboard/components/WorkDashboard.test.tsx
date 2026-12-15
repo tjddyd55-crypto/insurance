@@ -33,11 +33,15 @@ function baseSummary(over: Partial<WorkDashboardSummary> = {}): WorkDashboardSum
   }
 }
 
-const render = (summary: WorkDashboardSummary | null, loading = false) =>
+const render = (
+  summary: WorkDashboardSummary | null,
+  loading = false,
+  variant: 'pc' | 'mobile' = 'pc',
+) =>
   renderToStaticMarkup(
     <MemoryRouter>
       <WorkDashboard
-        variant="pc"
+        variant={variant}
         loading={loading}
         error=""
         summary={summary}
@@ -60,6 +64,12 @@ describe('WorkDashboard', () => {
   it('shows loading placeholder without summary', () => {
     const html = render(null, true)
     expect(html).toContain('업무 현황을 불러오는 중')
+  })
+
+  it('mobile variant exposes work-dashboard--mobile root class', () => {
+    const html = render(baseSummary(), false, 'mobile')
+    expect(html).toContain('work-dashboard--mobile')
+    expect(html).not.toContain('work-dashboard--pc')
   })
 
   it('GA_ADMIN role summary hides status cards in markup', () => {
