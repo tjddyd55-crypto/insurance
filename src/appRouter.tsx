@@ -206,6 +206,9 @@ import PersonalBinderHomePage from './features/personal-binder/pages/PersonalBin
 import PersonalBinderSharedPage from './features/personal-binder/pages/PersonalBinderSharedPage'
 import PersonalBinderEditorPage from './features/personal-binder/pages/PersonalBinderEditorPage'
 import PersonalBinderViewerPage from './features/personal-binder/pages/PersonalBinderViewerPage'
+import MaterialSharesPage from './features/material-share/pages/MaterialSharesPage'
+import MaterialSharePublicPage from './features/material-share/pages/MaterialSharePublicPage'
+import AdminMaterialShareSettingsPage from './features/material-share/admin/AdminMaterialShareSettingsPage'
 import { PdfPreviewPage } from './features/coverage-simulator/pages/PdfPreviewPage'
 import { SavedScenariosPage } from './features/coverage-simulator/pages/SavedScenariosPage'
 import { ScenarioEditorPage } from './features/coverage-simulator/pages/ScenarioEditorPage'
@@ -342,6 +345,7 @@ export const appRouter = createBrowserRouter([
       { path: 'customer/input', element: <CustomerInputPage /> },
       { path: 'customer/register', element: <CustomerRegisterPage /> },
       { path: 'coverage/share/:token', element: <CoverageSharePublicPage /> },
+      { path: 'm/:token', element: <MaterialSharePublicPage /> },
       { path: 'staff-app/open', element: <StaffNativeOpenPage /> },
       { path: 'contracts/sign/:linkCode', element: <ContractSignPage /> },
       { path: 'claim-sign/:token', element: <ClaimPublicSignPage /> },
@@ -552,6 +556,7 @@ export const appRouter = createBrowserRouter([
                 ],
               },
               { path: 'storage', element: <MyStoragePage /> },
+              { path: 'material-shares', element: <MaterialSharesPage /> },
               { path: 'personal-binders', element: <PersonalBinderHomePage /> },
               {
                 path: 'personal-binders/materials',
@@ -699,6 +704,7 @@ export const appRouter = createBrowserRouter([
                   },
                   { path: 'admin/insurer-sites', element: <AdminInsurerSitesPage /> },
                   { path: 'admin/message-settings', element: <AdminMessageSettingsPage /> },
+                  { path: 'admin/material-share-settings', element: <AdminMaterialShareSettingsPage /> },
                   { path: 'admin/notices', element: <AdminNoticeListPage /> },
                   { path: 'admin/notices/new', element: <AdminNoticeEditorPage /> },
                   { path: 'admin/notices/:id', element: <AdminNoticeEditorPage /> },
