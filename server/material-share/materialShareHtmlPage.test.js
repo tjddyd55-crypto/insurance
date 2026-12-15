@@ -3,10 +3,13 @@ import test from 'node:test'
 
 import {
   MATERIAL_SHARE_STANDALONE_HTML_CSP,
+  MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP,
   applyStandaloneMaterialShareHtmlDownloadHeaders,
   buildStandaloneHtmlPage,
   isMaterialShareStandaloneDownloadRequest,
 } from './materialShareHtmlPage.js'
+import { prepareMaterialShareHtmlForView } from './materialShareHtmlView.js'
+import { MATERIAL_SHARE_HTML_FIT_SCRIPT_SHA256 } from './materialShareHtmlCsp.js'
 
 test('standalone page injects og tags and strips original og duplicates', () => {
   const html = `<!DOCTYPE html><html lang="ko"><head>
@@ -30,10 +33,20 @@ test('standalone page injects og tags and strips original og duplicates', () => 
   assert.match(out, /<!DOCTYPE html>/i)
 })
 
-test('standalone CSP blocks same-origin sandbox escapes', () => {
-  assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /sandbox/)
+test('standalone view CSP allows hashed platform script', () => {
+  assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /sandbox allow-scripts/)
   assert.match(MATERIAL_SHARE_STANDALONE_HTML_CSP, /frame-ancestors 'none'/)
+  assert.match(
+    MATERIAL_SHARE_STANDALONE_HTML_CSP,
+    new RegExp(`script-src 'sha256-${MATERIAL_SHARE_HTML_FIT_SCRIPT_SHA256}'`),
+  )
   assert.doesNotMatch(MATERIAL_SHARE_STANDALONE_HTML_CSP, /allow-same-origin/)
+})
+
+test('standalone download CSP stays scriptless sandbox', () => {
+  assert.match(MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP, /^sandbox;/)
+  assert.match(MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP, /script-src 'none'/)
+  assert.doesNotMatch(MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP, /allow-scripts/)
 })
 
 test('download query detects ?download=1 only', () => {
@@ -53,7 +66,7 @@ test('standalone HTML download headers use attachment and RFC 5987 Korean filena
   }
   applyStandaloneMaterialShareHtmlDownloadHeaders(res, '보험 안내.html')
   assert.equal(headers['Content-Type'], 'text/html; charset=utf-8')
-  assert.equal(headers['Content-Security-Policy'], MATERIAL_SHARE_STANDALONE_HTML_CSP)
+  assert.equal(headers['Content-Security-Policy'], MATERIAL_SHARE_STANDALONE_HTML_DOWNLOAD_CSP)
   assert.equal(headers['X-Content-Type-Options'], 'nosniff')
   assert.match(headers['Content-Disposition'], /^attachment/)
   assert.match(headers['Content-Disposition'], /filename\*=UTF-8''/)

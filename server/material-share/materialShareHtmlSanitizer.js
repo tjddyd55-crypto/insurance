@@ -273,11 +273,23 @@ function withSanitizedInlineStyle(attribs) {
  * @param {unknown} html
  * @param {{ linkMode?: 'blank' | 'same-document' }} [options]
  */
+/**
+ * @param {string} html
+ */
+export function stripMaterialShareHtmlScriptsAndHandlers(html) {
+  return String(html ?? '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\b[^>]*\/>/gi, '')
+    .replace(/\s(on\w+)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+}
+
 export function sanitizeMaterialShareHtml(html, options = {}) {
   const linkMode = options.linkMode === 'same-document' ? 'same-document' : 'blank'
 
+  const strippedScripts = stripMaterialShareHtmlScriptsAndHandlers(html)
+
   const styleBlocks = []
-  const withStylePlaceholders = String(html ?? '').replace(
+  const withStylePlaceholders = strippedScripts.replace(
     /<style\b[^>]*>([\s\S]*?)<\/style>/gi,
     (_match, cssText) => {
       const index = styleBlocks.length
@@ -444,7 +456,3 @@ export function sanitizeMaterialShareHtml(html, options = {}) {
 
   return cleaned
 }
-
-/** iframe 공개 HTML 라우트용 CSP */
-export const MATERIAL_SHARE_HTML_CSP =
-  "sandbox; default-src 'none'; img-src data: https:; media-src data: https:; style-src 'unsafe-inline' https:; font-src data: https:; script-src 'none'; connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"

@@ -30,10 +30,11 @@ import {
   adminEnqueueMaterialShareThumbBackfill,
   streamMaterialShareFileContent,
   reorderMaterialShareFiles,
-  sanitizeMaterialShareHtml,
+  enrichMaterialShareFilesWithHtmlScriptSupport,
   MATERIAL_SHARE_HTML_CSP,
   toPublicFileItem,
 } from './materialShareService.js'
+import { prepareMaterialShareHtmlForView } from './materialShareHtmlView.js'
 import { buildMaterialShareOgJpeg } from './materialShareOgImage.js'
 import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './materialShareR2.js'
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
@@ -114,7 +115,13 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         res.status(404).json({ message: '자료를 찾을 수 없습니다.' })
         return
       }
-      res.json(mapMaterialDetailResponse(req, detail.material, detail.files))
+      const settings = await loadMaterialShareSettings(pool)
+      const files = await enrichMaterialShareFilesWithHtmlScriptSupport(
+        pool,
+        detail.files,
+        settings.maxFileBytes,
+      )
+      res.json(mapMaterialDetailResponse(req, detail.material, files))
     } catch (error) {
       handleDbError(error, req, res)
     }
@@ -141,7 +148,13 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         return
       }
       const detail = await getMaterialShareDetail(pool, owner.userId, materialId)
-      res.json(mapMaterialDetailResponse(req, detail.material, detail.files))
+      const settings = await loadMaterialShareSettings(pool)
+      const files = await enrichMaterialShareFilesWithHtmlScriptSupport(
+        pool,
+        detail.files,
+        settings.maxFileBytes,
+      )
+      res.json(mapMaterialDetailResponse(req, detail.material, files))
     } catch (error) {
       if (error?.httpStatus) {
         res.status(error.httpStatus).json({ message: error.message })
@@ -609,7 +622,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       const buf = await getMaterialShareObjectBuffer(resolved.file.storage_key, {
         maxBytes: settings.maxFileBytes,
       })
-      const html = sanitizeMaterialShareHtml(buf.toString('utf8'))
+      const prepared = prepareMaterialShareHtmlForView(buf.toString('utf8'))
       res.status(200)
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       res.setHeader('Content-Security-Policy', MATERIAL_SHARE_HTML_CSP)
@@ -617,7 +630,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
       res.setHeader('Referrer-Policy', 'no-referrer')
       res.setHeader('Cache-Control', 'no-store')
       res.removeHeader('Set-Cookie')
-      res.send(html)
+      res.send(prepared.html)
     } catch (error) {
       res.status(404).send('Not found')
     }

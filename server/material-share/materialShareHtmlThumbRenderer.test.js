@@ -6,9 +6,9 @@ import {
   buildMaterialShareHtmlThumbContextOptions,
 } from './materialShareHtmlThumbRenderer.js'
 
-test('html thumb browser disables JS and blocks network except data/about:blank', () => {
+test('html thumb browser enables JS for platform fit script only', () => {
   const ctx = buildMaterialShareHtmlThumbContextOptions()
-  assert.equal(ctx.javaScriptEnabled, false)
+  assert.equal(ctx.javaScriptEnabled, true)
   assert.equal(ctx.serviceWorkers, 'block')
   assert.equal(ctx.acceptDownloads, false)
 })

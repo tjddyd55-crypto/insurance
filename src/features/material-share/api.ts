@@ -58,6 +58,8 @@ export type MaterialShareListResponse = {
   featureEnabled: boolean
 }
 
+export type MaterialShareHtmlScriptSupport = 'none' | 'viewport-fit' | 'limited'
+
 export type MaterialShareOwnerFile = {
   id: string
   kind: string
@@ -73,6 +75,7 @@ export type MaterialShareOwnerFile = {
   thumbStatus: 'ready' | 'generating' | 'failed' | 'none'
   thumbError: string | null
   ownerPreviewPath: string
+  htmlScriptSupport?: MaterialShareHtmlScriptSupport
 }
 
 export type MaterialShareDetail = {

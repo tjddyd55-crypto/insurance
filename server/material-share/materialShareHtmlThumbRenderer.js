@@ -2,7 +2,7 @@ import fs from 'node:fs'
 
 import sharp from 'sharp'
 
-import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
+import { prepareMaterialShareHtmlForView } from './materialShareHtmlView.js'
 import { MATERIAL_SHARE_THUMB_WIDTH } from './materialShareThumbs.js'
 
 const THUMB_VIEWPORT = { width: 1280, height: 800 }
@@ -39,7 +39,7 @@ export function buildMaterialShareHtmlThumbBrowserLaunchOptions(opts = {}) {
  */
 export function buildMaterialShareHtmlThumbContextOptions() {
   return {
-    javaScriptEnabled: false,
+    javaScriptEnabled: true,
     acceptDownloads: false,
     serviceWorkers: 'block',
     viewport: { ...THUMB_VIEWPORT, deviceScaleFactor: 1 },
@@ -94,10 +94,10 @@ export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
   }
 
   const { chromium } = await import('playwright-core')
-  const sanitized = sanitizeMaterialShareHtml(String(rawHtml ?? ''))
-  const html = /<!DOCTYPE\s+html|<html[\s>]/i.test(sanitized)
-    ? sanitized
-    : `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${sanitized}</body></html>`
+  const prepared = prepareMaterialShareHtmlForView(String(rawHtml ?? ''))
+  const html = /<!DOCTYPE\s+html|<html[\s>]/i.test(prepared.html)
+    ? prepared.html
+    : `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${prepared.html}</body></html>`
 
   let browser
   try {
@@ -120,6 +120,15 @@ export async function renderMaterialShareHtmlThumbJpeg(rawHtml) {
     const page = await context.newPage()
     try {
       await page.setContent(html, { waitUntil: 'load', timeout: HTML_THUMB_TIMEOUT_MS })
+      await page
+        .waitForFunction(
+          () => {
+            const mode = document.documentElement.getAttribute('data-onefc-fit')
+            return mode === 'fit' || mode === 'shrink-only' || mode === 'none'
+          },
+          { timeout: HTML_THUMB_TIMEOUT_MS },
+        )
+        .catch(() => {})
       const shot = await page.screenshot({
         type: 'jpeg',
         quality: JPEG_QUALITY,

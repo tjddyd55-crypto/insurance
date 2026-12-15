@@ -17,7 +17,11 @@ import { loadMaterialShareSettings, settingsForClient } from './materialShareSet
 import { buildMaterialShareOgImageUrl, buildMaterialSharePageUrl } from './materialSharePublicMeta.js'
 import { buildMaterialShareThumb } from './materialShareThumbs.js'
 import { countPdfPages } from './materialSharePdfUtils.js'
-import { sanitizeMaterialShareHtml, MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlSanitizer.js'
+import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
+import { MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlCsp.js'
+import {
+  analyzeMaterialShareHtmlScriptSupport,
+} from './materialShareHtmlScriptSupport.js'
 import { shouldCountMaterialShareView } from './materialShareViewDedupe.js'
 import {
   buildMaterialShareContentDisposition,
@@ -34,7 +38,11 @@ import {
   runtimeEnqueueThumbBackfill,
 } from './materialShareThumbEnqueue.js'
 
-export { MATERIAL_SHARE_HTML_CSP, sanitizeMaterialShareHtml }
+export {
+  MATERIAL_SHARE_HTML_CSP,
+  sanitizeMaterialShareHtml,
+  analyzeMaterialShareHtmlScriptSupport,
+}
 
 /**
  * @param {import('express').Request} req
@@ -133,7 +141,7 @@ function mapFileRow(row, req, materialId, token) {
 }
 
 function mapOwnerFileRow(row, materialId) {
-  return {
+  const base = {
     id: String(row.id),
     kind: row.kind,
     originalName: row.original_name,
@@ -149,6 +157,35 @@ function mapOwnerFileRow(row, materialId) {
     thumbError: row.thumb_error ? String(row.thumb_error) : null,
     ownerPreviewPath: `/api/material-shares/${materialId}/files/${row.id}/content`,
   }
+  if (row.kind === 'html' && row.html_script_support) {
+    base.htmlScriptSupport = row.html_script_support
+  }
+  return base
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {object[]} files
+ * @param {number} maxBytes
+ */
+export async function enrichMaterialShareFilesWithHtmlScriptSupport(pool, files, maxBytes) {
+  const settings = await loadMaterialShareSettings(pool)
+  const readMax = maxBytes ?? settings.maxFileBytes
+  const out = []
+  for (const file of files) {
+    if (file.kind !== 'html') {
+      out.push(file)
+      continue
+    }
+    try {
+      const buf = await getMaterialShareObjectBuffer(file.storage_key, { maxBytes: readMax })
+      const support = analyzeMaterialShareHtmlScriptSupport(buf.toString('utf8'))
+      out.push({ ...file, html_script_support: support })
+    } catch {
+      out.push({ ...file, html_script_support: 'limited' })
+    }
+  }
+  return out
 }
 
 /**
