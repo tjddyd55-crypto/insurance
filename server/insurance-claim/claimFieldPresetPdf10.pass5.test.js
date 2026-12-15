@@ -2,12 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadClaimFieldPresetById, resolvePresetManifestForCompany } from './claimFieldPresetService.js'
 
-test('bnp-cardif-life.claim_form.v1 — manifest·로드·필드 27개', async () => {
+test('bnp-cardif-life.claim_form.v1 — manifest·로드·필드 26개', async () => {
   assert.equal(resolvePresetManifestForCompany('BNP파리바카디프생명', 'claim_form')?.presetId, 'bnp-cardif-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('BNP파리바카디프손해보험', 'claim_form')?.presetId, 'bnp-cardif-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('bnp-cardif-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 27)
+  assert.equal(preset.fields.length, 26)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -112,12 +112,12 @@ test('shinhan-life.consent_form.v1 — manifest·로드·필드 25개', async ()
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('aia-life.claim_form.v1 — manifest·로드·필드 55개', async () => {
+test('aia-life.claim_form.v1 — manifest·로드·필드 54개', async () => {
   assert.equal(resolvePresetManifestForCompany('AIA생명', 'claim_form')?.presetId, 'aia-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('AIG손해보험', 'claim_form')?.presetId, 'aia-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('aia-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 55)
+  assert.equal(preset.fields.length, 54)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

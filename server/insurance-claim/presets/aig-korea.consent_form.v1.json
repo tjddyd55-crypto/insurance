@@ -66,19 +66,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 0,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 0,
           "x": 436.9,
           "y": 342.6,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -90,19 +92,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 1,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 0,
           "x": 511.4,
           "y": 342.6,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -114,19 +118,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 2,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 0,
           "x": 436.9,
-          "y": 236.79999999999998,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 236.8,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -138,19 +144,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 3,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 0,
           "x": 511.4,
-          "y": 236.79999999999998,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 236.8,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -162,19 +170,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 4,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 0,
           "x": 436.9,
           "y": 93.1,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -186,19 +196,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 5,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 0,
           "x": 511.4,
           "y": 93.1,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -210,19 +222,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 6,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 2,
           "x": 436.9,
           "y": 718.4,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -234,19 +248,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 7,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 2,
           "x": 511.4,
           "y": 718.4,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -258,19 +274,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 8,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 2,
           "x": 436.9,
           "y": 604.7,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -282,19 +300,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 9,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 2,
           "x": 511.4,
           "y": 604.7,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -306,19 +326,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 10,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 2,
           "x": 436.9,
           "y": 452.8,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -330,19 +352,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 11,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 2,
           "x": 511.4,
           "y": 452.8,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -354,19 +378,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 12,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 3,
           "x": 436.9,
-          "y": 718.8000000000001,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 718.8,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -378,19 +404,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 13,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 3,
           "x": 511.4,
-          "y": 718.8000000000001,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 718.8,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -402,19 +430,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 14,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 3,
           "x": 436.9,
           "y": 629.5,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -426,19 +456,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 15,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 3,
           "x": 511.4,
           "y": 629.5,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -450,19 +482,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 16,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 3,
           "x": 436.9,
-          "y": 515.8000000000001,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 515.8,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -474,19 +508,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 17,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 3,
           "x": 511.4,
-          "y": 515.8000000000001,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 515.8,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -498,19 +534,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 18,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 4,
           "x": 436.9,
-          "y": 276.70000000000005,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 276.7,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -522,19 +560,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 19,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 4,
           "x": 511.4,
-          "y": 276.70000000000005,
-          "width": 11.0,
-          "height": 11.0,
+          "y": 276.7,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -546,19 +586,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 20,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 4,
           "x": 436.9,
           "y": 174.5,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "disagree",
           "checkboxStyle": "check"
         }
@@ -570,19 +612,21 @@
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 21,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "consentChoice": true
+        "dataSourceType": "manual"
       },
+      "options": [],
       "placements": [
         {
           "page": 4,
           "x": 511.4,
           "y": 174.5,
-          "width": 11.0,
-          "height": 11.0,
+          "width": 11,
+          "height": 11,
           "fontSize": 10,
           "align": "center",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -594,26 +638,9 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 22,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "consent_p4_written_date"
-      },
-      "textOutput": {
-        "mode": "segments",
-        "valueKind": "date",
-        "yearDigits": 4,
-        "segments": [
-          {
-            "datePart": "year"
-          },
-          {
-            "datePart": "month"
-          },
-          {
-            "datePart": "day"
-          }
-        ]
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -624,6 +651,7 @@
           "height": 12,
           "fontSize": 10,
           "align": "right",
+          "checkboxStyle": "check",
           "datePart": "year"
         },
         {
@@ -634,6 +662,7 @@
           "height": 12,
           "fontSize": 10,
           "align": "right",
+          "checkboxStyle": "check",
           "datePart": "month"
         },
         {
@@ -644,9 +673,15 @@
           "height": 12,
           "fontSize": 10,
           "align": "right",
+          "checkboxStyle": "check",
           "datePart": "day"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
     },
     {
       "fieldKey": "consent_p4_insured_name",
@@ -654,7 +689,7 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 23,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "customer",
         "customerFieldKey": "name"
@@ -667,7 +702,8 @@
           "width": 110,
           "height": 12,
           "fontSize": 10,
-          "align": "left"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -677,10 +713,9 @@
       "fieldType": "signature",
       "required": false,
       "orderIndex": 24,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "insured"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -690,7 +725,8 @@
           "width": 46,
           "height": 24,
           "fontSize": 9,
-          "fieldTypeHint": "signature"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -700,7 +736,7 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 25,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "customer",
         "customerFieldKey": "name"
@@ -713,7 +749,8 @@
           "width": 110,
           "height": 12,
           "fontSize": 10,
-          "align": "left"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -723,10 +760,9 @@
       "fieldType": "signature",
       "required": false,
       "orderIndex": 26,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "beneficiary"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -736,7 +772,8 @@
           "width": 46,
           "height": 24,
           "fontSize": 9,
-          "fieldTypeHint": "signature"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -746,7 +783,7 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 27,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
       },
@@ -758,7 +795,8 @@
           "width": 112,
           "height": 12,
           "fontSize": 10,
-          "align": "left"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -768,10 +806,9 @@
       "fieldType": "signature",
       "required": false,
       "orderIndex": 28,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "guardian"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -781,7 +818,8 @@
           "width": 48,
           "height": 24,
           "fontSize": 9,
-          "fieldTypeHint": "signature"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -791,26 +829,9 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 29,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "claim",
-        "claimFieldKey": "consent_p5_written_date"
-      },
-      "textOutput": {
-        "mode": "segments",
-        "valueKind": "date",
-        "yearDigits": 4,
-        "segments": [
-          {
-            "datePart": "year"
-          },
-          {
-            "datePart": "month"
-          },
-          {
-            "datePart": "day"
-          }
-        ]
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -821,6 +842,7 @@
           "height": 12,
           "fontSize": 10,
           "align": "right",
+          "checkboxStyle": "check",
           "datePart": "year"
         },
         {
@@ -831,6 +853,7 @@
           "height": 12,
           "fontSize": 10,
           "align": "right",
+          "checkboxStyle": "check",
           "datePart": "month"
         },
         {
@@ -841,9 +864,15 @@
           "height": 12,
           "fontSize": 10,
           "align": "right",
+          "checkboxStyle": "check",
           "datePart": "day"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
     },
     {
       "fieldKey": "consent_p5_insured_name",
@@ -851,7 +880,7 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 30,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "customer",
         "customerFieldKey": "name"
@@ -864,7 +893,8 @@
           "width": 112,
           "height": 12,
           "fontSize": 10,
-          "align": "left"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -874,10 +904,9 @@
       "fieldType": "signature",
       "required": false,
       "orderIndex": 31,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "insured"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -887,7 +916,8 @@
           "width": 46,
           "height": 24,
           "fontSize": 9,
-          "fieldTypeHint": "signature"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -897,7 +927,7 @@
       "fieldType": "text",
       "required": false,
       "orderIndex": 32,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
         "dataSourceType": "manual"
       },
@@ -909,7 +939,8 @@
           "width": 95,
           "height": 12,
           "fontSize": 10,
-          "align": "left"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -919,10 +950,9 @@
       "fieldType": "signature",
       "required": false,
       "orderIndex": 33,
-      "inputRole": "consent",
+      "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "signature",
-        "signatureRole": "guardian"
+        "dataSourceType": "manual"
       },
       "placements": [
         {
@@ -932,7 +962,8 @@
           "width": 48,
           "height": 24,
           "fontSize": 9,
-          "fieldTypeHint": "signature"
+          "align": "left",
+          "checkboxStyle": "check"
         }
       ]
     }
