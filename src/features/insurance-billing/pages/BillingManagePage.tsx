@@ -17,6 +17,7 @@ import InsuranceBillingManagePanel from '../components/InsuranceBillingManagePan
 import {
   formatBillingKoreanDate,
   formatChargePriceBreakdown,
+  resolveBillingCycleChangeYearlyUsageLine,
   resolveNextBillingDate,
   resolveNextChargePreview,
 } from '../billingManageViewUtils'
@@ -89,6 +90,7 @@ export default function BillingManagePage() {
         cycle === 'yearly' ? (plan?.yearlyPrice ?? 80000) : (plan?.monthlyPrice ?? 8000)
       const vat = cycle === 'yearly' ? (plan?.yearlyVat ?? 8000) : (plan?.monthlyVat ?? 800)
       const price = formatChargePriceBreakdown({ total: amount, supply, vat, cycle })
+      const yearlyUsageLine = resolveBillingCycleChangeYearlyUsageLine(cycle, data.summary)
 
       const confirmed = await confirm({
         title: cycle === 'yearly' ? '연간 요금제로 변경할까요?' : '월간 요금제로 변경할까요?',
@@ -101,6 +103,15 @@ export default function BillingManagePage() {
             {applyDate}부터 {price.totalLabel}이 등록된 결제수단으로 자동결제됩니다.
             <br />
             {price.breakdownLabel}
+            {yearlyUsageLine ? (
+              <>
+                <br />
+                <br />
+                <span data-testid="manage-change-cycle-yearly-usage">
+                  자동결제 1회당 이용기간: {yearlyUsageLine}
+                </span>
+              </>
+            ) : null}
           </>
         ),
         confirmLabel: cycle === 'yearly' ? '연간으로 변경' : '월간으로 변경',
