@@ -31,6 +31,7 @@ export type CustomerBasicCoreFormDraft = {
   medicationHistoryNote: string
   insuranceHistory: string
   accountNumber: string
+  bankName: string
   autoDebitDay: number | null
 }
 
@@ -60,6 +61,7 @@ export function recordToBasicCoreDraft(customer: CustomerRecord): CustomerBasicC
     medicationHistoryNote: form.medicationHistoryNote,
     insuranceHistory: notes.insuranceHistory ?? '',
     accountNumber: notes.accountNumber ?? '',
+    bankName: notes.bankName ?? '',
     autoDebitDay: notes.autoDebitDay ?? null,
   }
 }
@@ -113,6 +115,7 @@ export async function saveCustomerBasicCoreInfo(params: {
       items: notesBag.items,
       insuranceHistory: draft.insuranceHistory,
       accountNumber: draft.accountNumber,
+      bankName: draft.bankName,
       treatmentHistoryNote: draft.treatmentHistoryNote,
       medicationHistoryNote: draft.medicationHistoryNote,
       autoDebitDay: draft.autoDebitDay,

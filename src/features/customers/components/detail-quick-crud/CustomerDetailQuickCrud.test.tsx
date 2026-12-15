@@ -43,6 +43,7 @@ const baseCustomer: import('../../domain/types').CustomerRecord = {
     items: [],
     insuranceHistory: '',
     accountNumber: '',
+    bankName: '',
     treatmentHistoryNote: '',
     medicationHistoryNote: '',
     autoDebitDay: null,

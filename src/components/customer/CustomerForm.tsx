@@ -52,8 +52,7 @@ import { CustomerSpecialDatesEditor } from '../../features/customers/components/
 import { CustomerCustomFieldsEditor } from '../../features/customers/components/CustomerCustomFieldsEditor'
 import { CustomerDrivingRadioGroup } from '../../features/customers/components/CustomerDrivingRadioGroup'
 import { CustomerFormSection } from '../../features/customers/components/CustomerFormSection'
-import { CustomerAccountNumberField } from '../../features/customers/components/CustomerAccountNumberField'
-import { CustomerAutoDebitDayField } from '../../features/customers/components/CustomerAutoDebitDayField'
+import { CustomerAccountSectionFields } from '../../features/customers/components/CustomerAccountSectionFields'
 import { buildCustomerNotesPayloadForSave } from '../../features/customers/utils/customerAutoDebitDay'
 import { CustomerSmsOptOutField } from '../../features/customers/components/CustomerSmsOptOutField'
 import { useCustomerCrmIndustryContext } from '../../features/customers/hooks/useCustomerCrmIndustryContext'
@@ -229,6 +228,9 @@ export type CustomerFormState = {
   /** 계좌번호 — notes.jsonb.accountNumber 로 저장(자유 텍스트) */
   accountNumber: string
 
+  /** 은행명 — notes.jsonb.bankName */
+  bankName: string
+
   /** 자동이체일 — notes.jsonb.autoDebitDay */
   autoDebitDay: number | null
 
@@ -305,6 +307,8 @@ const EMPTY_FORM: CustomerFormState = {
   insuranceHistory: '',
 
   accountNumber: '',
+
+  bankName: '',
 
   autoDebitDay: null,
 
@@ -452,6 +456,7 @@ export function customerFormStateToSavePayload(form: CustomerFormState): SaveCus
       items: form.notes,
       insuranceHistory: form.insuranceHistory,
       accountNumber: form.accountNumber,
+      bankName: form.bankName,
       treatmentHistoryNote: form.treatmentHistoryNote,
       medicationHistoryNote: form.medicationHistoryNote,
       autoDebitDay: form.autoDebitDay,
@@ -796,23 +801,18 @@ export function CustomerFormFields({
         </label>
       </CustomerFormSection>
 
-      <CustomerFormSection title="계좌번호" className="field field--wide" profileTitle>
-        <label className="customer-form-section__solo">
-          <CustomerAccountNumberField
-            value={form.accountNumber}
-            onChange={(next) => onFormChange({ ...form, accountNumber: next })}
-            idSuffix="create"
-            placeholder={
-              isPublicRegistration
-                ? CUSTOMER_ACCOUNT_NUMBER_PLACEHOLDER_PUBLIC
-                : undefined
-            }
-          />
-        </label>
-        <CustomerAutoDebitDayField
-          value={form.autoDebitDay}
-          onChange={(next) => onFormChange({ ...form, autoDebitDay: next })}
+      <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
+        <CustomerAccountSectionFields
+          bankName={form.bankName}
+          accountNumber={form.accountNumber}
+          autoDebitDay={form.autoDebitDay}
           idSuffix="create"
+          accountNumberPlaceholder={
+            isPublicRegistration ? CUSTOMER_ACCOUNT_NUMBER_PLACEHOLDER_PUBLIC : undefined
+          }
+          onBankNameChange={(next) => onFormChange({ ...form, bankName: next })}
+          onAccountNumberChange={(next) => onFormChange({ ...form, accountNumber: next })}
+          onAutoDebitDayChange={(next) => onFormChange({ ...form, autoDebitDay: next })}
         />
       </CustomerFormSection>
 

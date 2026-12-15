@@ -21,12 +21,14 @@ describe('buildCustomerNotesPayloadForSave', () => {
       items: [],
       insuranceHistory: '  h  ',
       accountNumber: '  123  ',
+      bankName: '  국민  ',
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
       autoDebitDay: 3,
     })
     expect(bag.autoDebitDay).toBe(3)
     expect(bag.accountNumber).toBe('123')
+    expect(bag.bankName).toBe('국민')
     expect(bag.insuranceHistory).toBe('h')
   })
 
@@ -35,6 +37,7 @@ describe('buildCustomerNotesPayloadForSave', () => {
       items: [],
       insuranceHistory: '',
       accountNumber: '국민',
+      bankName: '',
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
       autoDebitDay: null,

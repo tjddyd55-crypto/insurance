@@ -1219,6 +1219,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
           items: customerNoteItems(base),
           insuranceHistory: activeEditForm.insuranceHistory.trim(),
           accountNumber: activeEditForm.accountNumber.trim(),
+          bankName: activeEditForm.bankName.trim(),
           treatmentHistoryNote: activeEditForm.treatmentHistoryNote.trim(),
           medicationHistoryNote: activeEditForm.medicationHistoryNote.trim(),
           autoDebitDay: activeEditForm.autoDebitDay ?? null,

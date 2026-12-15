@@ -30,6 +30,8 @@ export type CustomerEditFormState = {
   insuranceHistory: string
   /** 계좌번호 — notes.jsonb.accountNumber 로 저장(자유 텍스트) */
   accountNumber: string
+  /** 은행명 — notes.jsonb.bankName */
+  bankName: string
   /** 자동이체일(1~31) — notes.jsonb.autoDebitDay, 미설정 null */
   autoDebitDay: number | null
   cars: CustomerCarFormItem[]

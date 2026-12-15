@@ -35,14 +35,12 @@ describe('customerDetailTypography', () => {
 
   it('styles insurance/account subsection values as dark data text', () => {
     expect(basicSectionSource).toContain('customer-insurance-history-body')
-    expect(basicSectionSource).toContain('customer-account-number-read__value')
-    expect(basicSectionSource).toContain('customer-auto-debit-day-read')
-    expect(basicSectionSource).toContain('자동이체일')
+    expect(basicSectionSource).toContain('CustomerAccountReadBlock')
     expect(indexCss).toMatch(
       /\.customer-detail-read \.customer-insurance-history-body[\s\S]*font-weight:\s*600/,
     )
     expect(indexCss).toMatch(
-      /\.customer-detail-read \.customer-account-number-read__value[\s\S]*font-weight:\s*600/,
+      /\.customer-detail-read \.customer-account-read__account:not\(\.customer-detail-read__empty\)[\s\S]*font-weight:\s*600/,
     )
   })
 

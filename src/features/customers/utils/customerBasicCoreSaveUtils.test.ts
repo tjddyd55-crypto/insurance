@@ -25,6 +25,7 @@ const baseCustomer = {
     items: [],
     insuranceHistory: '',
     accountNumber: '국민 123',
+    bankName: '국민은행',
     autoDebitDay: 15,
   }),
   phone: '',
@@ -45,9 +46,10 @@ const baseCustomer = {
 } satisfies CustomerRecord
 
 describe('customerBasicCoreSaveUtils', () => {
-  it('draft includes autoDebitDay from customer notes', () => {
+  it('draft includes account fields from customer notes', () => {
     const draft = recordToBasicCoreDraft(baseCustomer)
     expect(draft.autoDebitDay).toBe(15)
+    expect(draft.bankName).toBe('국민은행')
   })
 
   it('save payload includes autoDebitDay key', async () => {
@@ -65,6 +67,7 @@ describe('customerBasicCoreSaveUtils', () => {
         notes: expect.objectContaining({
           autoDebitDay: null,
           accountNumber: '국민 123',
+          bankName: '국민은행',
         }),
       }),
     )

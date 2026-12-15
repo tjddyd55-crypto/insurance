@@ -11,8 +11,7 @@ import { resolveReferrerNameForSave } from '../../config/customerInflowSource.co
 import { CUSTOMER_INSURANCE_HISTORY_PLACEHOLDER } from '../../utils/customerDisplayFormat'
 import type { CustomerBasicCoreFormDraft } from '../../utils/customerBasicCoreSaveUtils'
 import { resolveGenderAfterSsnInput } from '../../utils/inferGenderFromResidentNumberDigits'
-import { CustomerAccountNumberField } from '../CustomerAccountNumberField'
-import { CustomerAutoDebitDayField } from '../CustomerAutoDebitDayField'
+import { CustomerAccountSectionFields } from '../CustomerAccountSectionFields'
 import CustomerInflowSourceFields from '../CustomerInflowSourceFields'
 import CustomerMedicalHistoryFields from '../CustomerMedicalHistoryFields'
 import CustomerMobileCarrierSelect from '../CustomerMobileCarrierSelect'
@@ -205,17 +204,15 @@ export function CustomerBasicCoreEditFields({
         />
       </CustomerFormSection>
       <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
-        <CustomerAccountNumberField
-          value={draft.accountNumber}
+        <CustomerAccountSectionFields
+          bankName={draft.bankName}
+          accountNumber={draft.accountNumber}
+          autoDebitDay={draft.autoDebitDay}
           disabled={disabled}
-          onChange={(next) => patch({ accountNumber: next })}
           idSuffix={`basic-${customerId}`}
-        />
-        <CustomerAutoDebitDayField
-          value={draft.autoDebitDay}
-          disabled={disabled}
-          onChange={(next) => patch({ autoDebitDay: next })}
-          idSuffix={`basic-${customerId}`}
+          onBankNameChange={(next) => patch({ bankName: next })}
+          onAccountNumberChange={(next) => patch({ accountNumber: next })}
+          onAutoDebitDayChange={(next) => patch({ autoDebitDay: next })}
         />
       </CustomerFormSection>
     </div>

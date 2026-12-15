@@ -49,6 +49,7 @@ export function buildCustomerNotesPayloadForSave(input: {
   items: CustomerNote[]
   insuranceHistory: string
   accountNumber: string
+  bankName: string
   treatmentHistoryNote: string
   medicationHistoryNote: string
   autoDebitDay: number | null
@@ -57,6 +58,7 @@ export function buildCustomerNotesPayloadForSave(input: {
     items: input.items,
     insuranceHistory: input.insuranceHistory.trim(),
     accountNumber: input.accountNumber.trim(),
+    bankName: input.bankName.trim().slice(0, 50),
     treatmentHistoryNote: input.treatmentHistoryNote.trim(),
     medicationHistoryNote: input.medicationHistoryNote.trim(),
     autoDebitDay: input.autoDebitDay,
