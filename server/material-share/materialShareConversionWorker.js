@@ -97,11 +97,11 @@ export async function finishConversionJob(pool, fileId, status, error, extra = {
     `UPDATE material_share_files SET
       conversion_status = $2,
       conversion_error = $3,
-      pdf_storage_key = COALESCE($4, pdf_storage_key),
-      thumb_storage_key = COALESCE($5, thumb_storage_key),
-      thumb_status = CASE WHEN $5 IS NOT NULL THEN 'done' ELSE thumb_status END,
-      thumb_updated_at = CASE WHEN $5 IS NOT NULL THEN NOW() ELSE thumb_updated_at END,
-      page_count = COALESCE($6, page_count),
+      pdf_storage_key = COALESCE($4::text, pdf_storage_key),
+      thumb_storage_key = COALESCE($5::text, thumb_storage_key),
+      thumb_status = CASE WHEN $5::text IS NOT NULL THEN 'done' ELSE thumb_status END,
+      thumb_updated_at = CASE WHEN $5::text IS NOT NULL THEN NOW() ELSE thumb_updated_at END,
+      page_count = COALESCE($6::int, page_count),
       conversion_locked_at = NULL,
       updated_at = NOW()
      WHERE id = $1`,
@@ -128,11 +128,11 @@ export async function commitConversionIfMaterialActive(pool, materialId, fileId,
     `UPDATE material_share_files SET
       conversion_status = 'done',
       conversion_error = NULL,
-      pdf_storage_key = $3,
-      thumb_storage_key = $4,
-      thumb_status = CASE WHEN $4 IS NOT NULL THEN 'done' ELSE thumb_status END,
-      thumb_updated_at = CASE WHEN $4 IS NOT NULL THEN NOW() ELSE thumb_updated_at END,
-      page_count = $5,
+      pdf_storage_key = $3::text,
+      thumb_storage_key = $4::text,
+      thumb_status = CASE WHEN $4::text IS NOT NULL THEN 'done' ELSE thumb_status END,
+      thumb_updated_at = CASE WHEN $4::text IS NOT NULL THEN NOW() ELSE thumb_updated_at END,
+      page_count = $5::int,
       conversion_locked_at = NULL,
       updated_at = NOW()
      WHERE id = $2
