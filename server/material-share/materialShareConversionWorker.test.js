@@ -7,10 +7,16 @@ import test from 'node:test'
 import {
   commitConversionIfMaterialActive,
   finishConversionJob,
+  isMaterialShareDbSchemaNotReadyError,
   MAX_ATTEMPTS,
   reclaimStaleProcessingJobs,
   runSofficeConvert,
 } from './materialShareConversionWorker.js'
+
+test('42P01 is treated as schema not ready', () => {
+  assert.equal(isMaterialShareDbSchemaNotReadyError({ code: '42P01' }), true)
+  assert.equal(isMaterialShareDbSchemaNotReadyError({ code: '23505' }), false)
+})
 
 test('missing soffice marks failed with korean message', async () => {
   const prev = process.env.SOFFICE_PATH

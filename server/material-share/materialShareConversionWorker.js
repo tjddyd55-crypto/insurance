@@ -19,6 +19,11 @@ const MAX_OUTPUT_PDF_BYTES = 100 * 1024 * 1024
 const MAX_PAGES = 300
 const DEFAULT_TIMEOUT_MS = Number(process.env.MATERIAL_SHARE_CONVERT_TIMEOUT_MS) || 120_000
 
+/** Postgres undefined_table — initDb 이전 워커 틱 등 */
+export function isMaterialShareDbSchemaNotReadyError(err) {
+  return String(err?.code ?? '') === '42P01'
+}
+
 /**
  * @param {import('pg').Pool} pool
  */
@@ -367,7 +372,11 @@ export function startMaterialShareConversionWorker(pool, opts = {}) {
         await processMaterialShareConversionJob(pool, job, { log })
       }
     } catch (err) {
-      log.error?.('[material-share] conversion worker', err)
+      if (isMaterialShareDbSchemaNotReadyError(err)) {
+        log.debug?.('[material-share] conversion worker: DB schema not ready')
+      } else {
+        log.error?.('[material-share] conversion worker', err)
+      }
     } finally {
       busy = false
     }

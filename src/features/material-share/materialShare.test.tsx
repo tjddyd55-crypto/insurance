@@ -277,7 +277,36 @@ describe('MaterialSharePublicPdfStack', () => {
     host.remove()
   })
 
+  it('fetches pdf bytes on main thread and passes data to getDocument', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    } as Response)
+    await act(async () => {
+      root.render(<MaterialSharePublicPdfStack pdfUrl="/api/public/material-shares/x/files/1" title="t" />)
+    })
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/\/backend\/public\/material-shares\/x\/files\/1$/),
+      { credentials: 'omit' },
+    )
+    expect(pdfDestroyMocks.getDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.any(Uint8Array),
+        cMapPacked: true,
+      }),
+    )
+    fetchSpy.mockRestore()
+  })
+
   it('destroys pdf document on unmount', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as Response)
     await act(async () => {
       root.render(<MaterialSharePublicPdfStack pdfUrl="/api/public/material-shares/x/files/1" title="t" />)
     })

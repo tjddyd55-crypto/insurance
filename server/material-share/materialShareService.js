@@ -756,6 +756,19 @@ export async function streamMaterialShareFileContent(res, req, opts) {
   await pipeMaterialShareObjectToResponse(res, key, { rangeHeader: req.headers.range })
 }
 
+/** @internal 테스트·리뷰용 — users 테이블에 존재하는 컬럼만 참조 */
+export const MATERIAL_SHARE_ADMIN_TOP_USERS_SQL = `
+     SELECT u.id, u.name, u.username,
+       COUNT(DISTINCT m.id)::INT AS materials,
+       COALESCE(SUM(f.size_bytes), 0)::BIGINT AS bytes
+     FROM material_shares m
+     JOIN users u ON u.id = m.owner_user_id
+     LEFT JOIN material_share_files f ON f.material_id = m.id
+     WHERE m.deleted_at IS NULL
+     GROUP BY u.id, u.name, u.username
+     ORDER BY bytes DESC
+     LIMIT 50`
+
 /**
  * @param {import('pg').Pool} pool
  */
@@ -771,18 +784,7 @@ export async function getAdminMaterialShareUsage(pool) {
      WHERE m.deleted_at IS NULL`,
   )
   const row = totals.rows[0] ?? {}
-  const top = await pool.query(
-    `SELECT u.id, u.name, u.email,
-       COUNT(DISTINCT m.id)::INT AS materials,
-       COALESCE(SUM(f.size_bytes), 0)::BIGINT AS bytes
-     FROM material_shares m
-     JOIN users u ON u.id = m.owner_user_id
-     LEFT JOIN material_share_files f ON f.material_id = m.id
-     WHERE m.deleted_at IS NULL
-     GROUP BY u.id, u.name, u.email
-     ORDER BY bytes DESC
-     LIMIT 50`,
-  )
+  const top = await pool.query(MATERIAL_SHARE_ADMIN_TOP_USERS_SQL)
   return {
     totalMaterials: Number(row.materials) || 0,
     totalFiles: Number(row.files) || 0,
@@ -791,7 +793,7 @@ export async function getAdminMaterialShareUsage(pool) {
     topUsers: top.rows.map((r) => ({
       userId: r.id,
       name: maskName(r.name),
-      email: maskEmail(r.email),
+      username: maskUsername(r.username),
       materials: Number(r.materials) || 0,
       bytes: Number(r.bytes) || 0,
     })),
@@ -805,14 +807,12 @@ function maskName(name) {
   return `${s[0]}${'*'.repeat(Math.min(s.length - 2, 4))}${s[s.length - 1]}`
 }
 
-function maskEmail(email) {
-  const s = String(email ?? '').trim()
-  const at = s.indexOf('@')
-  if (at < 1) return '***'
-  const local = s.slice(0, at)
-  const domain = s.slice(at + 1)
-  const maskedLocal = local.length <= 2 ? `${local[0]}*` : `${local.slice(0, 2)}***`
-  return `${maskedLocal}@${domain}`
+function maskUsername(username) {
+  const s = String(username ?? '').trim()
+  if (!s) return '***'
+  if (s.length <= 1) return '*'
+  if (s.length === 2) return `${s[0]}*`
+  return `${s[0]}${'*'.repeat(Math.min(s.length - 2, 4))}${s[s.length - 1]}`
 }
 
 export function applyPublicFileStreamHeaders(res, { download, allowDownload, fileName, mimeType }) {
