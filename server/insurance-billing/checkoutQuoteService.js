@@ -6,6 +6,11 @@ import { loadLatestBillingPromotionBenefitEnd } from './billingPromotionRedempti
 
 import { INSURANCE_BASIC_PLAN_CODE } from './config.js'
 import { resolveNextPeriodEnd } from './billingPeriodDate.js'
+import {
+  resolveChargePlanCodeForUser,
+  resolvePromotionPlanCodeForUser,
+} from '../billing/gaPlanAssignment.js'
+import { resolveSubscriptionUsageMonths } from '../billing/independentPlanPolicy.js'
 import { resolvePlanPaymentAmounts, resolveReferralAdjustedPlanAmounts } from './subscriptionLifecycle.js'
 import { splitVatInclusiveTotal } from '../lib/billingAmounts.js'
 import { validateInsurancePromotionCode } from './promotionService.js'
@@ -70,17 +75,25 @@ export function resolveCheckoutChargeAmounts(plan, billingCycle, promo = null) {
  */
 export async function buildCheckoutQuote(executor, params) {
   const userId = String(params.userId ?? '').trim()
-  const planCode = String(params.planCode ?? INSURANCE_BASIC_PLAN_CODE).trim() || INSURANCE_BASIC_PLAN_CODE
   const billingCycle =
     String(params.billingCycle ?? 'monthly').trim().toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
   const promotionCodeRaw = String(params.promotionCode ?? '').trim()
+  const explicitPlanCode = String(params.planCode ?? params.plan_code ?? '').trim()
+  const promotionPlanCode = userId
+    ? await resolvePromotionPlanCodeForUser(executor, userId, { explicitPlanCode })
+    : explicitPlanCode || INSURANCE_BASIC_PLAN_CODE
+  let planCode = explicitPlanCode || INSURANCE_BASIC_PLAN_CODE
+  if (userId && (billingCycle === 'yearly' || !explicitPlanCode)) {
+    planCode = await resolveChargePlanCodeForUser(executor, userId, billingCycle)
+  }
 
   const planR = await systemQuery(
     executor,
     `
     SELECT code, name, amount, apply_vat, vat_rate, allows_referral_discount, referral_discount_unit_supply_amount,
            monthly_price, monthly_vat, monthly_total,
-           yearly_price, yearly_vat, yearly_total, currency, is_active
+           yearly_price, yearly_vat, yearly_total, currency, is_active, cycle,
+           base_usage_months, bonus_usage_months
     FROM billing_plans
     WHERE code = $1
     LIMIT 1
@@ -106,7 +119,7 @@ export async function buildCheckoutQuote(executor, params) {
   if (promotionCodeRaw) {
     promoValidate = await validateInsurancePromotionCode(executor, {
       code: promotionCodeRaw,
-      planCode,
+      planCode: promotionPlanCode,
       billingCycle,
       userId,
     })
@@ -156,7 +169,8 @@ export async function buildCheckoutQuote(executor, params) {
   const type = coupon?.type ? String(coupon.type) : null
   const isFreeMonths = type === 'free_months'
   const now = new Date()
-  let nextBillingAt = resolveNextPeriodEnd(now, billingCycle).toISOString()
+  const usageMonths = resolveSubscriptionUsageMonths(plan, billingCycle)
+  let nextBillingAt = resolveNextPeriodEnd(now, billingCycle, { usageMonths }).toISOString()
   let nextChargeAmount = resolvePlanPaymentAmounts(plan, billingCycle).totalAmount
   let todayChargeAmount = amounts.totalAmount
   let benefitKind = 'none'

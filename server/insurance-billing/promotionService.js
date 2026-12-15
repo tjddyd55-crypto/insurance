@@ -6,18 +6,25 @@ import {
   PROMOTION_ALREADY_USED_ERROR_CODE,
 } from './billingPromotionRedemptionPolicy.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
-import { computeAnnualAmounts, splitVatInclusiveTotal } from '../lib/billingAmounts.js'
+import { splitVatInclusiveTotal } from '../lib/billingAmounts.js'
+import { resolvePlanPaymentAmountsFromRow } from '../billing/independentPlanPolicy.js'
 
-/** 월 최종금액(VAT 포함)·VAT 설정에서 월/연간 금액 파생(연간 = 월 × 10). */
+/** 월·연 청구 금액 — 독립 연간 요금제 또는 레거시(월간 행 + 연간 = 월×10). */
 function derivePlanCycleAmounts(plan) {
-  const monthlyTotal = Math.max(0, Math.round(Number(plan?.monthly_total ?? plan?.amount ?? 8800) || 0))
-  const vatOpts = {
+  const monthlyAmounts = resolvePlanPaymentAmountsFromRow(plan, 'monthly')
+  const yearlyAmounts = resolvePlanPaymentAmountsFromRow(plan, 'yearly')
+  const monthly = splitVatInclusiveTotal(monthlyAmounts.totalAmount, {
     applyVat: plan?.apply_vat !== false,
     vatRate: plan?.vat_rate != null ? Number(plan.vat_rate) : undefined,
+  })
+  return {
+    monthly,
+    annual: {
+      annualTotal: yearlyAmounts.totalAmount,
+      supplyAmount: yearlyAmounts.supplyAmount,
+      vatAmount: yearlyAmounts.vatAmount,
+    },
   }
-  const monthly = splitVatInclusiveTotal(monthlyTotal, vatOpts)
-  const annual = computeAnnualAmounts(monthlyTotal, vatOpts)
-  return { monthly, annual }
 }
 
 function normalizeCode(raw) {

@@ -77,8 +77,13 @@ export function buildRenewalPeriodKey(scheduledBillingAt) {
 /**
  * @param {string | Date} periodStart
  * @param {'monthly' | 'yearly'} billingCycle
+ * @param {{ usageMonths?: number }} [opts]
  */
-export function resolveNextPeriodEnd(periodStart, billingCycle) {
+export function resolveNextPeriodEnd(periodStart, billingCycle, opts = {}) {
+  if (opts.usageMonths != null && Number.isFinite(Number(opts.usageMonths))) {
+    const months = Math.max(1, Math.floor(Number(opts.usageMonths)))
+    return addCalendarMonthsKst(periodStart, months)
+  }
   const months = String(billingCycle) === 'yearly' ? 12 : 1
   return addCalendarMonthsKst(periodStart, months)
 }

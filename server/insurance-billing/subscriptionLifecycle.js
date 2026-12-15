@@ -1,10 +1,13 @@
 import {
   DEFAULT_REFERRAL_DISCOUNT_PER_USER,
-  computeAnnualAmounts,
   resolveReferralDiscountPerUser,
   computeBillingPayment,
   splitVatInclusiveTotal,
 } from '../lib/billingAmounts.js'
+import {
+  resolvePlanPaymentAmountsFromRow,
+  resolveSubscriptionUsageMonths,
+} from '../billing/independentPlanPolicy.js'
 import { randomUUID } from 'node:crypto'
 import { INSURANCE_BASIC_PLAN_CODE, isInsuranceBillingEnabled } from './config.js'
 import {
@@ -15,6 +18,7 @@ import {
 } from './billingPromotionRedemptionPolicy.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { resolveBillingPlanForUser } from '../billing/planResolver.js'
+import { resolveChargePlanCodeForUser } from '../billing/gaPlanAssignment.js'
 import { resolveTenantByGaId } from '../lib/crmPlatformMeta.js'
 import { assertNoActivePendingInsurancePayment } from './pendingPaymentPolicy.js'
 import { resolveNextPeriodEnd, addCalendarMonthsKst as addMonths } from './billingPeriodDate.js'
@@ -356,35 +360,12 @@ export function calculateReferrerDiscountAmount(activePaidReferralCount, configu
     .appliedReferralDiscount
 }
 
-/** @param {object} plan */
-function resolveMonthlyConfiguredTotal(plan) {
-  const raw = plan?.monthly_total ?? plan?.amount ?? 8800
-  return Math.max(0, Math.round(Number(raw) || 0))
-}
-
 /**
  * @param {object} plan
  * @param {string} billingCycle
  */
 export function resolvePlanPaymentAmounts(plan, billingCycle) {
-  const cycle = String(billingCycle ?? 'monthly').trim().toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
-  const vatOpts = {
-    applyVat: plan?.apply_vat !== false,
-    vatRate: plan?.vat_rate != null ? Number(plan.vat_rate) : undefined,
-  }
-  if (cycle === 'yearly') {
-    // 연간: 별도 컬럼(yearly_*)을 읽지 않고 월 최종금액 × 10 에서 파생(12개월 이용/10개월분 결제).
-    const annual = computeAnnualAmounts(resolveMonthlyConfiguredTotal(plan), vatOpts)
-    return {
-      billingCycle: cycle,
-      totalAmount: annual.annualTotal,
-      supplyAmount: annual.supplyAmount,
-      vatAmount: annual.vatAmount,
-    }
-  }
-  // 월 요금: VAT 포함 최종금액(monthly_total)이 SSOT. 공급가/VAT 는 역산(합 일치).
-  const split = splitVatInclusiveTotal(resolveMonthlyConfiguredTotal(plan), vatOpts)
-  return { billingCycle: cycle, ...split }
+  return resolvePlanPaymentAmountsFromRow(plan, billingCycle)
 }
 
 /**
@@ -427,7 +408,11 @@ export async function resolveReferralAdjustedPlanAmounts(executor, params) {
 export async function createPendingInsurancePayment(client, params) {
   const userId = String(params.userId ?? '').trim()
   const billingCycle = String(params.billingCycle ?? 'monthly').trim().toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
-  const planCode = String(params.planCode ?? INSURANCE_BASIC_PLAN_CODE).trim()
+  const requestedPlan = String(params.planCode ?? '').trim()
+  const planCode =
+    billingCycle === 'yearly'
+      ? await resolveChargePlanCodeForUser(client, userId, billingCycle)
+      : requestedPlan || (await resolveChargePlanCodeForUser(client, userId, billingCycle))
 
   const subR = await systemQuery(
     client,
@@ -443,7 +428,8 @@ export async function createPendingInsurancePayment(client, params) {
     client,
     `
     SELECT code, amount, apply_vat, vat_rate, allows_referral_discount, referral_discount_unit_supply_amount,
-           monthly_total, yearly_total, monthly_price, yearly_price, is_active
+           monthly_total, yearly_total, monthly_price, yearly_price, is_active, cycle,
+           base_usage_months, bonus_usage_months
     FROM billing_plans
     WHERE code = $1
     LIMIT 1
@@ -583,7 +569,19 @@ export async function finalizeInsurancePaymentAsPaid(client, params) {
   if (Number.isNaN(periodStart.getTime())) {
     throw new Error('invalid_period_anchor')
   }
-  const periodEnd = resolveNextPeriodEnd(periodStart, billingCycle)
+  const planForPeriodR = await systemQuery(
+    client,
+    `
+    SELECT code, amount, monthly_total, cycle, base_usage_months, bonus_usage_months
+    FROM billing_plans
+    WHERE code = $1
+    LIMIT 1
+    `,
+    [planCode],
+  )
+  const planForPeriod = planForPeriodR.rows[0] ?? {}
+  const usageMonths = resolveSubscriptionUsageMonths(planForPeriod, billingCycle)
+  const periodEnd = resolveNextPeriodEnd(periodStart, billingCycle, { usageMonths })
 
   await systemQuery(
     client,
