@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { access } from 'node:fs/promises'
 import path from 'node:path'
 import { PDFDocument, rgb } from 'pdf-lib'
-import { stampPdf } from './stampPdf.js'
+import { stampPdf, stampSignatureField } from './stampPdf.js'
 import { normalizeFieldSpecList } from '../schema/fieldSpec.js'
 
 async function hasFont() {
@@ -73,4 +73,58 @@ test('stampPdf: maskBackground true 는 흰 사각 후 텍스트', async (t) => 
   ])
   const out = await stampPdf(template, fields, { b: '가나' })
   assert.ok(out.length > template.length)
+})
+
+/** @type {string} 10×8 RGB PNG (signatureLayout.test.js 와 동일) */
+const SIGNATURE_PNG_B64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAICAIAAABPmPnhAAAADElEQVR4nGNgGJkAAAD4AAHEmkfOAAAAAElFTkSuQmCC'
+
+function createSpyPage() {
+  /** @type {{ kind: 'rectangle' | 'image'; opts: Record<string, unknown> }[]} */
+  const ops = []
+  return {
+    page: {
+      drawRectangle: (opts) => ops.push({ kind: 'rectangle', opts }),
+      drawImage: (_image, opts) => ops.push({ kind: 'image', opts }),
+    },
+    ops,
+  }
+}
+
+test('stampSignatureField: maskBackground true 면 이미지 전 흰 사각', async () => {
+  const { page, ops } = createSpyPage()
+  const doc = await PDFDocument.create()
+  const png = Buffer.from(SIGNATURE_PNG_B64, 'base64')
+  const field = {
+    placements: [
+      { page: 0, x: 60, y: 55, width: 40, height: 20, maskBackground: true },
+    ],
+  }
+  await stampSignatureField(doc, [page], field, png)
+  const rectIdx = ops.findIndex((o) => o.kind === 'rectangle')
+  const imageIdx = ops.findIndex((o) => o.kind === 'image')
+  assert.ok(rectIdx >= 0, 'maskBackground true 이면 drawRectangle 호출')
+  assert.ok(imageIdx >= 0, '서명 PNG 가 embed 되면 drawImage 호출')
+  assert.ok(rectIdx < imageIdx, '흰 사각이 이미지보다 먼저 그려져야 함')
+  const rect = ops[rectIdx].opts
+  assert.equal(rect.borderWidth, 0)
+  assert.equal(rect.color.red, 1)
+  assert.equal(rect.color.green, 1)
+  assert.equal(rect.color.blue, 1)
+})
+
+test('stampSignatureField: maskBackground 없으면 사각 없음', async () => {
+  const { page, ops } = createSpyPage()
+  const doc = await PDFDocument.create()
+  const png = Buffer.from(SIGNATURE_PNG_B64, 'base64')
+  const field = {
+    placements: [{ page: 0, x: 60, y: 55, width: 40, height: 20 }],
+  }
+  await stampSignatureField(doc, [page], field, png)
+  assert.equal(
+    ops.filter((o) => o.kind === 'rectangle').length,
+    0,
+    'maskBackground 가 true 가 아니면 배경 마스크 없음',
+  )
+  assert.equal(ops.filter((o) => o.kind === 'image').length, 1)
 })
