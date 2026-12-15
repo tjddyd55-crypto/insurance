@@ -20,9 +20,9 @@ import { countPdfPages } from './materialSharePdfUtils.js'
 import { sanitizeMaterialShareHtml, MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlSanitizer.js'
 import { shouldCountMaterialShareView } from './materialShareViewDedupe.js'
 import {
-  buildAttachmentContentDisposition,
-  buildInlineContentDisposition,
-} from '../lib/storageContentDisposition.js'
+  buildMaterialShareContentDisposition,
+  normalizeMaterialShareOriginalName,
+} from './materialShareFilename.js'
 
 export { MATERIAL_SHARE_HTML_CSP, sanitizeMaterialShareHtml }
 
@@ -395,7 +395,9 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
     if (buf.length > settings.maxFileBytes) {
       throw Object.assign(new Error('파일 크기가 한도를 초과합니다.'), { httpStatus: 400 })
     }
-    const ext = fileExtFromName(upload.originalname)
+    const originalName = normalizeMaterialShareOriginalName(upload.originalname)
+    upload.originalname = originalName
+    const ext = fileExtFromName(originalName)
     const classified = classifyUploadFile(ext, buf)
     if ('error' in classified) {
       throw Object.assign(new Error(classified.error), { httpStatus: 400 })
@@ -429,7 +431,7 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
           materialId,
           userId,
           classified.kind,
-          String(upload.originalname ?? 'file').slice(0, 255),
+          originalName,
           classified.mimeType,
           classified.ext,
           buf.length,
@@ -821,9 +823,9 @@ export function applyPublicFileStreamHeaders(res, { download, allowDownload, fil
   res.setHeader('Cache-Control', 'private, max-age=60')
   res.setHeader('Content-Type', mimeType)
   if (download && allowDownload) {
-    res.setHeader('Content-Disposition', buildAttachmentContentDisposition(fileName))
+    res.setHeader('Content-Disposition', buildMaterialShareContentDisposition('attachment', fileName))
   } else {
-    res.setHeader('Content-Disposition', buildInlineContentDisposition(fileName))
+    res.setHeader('Content-Disposition', buildMaterialShareContentDisposition('inline', fileName))
   }
 }
 

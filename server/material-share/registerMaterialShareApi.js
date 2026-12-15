@@ -35,6 +35,7 @@ import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './m
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
 import { buildMaterialShareOgImageUrl } from './materialSharePublicMeta.js'
 import { normalizeMaterialShareToken } from './materialShareToken.js'
+import { buildMaterialShareTempDiskFilename, normalizeMaterialShareOriginalName } from './materialShareFilename.js'
 
 /**
  * @param {import('express').Router} apiRouter
@@ -52,12 +53,13 @@ export function registerMaterialShareApi(apiRouter, ctx) {
     const storage = multer.diskStorage({
       destination: (_req, _file, cb) => cb(null, os.tmpdir()),
       filename: (_req, file, cb) => {
-        const safe = String(file.originalname ?? 'upload').replace(/[^\w.\-()가-힣 ]+/g, '_')
-        cb(null, `ms-up-${Date.now()}-${Math.random().toString(36).slice(2)}-${safe}`)
+        file.originalname = normalizeMaterialShareOriginalName(file.originalname)
+        cb(null, buildMaterialShareTempDiskFilename())
       },
     })
     return multer({
       storage,
+      defParamCharset: 'utf8',
       limits: { fileSize: maxBytes, files: 20 },
     })
   }
