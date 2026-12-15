@@ -14,8 +14,11 @@ vi.mock('../../components/ClaimCaseFaxSection', () => ({
   default: () => null,
 }))
 
+const mockLayoutCheck = vi.fn().mockResolvedValue({ ok: true, problems: [] })
+
 vi.mock('../../api/claimCasesApi', () => ({
   generateClaimCaseDocuments: vi.fn(),
+  fetchClaimCaseLayoutCheck: (...args: unknown[]) => mockLayoutCheck(...args),
 }))
 
 function minimalCase(generated = false): ClaimCaseRecord {
@@ -68,6 +71,8 @@ function minimalCase(generated = false): ClaimCaseRecord {
 describe('ClaimCaseReviewStep (t964)', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    mockLayoutCheck.mockReset()
+    mockLayoutCheck.mockResolvedValue({ ok: true, problems: [] })
   })
 
   afterEach(() => {
@@ -118,6 +123,47 @@ describe('ClaimCaseReviewStep (t964)', () => {
     })
     expect(container.textContent).toContain('생성 완료')
     expect(container.querySelector('.claim-case-review__doc-actions')?.textContent?.trim()).toBe('미리보기다운로드공유')
+    act(() => root.unmount())
+  })
+
+  it('shows layout warning and disables generate when layout-check reports problems', async () => {
+    mockLayoutCheck.mockResolvedValue({
+      ok: false,
+      problems: [
+        {
+          fieldLabel: '사고장소',
+          maxChars: 12,
+          currentChars: 40,
+          message: '테스트손해 청구서의 "사고장소" 칸에는 약 12자까지 들어갑니다(현재 40자).',
+        },
+      ],
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ClaimCaseReviewStep
+            token="tok"
+            caseId={1}
+            caseRecord={minimalCase(false)}
+            onCaseUpdated={vi.fn()}
+            onGoInfo={vi.fn()}
+            onGoSignature={vi.fn()}
+            onGoAttachments={vi.fn()}
+          />
+        </MemoryRouter>,
+      )
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(container.textContent).toContain('12자까지')
+    const generateBtn = Array.from(container.querySelectorAll('button')).find((el) =>
+      el.textContent?.includes('PDF 생성'),
+    )
+    expect(generateBtn?.disabled).toBe(true)
     act(() => root.unmount())
   })
 })

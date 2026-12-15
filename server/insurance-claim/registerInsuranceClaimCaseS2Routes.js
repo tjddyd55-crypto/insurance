@@ -47,6 +47,7 @@ import { buildClaimGeneratedDownloadFileName } from './claimGeneratedDownloadNam
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
 import { normalizeClaimFaxNumberInput } from './claimSignatureUtils.js'
 import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
+import { layoutCheckClaimCase } from './claimCaseLayoutCheckService.js'
 
 const uploadSignature = multer({
   storage: multer.memoryStorage(),
@@ -309,6 +310,32 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
     }
   })
 
+  apiRouter.get('/insurance-claim/cases/:caseId/layout-check', ...claimRequestMw, async (req, res) => {
+    try {
+      const caseId = parsePositiveInt(req.params.caseId)
+      const caseRow = await loadCaseScoped(pool, req, caseId)
+      if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      const scope = buildClaimRequestScopeWhere(req)
+      const requests = await listByCaseId(pool, req.insuranceClaimGaId, caseId, scope)
+      if (requests.length === 0) {
+        return res.json({ ok: true, problems: [] })
+      }
+      const result = await layoutCheckClaimCase(pool, caseRow, requests)
+      const problems = result.problems.map((p) => ({
+        companyName: p.companyName,
+        documentKind: p.documentKind,
+        fieldKey: p.fieldKey,
+        fieldLabel: p.fieldLabel,
+        maxChars: p.maxChars,
+        currentChars: p.currentChars,
+        message: p.message,
+      }))
+      res.json({ ok: result.ok, problems })
+    } catch (error) {
+      handleDbError(error, req, res)
+    }
+  })
+
   apiRouter.post('/insurance-claim/cases/:caseId/generate', ...claimRequestMw, async (req, res) => {
     try {
       const caseId = parsePositiveInt(req.params.caseId)
@@ -348,6 +375,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
           roles: result.roles,
           fieldKey: result.fieldKey,
           fieldLabel: result.fieldLabel,
+          problems: result.problems,
         })
       }
       const full = await loadCaseScoped(pool, req, caseId)
