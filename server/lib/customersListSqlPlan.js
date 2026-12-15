@@ -10,14 +10,13 @@ import {
  */
 export function normalizeCustomerListContractQuery(query) {
   const listQuery = { ...query }
-  const rawContractStatus =
-    listQuery.contractStatus === undefined || listQuery.contractStatus === ''
-      ? 'CONTRACTED'
-      : String(listQuery.contractStatus).trim()
+  const rawContractStatus = listQuery.contractStatus
   if (rawContractStatus === 'ALL') {
     delete listQuery.contractStatus
-  } else {
-    listQuery.contractStatus = rawContractStatus
+    return listQuery
+  }
+  if (rawContractStatus === undefined) {
+    listQuery.contractStatus = 'CONTRACTED'
   }
   return listQuery
 }
