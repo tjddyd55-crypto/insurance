@@ -13325,9 +13325,7 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
   display: block;
   margin-bottom: 6px;
 }
-.customer-edit-form .customer-form-section__title,
-.customer-form-internal .customer-form-section__title,
-.customer-basic-core-edit-fields .customer-form-section__title{
+.customer-form-section--profile .customer-form-section__title{
   font-weight: 400;
   color: var(--text-sub);
 }
@@ -13348,7 +13346,8 @@ button.filter-button.filter-button--workspace-active:focus-visible:not(:disabled
 .customer-form-internal .customer-form-compact-grid .field > .field__label,
 .customer-form-internal .field-grid-customers > .field.field--wide:has(.address-search-field) > .field__label,
 .customer-form-internal .customer-auto-debit-day__label,
-.customer-form-internal .customer-form-compact-grid .customer-sms-opt-out-field__checkbox{
+.customer-form-internal .customer-form-compact-grid .customer-sms-opt-out-field__checkbox,
+.customer-form-internal .customer-contract-status-field > .field__label{
   color: var(--text-sub);
   font-weight: 400;
 }

@@ -290,7 +290,7 @@ export default function CustomerEditForm({
               setEditForm((prev) => (prev ? { ...prev, medicationHistoryNote: value } : prev))
             }
           />
-          <CustomerFormSection title="보험가입내역" className="field field--wide">
+          <CustomerFormSection title="보험가입내역" className="field field--wide" profileTitle>
             <label className="customer-form-section__solo">
               <FormTextarea
                 className="field__control customer-form-textarea customer-form-textarea--large customer-textarea--insurance-history"
@@ -307,7 +307,7 @@ export default function CustomerEditForm({
               />
             </label>
           </CustomerFormSection>
-          <CustomerFormSection title="계좌번호" className="field field--wide">
+          <CustomerFormSection title="계좌번호" className="field field--wide" profileTitle>
             <label className="customer-form-section__solo">
               <CustomerAccountNumberField
                 value={editForm.accountNumber ?? ''}
