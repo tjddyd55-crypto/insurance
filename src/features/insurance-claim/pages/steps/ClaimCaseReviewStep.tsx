@@ -1,13 +1,15 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormButton } from '../../../../components/form'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../../components/ClaimDocumentViewer'
 import FaxPanel from '../../components/FaxPanel'
 import {
+  fetchClaimCaseLayoutCheck,
   generateClaimCaseDocuments,
   type ClaimCaseRecord,
   type ClaimCaseRequestSummary,
   type ClaimDocumentKind,
+  type ClaimPdfLayoutProblem,
 } from '../../api/claimCasesApi'
 import {
   attachmentPagesFromGenerated,
@@ -49,6 +51,16 @@ function resolvePdfStatusLabel(
   if (generated) return { label: '생성 완료', mod: 'done' }
   if (generateError) return { label: '생성 실패', mod: 'error' }
   return { label: '생성 전', mod: 'pending' }
+}
+
+export function PdfOverflowProblemsList({ problems }: { problems: ClaimPdfLayoutProblem[] }) {
+  return (
+    <ul>
+      {problems.map((problem, index) => (
+        <li key={`${problem.fieldKey ?? problem.fieldLabel}-${index}`}>{problem.message}</li>
+      ))}
+    </ul>
+  )
 }
 
 function GenerateErrorPanel({
@@ -93,9 +105,8 @@ function GenerateErrorPanel({
   if (errorView.type === 'pdf_overflow') {
     return (
       <div className="claim-case-review__error-panel">
-        <p>
-          <strong>{errorView.fieldLabel}</strong> — 입력 내용을 줄여 주세요.
-        </p>
+        <p>PDF에 들어가지 않는 입력이 있습니다.</p>
+        <PdfOverflowProblemsList problems={errorView.problems} />
         <Link className="claim-case-review__link" to="#" onClick={(e) => { e.preventDefault(); onGoInfo() }}>
           청구 정보 섹션으로 이동
         </Link>
@@ -121,11 +132,36 @@ export default function ClaimCaseReviewStep({
   const isEmbedded = variant === 'embedded'
   const [busy, setBusy] = useState(false)
   const [generateError, setGenerateError] = useState<ClaimGenerateErrorView | null>(null)
+  const [layoutProblems, setLayoutProblems] = useState<ClaimPdfLayoutProblem[]>([])
+  const [layoutCheckBusy, setLayoutCheckBusy] = useState(false)
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerSources, setViewerSources] = useState<ClaimDocumentViewerSource[]>([])
   const [downloadBusy, setDownloadBusy] = useState<string | null>(null)
 
   const displayRequests = caseRecord.requests ?? []
+  const layoutFingerprint = `${caseRecord.updatedAt ?? ''}:${displayRequests.map((r) => r.id).join(',')}`
+
+  useEffect(() => {
+    let cancelled = false
+    setLayoutCheckBusy(true)
+    void fetchClaimCaseLayoutCheck(token, caseId)
+      .then((result) => {
+        if (!cancelled) {
+          setLayoutProblems(result.ok ? [] : result.problems ?? [])
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLayoutProblems([])
+      })
+      .finally(() => {
+        if (!cancelled) setLayoutCheckBusy(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, caseId, layoutFingerprint])
+
+  const generateBlockedByLayout = layoutProblems.length > 0
 
   const openPreview = useCallback(
     (requestId: number, kinds: ClaimDocumentKind[], title: string) => {
@@ -217,13 +253,29 @@ export default function ClaimCaseReviewStep({
             임시저장
           </FormButton>
         ) : null}
-        <FormButton htmlType="button" variant="primary" loading={busy} disabled={generateDisabled || caseRecord.editable === false} onClick={() => void handleGenerate()}>
+        <FormButton
+          htmlType="button"
+          variant="primary"
+          loading={busy}
+          disabled={generateDisabled || generateBlockedByLayout || layoutCheckBusy || caseRecord.editable === false}
+          onClick={() => void handleGenerate()}
+        >
           PDF 생성
         </FormButton>
         <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}/detail`}>
           청구 상세 보기
         </Link>
       </div>
+
+      {generateBlockedByLayout ? (
+        <div className="claim-case-review__error-panel" role="alert">
+          <p>서명 전에 PDF 칸 크기를 확인해 주세요. 아래 항목을 줄인 뒤 다시 시도할 수 있습니다.</p>
+          <PdfOverflowProblemsList problems={layoutProblems} />
+          <Link className="claim-case-review__link" to="#" onClick={(e) => { e.preventDefault(); onGoInfo() }}>
+            청구 정보 섹션으로 이동
+          </Link>
+        </div>
+      ) : null}
 
       {generateError ? (
         <GenerateErrorPanel errorView={generateError} onGoInfo={onGoInfo} onGoSignature={onGoSignature} />
