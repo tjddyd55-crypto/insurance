@@ -142,6 +142,60 @@ describe('MaterialSharesPage', () => {
     )
     expect(document.body.textContent).toMatch(/테스트 자료/)
   })
+
+  it('새 자료 button opens create session and shows registration toast on save', async () => {
+    vi.mocked(materialShareApi.createMaterialShare).mockReset()
+    vi.mocked(materialShareApi.patchMaterialShare).mockReset()
+    vi.mocked(materialShareApi.createMaterialShare).mockResolvedValue({
+      ...listFixture.items[0],
+      id: 'new-1',
+    })
+    vi.mocked(materialShareApi.patchMaterialShare).mockResolvedValue({
+      id: 'new-1',
+      title: '등록 제목',
+      description: null,
+      isActive: true,
+      allowDownload: false,
+      viewCount: 0,
+      totalBytes: 0,
+      coverFileId: null,
+      effectiveThumb: { fileId: null, status: 'none', url: null, isManual: false, error: null },
+      shareUrl: 'https://example.com/m/new',
+      shareToken: 'new',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      files: [],
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    const newBtn = [...document.querySelectorAll('button')].find((b) => b.textContent === '새 자료')
+    expect(newBtn).toBeTruthy()
+    await act(async () => {
+      newBtn?.click()
+      await Promise.resolve()
+    })
+
+    expect(materialShareApi.createMaterialShare).not.toHaveBeenCalled()
+    expect(document.querySelector('header h2')?.textContent).toBe('새 자료')
+
+    const titleInput = document.querySelector('input') as HTMLInputElement
+    await act(async () => {
+      setNativeInputValue(titleInput, '등록 제목')
+    })
+    const saveBtn = [...document.querySelectorAll('button')].find((b) => b.textContent === '저장')
+    await act(async () => {
+      saveBtn?.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(materialShareApi.createMaterialShare).toHaveBeenCalled()
+    expect(document.querySelector('.material-shares-toast')?.textContent).toBe('자료가 등록되었습니다.')
+  })
 })
 
 describe('MaterialSharePublicPage', () => {
@@ -923,7 +977,6 @@ describe('material share list thumb UI', () => {
       toggleDownload: async () => {},
       remove: async () => false,
       showToast: () => {},
-      createAndEdit: async () => {},
     }
     await act(async () => {
       root.render(
