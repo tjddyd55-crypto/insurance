@@ -11,6 +11,7 @@ import {
   resolveNextChargeAmountFromPlan,
 } from './subscriptionManageActions.js'
 import { resolveRenewalChargePlanCode } from './renewalChargePlan.js'
+import { normalizePlanCycle } from '../billing/independentPlanPolicy.js'
 
 /**
  * @param {object} row
@@ -77,6 +78,42 @@ export async function listUserBillingPayments(executor, userId, opts = {}) {
  *   planAmounts?: object | null
  * }} planMeta
  */
+/**
+ * 구독 행이 월간 plan_code + billing_cycle yearly 인 경우, 최근 paid 결제의 요금제 행(cycle)으로
+ * 독립 연간 vs 레거시 연간(월×10) 표시명을 구분한다.
+ *
+ * @param {{ name?: string; cycle?: string; code?: string } | null | undefined} subPlanRow
+ * @param {string} billingCycle
+ * @param {Array<{ status: string; planCode?: string | null; planName?: string }>} payments newest-first
+ * @param {{ name?: string; cycle?: string } | null | undefined} latestPaidPlanRow
+ */
+export function resolveManageSubscriptionPlanName(subPlanRow, billingCycle, payments, latestPaidPlanRow) {
+  const defaultName =
+    subPlanRow?.name != null && String(subPlanRow.name).trim() !== ''
+      ? String(subPlanRow.name).trim()
+      : ''
+  const cycle = normalizeBillingCycle(billingCycle)
+  if (cycle !== 'yearly') {
+    return defaultName
+  }
+  if (normalizePlanCycle(subPlanRow?.cycle) === 'yearly') {
+    return defaultName
+  }
+  const latestPaid = (payments ?? []).find((p) => String(p.status ?? '').trim().toLowerCase() === 'paid')
+  if (!latestPaid?.planCode || !latestPaidPlanRow) {
+    return defaultName
+  }
+  if (normalizePlanCycle(latestPaidPlanRow.cycle) !== 'yearly') {
+    return defaultName
+  }
+  const fromPlan =
+    latestPaidPlanRow.name != null && String(latestPaidPlanRow.name).trim() !== ''
+      ? String(latestPaidPlanRow.name).trim()
+      : ''
+  const fromPayment = String(latestPaid.planName ?? '').trim()
+  return fromPlan || fromPayment || defaultName
+}
+
 export function buildManageSubscriptionView(subRow, planMeta = {}) {
   const status = String(subRow?.status ?? 'pending_payment').trim()
   const planCode = String(planMeta.planCode ?? subRow?.plan_code ?? INSURANCE_BASIC_PLAN_CODE)
@@ -178,9 +215,24 @@ export async function buildBillingManageSummaryResponse(executor, userId) {
       : subPlanCode
   const planAmounts =
     chargePlanCode === subPlanCode ? subPlanRow : await loadBillingPlanAmounts(executor, chargePlanCode)
+  const paymentRows = payments.map((p) => ({
+    status: p.status,
+    planCode: p.planCode,
+    planName: p.planName,
+  }))
+  const latestPaid = paymentRows.find((p) => String(p.status).toLowerCase() === 'paid')
+  const latestPaidPlanRow = latestPaid?.planCode
+    ? await loadBillingPlanAmounts(executor, latestPaid.planCode)
+    : null
+  const subscriptionPlanName = resolveManageSubscriptionPlanName(
+    subPlanRow,
+    subRaw?.billing_cycle ?? summary.billingCycle,
+    paymentRows,
+    latestPaidPlanRow,
+  ) || summary.planName
   const subscription = buildManageSubscriptionView(subRaw, {
-    planName: summary.planName,
-    planCode: summary.accessPlan,
+    planName: subscriptionPlanName,
+    planCode: subPlanCode,
     billingCycle: subRaw?.billing_cycle ?? summary.billingCycle,
     hasBillingCredential: credentialCount,
     planAmounts,
