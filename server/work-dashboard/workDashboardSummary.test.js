@@ -3,6 +3,7 @@ import { after, before, describe, it } from 'node:test'
 import express from 'express'
 import { registerWorkDashboardApi } from './registerWorkDashboardApi.js'
 import { workDashboardSectionsForRole } from './workDashboardScope.js'
+import { insurerNewsDashboardTitleFromRow } from './workDashboardSummaryService.js'
 import { buildClaimRequestScopeWhere } from '../insurance-claim/claimRequestAccessScope.js'
 
 function fakeRequireAuth(req, res, next) {
@@ -28,6 +29,31 @@ function silentPool() {
     },
   }
 }
+
+describe('insurerNewsDashboardTitleFromRow', () => {
+  it('uses trimmed title when present', () => {
+    assert.equal(insurerNewsDashboardTitleFromRow({ title: '  공지  ', body_text: '본문' }), '공지')
+  })
+
+  it('falls back to first non-empty body line with collapsed whitespace', () => {
+    assert.equal(
+      insurerNewsDashboardTitleFromRow({ title: '', body_text: '\n\n  KB   손보  안내\n두번째' }),
+      'KB 손보 안내',
+    )
+  })
+
+  it('truncates body fallback to 60 chars with ellipsis', () => {
+    const long = '가'.repeat(70)
+    const result = insurerNewsDashboardTitleFromRow({ title: '', body_text: long })
+    assert.equal(result.length, 61)
+    assert.ok(result.endsWith('…'))
+    assert.equal(result.slice(0, 60), '가'.repeat(60))
+  })
+
+  it('returns empty when title and body are blank', () => {
+    assert.equal(insurerNewsDashboardTitleFromRow({ title: '', body_text: '   \n  ' }), '')
+  })
+})
 
 describe('workDashboardSectionsForRole', () => {
   it('USER gets full sections', () => {
