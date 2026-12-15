@@ -342,7 +342,7 @@ export function buildCustomerListWhereExtras(query, ctx) {
   const params = []
   let nextIdx = ctx.paramStart
 
-  if (query.contractStatus !== undefined) {
+  if (query.contractStatus !== undefined && query.contractStatus !== 'ALL') {
     if (isCustomerContractStatus(query.contractStatus)) {
       whereFragments.push(`c.contract_status = $${nextIdx++}`)
       params.push(query.contractStatus)

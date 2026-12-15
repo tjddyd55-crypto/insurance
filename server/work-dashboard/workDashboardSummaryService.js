@@ -17,7 +17,10 @@ import {
 } from '../admin-notices/adminNoticeScope.js'
 import { getUserNotificationSettings } from '../services/userNotificationSettingsService.js'
 import { buildNotificationUnreadCountQuery } from '../apis/notificationsApi.js'
+import { resolveSmsAuthContext } from '../sms/smsScope.js'
 import { workDashboardSectionsForRole } from './workDashboardScope.js'
+
+const NEWSLETTER_PUBLISHED_AT_SQL = `NULLIF(TRIM(n.payload->>'publishedAt'), '')::timestamptz`
 
 /**
  * @template T
@@ -81,7 +84,7 @@ export async function buildWorkDashboardSummary(pool, scope, req) {
   }
 
   if (flags.customerAppSms) {
-    tasks.push(sectionResult('customerAppSms', () => loadCustomerAppSms(pool, scope)))
+    tasks.push(sectionResult('customerAppSms', () => loadCustomerAppSms(pool, scope, req)))
   }
 
   if (flags.consultations) {
@@ -195,6 +198,66 @@ async function loadTodosTodayList(pool, scope, today, limit) {
   }
 }
 
+function isAllDayScheduleStart(startAt, allDayFlag) {
+  if (allDayFlag) {
+    return true
+  }
+  const start = String(startAt ?? '').trim()
+  return /^\d{4}-\d{2}-\d{2}$/.test(start)
+}
+
+function parseTimedScheduleStartMs(startAt) {
+  const start = String(startAt ?? '').trim()
+  if (!start || isAllDayScheduleStart(start, false)) {
+    return null
+  }
+  const ms = new Date(start).getTime()
+  return Number.isFinite(ms) ? ms : null
+}
+
+function formatKstHmFromMs(ms) {
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+    .format(new Date(ms))
+    .replace(/\s/g, '')
+}
+
+/**
+ * @param {Array<{ startAt?: string, allDay?: boolean }>} events
+ * @param {string} todayYmd
+ */
+function resolveNextScheduleLabel(events, todayYmd) {
+  const nowMs = Date.now()
+  let nextTimedMs = null
+  let hasAllDayToday = false
+
+  for (const ev of events) {
+    const allDay = isAllDayScheduleStart(ev.startAt, Boolean(ev.allDay))
+    if (allDay) {
+      if (String(ev.startAt ?? '').slice(0, 10) === todayYmd) {
+        hasAllDayToday = true
+      }
+      continue
+    }
+    const startMs = parseTimedScheduleStartMs(ev.startAt)
+    if (startMs == null || startMs < nowMs) {
+      continue
+    }
+    if (nextTimedMs == null || startMs < nextTimedMs) {
+      nextTimedMs = startMs
+    }
+  }
+
+  if (nextTimedMs != null) {
+    return formatKstHmFromMs(nextTimedMs)
+  }
+  return hasAllDayToday ? '종일' : null
+}
+
 async function loadScheduleToday(pool, scope, req, today, listLimit) {
   const payload = await loadScheduleEvents(pool, {
     userId: scope.userId,
@@ -210,16 +273,7 @@ async function loadScheduleToday(pool, scope, req, today, listLimit) {
     .filter((e) => e && typeof e === 'object')
     .slice()
     .sort((a, b) => String(a.startAt).localeCompare(String(b.startAt)))
-  const now = new Date()
-  let nextLabel = null
-  for (const ev of timed) {
-    const start = String(ev.startAt ?? '')
-  if (start >= now.toISOString().slice(0, 16)) {
-      const hm = ev.allDay ? '종일' : start.slice(11, 16)
-      nextLabel = hm
-      break
-    }
-  }
+  const nextLabel = resolveNextScheduleLabel(timed, today)
   const result = {
     todayCount: timed.length,
     nextScheduleLabel: nextLabel,
@@ -262,6 +316,38 @@ async function countUnreadNewsletterNotifications(pool, scope) {
   return { count: Number.isFinite(count) ? count : 0 }
 }
 
+/**
+ * @param {string} baseClause
+ * @param {unknown[]} baseParams
+ * @param {Record<string, unknown>} filterQuery
+ * @param {string} userId
+ */
+function buildCustomerCountQuery(baseClause, baseParams, filterQuery, userId) {
+  const needsAppLinkedUser =
+    filterQuery.appLinked === '1' ||
+    filterQuery.appLinked === 1 ||
+    filterQuery.appLinked === true
+  const userPlaceholder = `$${baseParams.length + 1}::text`
+  const gaPlaceholder = `$${baseParams.length + (needsAppLinkedUser ? 2 : 1)}::int`
+  const paramStart = baseParams.length + (needsAppLinkedUser ? 2 : 1)
+  const filterBuilt = buildCustomerListWhereExtras(filterQuery, {
+    userPlaceholder,
+    gaPlaceholder,
+    paramStart,
+  })
+  const filterClause =
+    filterBuilt.whereFragments.length > 0 ? ` AND ${filterBuilt.whereFragments.join(' AND ')}` : ''
+  const params = needsAppLinkedUser
+    ? [...baseParams, userId, ...filterBuilt.params]
+    : [...baseParams, ...filterBuilt.params]
+  const sql = `
+      SELECT COUNT(*)::int AS c
+      FROM customers c
+      WHERE (${baseClause}) AND c.deleted_at IS NULL${filterClause}
+      `
+  return { sql, params }
+}
+
 async function loadCustomerStats(pool, req, scope) {
   const userId = scope.userId
   const gaId = scope.gaId
@@ -269,47 +355,23 @@ async function loadCustomerStats(pool, req, scope) {
   if (vis.blocked) {
     return { total: 0, contracted: 0, uncontracted: 0, appLinked: 0 }
   }
-  const plc = vis.params.length
-  const lcUserPlace = `$${plc + 1}`
-  const lcGaPlace = `$${plc + 2}`
 
   async function countForContractStatus(contractStatus) {
-    const filterBuilt = buildCustomerListWhereExtras(
-      { contractStatus },
-      { userPlaceholder: lcUserPlace, gaPlaceholder: lcGaPlace, paramStart: plc + 3 },
-    )
-    const filterClause =
-      filterBuilt.whereFragments.length > 0 ? ` AND ${filterBuilt.whereFragments.join(' AND ')}` : ''
-    const params = [...vis.params, userId, gaId, ...filterBuilt.params]
-    const r = await safeQuery(
-      pool,
-      `
-      SELECT COUNT(*)::int AS c
-      FROM customers c
-      WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-      `,
-      params,
-    )
+    const built = buildCustomerCountQuery(vis.clause, vis.params, { contractStatus }, userId)
+    const r = await safeQuery(pool, built.sql, built.params)
     return Number(r.rows[0]?.c ?? 0)
   }
 
+  const appLinkedBuilt = buildCustomerCountQuery(
+    vis.clause,
+    vis.params,
+    { contractStatus: 'ALL', appLinked: '1' },
+    userId,
+  )
   const [contracted, uncontracted, appLinked] = await Promise.all([
     countForContractStatus('CONTRACTED'),
     countForContractStatus('UNCONTRACTED'),
-    pool
-      .query(
-        `
-        SELECT COUNT(DISTINCT l.customer_id)::int AS c
-        FROM customer_app_links l
-        INNER JOIN customers c ON c.id = l.customer_id AND c.deleted_at IS NULL
-        WHERE l.agent_id = $1
-          AND l.status = 'active'
-          AND c.ga_id = $2
-          AND COALESCE(c.owner_user_id, c.user_id) = $1
-        `,
-        [userId, gaId],
-      )
-      .then((r) => Number(r.rows[0]?.c ?? 0)),
+    safeQuery(pool, appLinkedBuilt.sql, appLinkedBuilt.params).then((r) => Number(r.rows[0]?.c ?? 0)),
   ])
 
   return { total: contracted + uncontracted, contracted, uncontracted, appLinked }
@@ -317,25 +379,29 @@ async function loadCustomerStats(pool, req, scope) {
 
 async function loadInsuranceClaimBuckets(pool, req, scope) {
   const scopeWhere = buildClaimRequestScopeWhere(req)
-  const params = scopeWhere.params
+  const agentId = String(scope.userId ?? '').trim()
+  const draftParams = scopeWhere.params
+  if (draftParams.length === 0 || !agentId) {
+    return { newIntake: 0, processing: 0, drafts: 0 }
+  }
 
   const draftSql = `
     SELECT COUNT(*)::int AS c FROM insurance_claim_requests r
-    WHERE r.ga_id = $1 AND r.deleted_at IS NULL AND r.status = 'draft'
+    WHERE r.ga_id = $1::int AND r.deleted_at IS NULL AND r.status = 'draft'
       AND (${scopeWhere.clause})
   `
   const processingSql = `
     SELECT COUNT(*)::int AS c FROM customer_claim_requests r
-    WHERE r.agent_id = $2 AND r.status = 'processing'
+    WHERE r.agent_id = $1::text AND r.status = 'processing'
   `
   const newSql = `
     SELECT COUNT(*)::int AS c FROM customer_claim_requests r
-    WHERE r.agent_id = $2 AND r.status = 'requested'
+    WHERE r.agent_id = $1::text AND r.status = 'requested'
   `
   const [draft, processing, fresh] = await Promise.all([
-    safeQuery(pool, draftSql, params),
-    pool.query(processingSql, params),
-    pool.query(newSql, params),
+    safeQuery(pool, draftSql, draftParams),
+    pool.query(processingSql, [agentId]),
+    pool.query(newSql, [agentId]),
   ])
   return {
     newIntake: Number(fresh.rows[0]?.c ?? 0),
@@ -358,7 +424,7 @@ async function loadCustomerAlerts(pool, req, scope, today) {
   const ageWithin30 = events.filter((e) => e.type === 'insurance_age_date').length
   const expiryWithin30 = events.filter((e) => e.type === 'car_expiry').length
 
-  const todayPh = `$${vis.params.length + 3}`
+  const todayPh = `$${vis.params.length + 1}`
   const birthdayTodaySql = `
     SELECT COUNT(*)::int AS c
     FROM customers c
@@ -367,7 +433,7 @@ async function loadCustomerAlerts(pool, req, scope, today) {
       AND EXTRACT(MONTH FROM c.birth_date)::int = EXTRACT(MONTH FROM ${todayPh}::date)::int
       AND EXTRACT(DAY FROM c.birth_date)::int = EXTRACT(DAY FROM ${todayPh}::date)::int
   `
-  const birthdayRes = await safeQuery(pool, birthdayTodaySql, [...vis.params, userId, gaId, today])
+  const birthdayRes = await safeQuery(pool, birthdayTodaySql, [...vis.params, today])
 
   return {
     birthdayToday: Number(birthdayRes.rows[0]?.c ?? 0),
@@ -382,20 +448,21 @@ async function loadLatestInsurerNews(pool, scope, limit) {
   const r = await safeQuery(
     pool,
     `
-    SELECT n.id, n.title, n.published_at, n.updated_at,
+    SELECT n.id, n.title, n.updated_at, n.created_at,
+           ${NEWSLETTER_PUBLISHED_AT_SQL} AS published_at,
            COALESCE(NULLIF(TRIM(n.payload->>'insurerName'), ''), NULLIF(TRIM(n.payload->>'companyName'), ''), '원수사') AS company_label
     FROM insurance_company_newsletters n
     ${READABLE_NEWSLETTER_BOARD_JOIN}
     WHERE ${where}
-    ORDER BY COALESCE(n.published_at, n.updated_at) DESC, n.id DESC
-    LIMIT $2
+    ORDER BY COALESCE(${NEWSLETTER_PUBLISHED_AT_SQL}, n.updated_at, n.created_at) DESC, n.id DESC
+    LIMIT $2::int
     `,
     [scope.gaId, limit],
   )
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
   return {
     items: r.rows.map((row) => {
-      const published = row.published_at ?? row.updated_at
+      const published = row.published_at ?? row.updated_at ?? row.created_at
       const ts = published ? new Date(published).getTime() : 0
       return {
         id: String(row.id),
@@ -412,25 +479,25 @@ async function loadGaNotices(pool, scope, limit, today) {
   const r = await systemQuery(
     pool,
     `
-    SELECT n.id, n.title, n.updated_at, n.published_at
+    SELECT n.id, n.title, n.updated_at, n.created_at
     FROM admin_notices n
-    INNER JOIN users u ON u.id = $1
+    INNER JOIN users u ON u.id = $1::text
     WHERE n.status = 'published'
       AND (n.starts_at IS NULL OR n.starts_at <= NOW())
       AND (n.ends_at IS NULL OR n.ends_at >= NOW())
       AND (
-        n.audience_scope = $2
-        OR (n.audience_scope = $3 AND n.ga_id = u.ga_id)
+        n.audience_scope = $2::text
+        OR (n.audience_scope = $3::text AND n.ga_id = u.ga_id)
       )
     ORDER BY n.updated_at DESC, n.id DESC
-    LIMIT $4
+    LIMIT $4::int
     `,
     [scope.userId, ADMIN_NOTICE_AUDIENCE_GLOBAL, ADMIN_NOTICE_AUDIENCE_GA, limit],
   )
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
   return {
     items: r.rows.map((row) => {
-      const published = row.published_at ?? row.updated_at
+      const published = row.updated_at ?? row.created_at
       const ts = published ? new Date(published).getTime() : 0
       return {
         id: Number(row.id),
@@ -442,14 +509,15 @@ async function loadGaNotices(pool, scope, limit, today) {
   }
 }
 
-async function loadCustomerAppSms(pool, scope) {
+async function loadCustomerAppSms(pool, scope, req) {
+  const smsScope = await resolveSmsAuthContext(pool, req)
   const unreadMessages = await pool.query(
     `
     SELECT COUNT(DISTINCT c.newsletter_id)::int AS c
     FROM customer_news_comments c
     INNER JOIN insurance_company_newsletters n ON n.id = c.newsletter_id
     WHERE n.deleted_at IS NULL
-      AND COALESCE(NULLIF(TRIM(n.payload->>'publisherId'), ''), '') = $1
+      AND COALESCE(NULLIF(TRIM(n.payload->>'publisherId'), ''), '') = $1::text
       AND c.author_type = 'customer'
       AND NOT EXISTS (
         SELECT 1 FROM customer_news_comments a
@@ -464,18 +532,20 @@ async function loadCustomerAppSms(pool, scope) {
     `
     SELECT COUNT(*)::int AS c
     FROM sms_scheduled_messages m
-    WHERE m.user_id = $1
-      AND m.tenant_id = $2
+    WHERE m.user_id = $1::text
+      AND m.tenant_id = $2::int
       AND m.status IN ('active', 'processing', 'paused')
       AND m.deleted_at IS NULL
     `,
-    [scope.userId, scope.gaId],
+    [smsScope.userId, smsScope.tenantId],
   )
   return {
     unreadCustomerMessages: Number(unreadMessages.rows[0]?.c ?? 0),
     scheduledSms: Number(scheduled.rows[0]?.c ?? 0),
   }
 }
+
+export { buildCustomerCountQuery, resolveNextScheduleLabel }
 
 async function loadRecentConsultations(pool, scope, limit) {
   const r = await safeQuery(

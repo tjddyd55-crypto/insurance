@@ -421,6 +421,6 @@
   color: #111827;
 }
 
-.pc-root .work-dashboard-page .dashboard-mobile-menu {
+.work-dashboard-page--pc .dashboard-mobile-menu {
   display: none;
 }

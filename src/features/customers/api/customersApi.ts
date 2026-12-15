@@ -123,8 +123,10 @@ export function normalizeCustomerMutationResponse(raw: unknown): unknown {
   return raw
 }
 
+export type CustomerListContractFilter = CustomerContractStatus | 'ALL'
+
 export type ListCustomersOptions = {
-  contractStatus?: CustomerContractStatus
+  contractStatus?: CustomerListContractFilter
   limit?: number
   offset?: number
   consultationFilter?: '' | 'none' | 'has' | 'no_since'

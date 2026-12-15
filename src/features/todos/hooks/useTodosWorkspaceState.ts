@@ -35,6 +35,7 @@ export function useTodosWorkspaceState() {
 
   const [searchParams, setSearchParams] = useSearchParams()
   const quickFromUrl = searchParams.get('quick')
+  const statusFromUrl = searchParams.get('status')?.trim().toLowerCase() ?? ''
   const initialQuick: TodoQuickFilter =
     quickFromUrl === 'today' ||
     quickFromUrl === 'tomorrow' ||
@@ -73,7 +74,11 @@ export function useTodosWorkspaceState() {
 
   const listParams = useMemo(() => {
     const ps: Parameters<typeof listTodos>[1] = {}
-    if (quick === 'open') ps.bucket = 'open'
+    if (statusFromUrl === 'pending') {
+      ps.status = 'pending'
+    } else if (quick === 'open') {
+      ps.bucket = 'open'
+    }
     if (quick === 'completed') ps.status = 'completed'
     if (quick === 'today') ps.due = 'today'
     if (quick === 'tomorrow') ps.due = 'tomorrow'
@@ -83,7 +88,7 @@ export function useTodosWorkspaceState() {
     if (relatedFilter === 'no') ps.hasRelated = 'no'
     if (sourceFilter !== 'all') ps.sourceType = sourceFilter
     return ps
-  }, [quick, relatedFilter, sourceFilter])
+  }, [quick, relatedFilter, sourceFilter, statusFromUrl])
 
   const load = useCallback(async () => {
     if (!token?.trim()) {

@@ -200,6 +200,11 @@ test('customer contract filters are opt-in, strict, and compose with existing fi
   }
 
   assert.equal(buildCustomerListWhereExtras({ contractStatus: ['UNCONTRACTED'] }, context).errors.length, 1)
+
+  const allContracts = buildCustomerListWhereExtras({ contractStatus: 'ALL', inflowSource: '소개' }, context)
+  assert.deepEqual(allContracts.errors, [])
+  assert.deepEqual(allContracts.params, ['소개'])
+  assert.ok(allContracts.whereFragments.every((fragment) => !fragment.includes('contract_status')))
 })
 
 test('birthdayToday and appLinked query flags add SQL fragments', () => {

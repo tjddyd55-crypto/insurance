@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { FormButton } from '../../../../components/form'
 import type { CheckoutSummary } from '../../../insurance-billing/api/insuranceBillingApi'
 import type { WorkDashboardSummary } from '../api/workDashboardApi'
-import { workDashboardLinks } from '../config/workDashboardLinks'
+import { gaNoticesListHref, reminderWithin30Href, workDashboardLinks } from '../config/workDashboardLinks'
 import { canNavigateWorkDashboardPath } from '../config/workDashboardVisibility'
 import { formatCount, readSectionData, scheduleItemTimeLabel, todoStatusBadge } from '../utils/workDashboardFormat'
 import '../work-dashboard.css'
@@ -68,6 +68,10 @@ export default function WorkDashboard({
   }>(sections, 'recentConsultations')
 
   const nav = (path: string) => canNavigateWorkDashboardPath(path, user, billingSummary)
+  const gaNoticesHref = gaNoticesListHref(user?.role ?? undefined)
+  const ageWithin30Href = todayYmd ? reminderWithin30Href('insurance_age_date', todayYmd) : undefined
+  const expiryWithin30Href = todayYmd ? reminderWithin30Href('car_expiry', todayYmd) : undefined
+  const sectionFailed = (key: string) => sections?.[key]?.status === 'error'
 
   return (
     <div className={rootClass}>
@@ -105,6 +109,7 @@ export default function WorkDashboard({
             footTone="warn"
             href={nav(workDashboardLinks.todosToday) ? workDashboardLinks.todosToday : undefined}
             loading={loading}
+            unavailable={sectionFailed('todosToday')}
             ariaLabel="오늘 할 일 전체 보기"
           />
           <StatusCard
@@ -114,6 +119,7 @@ export default function WorkDashboard({
             foot={scheduleMeta?.nextScheduleLabel ? `다음 일정 ${scheduleMeta.nextScheduleLabel}` : '다음 일정 없음'}
             href={todayYmd && nav(workDashboardLinks.scheduleToday(todayYmd)) ? workDashboardLinks.scheduleToday(todayYmd) : undefined}
             loading={loading}
+            unavailable={sectionFailed('scheduleToday')}
             ariaLabel="오늘 일정 보기"
           />
           <StatusCard
@@ -125,6 +131,7 @@ export default function WorkDashboard({
             footTone="warn"
             href={nav(workDashboardLinks.claimRequestsNew) ? workDashboardLinks.claimRequestsNew : undefined}
             loading={loading}
+            unavailable={sectionFailed('claimRequestsNew')}
             ariaLabel="신규 청구 요청 보기"
           />
           <StatusCard
@@ -134,6 +141,7 @@ export default function WorkDashboard({
             foot="새 소식 확인"
             href={nav(workDashboardLinks.unreadNewsletters) ? workDashboardLinks.unreadNewsletters : undefined}
             loading={loading}
+            unavailable={sectionFailed('unreadNewsletters')}
             ariaLabel="읽지 않은 소식지 보기"
           />
         </section>
@@ -159,10 +167,10 @@ export default function WorkDashboard({
         <section className="work-dashboard__block">
           <BlockHeader title="고객 현황" href={nav(workDashboardLinks.customersAll) ? workDashboardLinks.customersAll : undefined} linkLabel="고객관리 ›" />
           <div className="work-dashboard__status-grid work-dashboard__status-grid--customer">
-            <MetricCard title="전체 고객" count={customerStats?.total} unit="명" sub="내 등록 고객" href={workDashboardLinks.customersAll} enabled={nav(workDashboardLinks.customersAll)} loading={loading} />
-            <MetricCard title="계약 고객" count={customerStats?.contracted} unit="명" sub="계약 고객 목록" href={workDashboardLinks.customersContracted} enabled={nav(workDashboardLinks.customersContracted)} loading={loading} />
-            <MetricCard title="미계약 고객" count={customerStats?.uncontracted} unit="명" sub="미계약 고객 목록" href={workDashboardLinks.customersUncontracted} enabled={nav(workDashboardLinks.customersUncontracted)} loading={loading} />
-            <MetricCard title="고객앱 연결" count={customerStats?.appLinked} unit="명" sub="연결 고객 목록" href={workDashboardLinks.customersAppLinked} enabled={nav(workDashboardLinks.customersAppLinked)} loading={loading} />
+            <MetricCard title="전체 고객" count={customerStats?.total} unit="명" sub="내 등록 고객" href={workDashboardLinks.customersAll} enabled={nav(workDashboardLinks.customersAll)} loading={loading} unavailable={sectionFailed('customerStats')} />
+            <MetricCard title="계약 고객" count={customerStats?.contracted} unit="명" sub="계약 고객 목록" href={workDashboardLinks.customersContracted} enabled={nav(workDashboardLinks.customersContracted)} loading={loading} unavailable={sectionFailed('customerStats')} />
+            <MetricCard title="미계약 고객" count={customerStats?.uncontracted} unit="명" sub="미계약 고객 목록" href={workDashboardLinks.customersUncontracted} enabled={nav(workDashboardLinks.customersUncontracted)} loading={loading} unavailable={sectionFailed('customerStats')} />
+            <MetricCard title="고객앱 연결" count={customerStats?.appLinked} unit="명" sub="연결 고객 목록" href={workDashboardLinks.customersAppLinked} enabled={nav(workDashboardLinks.customersAppLinked)} loading={loading} unavailable={sectionFailed('customerStats')} />
           </div>
         </section>
       ) : null}
@@ -222,8 +230,22 @@ export default function WorkDashboard({
         {flags.customerAlerts ? (
           <Panel title="고객 관리 알림" href={workDashboardLinks.customersAll} enabled={nav(workDashboardLinks.customersAll)} loading={loading}>
             <SummaryRow label="오늘 생일" count={alerts?.birthdayToday} unit="명" href={workDashboardLinks.birthdayToday} enabled={nav(workDashboardLinks.birthdayToday)} />
-            <SummaryRow label="30일 내 상령일" count={alerts?.ageWithin30} unit="명" href={workDashboardLinks.ageWithin30} enabled={nav(workDashboardLinks.ageWithin30)} />
-            <SummaryRow label="30일 내 보험 만기" count={alerts?.expiryWithin30} unit="명" href={workDashboardLinks.expiryWithin30} enabled={nav(workDashboardLinks.expiryWithin30)} />
+            <SummaryRow
+              label="30일 내 상령일"
+              count={alerts?.ageWithin30}
+              unit="명"
+              href={ageWithin30Href ?? '/notifications/all?type=insurance_age_date'}
+              enabled={Boolean(ageWithin30Href && nav(ageWithin30Href))}
+              unavailable={sectionFailed('customerAlerts')}
+            />
+            <SummaryRow
+              label="30일 내 보험 만기"
+              count={alerts?.expiryWithin30}
+              unit="명"
+              href={expiryWithin30Href ?? '/notifications/all?type=car_expiry'}
+              enabled={Boolean(expiryWithin30Href && nav(expiryWithin30Href))}
+              unavailable={sectionFailed('customerAlerts')}
+            />
           </Panel>
         ) : null}
 
@@ -247,7 +269,7 @@ export default function WorkDashboard({
         ) : null}
 
         {flags.gaNotices ? (
-          <Panel title="GA·지점 공지" href={workDashboardLinks.gaNoticesAll} enabled={nav(workDashboardLinks.gaNoticesAll)} loading={loading}>
+          <Panel title="GA·지점 공지" href={gaNoticesHref ?? undefined} enabled={Boolean(gaNoticesHref && nav(gaNoticesHref))} loading={loading}>
             {!gaNotices?.items?.length ? <EmptyRow text="게시된 공지가 없습니다." /> : null}
             <ul className="work-dashboard__news-list">
               {gaNotices?.items?.map((item) => (
@@ -272,7 +294,7 @@ export default function WorkDashboard({
               action={
                 <FormButton
                   htmlType="button"
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   className="work-dashboard__text-btn"
                   onClick={onSmsBalanceClick}
@@ -340,6 +362,7 @@ function StatusCard({
   accent,
   href,
   loading,
+  unavailable,
   ariaLabel,
 }: {
   title: string
@@ -350,13 +373,16 @@ function StatusCard({
   accent?: 'green'
   href?: string
   loading: boolean
+  unavailable?: boolean
   ariaLabel: string
 }) {
+  const valueText =
+    loading && count == null ? '—' : unavailable ? formatCount(null, '').trim() : formatCount(count ?? 0, '').replace(/ $/, '')
   const body = (
     <>
       <p className="work-dashboard__card-label">{title}</p>
       <p className={`work-dashboard__card-value${accent === 'green' ? ' work-dashboard__card-value--green' : ''}`}>
-        {loading && count == null ? '—' : formatCount(count ?? 0, '').replace(/ $/, '')}
+        {valueText}
         <span className="work-dashboard__card-unit">{unit}</span>
       </p>
       {foot ? <p className={`work-dashboard__card-foot${footTone === 'warn' ? ' work-dashboard__card-foot--warn' : ''}`}>{foot}</p> : null}
@@ -384,6 +410,7 @@ function MetricCard({
   href,
   enabled,
   loading,
+  unavailable,
 }: {
   title: string
   count?: number
@@ -392,12 +419,13 @@ function MetricCard({
   href: string
   enabled: boolean
   loading: boolean
+  unavailable?: boolean
 }) {
   const inner = (
     <>
       <p className="work-dashboard__card-label">{title}</p>
       <p className="work-dashboard__card-value">
-        {loading && count == null ? '—' : formatCount(count ?? 0, '').replace(/ $/, '')}
+        {loading && count == null ? '—' : unavailable ? formatCount(null, '').trim() : formatCount(count ?? 0, '').replace(/ $/, '')}
         <span className="work-dashboard__card-unit">{unit}</span>
       </p>
       <p className="work-dashboard__card-foot">{sub}</p>
@@ -462,16 +490,21 @@ function SummaryRow({
   unit,
   href,
   enabled,
+  unavailable,
 }: {
   label: string
   count?: number
   unit: string
   href: string
   enabled: boolean
+  unavailable?: boolean
 }) {
   const text = (
     <span className="work-dashboard__summary-label">
-      {label} <strong className="work-dashboard__summary-count">{formatCount(count, unit)}</strong>
+      {label}{' '}
+      <strong className="work-dashboard__summary-count">
+        {unavailable ? formatCount(null, unit) : formatCount(count, unit)}
+      </strong>
     </span>
   )
   if (enabled) {

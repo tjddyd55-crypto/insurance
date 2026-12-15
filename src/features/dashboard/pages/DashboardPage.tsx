@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import ResponsiveLayout from '../../../components/ResponsiveLayout'
 import { fetchInsurerManagersHealth, type InsurerManagersHealth } from '../../auth/authApi'
 import { fetchTeamMembers } from '../../team/api/teamApi'
 import { listVisibleNewsletterBoards } from '../../insurer-news/services/insurerNews.service'
@@ -11,19 +12,15 @@ import {
   type DynamicNewsletterBoardMenuItem,
   type GaTenantDashboardMenuEntry,
 } from '../gaTenantMenu'
-import {
-  resolveHasActivePaidAccess,
-} from '../../entitlements/featureEntitlementGuard'
+import { resolveHasActivePaidAccess } from '../../entitlements/featureEntitlementGuard'
 import { useInsuranceBillingSummary } from '../../insurance-billing/hooks/useInsuranceBillingSummary'
 import { useAdvisorConsultationLeadNewCount } from '../../public-advisor/hooks/useAdvisorConsultationLeadNewCount'
 import { applyConsultationLeadMenuBadge } from '../../public-advisor/utils/applyConsultationLeadMenuBadge'
-import useIsMobile from '../../../hooks/useIsMobile'
-import WorkDashboard from '../work-dashboard/components/WorkDashboard'
-import { DashboardMobileMenuSection } from '../work-dashboard/components/DashboardMobileMenuSection'
 import { useWorkDashboardState } from '../work-dashboard/hooks/useWorkDashboardState'
+import DashboardPCView from './dashboard/DashboardPCView'
+import DashboardMobileView from './dashboard/DashboardMobileView'
+import type { DashboardPageViewProps } from './dashboard/dashboardPageViewProps'
 import '../work-dashboard/work-dashboard.css'
-
-type MenuEntry = GaTenantDashboardMenuEntry
 
 function showInsurerManagerHealthBanner(role: string | undefined): boolean {
   return role === 'SUPER_ADMIN' || role === 'GA_ADMIN'
@@ -31,7 +28,6 @@ function showInsurerManagerHealthBanner(role: string | undefined): boolean {
 
 export function DashboardPage() {
   const navigate = useNavigate()
-  const isMobile = useIsMobile()
   const { user, logout, token } = useAuth()
   const role = user?.role
   const showStaffReadOnlyNote = isGaStaffReadOnlyUi(role)
@@ -127,7 +123,7 @@ export function DashboardPage() {
     }
   }, [token, role])
 
-  const menuItems = useMemo<MenuEntry[]>(() => {
+  const menuItems = useMemo<GaTenantDashboardMenuEntry[]>(() => {
     const base = buildAppMenuForSession(role, user?.gaCode, user?.gaName, {
       teamMenuManageVisible,
       dynamicNewsletterBoards,
@@ -144,54 +140,43 @@ export function DashboardPage() {
     consultationLeadNewCount,
   ])
 
-  return (
-    <main className="page dashboard-page dashboard-page--centered work-dashboard-page">
-      {imHealthErr ? (
-        <p className="status status--error" style={{ maxWidth: 420, margin: '0 auto 12px' }}>
-          {imHealthErr}
-        </p>
-      ) : null}
-      {!isMobile && imHealth && imHealth.broken > 0 ? (
-        <div
-          className="status status--error"
-          role="alert"
-          style={{ maxWidth: 420, margin: '0 auto 12px', padding: '12px 14px', textAlign: 'left' }}
-        >
-          <strong>담당자 데이터 정합성 오류</strong>
-          <p style={{ margin: '8px 0 0', fontSize: 14 }}>
-            원수사 담당자 {imHealth.total}명 중 {imHealth.broken}명에 company_id·분류·GA 불일치 등이
-            있습니다. DB 복구 스크립트(<code>recover:insurer-managers</code>)와{' '}
-            <code>audit-insurer-manager-company.sql</code>로 점검해 주세요.
-          </p>
-          <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.95 }}>
-            null·무효 company_id: {imHealth.nullCompany}, FK 깨짐: {imHealth.fkBroken}, GA 불일치:{' '}
-            {imHealth.gaMismatch}, 분류 불일치: {imHealth.invalidCategory}
-          </p>
-        </div>
-      ) : null}
-
-      <WorkDashboard
-        variant={isMobile ? 'mobile' : 'pc'}
-        loading={dash.loading}
-        error={dash.error}
-        summary={dash.summary}
-        user={dash.user}
-        billingSummary={dash.billingSummary}
-        onRetry={() => void dash.reload()}
-        onSmsBalanceClick={() => navigate('/sms/settings')}
-      />
-
-      {isMobile ? (
-        <DashboardMobileMenuSection
-          menuItems={menuItems}
-          billingSummary={billingSummary}
-          showStaffReadOnlyNote={showStaffReadOnlyNote}
-          onLogout={() => {
-            logout()
-            navigate('/login', { replace: true })
-          }}
-        />
-      ) : null}
-    </main>
+  const viewProps = useMemo<DashboardPageViewProps>(
+    () => ({
+      imHealthErr,
+      imHealth,
+      showImHealth,
+      menuItems,
+      billingSummary,
+      showStaffReadOnlyNote,
+      dashLoading: dash.loading,
+      dashError: dash.error,
+      dashSummary: dash.summary,
+      dashUser: dash.user,
+      user,
+      onRetry: () => void dash.reload(),
+      onSmsBalanceClick: () => navigate('/sms/settings'),
+      onLogout: () => {
+        logout()
+        navigate('/login', { replace: true })
+      },
+    }),
+    [
+      imHealthErr,
+      imHealth,
+      showImHealth,
+      menuItems,
+      billingSummary,
+      showStaffReadOnlyNote,
+      dash.loading,
+      dash.error,
+      dash.summary,
+      dash.user,
+      user,
+      dash.reload,
+      navigate,
+      logout,
+    ],
   )
+
+  return <ResponsiveLayout PC={DashboardPCView} Mobile={DashboardMobileView} viewProps={viewProps} />
 }
