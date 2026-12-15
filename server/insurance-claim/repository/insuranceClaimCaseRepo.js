@@ -121,6 +121,33 @@ export async function getCaseById(pool, gaId, caseId, scope) {
   )
 }
 
+function unassignedCompanyDraftStatusClause(caseStatus) {
+  if (caseStatus === 'draft') {
+    return `k.status = 'draft'`
+  }
+  return `k.status IN ('draft', 'signature_pending', 'ready')`
+}
+
+const UNASSIGNED_COMPANY_DRAFT_NOT_EXISTS = `
+       AND NOT EXISTS (
+         SELECT 1 FROM insurance_claim_requests r WHERE r.ga_id = k.ga_id
+           AND r.case_id = k.id AND r.deleted_at IS NULL
+       )`
+
+export async function countUnassignedCompanyClaimDrafts(pool, gaId, scope, options = {}) {
+  const { sql, params } = scopedCaseWhere(scope, gaId)
+  const statusClause = unassignedCompanyDraftStatusClause(options.caseStatus)
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS c
+     FROM insurance_claim_cases k
+     JOIN customers c ON c.id = k.customer_id AND c.ga_id = k.ga_id
+     WHERE ${sql} AND c.deleted_at IS NULL AND ${statusClause}
+       ${UNASSIGNED_COMPANY_DRAFT_NOT_EXISTS}`,
+    params,
+  )
+  return Number(rows[0]?.c ?? 0)
+}
+
 export async function listUnassignedCompanyClaimDrafts(pool, gaId, scope) {
   const { sql, params } = scopedCaseWhere(scope, gaId)
   const { rows } = await pool.query(
@@ -132,11 +159,8 @@ export async function listUnassignedCompanyClaimDrafts(pool, gaId, scope) {
        CASE WHEN jsonb_typeof(k.attachments) = 'array' THEN jsonb_array_length(k.attachments)
             ELSE 0 END AS "attachmentCount"
      FROM insurance_claim_cases k JOIN customers c ON c.id = k.customer_id AND c.ga_id = k.ga_id
-     WHERE ${sql} AND c.deleted_at IS NULL AND k.status IN ('draft', 'signature_pending', 'ready')
-       AND NOT EXISTS (
-         SELECT 1 FROM insurance_claim_requests r WHERE r.ga_id = k.ga_id
-           AND r.case_id = k.id AND r.deleted_at IS NULL
-       )
+     WHERE ${sql} AND c.deleted_at IS NULL AND ${unassignedCompanyDraftStatusClause()}
+       ${UNASSIGNED_COMPANY_DRAFT_NOT_EXISTS}
      ORDER BY k.updated_at DESC, k.id DESC`,
     params,
   )

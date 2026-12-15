@@ -3,7 +3,13 @@ import { addDaysYmd, seoulYmd } from '../lib/seoulCalendarDate.js'
 import { safeQuery, systemQuery } from '../utils/dbSafeQuery.js'
 import { buildCustomerListWhereExtras } from '../lib/customerConsultationListQuery.js'
 import { resolveCustomerVisibilitySqlForSelect } from '../lib/customerRowVisibilitySql.js'
-import { buildClaimRequestScopeWhere } from '../insurance-claim/claimRequestAccessScope.js'
+import {
+  buildClaimCaseScopeWhere,
+  buildClaimRequestScopeWhere,
+} from '../insurance-claim/claimRequestAccessScope.js'
+import { countUnassignedCompanyClaimDrafts } from '../insurance-claim/repository/insuranceClaimCaseRepo.js'
+import { countClaimRequests } from '../insurance-claim/repository/insuranceClaimRequestRepo.js'
+import { countScheduledMessages } from '../sms/smsScheduledMessageService.js'
 import { loadReminderSourceRows } from '../reminders/reminderQuery.js'
 import { assembleReminderEvents } from '../reminders/reminderEvents.js'
 import { loadScheduleEvents } from '../schedule/scheduleQuery.js'
@@ -403,19 +409,34 @@ async function loadCustomerStats(pool, req, scope) {
   return { total: contracted + uncontracted, contracted, uncontracted, appLinked }
 }
 
+/**
+ * `ClaimRequestHistoryPage` draft tab(?status=draft) 행 수와 동일:
+ * draft 상태 insurance_claim_requests + status=draft 미할당 case draft.
+ *
+ * @param {import('pg').Pool} pool
+ * @param {import('express').Request} req
+ * @param {number} gaId
+ */
+export async function countInsuranceClaimDraftHistoryRows(pool, req, gaId) {
+  const requestScope = buildClaimRequestScopeWhere(req)
+  const caseScope = buildClaimCaseScopeWhere(req)
+  if (requestScope.params.length === 0 || caseScope.params.length === 0) {
+    return 0
+  }
+  const [draftRequests, unassignedCaseDrafts] = await Promise.all([
+    countClaimRequests(pool, gaId, requestScope, { status: 'draft' }),
+    countUnassignedCompanyClaimDrafts(pool, gaId, caseScope, { caseStatus: 'draft' }),
+  ])
+  return draftRequests + unassignedCaseDrafts
+}
+
 async function loadInsuranceClaimBuckets(pool, req, scope) {
-  const scopeWhere = buildClaimRequestScopeWhere(req)
   const agentId = String(scope.userId ?? '').trim()
-  const draftParams = scopeWhere.params
-  if (draftParams.length === 0 || !agentId) {
+  const gaId = scope.gaId
+  if (!agentId || gaId == null) {
     return { newIntake: 0, processing: 0, drafts: 0 }
   }
 
-  const draftSql = `
-    SELECT COUNT(*)::int AS c FROM insurance_claim_requests r
-    WHERE r.ga_id = $1::int AND r.deleted_at IS NULL AND r.status = 'draft'
-      AND (${scopeWhere.clause})
-  `
   const processingSql = `
     SELECT COUNT(*)::int AS c FROM customer_claim_requests r
     WHERE r.agent_id = $1::text AND r.status = 'processing'
@@ -424,15 +445,15 @@ async function loadInsuranceClaimBuckets(pool, req, scope) {
     SELECT COUNT(*)::int AS c FROM customer_claim_requests r
     WHERE r.agent_id = $1::text AND r.status = 'requested'
   `
-  const [draft, processing, fresh] = await Promise.all([
-    safeQuery(pool, draftSql, draftParams),
+  const [drafts, processing, fresh] = await Promise.all([
+    countInsuranceClaimDraftHistoryRows(pool, req, gaId),
     pool.query(processingSql, [agentId]),
     pool.query(newSql, [agentId]),
   ])
   return {
     newIntake: Number(fresh.rows[0]?.c ?? 0),
     processing: Number(processing.rows[0]?.c ?? 0),
-    drafts: Number(draft.rows[0]?.c ?? 0),
+    drafts,
   }
 }
 
@@ -554,20 +575,10 @@ async function loadCustomerAppSms(pool, scope, req) {
     `,
     [scope.userId],
   )
-  const scheduled = await pool.query(
-    `
-    SELECT COUNT(*)::int AS c
-    FROM sms_scheduled_messages m
-    WHERE m.user_id = $1::text
-      AND m.tenant_id = $2::int
-      AND m.status IN ('active', 'processing', 'paused')
-      AND m.deleted_at IS NULL
-    `,
-    [smsScope.userId, smsScope.tenantId],
-  )
+  const scheduledSms = await countScheduledMessages(pool, smsScope)
   return {
     unreadCustomerMessages: Number(unreadMessages.rows[0]?.c ?? 0),
-    scheduledSms: Number(scheduled.rows[0]?.c ?? 0),
+    scheduledSms,
   }
 }
 
