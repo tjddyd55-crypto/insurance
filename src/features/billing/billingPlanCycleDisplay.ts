@@ -4,10 +4,37 @@ export type PlanCycleKind = 'monthly' | 'yearly'
 
 /** 체크아웃 planChoices.yearly 등 — 이용 개월 라벨 판별에 필요한 최소 필드 */
 export type YearlyUsageLabelSource = {
+  planCode?: string
+  label?: string
   baseUsageMonths?: number
   bonusUsageMonths?: number
   legacyDerived?: boolean
   independentYearly?: boolean
+}
+
+/** 독립 연간 요금제(planChoices.yearly · cycle=yearly) 여부. 레거시 월×10 파생은 false. */
+export function isIndependentYearlyPlanOffer(
+  offer: YearlyUsageLabelSource | null | undefined,
+): boolean {
+  if (!offer || offer.legacyDerived) {
+    return false
+  }
+  if (offer.independentYearly === true) {
+    return true
+  }
+  return offer.baseUsageMonths != null && offer.bonusUsageMonths != null
+}
+
+/** VAT 포함 금액 + 주기 단위 표기 (관리자·GA 지정 등). */
+export function formatDisplayPriceWithVatNote(
+  totalAmount: number,
+  cycle: string | null | undefined,
+  opts?: { applyVat?: boolean },
+): string {
+  const displayPrice = `${Math.max(0, Math.round(totalAmount)).toLocaleString('ko-KR')}원`
+  const unit = String(cycle ?? 'monthly').toLowerCase() === 'yearly' ? '연' : '월'
+  const vatNote = opts?.applyVat === false ? 'VAT 미적용' : 'VAT 포함'
+  return `${displayPrice} / ${unit} (${vatNote})`
 }
 
 /**
@@ -19,10 +46,7 @@ export function formatIndependentYearlyUsageLabel(
   if (!offer || offer.legacyDerived) {
     return null
   }
-  const hasMonthFields =
-    offer.baseUsageMonths != null && offer.bonusUsageMonths != null
-  const isIndependent = offer.independentYearly === true || hasMonthFields
-  if (!isIndependent) {
+  if (!isIndependentYearlyPlanOffer(offer)) {
     return null
   }
   return formatUsageMonthsSummary(

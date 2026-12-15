@@ -178,9 +178,13 @@ export async function buildBillingManageSummaryResponse(executor, userId) {
       : subPlanCode
   const planAmounts =
     chargePlanCode === subPlanCode ? subPlanRow : await loadBillingPlanAmounts(executor, chargePlanCode)
+  const subscriptionPlanName =
+    subPlanRow?.name != null && String(subPlanRow.name).trim() !== ''
+      ? String(subPlanRow.name).trim()
+      : summary.planName
   const subscription = buildManageSubscriptionView(subRaw, {
-    planName: summary.planName,
-    planCode: summary.accessPlan,
+    planName: subscriptionPlanName,
+    planCode: subPlanCode,
     billingCycle: subRaw?.billing_cycle ?? summary.billingCycle,
     hasBillingCredential: credentialCount,
     planAmounts,

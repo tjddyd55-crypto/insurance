@@ -400,6 +400,33 @@ describe('insurance billing manage service', () => {
     assert.equal(view.nextChargeAmount, 8800)
   })
 
+  it('builds subscription view with independent annual plan name from plan row', async () => {
+    const { buildManageSubscriptionView } = await import('./billingManageService.js')
+    const view = buildManageSubscriptionView(
+      {
+        status: 'active_paid',
+        plan_code: 'insurance_annual',
+        billing_cycle: 'yearly',
+        pending_billing_cycle: null,
+        cancel_at: null,
+        canceled_at: null,
+      },
+      {
+        planName: '보험 CRM 연간 요금제',
+        planCode: 'insurance_annual',
+        billingCycle: 'yearly',
+        hasBillingCredential: true,
+        planAmounts: {
+          amount: 178800,
+          yearly_total: 178800,
+        },
+      },
+    )
+    assert.equal(view.planCode, 'insurance_annual')
+    assert.equal(view.planName, '보험 CRM 연간 요금제')
+    assert.equal(view.billingCycle, 'yearly')
+  })
+
   it('builds subscription view with pending yearly next charge', async () => {
     const { buildManageSubscriptionView } = await import('./billingManageService.js')
     const view = buildManageSubscriptionView(

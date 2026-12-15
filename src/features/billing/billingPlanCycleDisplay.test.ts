@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatDisplayPriceWithVatNote,
   formatIndependentYearlyUsageLabel,
   formatMonthlyEquivalent,
   formatUsageMonthsSummary,
+  isIndependentYearlyPlanOffer,
 } from './billingPlanCycleDisplay'
 
 describe('billingPlanCycleDisplay', () => {
@@ -33,6 +35,16 @@ describe('billingPlanCycleDisplay', () => {
         independentYearly: false,
       }),
     ).toBeNull()
+  })
+
+  it('연간 요금제 가격 표기는 / 연', () => {
+    expect(formatDisplayPriceWithVatNote(178800, 'yearly')).toBe('178,800원 / 연 (VAT 포함)')
+    expect(formatDisplayPriceWithVatNote(8800, 'monthly')).toBe('8,800원 / 월 (VAT 포함)')
+  })
+
+  it('독립 연간 offer 판별', () => {
+    expect(isIndependentYearlyPlanOffer({ independentYearly: true })).toBe(true)
+    expect(isIndependentYearlyPlanOffer({ legacyDerived: true })).toBe(false)
   })
 
   it('무료 개월 0: 기본 개월만 표시', () => {
