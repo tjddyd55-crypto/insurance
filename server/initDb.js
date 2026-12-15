@@ -4651,6 +4651,10 @@ export async function initDb() {
   await ensureGaApprovalSchema(pool)
   await ensureBillingSchema(pool)
   await ensureInsuranceBillingPhase1Schema(pool)
+  const { ensureIndependentBillingPlansSchema } = await import(
+    './billing/ensureIndependentBillingPlansSchema.js'
+  )
+  await ensureIndependentBillingPlansSchema(pool)
   await ensurePromotionCodeSchema(pool)
   await ensurePromotionCodesSchema(pool)
   console.log('[initDb][promotion-codes] schema ensure 완료')
