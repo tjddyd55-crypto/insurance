@@ -13,6 +13,11 @@ import {
 } from '../../auth/authApi'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import { AdminFormDialogFooter } from '../components/AdminFormDialogFooter'
+import {
+  DELEGATE_PASSWORD_HINT,
+  getDelegatePasswordResetValidationError,
+  getDelegatePasswordValidationError,
+} from '../../admin/delegatePasswordRule'
 
 const CREATE_FORM_ID = 'ga-admin-delegate-create'
 const EDIT_FORM_ID = 'ga-admin-delegate-edit'
@@ -95,6 +100,11 @@ export default function GaAdminDelegatesPanel() {
       setCreateErr('비밀번호를 입력해 주세요.')
       return
     }
+    const createPasswordErr = getDelegatePasswordValidationError(createPassword)
+    if (createPasswordErr) {
+      setCreateErr(createPasswordErr)
+      return
+    }
     setCreateBusy(true)
     try {
       await createGaAdminDelegate(token, {
@@ -163,6 +173,11 @@ export default function GaAdminDelegatesPanel() {
   async function onEditSubmit(e: FormEvent) {
     e.preventDefault()
     if (!token?.trim() || !editing) return
+    const editPasswordErr = getDelegatePasswordResetValidationError(editPassword)
+    if (editPasswordErr) {
+      setEditErr(editPasswordErr)
+      return
+    }
     setEditErr('')
     setEditBusy(true)
     try {
@@ -262,12 +277,13 @@ export default function GaAdminDelegatesPanel() {
           <FieldWrapper label="로그인 ID" required>
             <FormInput value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} autoComplete="off" />
           </FieldWrapper>
-          <FieldWrapper label="비밀번호" required>
+          <FieldWrapper label="비밀번호" required helperText={DELEGATE_PASSWORD_HINT}>
             <FormInput
               type="password"
               value={createPassword}
               onChange={(e) => setCreatePassword(e.target.value)}
               autoComplete="new-password"
+              placeholder={DELEGATE_PASSWORD_HINT}
             />
           </FieldWrapper>
           {createErr ? <StatusMessage tone="error" message={createErr} /> : null}
@@ -291,12 +307,13 @@ export default function GaAdminDelegatesPanel() {
             <FieldWrapper label="로그인 ID">
               <FormInput value={editUsername} onChange={(e) => setEditUsername(e.target.value)} />
             </FieldWrapper>
-            <FieldWrapper label="비밀번호 (변경 시만 입력)">
+            <FieldWrapper label="비밀번호 (변경 시만 입력)" helperText={DELEGATE_PASSWORD_HINT}>
               <FormInput
                 type="password"
                 value={editPassword}
                 onChange={(e) => setEditPassword(e.target.value)}
                 autoComplete="new-password"
+                placeholder={DELEGATE_PASSWORD_HINT}
               />
             </FieldWrapper>
             <FieldWrapper label="상태">
