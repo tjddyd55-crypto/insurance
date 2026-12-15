@@ -4620,6 +4620,8 @@ export async function initDb() {
     './personal-binder/personalBinderSchema.js'
   )
   await ensurePersonalBinderSchema(pool)
+  const { ensureMaterialShareSchema } = await import('./material-share/materialShareSchema.js')
+  await ensureMaterialShareSchema(pool)
   const { ensurePersonalBinderShareSchema } = await import(
     './personal-binder/personalBinderShareSchema.js'
   )

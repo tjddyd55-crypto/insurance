@@ -231,6 +231,7 @@ export function buildGaTenantDashboardMenu(
       : []),
     { type: 'link', label: '설계사이트', path: '/insurance/insurer-sites' },
     ...(isUserMenu ? [{ type: 'link' as const, label: '카드 수납', path: '/premium-payments' }] : []),
+    ...(isUserMenu ? [{ type: 'link' as const, label: '자료 공유', path: '/material-shares' }] : []),
   ]
 
   void gaName
@@ -575,6 +576,7 @@ function buildSuperAdminMenuEntries(): GaTenantDashboardMenuEntry[] {
       { label: '공지사항 관리', path: '/admin/notices' },
       educationScheduleMenuItem,
       { label: '문자 / 알림 설정', path: '/admin/message-settings' },
+      { label: '자료 공유 설정', path: '/admin/material-share-settings' },
       { label: '소식지 관리', path: '/admin/newsletter-boards' },
       { label: '운영 통계', path: '/admin/analytics' },
       { label: '문의 / 기능 요청 관리', path: '/internal/admin/feature-requests' },
