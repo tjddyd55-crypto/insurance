@@ -663,15 +663,23 @@ export function buildAppMenuForSession(
   })()
 
   const filtered = subscriptionExpired ? filterMenuForExpired(withTeam) : withTeam
+  const userDashboardEntry: GaTenantDashboardMenuEntry = {
+    type: 'link',
+    label: '대시보드',
+    path: '/dashboard',
+    directTopLevel: true,
+  }
+  const userDashboardPrefix = role === 'USER' ? [userDashboardEntry] : []
   // 일반 USER AI는 기존 환경 정책 유지. GA 운영자는 소식지 등록 전용 AI 접근.
   const withAiAssistant =
     (role === 'USER' && isAiFeatureVisible()) || role === 'GA_ADMIN' || role === 'GA_STAFF'
       ? [
+          ...userDashboardPrefix,
           { type: 'link' as const, label: AI_SECRETARY_MENU_ITEM.label, path: AI_SECRETARY_MENU_ITEM.path },
           { type: 'divider' as const },
           ...filtered,
         ]
-      : filtered
+      : [...userDashboardPrefix, ...filtered]
   return applyEntitlementBadgesForSession(withAiAssistant, gaCode, gaName, options)
 }
 

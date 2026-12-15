@@ -123,8 +123,10 @@ export function normalizeCustomerMutationResponse(raw: unknown): unknown {
   return raw
 }
 
+export type CustomerListContractFilter = CustomerContractStatus | 'ALL'
+
 export type ListCustomersOptions = {
-  contractStatus?: CustomerContractStatus
+  contractStatus?: CustomerListContractFilter
   limit?: number
   offset?: number
   consultationFilter?: '' | 'none' | 'has' | 'no_since'
@@ -147,11 +149,22 @@ export type ListCustomersOptions = {
   followUpFilter?: string
   nextContactFrom?: string
   nextContactTo?: string
+  birthdayToday?: boolean
+  appLinked?: boolean
+}
+
+/** GET /api/customers 쿼리 문자열 SSOT (테스트·호출부 공유). */
+export function buildListCustomersSearchParams(opts: ListCustomersOptions = {}): URLSearchParams {
+  const q = new URLSearchParams()
+  appendListCustomersQuery(q, opts)
+  return q
 }
 
 function appendListCustomersQuery(q: URLSearchParams, opts: ListCustomersOptions) {
   if (opts.offset != null) q.set('offset', String(opts.offset))
   if (opts.contractStatus) q.set('contractStatus', opts.contractStatus)
+  if (opts.birthdayToday) q.set('birthdayToday', '1')
+  if (opts.appLinked) q.set('appLinked', '1')
   if (opts.limit != null) {
     q.set('limit', String(opts.limit))
   }
@@ -219,8 +232,7 @@ export async function listCustomers(
   }
   const opts: ListCustomersOptions =
     typeof limitOrOpts === 'number' ? { limit: limitOrOpts } : limitOrOpts ?? {}
-  const q = new URLSearchParams()
-  appendListCustomersQuery(q, opts)
+  const q = buildListCustomersSearchParams(opts)
   const query = q.toString() ? `?${q.toString()}` : ''
   const body = await apiRequest<{ data?: unknown; total?: unknown } | unknown[]>(`/api/customers${query}`, { token })
 

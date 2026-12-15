@@ -90,6 +90,7 @@ import { registerCustomerCustomFieldsApi } from './apis/customerCustomFieldsApi.
 import { registerCustomerMapApi } from './apis/customerMapApi.js'
 import { registerCustomerRegionApi } from './apis/registerCustomerRegionApi.js'
 import { registerReminderCalendarApi } from './apis/registerReminderCalendarApi.js'
+import { registerWorkDashboardApi } from './work-dashboard/registerWorkDashboardApi.js'
 import { registerScheduleApi } from './apis/registerScheduleApi.js'
 import { registerScheduleViewPrefsApi } from './apis/registerScheduleViewPrefsApi.js'
 import { registerEducationScheduleApi } from './apis/registerEducationScheduleApi.js'
@@ -159,8 +160,11 @@ import { dedupeCustomersForSearch } from './lib/customerSearchDedupe.js'
 import {
   buildCustomerConsultationSummaryJoin,
   buildCustomerFollowUpSummaryJoin,
-  buildCustomerListWhereExtras,
 } from './lib/customerConsultationListQuery.js'
+import {
+  buildCustomersListSqlPlan,
+  normalizeCustomerListContractQuery,
+} from './lib/customersListSqlPlan.js'
 import { normalizeInflowSourceForDb, normalizeReferrerNameForDb } from './lib/customerInflowSource.js'
 import { resolveCustomerGenderForSave } from './lib/inferGenderFromResidentNumber.js'
 import {
@@ -1841,6 +1845,7 @@ registerCustomerCarsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCustomerSpecialDatesApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCustomerRegionApi(apiRouter, { pool, requireAuth, handleDbError })
 registerReminderCalendarApi(apiRouter, { pool, requireAuth, handleDbError })
+registerWorkDashboardApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
 registerScheduleViewPrefsApi(apiRouter, { pool, requireAuth, handleDbError })
 registerOnefcScheduleApi(apiRouter, { pool, requireAuth, handleDbError })
@@ -8018,76 +8023,25 @@ apiRouter.get('/customers', requireAuth, async (req, res) => {
       return
     }
 
-    const plc = vis.params.length
-    const lcUserPlace = `$${plc + 1}`
-    const lcGaPlace = `$${plc + 2}`
-    const filterBuilt = buildCustomerListWhereExtras({
-      ...req.query,
-      contractStatus: req.query.contractStatus ?? 'CONTRACTED',
-    }, {
-      userPlaceholder: lcUserPlace,
-      gaPlaceholder: lcGaPlace,
-      paramStart: plc + 3,
+    const listQuery = normalizeCustomerListContractQuery(req.query)
+    const plan = buildCustomersListSqlPlan({
+      visClause: vis.clause,
+      visParams: vis.params,
+      userId,
+      gaId,
+      listQuery,
+      limit,
+      offset,
+      useOffset,
     })
-    if (filterBuilt.errors.length > 0) {
-      res.status(400).json({ message: filterBuilt.errors[0] })
+    if (plan.errors.length > 0) {
+      res.status(400).json({ message: plan.errors[0] })
       return
     }
-    const filterClause =
-      filterBuilt.whereFragments.length > 0 ? ` AND ${filterBuilt.whereFragments.join(' AND ')}` : ''
-    const filterParams = filterBuilt.params
-    const limitPlace = `$${plc + 3 + filterParams.length}`
-    const offsetPlace = `$${plc + 4 + filterParams.length}`
-    const listParams = [...vis.params, userId, gaId, ...filterParams, limit, ...(useOffset ? [offset] : [])]
-    const countParams = [...vis.params, userId, gaId, ...filterParams]
-    const summaryJoin = `${buildCustomerConsultationSummaryJoin(lcUserPlace, lcGaPlace)}${buildCustomerFollowUpSummaryJoin(lcUserPlace, lcGaPlace)}`
-    const orderBy = filterBuilt.orderBy
 
     const [result, countResult] = await Promise.all([
-      safeQuery(
-        pool,
-        `
-        SELECT
-          c.id, c.user_id, c.name, c.birth_date, c.ssn, c.phone, c.carrier, c.address, c.height, c.weight, c.job, c.driving, c.medical,
-          c.car_number, c.car_model, c.car_year, c.renewal_date,
-          c.gender, c.insurance_age, c.next_age_date, c.is_driver, c.car_type, c.notes,
-          c.is_favorite, c.created_at,
-          c.crm_extension,
-          c.inflow_source,
-          c.referrer_name,
-          c.sms_opt_out, c.contract_status,
-          CASE WHEN c.contract_status = 'UNCONTRACTED' THEN ARRAY(
-            SELECT DISTINCT cf.label
-            FROM customer_custom_fields cf
-            WHERE cf.customer_id = c.id AND cf.user_id = ${lcUserPlace}
-              AND cf.ga_id = ${lcGaPlace} AND cf.deleted_at IS NULL AND cf.value = '휴대폰 연락처'
-            ORDER BY cf.label
-          ) ELSE ARRAY[]::text[] END AS device_contact_labels,
-          lc.last_consult_date,
-          lc.consultation_count,
-          lcm.last_consultation_body,
-          fu.follow_up_next_contact_date,
-          fu.follow_up_status,
-          fu.follow_up_contact_result,
-          fu.follow_up_note
-        FROM customers c
-        ${summaryJoin}
-        WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-        ORDER BY ${orderBy}
-        LIMIT ${limitPlace}::integer ${useOffset ? `OFFSET ${offsetPlace}::integer` : ''}
-        `,
-        listParams,
-      ),
-      safeQuery(
-        pool,
-        `
-        SELECT COUNT(*) AS c
-        FROM customers c
-        ${summaryJoin}
-        WHERE (${vis.clause}) AND c.deleted_at IS NULL${filterClause}
-        `,
-        countParams,
-      ),
+      safeQuery(pool, plan.listSql, plan.listParams),
+      safeQuery(pool, plan.countSql, plan.countParams),
     ])
 
     const total = Number(countResult.rows[0]?.c ?? 0) || 0

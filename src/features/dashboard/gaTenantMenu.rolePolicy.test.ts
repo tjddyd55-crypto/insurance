@@ -83,7 +83,10 @@ describe('buildAppMenuForSession — 역할별 메뉴 정책', () => {
   })
 
   it('USER 에게는 일반 CRM 메뉴를 유지하고 GA 관리 메뉴는 숨긴다', () => {
-    const labels = linkLabels(buildAppMenuForSession('USER', 'TEST', 'Test GA'))
+    const entries = buildAppMenuForSession('USER', 'TEST', 'Test GA')
+    const labels = linkLabels(entries)
+    const firstLink = entries.find((entry) => entry.type === 'link')
+    expect(firstLink).toMatchObject({ label: '대시보드', path: '/dashboard', directTopLevel: true })
     expect(labels).toContain('계약고객')
     expect(labels).toContain('미계약고객')
     expect(labels).toContain('서비스 연동')

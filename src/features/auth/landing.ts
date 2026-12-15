@@ -5,10 +5,8 @@
  *  - SUPER_ADMIN 은 공통 대시보드 `/dashboard` 로 보낸다 (관리자 메뉴 카드).
  *  - GA_ADMIN 은 관리 전용 — GA 관리 허브로 직행 (일반 CRM `/customers` 금지).
  *  - GA_STAFF, INSURER_MANAGER, LOSS_ADJUSTER 등은 각 업무 기본 경로로 보낸다.
- *  - USER:
- *      - PC: `/customers` 직행
- *      - Mobile: `/dashboard` (햄버거 한 번 절약)
- *  - `role` 이 없으면(구 호출·마이그레이션) PC `/customers` · 모바일 `/dashboard` 로 폴백한다.
+ *  - USER: PC·모바일 모두 `/dashboard` (업무 대시보드가 홈)
+ *  - `role` 이 없으면(구 호출·마이그레이션) `/dashboard` 로 폴백한다.
  *
  * 이 함수는 "경로 정책" 의 단일 진실 원천(SSOT)이다.
  * 로그인 성공 직후 / 루트(`/`) 진입 / 기타 자동 리다이렉트가 전부
@@ -30,7 +28,7 @@ export type AuthLandingRole =
 /** GA_ADMIN 관리 셸 첫 화면 — 메뉴 SSOT 의 「GA 관리 허브」와 동일 path */
 export const GA_ADMIN_LANDING_PATH = '/ga-admin/workspace'
 
-export function resolveAuthLandingPath(isMobile: boolean, role?: AuthLandingRole): string {
+export function resolveAuthLandingPath(_isMobile: boolean, role?: AuthLandingRole): string {
   const normalizedRole = String(role ?? '').trim().toUpperCase()
 
   if (normalizedRole === 'SUPER_ADMIN') {
@@ -53,5 +51,5 @@ export function resolveAuthLandingPath(isMobile: boolean, role?: AuthLandingRole
     return '/adjuster/news'
   }
 
-  return isMobile ? '/dashboard' : '/customers'
+  return '/dashboard'
 }

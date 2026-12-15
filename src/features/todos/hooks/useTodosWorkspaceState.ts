@@ -33,7 +33,18 @@ export function useTodosWorkspaceState() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
 
-  const [quick, setQuick] = useState<TodoQuickFilter>('open')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const quickFromUrl = searchParams.get('quick')
+  const statusFromUrl = searchParams.get('status')?.trim().toLowerCase() ?? ''
+  const initialQuick: TodoQuickFilter =
+    quickFromUrl === 'today' ||
+    quickFromUrl === 'tomorrow' ||
+    quickFromUrl === 'week' ||
+    quickFromUrl === 'completed' ||
+    quickFromUrl === 'overdue'
+      ? quickFromUrl
+      : 'open'
+  const [quick, setQuick] = useState<TodoQuickFilter>(initialQuick)
   const [relatedFilter, setRelatedFilter] = useState<TodoRelatedFilter>('any')
   const [sourceFilter, setSourceFilter] = useState<string>('all')
   const [viewMode, setViewModeState] = useState<TodosViewMode>('list')
@@ -63,7 +74,11 @@ export function useTodosWorkspaceState() {
 
   const listParams = useMemo(() => {
     const ps: Parameters<typeof listTodos>[1] = {}
-    if (quick === 'open') ps.bucket = 'open'
+    if (statusFromUrl === 'pending') {
+      ps.status = 'pending'
+    } else if (quick === 'open') {
+      ps.bucket = 'open'
+    }
     if (quick === 'completed') ps.status = 'completed'
     if (quick === 'today') ps.due = 'today'
     if (quick === 'tomorrow') ps.due = 'tomorrow'
@@ -73,7 +88,7 @@ export function useTodosWorkspaceState() {
     if (relatedFilter === 'no') ps.hasRelated = 'no'
     if (sourceFilter !== 'all') ps.sourceType = sourceFilter
     return ps
-  }, [quick, relatedFilter, sourceFilter])
+  }, [quick, relatedFilter, sourceFilter, statusFromUrl])
 
   const load = useCallback(async () => {
     if (!token?.trim()) {
@@ -168,7 +183,6 @@ export function useTodosWorkspaceState() {
   }
 
   // 일정 관리 '새 항목 추가 → ONE FC 할 일' 진입: /todos?new=1&due=YYYY-MM-DD → 기존 작성 창을 그대로 연다(한 번만).
-  const [searchParams, setSearchParams] = useSearchParams()
   const newParam = searchParams.get('new')
   const dueParam = searchParams.get('due') ?? ''
   useEffect(() => {

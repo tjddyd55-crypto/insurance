@@ -157,13 +157,27 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   const isMobile = useIsMobile()
   const [searchParams, setSearchParams] = useSearchParams()
   const [deviceContactGroups, setDeviceContactGroups] = useState<(string | null)[]>([])
-  const contractStatus = searchParams.get('contractStatus') === 'UNCONTRACTED' ? 'UNCONTRACTED' : 'CONTRACTED'
+  const contractStatusRaw = searchParams.get('contractStatus')
+  const contractStatus =
+    contractStatusRaw === 'UNCONTRACTED'
+      ? 'UNCONTRACTED'
+      : contractStatusRaw === 'ALL'
+        ? 'ALL'
+        : 'CONTRACTED'
+  const birthdayTodayFilter = searchParams.get('birthdayToday') === '1'
+  const appLinkedFilter = searchParams.get('appLinked') === '1'
   /**
    * 고객등록 → 목록: 반드시 replace. setSearchParams({}) / blocker.proceed() 사용 금지(히스토리 중복·이중 POP).
    * 차단 중이면 reset()만 하고 이 함수로 이동한다.
    */
   const navigateToCustomerListReplace = useCallback(() => {
-    navigate(contractStatus === 'UNCONTRACTED' ? `${CUSTOMER_LIST_PATH}?contractStatus=UNCONTRACTED` : CUSTOMER_LIST_PATH, { replace: true })
+    const listPath =
+      contractStatus === 'UNCONTRACTED'
+        ? `${CUSTOMER_LIST_PATH}?contractStatus=UNCONTRACTED`
+        : contractStatus === 'ALL'
+          ? `${CUSTOMER_LIST_PATH}?contractStatus=ALL`
+          : CUSTOMER_LIST_PATH
+    navigate(listPath, { replace: true })
   }, [contractStatus, navigate])
   const { user, token } = useAuth()
   const crmIndustry = useCustomerCrmIndustryContext()
@@ -418,7 +432,8 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
 
   const filteredCustomers = useMemo(() => {
     let list = keywordFilteredCustomers.filter((c) =>
-      (c.contractStatus ?? 'CONTRACTED') === contractStatus && customerPassesAdvancedFilters(c, advancedFilters),
+      (contractStatus === 'ALL' || (c.contractStatus ?? 'CONTRACTED') === contractStatus) &&
+      customerPassesAdvancedFilters(c, advancedFilters),
     )
     if (contractStatus === 'UNCONTRACTED' && deviceContactGroups.length) {
       list = list.filter((c) => c.deviceContactLabels?.length
@@ -627,7 +642,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       pinnedWorkspaceCustomer?.id === pinId
         ? pinnedWorkspaceCustomer
         : customers.find((c) => c.id === pinId)
-    if (!pinned || (pinned.contractStatus ?? 'CONTRACTED') !== contractStatus) {
+    if (!pinned || (contractStatus !== 'ALL' && (pinned.contractStatus ?? 'CONTRACTED') !== contractStatus)) {
       return base
     }
     return dedupeCustomersById([pinned, ...base])
@@ -689,7 +704,12 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       setIsLoading(true)
     }
     try {
-      const listOpts: Parameters<typeof listCustomers>[1] = { limit: CUSTOMER_LIST_FETCH_LIMIT, contractStatus }
+      const listOpts: Parameters<typeof listCustomers>[1] = {
+        limit: CUSTOMER_LIST_FETCH_LIMIT,
+        contractStatus,
+        birthdayToday: birthdayTodayFilter || undefined,
+        appLinked: appLinkedFilter || undefined,
+      }
       if (appliedConsultationFilter === 'none' || appliedConsultationFilter === 'has') {
         listOpts.consultationStatus = appliedConsultationFilter
       } else if (appliedConsultationFilter === 'no_since') {
@@ -750,6 +770,8 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     token,
     user?.role,
     contractStatus,
+    birthdayTodayFilter,
+    appLinkedFilter,
     appliedConsultationFilter,
     appliedConsultationCutoff,
     appliedConsultationKeyword,
@@ -1053,7 +1075,12 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
       void (async () => {
         setAdvSearchLoading(true)
         try {
-          const rows = await searchCustomersAdvanced(token, { q, includeRelations: false, limit: 500, contractStatus })
+          const rows = await searchCustomersAdvanced(token, {
+            q,
+            includeRelations: false,
+            limit: 500,
+            contractStatus: contractStatus === 'ALL' ? undefined : contractStatus,
+          })
           if (!cancelled) {
             setAdvSearchHits(coerceCustomersStatePayload(rows))
           }
@@ -1988,7 +2015,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
   const createBodyNode = (
     <section className="card" style={{ marginTop: 0 }}>
       <CustomerForm
-        initialContractStatus={contractStatus}
+        initialContractStatus={contractStatus === 'UNCONTRACTED' ? 'UNCONTRACTED' : 'CONTRACTED'}
         onStatusMessage={setStatusText}
         onInternalSaveSuccess={() => {
           void loadCustomers()
