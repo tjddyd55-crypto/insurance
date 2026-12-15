@@ -52,7 +52,8 @@ import { CustomerSpecialDatesEditor } from '../../features/customers/components/
 import { CustomerCustomFieldsEditor } from '../../features/customers/components/CustomerCustomFieldsEditor'
 import { CustomerDrivingRadioGroup } from '../../features/customers/components/CustomerDrivingRadioGroup'
 import { CustomerFormSection } from '../../features/customers/components/CustomerFormSection'
-import { CustomerAccountNumberField } from '../../features/customers/components/CustomerAccountNumberField'
+import { CustomerAccountSectionFields } from '../../features/customers/components/CustomerAccountSectionFields'
+import { buildCustomerNotesPayloadForSave } from '../../features/customers/utils/customerAutoDebitDay'
 import { CustomerSmsOptOutField } from '../../features/customers/components/CustomerSmsOptOutField'
 import { useCustomerCrmIndustryContext } from '../../features/customers/hooks/useCustomerCrmIndustryContext'
 import { getCustomerIndustryTemplateFormValidationError } from '../../features/customers/utils/customerIndustryTemplateFormValidation'
@@ -227,6 +228,12 @@ export type CustomerFormState = {
   /** 계좌번호 — notes.jsonb.accountNumber 로 저장(자유 텍스트) */
   accountNumber: string
 
+  /** 은행명 — notes.jsonb.bankName */
+  bankName: string
+
+  /** 자동이체일 — notes.jsonb.autoDebitDay */
+  autoDebitDay: number | null
+
   notes: CustomerNote[]
 
   noteDraft: string
@@ -300,6 +307,10 @@ const EMPTY_FORM: CustomerFormState = {
   insuranceHistory: '',
 
   accountNumber: '',
+
+  bankName: '',
+
+  autoDebitDay: null,
 
   notes: [],
 
@@ -441,13 +452,15 @@ export function customerFormStateToSavePayload(form: CustomerFormState): SaveCus
 
     cars: normalizedCars,
 
-    notes: {
+    notes: buildCustomerNotesPayloadForSave({
       items: form.notes,
-      insuranceHistory: form.insuranceHistory.trim(),
-      accountNumber: form.accountNumber.trim(),
-      treatmentHistoryNote: form.treatmentHistoryNote.trim(),
-      medicationHistoryNote: form.medicationHistoryNote.trim(),
-    },
+      insuranceHistory: form.insuranceHistory,
+      accountNumber: form.accountNumber,
+      bankName: form.bankName,
+      treatmentHistoryNote: form.treatmentHistoryNote,
+      medicationHistoryNote: form.medicationHistoryNote,
+      autoDebitDay: form.autoDebitDay,
+    }),
 
     ...(birthDateOpt != null ? { birthDate: birthDateOpt } : {}),
 
@@ -769,7 +782,7 @@ export function CustomerFormFields({
         showFormatHint={!isPublicRegistration}
       />
 
-      <CustomerFormSection title="보험가입내역" className="field field--wide">
+      <CustomerFormSection title="보험가입내역" className="field field--wide" profileTitle>
         <label className="customer-form-section__solo">
           <FormTextarea
 
@@ -788,19 +801,19 @@ export function CustomerFormFields({
         </label>
       </CustomerFormSection>
 
-      <CustomerFormSection title="계좌번호" className="field field--wide">
-        <label className="customer-form-section__solo">
-          <CustomerAccountNumberField
-            value={form.accountNumber}
-            onChange={(next) => onFormChange({ ...form, accountNumber: next })}
-            idSuffix="create"
-            placeholder={
-              isPublicRegistration
-                ? CUSTOMER_ACCOUNT_NUMBER_PLACEHOLDER_PUBLIC
-                : undefined
-            }
-          />
-        </label>
+      <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
+        <CustomerAccountSectionFields
+          bankName={form.bankName}
+          accountNumber={form.accountNumber}
+          autoDebitDay={form.autoDebitDay}
+          idSuffix="create"
+          accountNumberPlaceholder={
+            isPublicRegistration ? CUSTOMER_ACCOUNT_NUMBER_PLACEHOLDER_PUBLIC : undefined
+          }
+          onBankNameChange={(next) => onFormChange({ ...form, bankName: next })}
+          onAccountNumberChange={(next) => onFormChange({ ...form, accountNumber: next })}
+          onAutoDebitDayChange={(next) => onFormChange({ ...form, autoDebitDay: next })}
+        />
       </CustomerFormSection>
 
       {!isPublicRegistration ? (

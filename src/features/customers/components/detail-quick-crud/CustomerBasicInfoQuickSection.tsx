@@ -22,7 +22,7 @@ import {
   recordToBasicCoreDraft,
   saveCustomerBasicCoreInfo,
 } from '../../utils/customerBasicCoreSaveUtils'
-import { CustomerCopyButton } from '../CustomerAccountNumberField'
+import { CustomerAccountReadBlock } from '../CustomerAccountReadBlock'
 import { CustomerMedicalHistoryReadSection } from '../CustomerMedicalHistoryRead'
 import { resolveMedicalHistoryFromCustomer } from '../../utils/customerMedicalHistory'
 import { CustomerSmsOptOutReadBadge } from '../CustomerSmsOptOutReadBadge'
@@ -259,18 +259,7 @@ export function CustomerBasicInfoSection({
       </div>
       <div className="customer-detail-read__subsection">
         <h5 className="customer-detail-read__subsection-title">계좌</h5>
-        <div className="customer-account-number-read">
-          <span
-            className={`customer-account-number-read__value${
-              notes.accountNumber?.trim() ? '' : ' customer-detail-read__empty'
-            }`}
-          >
-            {notes.accountNumber?.trim() || '내용 없음'}
-          </span>
-          {notes.accountNumber?.trim() ? (
-            <CustomerCopyButton text={notes.accountNumber} ariaLabel="계좌번호 복사" />
-          ) : null}
-        </div>
+        <CustomerAccountReadBlock notes={notes} />
       </div>
       <CustomerCustomFieldsQuickInlineSection
         customer={customer}

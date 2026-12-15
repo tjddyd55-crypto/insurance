@@ -788,8 +788,10 @@ export function transformRow(row: CustomerExcelParsedRow): SaveCustomerPayload |
       items: noteItems,
       insuranceHistory,
       accountNumber,
+      bankName: '',
       treatmentHistoryNote: treatment,
       medicationHistoryNote: medication,
+      autoDebitDay: null,
     },
   }
 }

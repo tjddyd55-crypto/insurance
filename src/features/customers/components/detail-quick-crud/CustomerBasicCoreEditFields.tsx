@@ -11,7 +11,7 @@ import { resolveReferrerNameForSave } from '../../config/customerInflowSource.co
 import { CUSTOMER_INSURANCE_HISTORY_PLACEHOLDER } from '../../utils/customerDisplayFormat'
 import type { CustomerBasicCoreFormDraft } from '../../utils/customerBasicCoreSaveUtils'
 import { resolveGenderAfterSsnInput } from '../../utils/inferGenderFromResidentNumberDigits'
-import { CustomerAccountNumberField } from '../CustomerAccountNumberField'
+import { CustomerAccountSectionFields } from '../CustomerAccountSectionFields'
 import CustomerInflowSourceFields from '../CustomerInflowSourceFields'
 import CustomerMedicalHistoryFields from '../CustomerMedicalHistoryFields'
 import CustomerMobileCarrierSelect from '../CustomerMobileCarrierSelect'
@@ -184,7 +184,7 @@ export function CustomerBasicCoreEditFields({
           onChange={onAddressChange}
         />
       </div>
-      <CustomerFormSection title="건강/보험 참고" className="field field--wide">
+      <CustomerFormSection title="건강/보험 참고" className="field field--wide" profileTitle>
         <CustomerMedicalHistoryFields
           treatmentHistoryNote={draft.treatmentHistoryNote}
           medicationHistoryNote={draft.medicationHistoryNote}
@@ -192,7 +192,7 @@ export function CustomerBasicCoreEditFields({
           onMedicationChange={(value) => patch({ medicationHistoryNote: value })}
         />
       </CustomerFormSection>
-      <CustomerFormSection title="보험 가입" className="field field--wide">
+      <CustomerFormSection title="보험 가입" className="field field--wide" profileTitle>
         <FormTextarea
           className="field__control customer-form-textarea customer-form-textarea--large customer-textarea--insurance-history"
           rows={4}
@@ -203,12 +203,16 @@ export function CustomerBasicCoreEditFields({
           onChange={(e) => patch({ insuranceHistory: e.target.value })}
         />
       </CustomerFormSection>
-      <CustomerFormSection title="계좌" className="field field--wide">
-        <CustomerAccountNumberField
-          value={draft.accountNumber}
+      <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
+        <CustomerAccountSectionFields
+          bankName={draft.bankName}
+          accountNumber={draft.accountNumber}
+          autoDebitDay={draft.autoDebitDay}
           disabled={disabled}
-          onChange={(next) => patch({ accountNumber: next })}
           idSuffix={`basic-${customerId}`}
+          onBankNameChange={(next) => patch({ bankName: next })}
+          onAccountNumberChange={(next) => patch({ accountNumber: next })}
+          onAutoDebitDayChange={(next) => patch({ autoDebitDay: next })}
         />
       </CustomerFormSection>
     </div>

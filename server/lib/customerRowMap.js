@@ -8,6 +8,7 @@ import { isClosedFollowUpStatus } from './customerConsultationFollowUp.js'
 import { inflowSourceFromDbRow, referrerNameFromDbRow } from './customerInflowSource.js'
 import { getKstDateString } from '../../shared/dateTimeKst.js'
 import { kstTodayCalendarDate, resolveCustomerInsuranceMetrics } from '../../shared/customerInsuranceMetrics.js'
+import { mapAutoDebitDayFromStored, mapBankNameFromStored } from './customerNotesInput.js'
 
 export function normalizeExpiryDate(value) {
   if (typeof value !== 'string') {
@@ -58,13 +59,15 @@ function normalizeCustomerNoteItemsArray(itemsRaw) {
   return out
 }
 
-/** API 응답: { items, insuranceHistory, accountNumber, treatmentHistoryNote, medicationHistoryNote } — 레거시 배열도 수용 */
+/** API 응답: { items, insuranceHistory, accountNumber, bankName, autoDebitDay, treatmentHistoryNote, medicationHistoryNote } — 레거시 배열도 수용 */
 export function mapCustomerNotesJson(raw) {
   if (raw == null) {
     return {
       items: [],
       insuranceHistory: '',
       accountNumber: '',
+      bankName: '',
+      autoDebitDay: null,
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
     }
@@ -74,6 +77,8 @@ export function mapCustomerNotesJson(raw) {
       items: normalizeCustomerNoteItemsArray(raw),
       insuranceHistory: '',
       accountNumber: '',
+      bankName: '',
+      autoDebitDay: null,
       treatmentHistoryNote: '',
       medicationHistoryNote: '',
     }
@@ -84,12 +89,24 @@ export function mapCustomerNotesJson(raw) {
     const treatmentHistoryNote = String(raw.treatmentHistoryNote ?? '').trim()
     const medicationHistoryNote = String(raw.medicationHistoryNote ?? '').trim()
     const items = normalizeCustomerNoteItemsArray(raw.items)
-    return { items, insuranceHistory, accountNumber, treatmentHistoryNote, medicationHistoryNote }
+    const autoDebitDay = mapAutoDebitDayFromStored(raw.autoDebitDay)
+    const bankName = mapBankNameFromStored(raw.bankName)
+    return {
+      items,
+      insuranceHistory,
+      accountNumber,
+      bankName,
+      autoDebitDay,
+      treatmentHistoryNote,
+      medicationHistoryNote,
+    }
   }
   return {
     items: [],
     insuranceHistory: '',
     accountNumber: '',
+    bankName: '',
+    autoDebitDay: null,
     treatmentHistoryNote: '',
     medicationHistoryNote: '',
   }

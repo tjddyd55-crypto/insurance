@@ -54,6 +54,8 @@ function buildPreviewBinder(): CustomerEditFormState {
     treatmentHistoryNote: '',
     medicationHistoryNote: '',
     accountNumber: '',
+    bankName: '',
+    autoDebitDay: null,
     businessInfo: emptyCustomerBusinessInfoForm(),
     fireInsuranceLocations: [],
     specialDates: [],

@@ -18,7 +18,7 @@ import CustomerMedicalHistoryFields from './CustomerMedicalHistoryFields'
 import CustomerMobileCarrierSelect from './CustomerMobileCarrierSelect'
 import { resolveGenderAfterSsnInput } from '../utils/inferGenderFromResidentNumberDigits'
 import type { CustomerEditFormState } from '../types/customerEditForm'
-import { CustomerAccountNumberField } from './CustomerAccountNumberField'
+import { CustomerAccountSectionFields } from './CustomerAccountSectionFields'
 import { CustomerBusinessInfoFields } from './CustomerBusinessInfoFields'
 import { CustomerCarsEditor } from './CustomerCarsEditor'
 import { CustomerFireInsuranceLocationsEditor } from './CustomerFireInsuranceLocationsEditor'
@@ -290,7 +290,7 @@ export default function CustomerEditForm({
               setEditForm((prev) => (prev ? { ...prev, medicationHistoryNote: value } : prev))
             }
           />
-          <CustomerFormSection title="보험가입내역" className="field field--wide">
+          <CustomerFormSection title="보험가입내역" className="field field--wide" profileTitle>
             <label className="customer-form-section__solo">
               <FormTextarea
                 className="field__control customer-form-textarea customer-form-textarea--large customer-textarea--insurance-history"
@@ -307,16 +307,22 @@ export default function CustomerEditForm({
               />
             </label>
           </CustomerFormSection>
-          <CustomerFormSection title="계좌번호" className="field field--wide">
-            <label className="customer-form-section__solo">
-              <CustomerAccountNumberField
-                value={editForm.accountNumber ?? ''}
-                onChange={(next) =>
-                  setEditForm((prev) => (prev ? { ...prev, accountNumber: next } : prev))
-                }
-                idSuffix={`edit-${customerId}`}
-              />
-            </label>
+          <CustomerFormSection title="계좌" className="field field--wide" profileTitle>
+            <CustomerAccountSectionFields
+              bankName={editForm.bankName ?? ''}
+              accountNumber={editForm.accountNumber ?? ''}
+              autoDebitDay={editForm.autoDebitDay ?? null}
+              idSuffix={`edit-${customerId}`}
+              onBankNameChange={(next) =>
+                setEditForm((prev) => (prev ? { ...prev, bankName: next } : prev))
+              }
+              onAccountNumberChange={(next) =>
+                setEditForm((prev) => (prev ? { ...prev, accountNumber: next } : prev))
+              }
+              onAutoDebitDayChange={(next) =>
+                setEditForm((prev) => (prev ? { ...prev, autoDebitDay: next } : prev))
+              }
+            />
           </CustomerFormSection>
           <CustomerCustomFieldsEditor
             customFields={editForm.customFields}

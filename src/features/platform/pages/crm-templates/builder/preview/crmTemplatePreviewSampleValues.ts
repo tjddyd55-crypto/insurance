@@ -27,6 +27,8 @@ const DEFAULT_BINDER: CustomerEditFormState = {
   treatmentHistoryNote: '',
   medicationHistoryNote: '',
   accountNumber: '',
+  bankName: '',
+  autoDebitDay: null,
   businessInfo: emptyCustomerBusinessInfoForm(),
   fireInsuranceLocations: [],
   specialDates: [],

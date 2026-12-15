@@ -22,6 +22,7 @@ describe('customerDetailTypography', () => {
     expect(indexCss).toContain('.customer-detail-read__empty')
     expect(indexCss).toMatch(/\.customer-detail-read__field-label[\s\S]*color:\s*var\(--text-sub\)/)
     expect(indexCss).toMatch(/\.customer-detail-read__field-value[\s\S]*font-weight:\s*600/)
+    expect(indexCss).toMatch(/\.customer-detail-read__field-label[\s\S]*font-weight:\s*400/)
   })
 
   it('applies muted question and hint styles in health subsection', () => {
@@ -34,17 +35,81 @@ describe('customerDetailTypography', () => {
 
   it('styles insurance/account subsection values as dark data text', () => {
     expect(basicSectionSource).toContain('customer-insurance-history-body')
-    expect(basicSectionSource).toContain('customer-account-number-read__value')
+    expect(basicSectionSource).toContain('CustomerAccountReadBlock')
     expect(indexCss).toMatch(
       /\.customer-detail-read \.customer-insurance-history-body[\s\S]*font-weight:\s*600/,
     )
     expect(indexCss).toMatch(
-      /\.customer-detail-read \.customer-account-number-read__value[\s\S]*font-weight:\s*600/,
+      /\.customer-detail-read \.customer-account-read__account:not\(\.customer-detail-read__empty\)[\s\S]*font-weight:\s*600/,
     )
   })
 
   it('uses subsection titles as muted labels', () => {
     expect(basicSectionSource).toContain('customer-detail-read__subsection-title')
-    expect(indexCss).toMatch(/\.customer-detail-read__subsection-title\s*\{[^}]*color:\s*var\(--text-sub\)/s)
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-detail-read__subsection-title\s*\{[^}]*color:\s*var\(--text-sub\)/s,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-detail-read__subsection-title\s*\{[^}]*font-weight:\s*400/s,
+    )
+  })
+
+  it('styles empty medical history placeholder as muted text', () => {
+    expect(medicalReadSource).toContain('customer-detail-read__info-answer--empty')
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-detail-read__info-answer--empty\s*\{[^}]*font-weight:\s*400/s,
+    )
+  })
+
+  it('scopes medical history sub-labels under detail read with normal weight', () => {
+    expect(medicalReadSource).toContain('customer-medical-history-read__sub-label')
+    expect(indexCss).toMatch(
+      /\.customer-detail-read \.customer-medical-history-read__sub-label\s*\{[^}]*font-weight:\s*400/s,
+    )
+    expect(indexCss).not.toMatch(
+      /^\.customer-medical-history-read__sub-label\s*\{/m,
+    )
+  })
+
+  it('scopes muted profile section titles to customer-form-section--profile only', () => {
+    expect(indexCss).toMatch(
+      /\.customer-form-section--profile \.customer-form-section__title\s*\{[^}]*font-weight:\s*400/s,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-form-section--profile \.customer-form-section__title\s*\{[^}]*color:\s*var\(--text-sub\)/s,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-form-internal \.customer-form-section__title\s*\{/,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-edit-form \.customer-form-section__title\s*\{/,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-basic-core-edit-fields \.customer-form-section__title\s*\{/,
+    )
+  })
+
+  it('styles basic-info edit field labels as muted text without widening global field__label', () => {
+    expect(indexCss).toMatch(
+      /\.customer-basic-core-edit-fields \.field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-edit-form \.customer-form-compact-grid \.field > \.field__label[\s\S]*font-weight:\s*400/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-form-internal \.customer-form-compact-grid \.field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-edit-form \.customer-auto-debit-day__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
+    expect(indexCss).not.toMatch(
+      /^\.field__label\s*\{[^}]*color:\s*var\(--text-sub\)/m,
+    )
+    expect(indexCss).not.toMatch(
+      /\.customer-edit-form \.field > \.field__label\s*\{/,
+    )
+    expect(indexCss).toMatch(
+      /\.customer-form-internal \.customer-contract-status-field > \.field__label[\s\S]*color:\s*var\(--text-sub\)/,
+    )
   })
 })
