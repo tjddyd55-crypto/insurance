@@ -72,6 +72,57 @@ describe('WorkDashboard', () => {
     expect(html).not.toContain('work-dashboard--pc')
   })
 
+  it('insurer news row omits bullet when title is empty', () => {
+    const html = render(
+      baseSummary({
+        sections: {
+          ...baseSummary().sections,
+          latestInsurerNews: {
+            status: 'ok',
+            data: {
+              items: [
+                {
+                  id: '1',
+                  title: '',
+                  companyLabel: 'KB손보',
+                  dateLabel: '2026-12-15',
+                  isNew: false,
+                },
+              ],
+            },
+          },
+        },
+      }),
+    )
+    expect(html).toContain('KB손보')
+    expect(html).not.toContain('KB손보 · ')
+  })
+
+  it('insurer news row joins company and title with bullet', () => {
+    const html = render(
+      baseSummary({
+        sections: {
+          ...baseSummary().sections,
+          latestInsurerNews: {
+            status: 'ok',
+            data: {
+              items: [
+                {
+                  id: '2',
+                  title: '신규 상품 안내',
+                  companyLabel: 'KB손보',
+                  dateLabel: '2026-12-15',
+                  isNew: true,
+                },
+              ],
+            },
+          },
+        },
+      }),
+    )
+    expect(html).toContain('KB손보 · 신규 상품 안내')
+  })
+
   it('GA_ADMIN role summary hides status cards in markup', () => {
     const html = render(
       baseSummary({

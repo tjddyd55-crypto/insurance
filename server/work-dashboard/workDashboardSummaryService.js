@@ -22,6 +22,32 @@ import { workDashboardSectionsForRole } from './workDashboardScope.js'
 
 const NEWSLETTER_PUBLISHED_AT_SQL = `NULLIF(TRIM(n.payload->>'publishedAt'), '')::timestamptz`
 
+const INSURER_NEWS_DASHBOARD_TITLE_MAX = 60
+
+/**
+ * @param {{ title?: string | null, body_text?: string | null }} row
+ */
+export function insurerNewsDashboardTitleFromRow(row) {
+  const title = String(row?.title ?? '').trim()
+  if (title) return title
+  const body = String(row?.body_text ?? '').trim()
+  if (!body) return ''
+  const lines = body.split(/\r?\n/)
+  let firstLine = ''
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (trimmed) {
+      firstLine = trimmed
+      break
+    }
+  }
+  if (!firstLine) return ''
+  const collapsed = firstLine.replace(/\s+/g, ' ').trim()
+  if (!collapsed) return ''
+  if (collapsed.length <= INSURER_NEWS_DASHBOARD_TITLE_MAX) return collapsed
+  return `${collapsed.slice(0, INSURER_NEWS_DASHBOARD_TITLE_MAX)}…`
+}
+
 /**
  * @template T
  * @param {string} key
@@ -448,7 +474,7 @@ async function loadLatestInsurerNews(pool, scope, limit) {
   const r = await safeQuery(
     pool,
     `
-    SELECT n.id, n.title, n.updated_at, n.created_at,
+    SELECT n.id, n.title, n.body_text, n.updated_at, n.created_at,
            ${NEWSLETTER_PUBLISHED_AT_SQL} AS published_at,
            COALESCE(NULLIF(TRIM(n.payload->>'insurerName'), ''), NULLIF(TRIM(n.payload->>'companyName'), ''), '원수사') AS company_label
     FROM insurance_company_newsletters n
@@ -466,7 +492,7 @@ async function loadLatestInsurerNews(pool, scope, limit) {
       const ts = published ? new Date(published).getTime() : 0
       return {
         id: String(row.id),
-        title: String(row.title ?? ''),
+        title: insurerNewsDashboardTitleFromRow(row),
         companyLabel: String(row.company_label ?? ''),
         dateLabel: published ? getKstDateString(new Date(published)) : '',
         isNew: ts >= weekAgo,
