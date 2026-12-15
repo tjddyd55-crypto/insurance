@@ -153,6 +153,11 @@ import {
 import { isValidSignupUsername, validateSignupUsername } from './lib/signupUsername.js'
 import { selectCrmBootstrapExtendedForLegacyGa } from './crm/resolveLegacyGaCrmBootstrap.js'
 import { mapCustomerRow } from './lib/customerRowMap.js'
+import {
+  buildCustomerNotesMergeSql,
+  normalizeCustomerNotesInputOrError,
+  prepareCustomerNotesPatchPayload,
+} from './lib/customerNotesInput.js'
 import { isCustomerContractStatus } from './customers/customerContractStatus.js'
 import { tryGeocodeCustomerOnSave } from './lib/customerGeocodePersist.js'
 import { dedupeCustomersForSearch } from './lib/customerSearchDedupe.js'
@@ -622,47 +627,6 @@ function nextAgeDateToSqlDate(d) {
   const mo = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${mo}-${day}`
-}
-
-function normalizeCustomerNoteItemsArray(itemsRaw) {
-  const out = []
-  if (!Array.isArray(itemsRaw)) {
-    return out
-  }
-  for (const item of itemsRaw) {
-    if (!item || typeof item !== 'object') {
-      continue
-    }
-    const id = String(item.id ?? '').trim()
-    const content = String(item.content ?? '').trim()
-    const createdAt = String(item.createdAt ?? new Date().toISOString()).trim()
-    if (!id || !content) {
-      continue
-    }
-    out.push({ id, content, createdAt })
-  }
-  return out
-}
-
-/** DB jsonb 저장 형식: { items: Note[], insuranceHistory?: string, accountNumber?: string, treatmentHistoryNote?: string, medicationHistoryNote?: string } */
-function normalizeCustomerNotesInput(raw) {
-  const insuranceHistoryMax = 60000
-  const medicalHistoryMax = 60000
-  const accountNumberMax = 200
-  let insuranceHistory = ''
-  let accountNumber = ''
-  let treatmentHistoryNote = ''
-  let medicationHistoryNote = ''
-  let itemsRaw = raw
-  if (raw != null && typeof raw === 'object' && !Array.isArray(raw)) {
-    insuranceHistory = String(raw.insuranceHistory ?? '').trim().slice(0, insuranceHistoryMax)
-    accountNumber = String(raw.accountNumber ?? '').trim().slice(0, accountNumberMax)
-    treatmentHistoryNote = String(raw.treatmentHistoryNote ?? '').trim().slice(0, medicalHistoryMax)
-    medicationHistoryNote = String(raw.medicationHistoryNote ?? '').trim().slice(0, medicalHistoryMax)
-    itemsRaw = raw.items
-  }
-  const items = normalizeCustomerNoteItemsArray(itemsRaw)
-  return { items, insuranceHistory, accountNumber, treatmentHistoryNote, medicationHistoryNote }
 }
 
 function normalizePhoneNumber(value) {
@@ -6699,7 +6663,12 @@ apiRouter.post('/customers', requireAuth, async (req, res) => {
 
     const gender = resolveCustomerGenderForSave(data.gender, ssn)
 
-    const notes = normalizeCustomerNotesInput(data.notes)
+    const notesParsed = normalizeCustomerNotesInputOrError(data.notes)
+    if (!notesParsed.ok) {
+      res.status(400).json({ message: notesParsed.message })
+      return
+    }
+    const notes = notesParsed.notes
     const driving =
       isDriver === true ? '운전함' : isDriver === false ? '운전 안함' : String(data.driving ?? '').trim()
 
@@ -7005,7 +6974,14 @@ async function insertCustomerFromExternalBody(executor, data, refUserId, refGaId
 
   const gender = resolveCustomerGenderForSave(data.gender, ssn)
 
-  const notes = normalizeCustomerNotesInput(data.notes)
+  const notesParsed = normalizeCustomerNotesInputOrError(data.notes)
+  if (!notesParsed.ok) {
+    const error = new Error(notesParsed.message)
+    // @ts-expect-error custom
+    error.httpStatus = 400
+    throw error
+  }
+  const notes = notesParsed.notes
   const driving =
     isDriver === true ? '운전함' : isDriver === false ? '운전 안함' : String(data.driving ?? '').trim()
 
@@ -7411,7 +7387,12 @@ apiRouter.patch('/customer/external-invite-registration', async (req, res) => {
     const { age: insuranceAge, nextAgeDate: nextAgeDateObj } = calculateInsuranceInfoFromRrn(ssn)
     const nextAgeSql = nextAgeDateToSqlDate(nextAgeDateObj)
     const gender = resolveCustomerGenderForSave(data.gender, ssn)
-    const notes = normalizeCustomerNotesInput(data.notes)
+    const notesParsedInvite = normalizeCustomerNotesInputOrError(data.notes)
+    if (!notesParsedInvite.ok) {
+      res.status(400).json({ message: notesParsedInvite.message })
+      return
+    }
+    const notes = notesParsedInvite.notes
     const driving =
       isDriver === true ? '운전함' : isDriver === false ? '운전 안함' : String(data.driving ?? '').trim()
     const carNumber = String(data.carNumber ?? data.car_number ?? '').trim()
@@ -7684,8 +7665,16 @@ apiRouter.put('/customers/:id', requireAuth, async (req, res) => {
     }
 
     if (hasKey('notes')) {
-      parts.push(`notes = CAST($${n++} AS jsonb)`)
-      vals.push(JSON.stringify(normalizeCustomerNotesInput(data.notes)))
+      const notesPatch = prepareCustomerNotesPatchPayload(data.notes)
+      if (!notesPatch.ok) {
+        res.status(400).json({ message: notesPatch.message })
+        return
+      }
+      const notesMerge = buildCustomerNotesMergeSql(n)
+      const notesSql = notesMerge.wrapUnset(notesPatch.autoDebitMode === 'unset')
+      parts.push(`notes = ${notesSql}`)
+      vals.push(JSON.stringify(notesPatch.notes))
+      n++
     }
 
     const regionTouched = hasKey('address')

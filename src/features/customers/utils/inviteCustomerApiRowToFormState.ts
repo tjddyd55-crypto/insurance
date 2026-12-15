@@ -97,6 +97,7 @@ export function inviteCustomerApiRowToFormState(row: ApiCustomerInvite): Custome
       notesBagNormalized.accountNumber ||
       accountNumber ||
       (typeof row.accountNumber === 'string' ? row.accountNumber : ''),
+    autoDebitDay: notesBagNormalized.autoDebitDay ?? null,
     notes: notesBagNormalized.items.length > 0 ? notesBagNormalized.items : notes,
     noteDraft: '',
     crmExtensionFields: crmBag.fields ?? {},

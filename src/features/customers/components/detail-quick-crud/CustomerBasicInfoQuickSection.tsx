@@ -8,6 +8,7 @@ import {
 } from '../../config/customerInflowSource.config'
 import type { CustomerRecord } from '../../domain/types'
 import { normalizeCustomerNotesBag } from '../../domain/types'
+import { formatCustomerAutoDebitDayDisplay } from '../../utils/customerAutoDebitDay'
 import { CustomerInsuranceAgeDdayInline } from '../CustomerInsuranceAgeDdayInline'
 import { resolveCustomerGenderPresentationTone } from '../../utils/customerGenderPresentation'
 import {
@@ -270,6 +271,18 @@ export function CustomerBasicInfoSection({
           {notes.accountNumber?.trim() ? (
             <CustomerCopyButton text={notes.accountNumber} ariaLabel="계좌번호 복사" />
           ) : null}
+        </div>
+        <div className="customer-auto-debit-day-read">
+          <span className="customer-auto-debit-day-read__label customer-detail-read__field-label">
+            자동이체일
+          </span>
+          <span
+            className={`customer-auto-debit-day-read__value customer-detail-read__field-value${
+              formatCustomerAutoDebitDayDisplay(notes.autoDebitDay) ? '' : ' customer-detail-read__empty'
+            }`}
+          >
+            {formatCustomerAutoDebitDayDisplay(notes.autoDebitDay) || '내용 없음'}
+          </span>
         </div>
       </div>
       <CustomerCustomFieldsQuickInlineSection

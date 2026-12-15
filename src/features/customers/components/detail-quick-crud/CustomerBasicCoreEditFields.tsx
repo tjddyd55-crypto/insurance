@@ -12,6 +12,7 @@ import { CUSTOMER_INSURANCE_HISTORY_PLACEHOLDER } from '../../utils/customerDisp
 import type { CustomerBasicCoreFormDraft } from '../../utils/customerBasicCoreSaveUtils'
 import { resolveGenderAfterSsnInput } from '../../utils/inferGenderFromResidentNumberDigits'
 import { CustomerAccountNumberField } from '../CustomerAccountNumberField'
+import { CustomerAutoDebitDayField } from '../CustomerAutoDebitDayField'
 import CustomerInflowSourceFields from '../CustomerInflowSourceFields'
 import CustomerMedicalHistoryFields from '../CustomerMedicalHistoryFields'
 import CustomerMobileCarrierSelect from '../CustomerMobileCarrierSelect'
@@ -208,6 +209,12 @@ export function CustomerBasicCoreEditFields({
           value={draft.accountNumber}
           disabled={disabled}
           onChange={(next) => patch({ accountNumber: next })}
+          idSuffix={`basic-${customerId}`}
+        />
+        <CustomerAutoDebitDayField
+          value={draft.autoDebitDay}
+          disabled={disabled}
+          onChange={(next) => patch({ autoDebitDay: next })}
           idSuffix={`basic-${customerId}`}
         />
       </CustomerFormSection>
