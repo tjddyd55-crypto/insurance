@@ -221,6 +221,7 @@ async function stampSignatureField(pdfDoc, pages, field, pngBytes) {
     // 좌표계: 텍스트 스탬프와 동일하게 페이지 user-space 그대로 사용(/Rotate·MediaBox 원점 보정 없음).
     // 현행 청구서·동의서 템플릿은 모두 rotation 0, MediaBox 원점 (0,0) — 서명만 따로 보정하면 텍스트와 어긋난다.
     const { x, y, width, height } = computeSignatureDrawRect(placement, iw, ih)
+    drawPlacementBackgroundMask(page, placement)
     page.drawImage(image, { x, y, width, height })
   }
 }
@@ -292,3 +293,6 @@ export async function stampPdf(
   const out = await pdfDoc.save()
   return Buffer.from(out)
 }
+
+/** @internal 단위 테스트에서 서명 스탬프 draw 순서 검증용 */
+export { stampSignatureField }
