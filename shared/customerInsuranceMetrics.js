@@ -5,9 +5,14 @@ import { getKstDateString } from './dateTimeKst.js'
  * 서버 SMS 대상 검색·스냅샷에서 재사용한다.
  */
 
-function currentInsuranceDate() {
-  const [year, month, day] = getKstDateString().split('-').map(Number)
+/** KST 달력 날짜를 로컬 Date(자정)로 — 보험나이·상령일 SSOT 기준일 */
+export function kstTodayCalendarDate(instant = new Date()) {
+  const [year, month, day] = getKstDateString(instant).split('-').map(Number)
   return new Date(year, month - 1, day)
+}
+
+function currentInsuranceDate() {
+  return kstTodayCalendarDate()
 }
 
 function startOfDay(d) {
@@ -106,6 +111,11 @@ export function getSangnyeongDday(maturityYmd, today = currentInsuranceDate()) {
   const todayNorm = startOfDay(today)
   target.setHours(0, 0, 0, 0)
   return Math.ceil((target.getTime() - todayNorm.getTime()) / (1000 * 60 * 60 * 24))
+}
+
+/** @returns {string | null} 다음 상령일 YYYY-MM-DD (KST 기준일, SSOT) */
+export function resolveCustomerNextAgeDate(row, today = currentInsuranceDate()) {
+  return resolveCustomerInsuranceMetrics(row, today).maturityYmd
 }
 
 export function resolveCustomerInsuranceMetrics(row, today = currentInsuranceDate()) {
