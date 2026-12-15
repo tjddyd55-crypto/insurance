@@ -226,6 +226,9 @@ import { registerPublicBoardWriterApi } from './registerPublicBoardWriterApi.js'
 import { registerGaAdminManagementApi } from './registerGaAdminManagementApi.js'
 import { registerSuperAdminGaAdminAccountsApi } from './registerSuperAdminGaAdminAccountsApi.js'
 import { registerPublicInquiryApi } from './public-inquiries/registerPublicInquiryApi.js'
+import { registerPublicIntroductionApi } from './public-introduction/registerPublicIntroductionApi.js'
+import { injectIntroductionPublicMeta } from './public-introduction/introductionPublicMeta.js'
+import { isIntroductionPublicPath } from './public-introduction/introductionPublicPaths.js'
 import { registerPublicInquiryAdminApi } from './public-inquiries/registerPublicInquiryAdminApi.js'
 import { registerPublicAdvisorProfileApi } from './public-advisor-profile/registerPublicAdvisorProfileApi.js'
 import { registerSignatureApi } from './registerSignatureApi.js'
@@ -1582,6 +1585,7 @@ registerPublicInquiryApi(apiRouter, {
   pool,
   handleDbError,
 })
+registerPublicIntroductionApi(apiRouter, { pool })
 registerPublicAdvisorProfileApi(apiRouter, {
   pool,
   requireAuth,
@@ -8676,6 +8680,20 @@ if (fs.existsSync(DIST_PATH)) {
       } catch (err) {
         console.warn(
           '[spa] public advisor meta inject failed:',
+          err instanceof Error ? err.message : String(err),
+        )
+      }
+    }
+
+    if (isIntroductionPublicPath(p)) {
+      try {
+        const htmlPath = path.join(DIST_PATH, 'index.html')
+        const raw = fs.readFileSync(htmlPath, 'utf8')
+        res.type('html').send(injectIntroductionPublicMeta(raw, req))
+        return
+      } catch (err) {
+        console.warn(
+          '[spa] introduction public meta inject failed:',
           err instanceof Error ? err.message : String(err),
         )
       }
