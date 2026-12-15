@@ -119,6 +119,24 @@ export async function getById(pool, gaId, id, scope) {
   return rowToDto(rows[0])
 }
 
+/**
+ * @param {import('pg').Pool} pool
+ * @param {number} gaId
+ * @param {ClaimRequestScope} scope
+ * @param {{ status?: string }} [filters]
+ */
+export async function countClaimRequests(pool, gaId, scope, filters = {}) {
+  const status = String(filters.status ?? '').trim()
+  const extraClause = status ? `r.status = $${scope.params.length + 1}` : ''
+  const extraParams = status ? [status] : []
+  const { sql, params } = scopedWhere(scope, gaId, extraClause, extraParams)
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS c FROM insurance_claim_requests r WHERE ${sql}`,
+    params,
+  )
+  return Number(rows[0]?.c ?? 0)
+}
+
 export async function list(pool, gaId, scope) {
   const { sql, params } = scopedWhere(scope, gaId)
   const { rows } = await pool.query(
