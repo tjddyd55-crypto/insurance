@@ -229,8 +229,11 @@ import { registerPublicBoardWriterApi } from './registerPublicBoardWriterApi.js'
 import { registerGaAdminManagementApi } from './registerGaAdminManagementApi.js'
 import { registerSuperAdminGaAdminAccountsApi } from './registerSuperAdminGaAdminAccountsApi.js'
 import { registerPublicInquiryApi } from './public-inquiries/registerPublicInquiryApi.js'
-import { registerPublicAdvisorProfileApi } from './public-advisor-profile/registerPublicAdvisorProfileApi.js'
+import { registerPublicIntroductionApi } from './public-introduction/registerPublicIntroductionApi.js'
+import { injectIntroductionPublicMeta } from './public-introduction/introductionPublicMeta.js'
+import { isIntroductionPublicPath } from './public-introduction/introductionPublicPaths.js'
 import { registerPublicInquiryAdminApi } from './public-inquiries/registerPublicInquiryAdminApi.js'
+import { registerPublicAdvisorProfileApi } from './public-advisor-profile/registerPublicAdvisorProfileApi.js'
 import { registerSignatureApi } from './registerSignatureApi.js'
 import { registerClientLogRoutes } from './routes/client-log.js'
 import { registerVersionRoutes } from './routes/version.js'
@@ -273,6 +276,16 @@ import { registerCoverageSimulatorShareApi } from './apis/coverageSimulatorShare
 import { registerCoverageSimulatorStorageApi } from './apis/coverageSimulatorStorageApi.js'
 import { registerCoverageSimulatorPreviewShareApi } from './apis/coverageSimulatorPreviewShareApi.js'
 import { registerPersonalBinderApi } from './apis/personalBinderApi.js'
+import { registerMaterialShareApi } from './material-share/registerMaterialShareApi.js'
+import { startMaterialShareConversionWorker } from './material-share/materialShareConversionWorker.js'
+import { startMaterialShareThumbWorker } from './material-share/materialShareThumbWorker.js'
+import {
+  injectMaterialSharePublicMeta,
+  MATERIAL_SHARE_FALLBACK_TITLE,
+} from './material-share/materialSharePublicMeta.js'
+import { tryServeStandaloneMaterialShareHtml } from './material-share/materialShareHtmlPage.js'
+import { resolvePublicMaterialShare } from './material-share/materialShareService.js'
+import { normalizeMaterialShareToken } from './material-share/materialShareToken.js'
 import { registerNewsletterCollectionsApi } from './apis/newsletterCollectionsApi.js'
 import { registerPersonalBinderPageImageApi } from './personal-binder/registerPersonalBinderPageImageApi.js'
 import { registerSharedBinderPageImageApi } from './personal-binder/registerSharedBinderPageImageApi.js'
@@ -1590,6 +1603,7 @@ registerPublicInquiryApi(apiRouter, {
   pool,
   handleDbError,
 })
+registerPublicIntroductionApi(apiRouter, { pool })
 registerPublicAdvisorProfileApi(apiRouter, {
   pool,
   requireAuth,
@@ -1626,6 +1640,12 @@ registerCoverageSimulatorShareApi(apiRouter, { pool, requireAuth, handleDbError 
 registerCoverageSimulatorStorageApi(apiRouter, { pool, requireAuth, handleDbError })
 registerCoverageSimulatorPreviewShareApi(apiRouter, { pool, handleDbError })
 registerPersonalBinderApi(apiRouter, { pool, requireAuth, handleDbError })
+registerMaterialShareApi(apiRouter, {
+  pool,
+  requireAuth,
+  requireSuperAdmin,
+  handleDbError,
+})
 registerNewsletterCollectionsApi(apiRouter, { pool, requireAuth, handleDbError })
 const personalBinderPageImages = registerPersonalBinderPageImageApi(apiRouter, {
   pool,
@@ -8530,6 +8550,53 @@ if (fs.existsSync(DIST_PATH)) {
       }
     }
 
+    if (p.startsWith('/m/')) {
+      try {
+        const tokenRaw = p.slice('/m/'.length).split('/')[0] ?? ''
+        const token = normalizeMaterialShareToken(decodeURIComponent(tokenRaw))
+        const htmlPath = path.join(DIST_PATH, 'index.html')
+        const raw = fs.readFileSync(htmlPath, 'utf8')
+        if (token) {
+          const servedStandalone = await tryServeStandaloneMaterialShareHtml(pool, token, req, res)
+          if (servedStandalone) return
+
+          const resolved = await resolvePublicMaterialShare(pool, token, {})
+          if (resolved.status === 'ok') {
+            res
+              .type('html')
+              .send(
+                injectMaterialSharePublicMeta(
+                  raw,
+                  {
+                    title: resolved.material.title,
+                    description: resolved.material.description,
+                    token: resolved.material.share_token,
+                  },
+                  req,
+                ),
+              )
+            return
+          }
+        }
+        res
+          .status(404)
+          .type('html')
+          .send(
+            injectMaterialSharePublicMeta(
+              raw,
+              { title: MATERIAL_SHARE_FALLBACK_TITLE, description: '', token: '' },
+              req,
+            ),
+          )
+        return
+      } catch (err) {
+        console.warn(
+          '[spa] material share meta inject failed:',
+          err instanceof Error ? err.message : String(err),
+        )
+      }
+    }
+
     if (p.startsWith('/fc/')) {
       try {
         const slugRaw = p.slice('/fc/'.length).split('/')[0] ?? ''
@@ -8564,6 +8631,20 @@ if (fs.existsSync(DIST_PATH)) {
       } catch (err) {
         console.warn(
           '[spa] public advisor meta inject failed:',
+          err instanceof Error ? err.message : String(err),
+        )
+      }
+    }
+
+    if (isIntroductionPublicPath(p)) {
+      try {
+        const htmlPath = path.join(DIST_PATH, 'index.html')
+        const raw = fs.readFileSync(htmlPath, 'utf8')
+        res.type('html').send(injectIntroductionPublicMeta(raw, req))
+        return
+      } catch (err) {
+        console.warn(
+          '[spa] introduction public meta inject failed:',
           err instanceof Error ? err.message : String(err),
         )
       }
@@ -8623,6 +8704,8 @@ async function startServer() {
   }
 
   await runInitDbOnStartup()
+  startMaterialShareConversionWorker(pool)
+  startMaterialShareThumbWorker(pool)
   try {
     await runSemanticCatalogStartupAudit(pool)
     const genericQueryAudit = auditGenericCustomerQueryCompileCoverage()
