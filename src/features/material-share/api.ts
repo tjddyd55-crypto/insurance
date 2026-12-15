@@ -106,7 +106,7 @@ export type AdminMaterialShareUsage = {
   topUsers: {
     userId: string
     name: string
-    email: string
+    username: string
     materials: number
     bytes: number
   }[]
