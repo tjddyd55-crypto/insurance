@@ -510,13 +510,14 @@ export function MaterialShareEditorModal({
 
   const sortedFiles = [...files].sort((a, b) => a.sortOrder - b.sortOrder)
   const activeUploadRows = uploadQueue.filter((r) => r.state !== 'done')
+  const sessionHeaderLabel = openedAsCreateFlowRef.current ? '새 자료' : '자료 편집'
 
   return (
     <>
       <BaseDialog
         open={open}
         onClose={() => void requestClose()}
-        ariaLabel={materialIdProp ? '자료 편집' : '새 자료'}
+        ariaLabel={sessionHeaderLabel}
         panelPreset="largeForm"
         closeOnBackdrop={false}
         closeOnEsc={false}
@@ -525,7 +526,7 @@ export function MaterialShareEditorModal({
       >
         <div className="flex flex-col flex-1 min-h-0 text-[var(--text-primary)]">
           <header className="flex-shrink-0 border-b border-[var(--border-default)] px-4 py-3">
-            <h2 className="text-lg font-semibold m-0">{materialIdProp ? '자료 편집' : '새 자료'}</h2>
+            <h2 className="text-lg font-semibold m-0">{sessionHeaderLabel}</h2>
           </header>
           <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3">
             <div className="material-shares-editor-privacy" data-testid="material-share-privacy-editor">

@@ -700,6 +700,69 @@ describe('MaterialShareEditorModal save/upload UX', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  function editorHeaderText(): string {
+    return document.querySelector('header h2')?.textContent ?? ''
+  }
+
+  it('keeps 새 자료 header for create session after auto-create upload and parent materialId update', async () => {
+    await renderModal(null)
+    expect(editorHeaderText()).toBe('새 자료')
+    const titleInput = document.querySelector('input') as HTMLInputElement
+    await act(async () => {
+      setNativeInputValue(titleInput, '신규 업로드')
+    })
+    const file = new File(['x'], 'b.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('.file-uploader input[type="file"]') as HTMLInputElement
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [file] })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(materialShareApi.createMaterialShare).toHaveBeenCalled()
+    await act(async () => {
+      root.render(
+        <MaterialShareEditorModal
+          open
+          materialId="1"
+          token="tok"
+          settings={listFixture.settings}
+          usageUsedBytes={0}
+          onClose={onClose}
+          onSaved={onSaved}
+          onToast={onToast}
+        />,
+      )
+      await Promise.resolve()
+    })
+    expect(editorHeaderText()).toBe('새 자료')
+  })
+
+  it('create flow save after auto-create upload shows registration toast and closes', async () => {
+    await renderModal(null)
+    const titleInput = document.querySelector('input') as HTMLInputElement
+    await act(async () => {
+      setNativeInputValue(titleInput, '등록 제목')
+    })
+    const file = new File(['x'], 'b.pdf', { type: 'application/pdf' })
+    const input = document.querySelector('.file-uploader input[type="file"]') as HTMLInputElement
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [file] })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    onToast.mockClear()
+    onClose.mockClear()
+    const saveBtn = [...document.querySelectorAll('button')].find((b) => b.textContent === '저장')
+    await act(async () => {
+      saveBtn?.click()
+      await Promise.resolve()
+    })
+    expect(onToast).toHaveBeenCalledWith('자료가 등록되었습니다.')
+    expect(onClose).toHaveBeenCalled()
+  })
+
   it('create flow save toast and close', async () => {
     await renderModal(null)
     const titleInput = document.querySelector('input') as HTMLInputElement
@@ -715,8 +778,10 @@ describe('MaterialShareEditorModal save/upload UX', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('edit flow save toast and close', async () => {
+  it('edit flow shows edit header, save toast, and close', async () => {
     await renderModal('99')
+    expect(editorHeaderText()).toBe('자료 편집')
+    onToast.mockClear()
     const saveBtn = [...document.querySelectorAll('button')].find((b) => b.textContent === '저장')
     await act(async () => {
       saveBtn?.click()
