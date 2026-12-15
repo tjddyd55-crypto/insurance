@@ -17,7 +17,11 @@ import { loadMaterialShareSettings, settingsForClient } from './materialShareSet
 import { buildMaterialShareOgImageUrl, buildMaterialSharePageUrl } from './materialSharePublicMeta.js'
 import { buildMaterialShareThumb } from './materialShareThumbs.js'
 import { countPdfPages } from './materialSharePdfUtils.js'
-import { sanitizeMaterialShareHtml, MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlSanitizer.js'
+import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
+import { MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlCsp.js'
+import {
+  analyzeMaterialShareHtmlScriptSupport,
+} from './materialShareHtmlScriptSupport.js'
 import { shouldCountMaterialShareView } from './materialShareViewDedupe.js'
 import {
   buildMaterialShareContentDisposition,
@@ -34,7 +38,11 @@ import {
   runtimeEnqueueThumbBackfill,
 } from './materialShareThumbEnqueue.js'
 
-export { MATERIAL_SHARE_HTML_CSP, sanitizeMaterialShareHtml }
+export {
+  MATERIAL_SHARE_HTML_CSP,
+  sanitizeMaterialShareHtml,
+  analyzeMaterialShareHtmlScriptSupport,
+}
 
 /**
  * @param {import('express').Request} req
@@ -133,7 +141,7 @@ function mapFileRow(row, req, materialId, token) {
 }
 
 function mapOwnerFileRow(row, materialId) {
-  return {
+  const base = {
     id: String(row.id),
     kind: row.kind,
     originalName: row.original_name,
@@ -149,6 +157,61 @@ function mapOwnerFileRow(row, materialId) {
     thumbError: row.thumb_error ? String(row.thumb_error) : null,
     ownerPreviewPath: `/api/material-shares/${materialId}/files/${row.id}/content`,
   }
+  if (row.kind === 'html' && row.html_script_support) {
+    base.htmlScriptSupport = row.html_script_support
+  }
+  return base
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {number} fileId
+ * @param {'none' | 'viewport-fit' | 'limited'} support
+ */
+export async function persistMaterialShareHtmlScriptSupport(pool, fileId, support) {
+  await pool.query(
+    `UPDATE material_share_files SET html_script_support = $2, updated_at = NOW() WHERE id = $1`,
+    [fileId, support],
+  )
+}
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {object} fileRow
+ * @param {number} [maxBytes]
+ * @returns {Promise<'none' | 'viewport-fit' | 'limited'>}
+ */
+export async function computeAndPersistMaterialShareHtmlScriptSupport(pool, fileRow, maxBytes) {
+  const settings = await loadMaterialShareSettings(pool)
+  const readMax = maxBytes ?? settings.maxFileBytes
+  try {
+    const buf = await getMaterialShareObjectBuffer(fileRow.storage_key, { maxBytes: readMax })
+    const support = analyzeMaterialShareHtmlScriptSupport(buf.toString('utf8'))
+    await persistMaterialShareHtmlScriptSupport(pool, fileRow.id, support)
+    return support
+  } catch {
+    await persistMaterialShareHtmlScriptSupport(pool, fileRow.id, 'limited')
+    return 'limited'
+  }
+}
+
+/**
+ * Lazily backfill html_script_support for rows missing the column value (detail polling must stay DB-only).
+ * @param {import('pg').Pool} pool
+ * @param {object[]} files
+ * @param {number} [maxBytes]
+ */
+export async function backfillMaterialShareHtmlScriptSupport(pool, files, maxBytes) {
+  const out = []
+  for (const file of files) {
+    if (file.kind !== 'html' || file.html_script_support) {
+      out.push(file)
+      continue
+    }
+    const support = await computeAndPersistMaterialShareHtmlScriptSupport(pool, file, maxBytes)
+    out.push({ ...file, html_script_support: support })
+  }
+  return out
 }
 
 /**
@@ -519,17 +582,23 @@ export async function addMaterialShareFiles(pool, userId, materialId, uploads) {
         thumbStatus = 'pending'
       }
 
+      let htmlScriptSupport = null
+      if (classified.kind === 'html') {
+        htmlScriptSupport = analyzeMaterialShareHtmlScriptSupport(buf.toString('utf8'))
+      }
+
       const { rows: updated } = await client.query(
         `UPDATE material_share_files SET
           storage_key = $2,
           thumb_storage_key = $3,
           page_count = $4,
           thumb_status = $5,
+          html_script_support = COALESCE($6, html_script_support),
           thumb_updated_at = NOW(),
           updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
-        [fileRow.id, storageKey, thumbKey, pageCount, thumbStatus],
+        [fileRow.id, storageKey, thumbKey, pageCount, thumbStatus, htmlScriptSupport],
       )
       totalAdded += buf.length
       createdRows.push(updated[0])

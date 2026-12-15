@@ -112,6 +112,11 @@ export async function ensureMaterialShareSchema(executor) {
   `)
 
   await executor.query(`
+    ALTER TABLE material_share_files
+    ADD COLUMN IF NOT EXISTS html_script_support TEXT
+  `)
+
+  await executor.query(`
     CREATE INDEX IF NOT EXISTS material_share_files_thumb_pending_idx
     ON material_share_files (thumb_status)
     WHERE thumb_status = 'pending'

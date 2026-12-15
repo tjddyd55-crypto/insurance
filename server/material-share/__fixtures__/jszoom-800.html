@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><style>
+body{width:800px;margin:0;}
+</style>
+<script>
+(function(){
+  function fit(){
+    var w=800;
+    var v=document.documentElement.clientWidth||window.innerWidth;
+    document.body.style.zoom=v/w;
+  }
+  window.addEventListener('resize',fit);
+  window.addEventListener('load',fit);
+  fit();
+})();
+</script>
+</head><body><h1>줌 스크립트 800</h1></body></html>

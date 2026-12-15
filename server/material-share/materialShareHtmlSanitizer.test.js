@@ -4,10 +4,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-import {
-  MATERIAL_SHARE_HTML_CSP,
-  sanitizeMaterialShareHtml,
-} from './materialShareHtmlSanitizer.js'
+import { MATERIAL_SHARE_HTML_CSP } from './materialShareHtmlCsp.js'
+import { sanitizeMaterialShareHtml } from './materialShareHtmlSanitizer.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const securityFixture = readFileSync(
@@ -71,6 +69,14 @@ test('security fixture and extended attack vectors removed', () => {
   assert.doesNotMatch(out, /@import/)
 })
 
+test('restored style blocks escape angle brackets in css text', () => {
+  const raw =
+    '<style>.x{background:red} /* </style> break */ .y{color:blue}</style><p>ok</p>'
+  const out = sanitizeMaterialShareHtml(raw)
+  assert.match(out, /\/\* \\3c \/style> break \*\//)
+  assert.doesNotMatch(out, /\/\* <\/style> break \*\//)
+})
+
 test('same-document link mode omits target blank', () => {
   const out = sanitizeMaterialShareHtml('<a href="https://example.com">x</a>', {
     linkMode: 'same-document',
@@ -78,8 +84,8 @@ test('same-document link mode omits target blank', () => {
   assert.doesNotMatch(out, /target="_blank"/)
 })
 
-test('html CSP header contains sandbox without allow-same-origin', () => {
-  assert.match(MATERIAL_SHARE_HTML_CSP, /sandbox/)
-  assert.match(MATERIAL_SHARE_HTML_CSP, /script-src 'none'/)
+test('html view CSP allows hashed platform script without same-origin', () => {
+  assert.match(MATERIAL_SHARE_HTML_CSP, /sandbox allow-scripts/)
+  assert.match(MATERIAL_SHARE_HTML_CSP, /script-src 'sha256-/)
   assert.doesNotMatch(MATERIAL_SHARE_HTML_CSP, /allow-same-origin/)
 })

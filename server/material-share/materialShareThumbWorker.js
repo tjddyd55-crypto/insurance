@@ -5,6 +5,7 @@ import {
 } from './materialShareR2.js'
 import { buildMaterialShareThumb } from './materialShareThumbs.js'
 import { renderMaterialShareHtmlThumbJpeg, CHROMIUM_MISSING_MSG } from './materialShareHtmlThumbRenderer.js'
+import { computeAndPersistMaterialShareHtmlScriptSupport } from './materialShareService.js'
 import { isMaterialShareDbSchemaNotReadyError, MAX_ATTEMPTS } from './materialShareConversionWorker.js'
 import { loadMaterialShareSettings } from './materialShareSettings.js'
 import { runtimeEnqueueThumbBackfill } from './materialShareThumbEnqueue.js'
@@ -124,6 +125,9 @@ export async function processMaterialShareThumbJob(pool, job, opts = {}) {
 
     if (job.kind === 'html') {
       sourceBuf = await getMaterialShareObjectBuffer(job.storage_key, { maxBytes })
+      if (!job.html_script_support) {
+        await computeAndPersistMaterialShareHtmlScriptSupport(pool, job, maxBytes)
+      }
       const thumbBuf = await renderMaterialShareHtmlThumbJpeg(sourceBuf.toString('utf8'))
       const thumbKey = buildMaterialShareObjectKey({
         ownerUserId: mat.owner_user_id,
