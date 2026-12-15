@@ -24,6 +24,7 @@ import {
 import {
   resolveEffectiveRenewalBillingCycle,
 } from './subscriptionManageActions.js'
+import { resolveRenewalChargePlanCode } from './renewalChargePlan.js'
 
 function isUniqueViolation(error) {
   return String(error?.code ?? '') === '23505'
@@ -260,13 +261,19 @@ export async function renewInsuranceSubscription(client, params) {
 
   const periodKey = buildRenewalPeriodKey(sub.nextBillingAt)
   const chargeBillingCycle = resolveEffectiveRenewalBillingCycle(sub)
+  const chargePlanCode = await resolveRenewalChargePlanCode(client, sub.userId, {
+    plan_code: sub.planCode,
+    billing_cycle: sub.billingCycle,
+    pending_billing_cycle: sub.pendingBillingCycle,
+    status: sub.status,
+  })
 
   if (workerProvider === 'mock' && isMockPaymentAllowed()) {
     let pending
     try {
       pending = await createPendingInsurancePaymentRow(client, {
         userId: sub.userId,
-        planCode: sub.planCode,
+        planCode: chargePlanCode,
         billingCycle: chargeBillingCycle,
         provider: 'mock',
         paymentSource: 'renewal',
@@ -316,7 +323,7 @@ export async function renewInsuranceSubscription(client, params) {
   try {
     pending = await createPendingInsurancePaymentRow(client, {
       userId: sub.userId,
-      planCode: sub.planCode,
+      planCode: chargePlanCode,
       billingCycle: chargeBillingCycle,
       provider: 'toss',
       paymentSource: 'renewal',

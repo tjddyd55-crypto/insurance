@@ -18,7 +18,7 @@ import {
 } from './billingPromotionRedemptionPolicy.js'
 import { systemQuery } from '../utils/dbSafeQuery.js'
 import { resolveBillingPlanForUser } from '../billing/planResolver.js'
-import { resolveChargePlanCodeForUser } from '../billing/gaPlanAssignment.js'
+import { resolveChargePlanCodeForUser, resolvePromotionPlanCodeForUser } from '../billing/gaPlanAssignment.js'
 import { resolveTenantByGaId } from '../lib/crmPlatformMeta.js'
 import { assertNoActivePendingInsurancePayment } from './pendingPaymentPolicy.js'
 import { resolveNextPeriodEnd, addCalendarMonthsKst as addMonths } from './billingPeriodDate.js'
@@ -454,9 +454,11 @@ export async function createPendingInsurancePayment(client, params) {
   if (promotionCode) {
     const { validateInsurancePromotionCode } = await import('./promotionService.js')
     const { resolveCheckoutChargeAmounts } = await import('./checkoutQuoteService.js')
+    const promotionPlanCode = await resolvePromotionPlanCodeForUser(client, userId, { explicitPlanCode: planCode })
     const validated = await validateInsurancePromotionCode(client, {
       code: promotionCode,
       planCode,
+      promotionPlanCode,
       billingCycle,
       userId,
     })

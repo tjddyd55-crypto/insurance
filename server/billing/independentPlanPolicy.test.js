@@ -47,6 +47,19 @@ test('독립 연간 요금제: 청구 178,800원 · 이용 14개월', () => {
   assert.equal(end.toISOString(), addCalendarMonthsKst('2026-01-15T00:00:00+09:00', 14).toISOString())
 })
 
+test('독립 연간 행에 monthly 청구 시도는 거부', () => {
+  assert.throws(
+    () => resolvePlanPaymentAmountsFromRow(annualPlanRow, 'monthly'),
+    /invalid_monthly_charge_for_yearly_plan_row/,
+  )
+})
+
+test('cycle 포함 시 독립 연간 yearly 청구는 ×10 레거시가 아님', () => {
+  assert.equal(resolvePlanPaymentAmountsFromRow(annualPlanRow, 'yearly').totalAmount, 178800)
+  const missingCycle = { ...annualPlanRow, cycle: undefined }
+  assert.equal(resolvePlanPaymentAmountsFromRow(missingCycle, 'yearly').totalAmount, 1788000)
+})
+
 test('레거시: 월간 요금제 행 + yearly 청구는 월×10 · 이용 12개월 유지', () => {
   assert.equal(isLegacyDerivedAnnualCharge(monthlyPlanRow, 'yearly'), true)
   const yearly = resolvePlanPaymentAmounts(monthlyPlanRow, 'yearly')

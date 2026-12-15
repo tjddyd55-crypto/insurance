@@ -184,7 +184,10 @@ export async function resolveChargePlanCodeForUser(executor, userId, billingCycl
 export async function resolvePromotionPlanCodeForUser(executor, userId, opts = {}) {
   const explicit = String(opts.explicitPlanCode ?? '').trim()
   if (explicit) {
-    return explicit
+    const row = await fetchBillingPlanRowByCode(executor, explicit, { allowInactive: true })
+    if (row && normalizePlanCycle(row.cycle) === 'monthly') {
+      return explicit
+    }
   }
   return resolveMonthlyPlanCodeForUser(executor, userId)
 }
@@ -201,14 +204,15 @@ export async function getGaBillingPlansForUser(executor, userId) {
   )
   const gaId = Number(userR.rows[0]?.ga_id)
   const codes = await resolveGaEffectivePlanCodes(executor, gaId)
-  const monthlyRow = await fetchBillingPlanRowByCode(executor, codes.monthlyPlanCode, { allowInactive: true })
+  const resolvedMonthly = await resolveBillingPlanForUser(executor, userId)
+  const monthlyRow = await fetchBillingPlanRowByCode(executor, resolvedMonthly.planCode, { allowInactive: true })
   if (!monthlyRow) {
     throw new Error('plan_not_found')
   }
   const monthly = {
     ...mapPlanOfferFromRow(monthlyRow, 'monthly'),
-    source: codes.monthlySource,
-    chargePlanCode: codes.monthlyPlanCode,
+    source: resolvedMonthly.source,
+    chargePlanCode: resolvedMonthly.planCode,
   }
 
   const activeYearlyCode = await resolveActiveIndependentYearlyPlanCode(executor, codes.yearlyPlanCode)
@@ -274,7 +278,20 @@ export async function updateGaBillingPlanAssignment(executor, gaId, body) {
 async function updateGaMonthlyPlanCode(executor, gaId, rawPlanCode) {
   const normalized = rawPlanCode == null ? '' : String(rawPlanCode).trim()
   if (!normalized) {
-    await systemQuery(executor, `DELETE FROM ga_billing_settings WHERE ga_id = $1`, [gaId])
+    const yearlyCode = await getGaYearlyPlanCode(executor, gaId)
+    if (!yearlyCode) {
+      await systemQuery(executor, `DELETE FROM ga_billing_settings WHERE ga_id = $1`, [gaId])
+    } else {
+      await systemQuery(
+        executor,
+        `
+        UPDATE ga_billing_settings
+        SET default_plan_code = NULL, updated_at = NOW()
+        WHERE ga_id = $1
+        `,
+        [gaId],
+      )
+    }
     return
   }
   const plan = await fetchBillingPlanDefinition(executor, normalized, { requireActive: true })
@@ -299,17 +316,37 @@ async function updateGaYearlyPlanCode(executor, gaId, rawPlanCode) {
     const plan = await fetchBillingPlanDefinition(executor, normalized, { requireActive: true })
     yearlyCode = plan.dbCode
   }
-  const monthlyCode = (await getGaDefaultPlanCode(executor, gaId)) ?? (await fetchInsuranceBasicPlanDefinition(executor)).dbCode
+  const existingMonthly = await getGaDefaultPlanCode(executor, gaId)
+  const existingR = await systemQuery(
+    executor,
+    `SELECT ga_id FROM ga_billing_settings WHERE ga_id = $1 LIMIT 1`,
+    [gaId],
+  )
+  if (existingR.rowCount > 0) {
+    await systemQuery(
+      executor,
+      `
+      UPDATE ga_billing_settings
+      SET yearly_plan_code = $2, updated_at = NOW()
+      WHERE ga_id = $1
+      `,
+      [gaId, yearlyCode],
+    )
+    if (!yearlyCode && !existingMonthly) {
+      await systemQuery(executor, `DELETE FROM ga_billing_settings WHERE ga_id = $1`, [gaId])
+    }
+    return
+  }
+  if (!yearlyCode) {
+    return
+  }
   await systemQuery(
     executor,
     `
     INSERT INTO ga_billing_settings (ga_id, default_plan_code, yearly_plan_code)
-    VALUES ($1, $2, $3)
-    ON CONFLICT (ga_id) DO UPDATE
-      SET yearly_plan_code = EXCLUDED.yearly_plan_code,
-          updated_at = NOW()
+    VALUES ($1, NULL, $2)
     `,
-    [gaId, monthlyCode, yearlyCode],
+    [gaId, yearlyCode],
   )
 }
 
