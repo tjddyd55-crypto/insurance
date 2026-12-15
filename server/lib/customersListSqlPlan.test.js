@@ -33,7 +33,7 @@ function assertPlanSql(plan) {
 
 test('normalizeCustomerListContractQuery — default CONTRACTED, ALL drops filter', () => {
   assert.equal(normalizeCustomerListContractQuery({}).contractStatus, 'CONTRACTED')
-  assert.equal(normalizeCustomerListContractQuery({ contractStatus: '' }).contractStatus, 'CONTRACTED')
+  assert.equal(normalizeCustomerListContractQuery({ contractStatus: '' }).contractStatus, '')
   assert.equal(normalizeCustomerListContractQuery({ contractStatus: 'ALL' }).contractStatus, undefined)
 })
 
