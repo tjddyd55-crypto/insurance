@@ -22,10 +22,13 @@ test('standalone page injects og tags and strips original og duplicates', () => 
     html,
     title: '자료 제목',
     description: '설명',
-    ogImageUrl: 'https://host/api/public/material-shares/tok/og.jpg',
+    ogImageUrl: 'https://host/api/public/material-shares/tok/og.jpg?v=2',
     pageUrl: 'https://host/m/tok',
   })
   assert.match(out, /property="og:title" content="자료 제목"/)
+  assert.match(out, /property="og:image" content="https:\/\/host\/api\/public\/material-shares\/tok\/og\.jpg\?v=2"/)
+  assert.match(out, /property="og:image:width" content="1200"/)
+  assert.match(out, /property="og:image:height" content="630"/)
   assert.match(out, /name="viewport" content="width=device-width/)
   assert.match(out, /<title>원본 제목<\/title>/)
   assert.doesNotMatch(out, /content="old"/)

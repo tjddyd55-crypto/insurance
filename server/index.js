@@ -284,6 +284,7 @@ import {
   MATERIAL_SHARE_FALLBACK_TITLE,
 } from './material-share/materialSharePublicMeta.js'
 import { tryServeStandaloneMaterialShareHtml } from './material-share/materialShareHtmlPage.js'
+import { pickEffectiveThumbFile } from './material-share/materialShareEffectiveThumb.js'
 import { resolvePublicMaterialShare } from './material-share/materialShareService.js'
 import { normalizeMaterialShareToken } from './material-share/materialShareToken.js'
 import { registerNewsletterCollectionsApi } from './apis/newsletterCollectionsApi.js'
@@ -8557,6 +8558,7 @@ if (fs.existsSync(DIST_PATH)) {
 
           const resolved = await resolvePublicMaterialShare(pool, token, {})
           if (resolved.status === 'ok') {
+            const ogThumb = pickEffectiveThumbFile(resolved.material, resolved.files)
             res
               .type('html')
               .send(
@@ -8566,6 +8568,7 @@ if (fs.existsSync(DIST_PATH)) {
                     title: resolved.material.title,
                     description: resolved.material.description,
                     token: resolved.material.share_token,
+                    thumbUpdatedAt: ogThumb?.thumb_updated_at ?? null,
                   },
                   req,
                 ),
