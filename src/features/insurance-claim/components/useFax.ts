@@ -12,6 +12,12 @@ type Job = {
   revision: string
   created_at: string
   completed_at: string | null
+  attempt?: string
+  retry_of?: string | null
+  auto_retry?: number
+  next_retry_at?: string | null
+  actor?: string
+  actor_name?: string | null
 }
 type Doc = {
   company: string
@@ -19,6 +25,7 @@ type Doc = {
   pages: number
   revision: string
   recipient: string
+  recipientSource?: 'request' | 'company' | 'none'
   fileName?: string
   last?: Job
 }
@@ -33,16 +40,16 @@ type Data = {
   disclaimer?: string
 }
 export const labels: Record<string, string> = {
-  QUEUED: '발송 대기',
-  SUBMITTING: '발송 대기',
-  ACCEPTED: '발송 대기',
-  PROCESSING: '발송 대기',
-  SENDING: '발송 중',
-  SUCCESS: '발송 완료',
-  FAILED: '발송 실패',
-  PARTIAL_SUCCESS: '일부 페이지 발송·확인 필요',
+  QUEUED: '접수',
+  SUBMITTING: '접수',
+  ACCEPTED: '접수',
+  PROCESSING: '접수',
+  SENDING: '전송중',
+  SUCCESS: '성공',
+  FAILED: '실패',
+  PARTIAL_SUCCESS: '일부 성공',
   UNKNOWN: '확인 필요',
-  CANCELED: '발송 취소',
+  CANCELED: '실패',
 }
 const inFlight = new Set([
   'QUEUED',
@@ -51,11 +58,69 @@ const inFlight = new Set([
   'PROCESSING',
   'SENDING',
 ])
+const terminal = new Set([
+  'SUCCESS',
+  'FAILED',
+  'PARTIAL_SUCCESS',
+  'CANCELED',
+])
 export const locked = (d: Doc) =>
   !!d.last && !d.last.completed_at && inFlight.has(d.last.status)
 export const unknownResendWarning =
   '이전 발송 결과를 확인하지 못했습니다. 중복 발송될 수 있으니 보험사 접수 여부를 확인한 뒤 재발송해 주세요.'
-export const status = (d: Doc) => (d.last ? labels[d.last.status] : '미발송')
+export const duplicateSuccessConfirm =
+  '이미 발송 완료된 건입니다. 다시 보내시겠습니까?'
+export const status = (d: Doc) => (d.last ? labels[d.last.status] ?? d.last.status : '미발송')
+
+function formatRetryAt(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const dt = new Date(iso)
+  if (Number.isNaN(dt.getTime())) return ''
+  return new Intl.DateTimeFormat('ko-KR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Seoul',
+  }).format(dt)
+}
+
+export function scheduledRetryLabel(job: Job | undefined): string {
+  if (!job?.next_retry_at) return ''
+  if (job.completed_at) return ''
+  if (terminal.has(job.status) && job.status !== 'FAILED') return ''
+  const scheduled = new Date(job.next_retry_at).getTime() > Date.now()
+  if (!scheduled && job.status !== 'QUEUED') return ''
+  const at = formatRetryAt(job.next_retry_at)
+  return at ? `자동 재시도 예정 (${at})` : ''
+}
+
+export function attemptBadge(job: Job): string | null {
+  if (job.retry_of) return '자동 재시도'
+  if (job.attempt && job.attempt !== 'first') return '재전송'
+  return null
+}
+
+function needsPolling(history: Job[] | undefined) {
+  return !!history?.some((j) => {
+    if (!j.completed_at) return true
+    if (j.next_retry_at && new Date(j.next_retry_at).getTime() > Date.now()) {
+      return true
+    }
+    return false
+  })
+}
+
+export function estimateCostLabel(
+  pages: number,
+  unit: number | undefined,
+  costConfirmed: boolean | undefined,
+): string {
+  if (costConfirmed && unit != null) {
+    return `예상 ${BigInt(pages) * BigInt(unit)}원`
+  }
+  return '요금 확인 필요'
+}
+
 export function useFax(token: string, id: number, version: string) {
   const path = '/api/insurance-claim/cases/' + id + '/faxes'
   const [data, setData] = useState<Data>()
@@ -71,8 +136,7 @@ export function useFax(token: string, id: number, version: string) {
         const result = await apiRequest<Data>(path, { token })
         if (ignore) return
         setData(result)
-        if (result.history?.some((j) => !j.completed_at))
-          timer = setTimeout(read, 4000)
+        if (needsPolling(result.history)) timer = setTimeout(read, 4000)
       } catch {
         if (!ignore) fail('팩스 상태를 조회하지 못했습니다.')
       }
@@ -95,8 +159,10 @@ export function useFax(token: string, id: number, version: string) {
           .replace(/^\+82/, '0'),
       ),
   )
-  const send = async () => {
+  const needsDuplicateConfirm = ready.some((d) => d.last?.status === 'SUCCESS')
+  const send = async (confirmDuplicate = false) => {
     if (!ready.length || invalid || busy) return
+    if (needsDuplicateConfirm && !confirmDuplicate) return false
     wait(true)
     fail('')
     try {
@@ -111,6 +177,8 @@ export function useFax(token: string, id: number, version: string) {
             recipient: d.recipient,
             previous: d.last?.id,
             resend: !!d.last,
+            confirmDuplicate:
+              d.last?.status === 'SUCCESS' ? confirmDuplicate : undefined,
           })),
         }),
       })
@@ -140,11 +208,13 @@ export function useFax(token: string, id: number, version: string) {
     send,
     begin,
     excluded,
+    needsDuplicateConfirm,
     mockMode: data?.mockMode !== false && !data?.realSend,
     costConfirmed: data?.costConfirmed,
     unit: data?.unit,
     disclaimer: data?.disclaimer,
     unknownResendWarning,
+    duplicateSuccessConfirm,
     message:
       ready.length +
       '개 보험회사 발송 · 번호 미입력(팩스번호 입력 필요) ' +

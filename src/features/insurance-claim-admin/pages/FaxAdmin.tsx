@@ -35,7 +35,18 @@ type Row = {
   confirmed: string | null
   provider: string
 }
+type GaTotal = {
+  gaId: number
+  jobs: number
+  success: number
+  failed: number
+  pages: number
+  sent: number
+  estimated: string
+}
 type ResponseData = {
+  gaTotals?: GaTotal[]
+  gaFilter?: number | null
   balance: string | null
   simulations: {
     month: string
@@ -104,6 +115,7 @@ export default function FaxAdmin() {
   const today = day(new Date())
   const [start, setStart] = useState(today.slice(0, 8) + '01'),
     [end, setEnd] = useState(today)
+  const [gaId, setGaId] = useState('')
   const [term, search] = useState(''),
     [message, notify] = useState('')
   const [data, set] = useState<ResponseData>(),
@@ -112,7 +124,11 @@ export default function FaxAdmin() {
     let ignore = false
     if (token && start && end)
       apiRequest<ResponseData>(
-        '/api/admin/fax?start=' + start + '&end=' + end,
+        '/api/admin/fax?start=' +
+          start +
+          '&end=' +
+          end +
+          (gaId.trim() ? '&gaId=' + encodeURIComponent(gaId.trim()) : ''),
         { token },
       )
         .then((result) => {
@@ -124,7 +140,7 @@ export default function FaxAdmin() {
     return () => {
       ignore = true
     }
-  }, [token, start, end, rev])
+  }, [token, start, end, gaId, rev])
   const cfg = data?.config
   if (!cfg || !data) return <p>{message || '조회 중…'}</p>
   const change = (patch: Partial<Config>) =>
@@ -223,7 +239,25 @@ export default function FaxAdmin() {
           onChange={(e) => setEnd(e.target.value)}
         />
         <FormButton onClick={() => refresh(rev + 1)}>새로고침</FormButton>
+        <FormInput
+          aria-label="GA ID 필터"
+          placeholder="GA ID (전체는 비움)"
+          value={gaId}
+          onChange={(e) => setGaId(e.target.value.replace(/\D/g, ''))}
+          className="max-w-[10rem]"
+        />
       </div>
+      {data.gaTotals?.length ? (
+        <div className="text-sm grid gap-1 border border-[var(--border-default)] p-3 rounded bg-[var(--bg-surface)]">
+          <p>GA별 집계 (선택 기간)</p>
+          {data.gaTotals.map((g) => (
+            <p key={g.gaId}>
+              GA {g.gaId} · {g.jobs}건 · 성공 {g.success} · 실패 {g.failed} ·{' '}
+              {g.pages}쪽 요청 · {g.sent}쪽 전송 · 예상 {g.estimated}원
+            </p>
+          ))}
+        </div>
+      ) : null}
       <FormInput
         placeholder="보험회사, 사용자, GA, 청구번호, 상태"
         value={term}
