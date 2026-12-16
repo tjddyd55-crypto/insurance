@@ -109,6 +109,19 @@ export const USER_NOTIFICATION_CENTER_SECTIONS = [
     referenceDate: 'created_at',
     navigate: 'consultation_lead',
   },
+  {
+    type: USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+    title: '팩스 발송 실패',
+    badgeLabel: '팩스',
+    dateColumnLabel: '발생일',
+    sectionClass: 'fax',
+    activeRule: 'always',
+    settingKey: null,
+    dedupe: 'reference',
+    primaryText: 'message',
+    referenceDate: 'created_at',
+    navigate: 'claim_case',
+  },
 ]
 
 const TYPE_TOKEN = /^[a-z0-9_]+$/
@@ -147,11 +160,10 @@ export function parseFaxSendFailedCaseId(referenceId) {
 }
 
 export function notificationNavigateKind(type) {
-  if (type === USER_NOTIFICATION_TYPES.FAX_SEND_FAILED) {
-    return 'claim_case'
-  }
   const kind = findCenterSection(type)?.navigate
-  return kind === 'consultation_lead' ? 'consultation_lead' : 'customer'
+  if (kind === 'consultation_lead') return 'consultation_lead'
+  if (kind === 'claim_case') return 'claim_case'
+  return 'customer'
 }
 
 export function notificationUsesCreatedAtReference(type) {

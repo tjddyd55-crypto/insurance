@@ -59,6 +59,7 @@ export type NotificationListType =
   | 'claim_request_received'
   | 'special_date'
   | 'advisor_consultation_lead'
+  | 'fax_send_failed'
 
 export async function fetchNotifications(
   token: string,

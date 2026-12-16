@@ -94,7 +94,7 @@ export function registerFax(
       )
       const { rows: history } = await pool.query(
         `SELECT j.id,j.company,j.request_id,j.revision,j.recipient,j.pages,j.sent,j.status,j.reason,
- j.created_at,j.completed_at,j.attempt,j.retry_of,j.auto_retry,j.next_retry_at,j.actor,u.display_name AS actor_name
+ j.provider_status,j.created_at,j.completed_at,j.attempt,j.retry_of,j.auto_retry,j.next_retry_at,j.actor,u.display_name AS actor_name
  FROM fax_jobs j
  LEFT JOIN users u ON u.id::text=j.actor
  WHERE j.case_id=$1 AND j.ga_id=$2

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   duplicateSuccessConfirm,
@@ -9,7 +11,20 @@ import {
   scheduledRetryLabel,
 } from './useFax'
 
+const faxRoutesSource = readFileSync(
+  fileURLToPath(new URL('../../../../server/fax/routes.js', import.meta.url)),
+  'utf8',
+)
+
 describe('useFax helpers', () => {
+  it('case fax history response includes provider_status for doc.last guards', () => {
+    const historySelect = faxRoutesSource.match(
+      /SELECT[\s\S]*?FROM fax_jobs j[\s\S]*?WHERE j\.case_id=\$1/s,
+    )?.[0]
+    expect(historySelect).toBeTruthy()
+    expect(historySelect).toContain('j.provider_status')
+  })
+
   it('uses accessibility-oriented status chip labels', () => {
     expect(labels.SUCCESS).toBe('성공')
     expect(labels.SENDING).toBe('전송중')

@@ -22,7 +22,7 @@ export type UserNotificationCenterSection = {
   dedupe: 'legacy' | 'reference'
   primaryText: 'customer_name' | 'message'
   referenceDate: 'target_date' | 'created_at'
-  navigate: 'customer' | 'consultation_lead'
+  navigate: 'customer' | 'consultation_lead' | 'claim_case'
 }
 
 export const USER_NOTIFICATION_CENTER_SECTIONS: readonly UserNotificationCenterSection[]

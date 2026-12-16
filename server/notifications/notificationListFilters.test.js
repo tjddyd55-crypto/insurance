@@ -40,6 +40,11 @@ test('parseNotificationListFilters accepts view and legacy status filters', () =
     status: 'all',
     type: 'advisor_consultation_lead',
   })
+  assert.deepEqual(parseNotificationListFilters({ type: 'fax_send_failed' }), {
+    view: 'active',
+    status: 'all',
+    type: 'fax_send_failed',
+  })
 })
 
 test('buildNotificationListWhere maps active and confirmed views', () => {
@@ -61,6 +66,7 @@ test('buildNotificationListWhere keeps upcoming windowed types within settings d
   assert.match(active.clause, /type = 'special_date'/)
   assert.match(active.clause, /type = 'claim_request_received'/)
   assert.match(active.clause, /type = 'advisor_consultation_lead'/)
+  assert.match(active.clause, /type = 'fax_send_failed'/)
   assert.doesNotMatch(active.clause, /type = 'advisor_consultation_lead' AND target_date/)
   assert.match(active.clause, /target_date >=/)
   assert.match(active.clause, /target_date <=/)
@@ -98,6 +104,7 @@ test('buildNotificationListWhere keeps upcoming windowed types within settings d
     },
   )
   assert.match(allOff.clause, /advisor_consultation_lead/)
+  assert.match(allOff.clause, /fax_send_failed/)
   assert.doesNotMatch(allOff.clause, /FALSE/)
   assert.doesNotMatch(allOff.clause, /target_date/)
   assert.equal(allOff.params.length, 2)
@@ -125,6 +132,7 @@ test('buildNotificationListQuery deduplicates rows defensively with DISTINCT ON'
   assert.match(query.sql, /COALESCE\(target_date, DATE '1970-01-01'\)/)
   assert.match(query.sql, /COALESCE\(claim_request_id, -1\)/)
   assert.match(query.sql, /advisor_consultation_lead/)
+  assert.match(query.sql, /fax_send_failed/)
   assert.match(query.sql, /reference_id/)
   assert.match(query.sql, /confirmed_at/)
   assert.match(query.sql, /ORDER BY created_at DESC, id DESC/)
@@ -137,5 +145,6 @@ test('unread count uses the active view and keeps consultation leads until read'
   assert.match(query.sql, /is_read = false/)
   assert.match(query.sql, /is_dismissed = false/)
   assert.match(query.sql, /type = 'advisor_consultation_lead'/)
+  assert.match(query.sql, /type = 'fax_send_failed'/)
   assert.doesNotMatch(query.sql, /type = 'advisor_consultation_lead' AND target_date/)
 })
