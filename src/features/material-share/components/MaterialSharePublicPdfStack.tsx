@@ -5,6 +5,7 @@ import { resolveAbsoluteApiUrl } from '../../../lib/apiClient'
 import { getPdfJsCmapAndStandardFontUrls } from '../../../lib/pdfjs/pdfDocumentInitParams'
 import { setupPdfWorker } from '../../../lib/pdfjs/setupWorker'
 import { copyPdfBytesForPdfJs } from '../../pdf-engine/lib/pdfArrayBuffer'
+import { createMaterialSharePublicPdfRenderQueue } from '../lib/materialSharePublicPdfRenderQueue'
 
 setupPdfWorker()
 
@@ -27,7 +28,7 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
   const [error, setError] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map())
-  const renderTasksRef = useRef<Set<{ cancel: () => void }>>(new Set())
+  const renderQueueRef = useRef(createMaterialSharePublicPdfRenderQueue())
 
   useEffect(() => {
     let cancelled = false
@@ -37,16 +38,7 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
     setDoc(null)
     setError('')
 
-    const cancelRenderTasks = () => {
-      for (const task of renderTasksRef.current) {
-        try {
-          task.cancel()
-        } catch {
-          /* ignore */
-        }
-      }
-      renderTasksRef.current.clear()
-    }
+    renderQueueRef.current.cancelAll()
 
     void (async () => {
       try {
@@ -74,7 +66,7 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
 
     return () => {
       cancelled = true
-      cancelRenderTasks()
+      renderQueueRef.current.cancelAll()
       if (activeDoc) {
         void activeDoc.destroy()
         activeDoc = null
@@ -86,32 +78,30 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
     }
   }, [pdfUrl])
 
-  const renderPage = useCallback(async (pageNum: number) => {
-    if (!doc || !containerRef.current) return
-    const canvas = canvasRefs.current.get(pageNum)
-    if (!canvas) return
-    const page = await doc.getPage(pageNum)
-    const containerWidth = containerRef.current.clientWidth || 320
-    const baseViewport = page.getViewport({ scale: 1 })
-    const scale =
-      (containerWidth / baseViewport.width) * Math.min(window.devicePixelRatio || 1, 2)
-    const viewport = page.getViewport({ scale })
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    canvas.width = Math.floor(viewport.width)
-    canvas.height = Math.floor(viewport.height)
-    canvas.style.width = '100%'
-    canvas.style.height = 'auto'
-    const task = page.render({ canvasContext: ctx, viewport, canvas })
-    renderTasksRef.current.add(task)
-    try {
-      await task.promise
-    } catch {
-      /* cancelled render */
-    } finally {
-      renderTasksRef.current.delete(task)
-    }
-  }, [doc])
+  const renderPage = useCallback(
+    (pageNum: number) => {
+      void renderQueueRef.current.enqueue(pageNum, async (isCurrent) => {
+        if (!isCurrent() || !doc || !containerRef.current) return null
+        const canvas = canvasRefs.current.get(pageNum)
+        if (!canvas) return null
+        const page = await doc.getPage(pageNum)
+        if (!isCurrent() || !containerRef.current) return null
+        const containerWidth = containerRef.current.clientWidth || 320
+        const baseViewport = page.getViewport({ scale: 1 })
+        const scale =
+          (containerWidth / baseViewport.width) * Math.min(window.devicePixelRatio || 1, 2)
+        const viewport = page.getViewport({ scale })
+        const ctx = canvas.getContext('2d')
+        if (!ctx || !isCurrent()) return null
+        canvas.width = Math.floor(viewport.width)
+        canvas.height = Math.floor(viewport.height)
+        canvas.style.width = '100%'
+        canvas.style.height = 'auto'
+        return page.render({ canvasContext: ctx, viewport, canvas })
+      })
+    },
+    [doc],
+  )
 
   const renderVisiblePages = useCallback(() => {
     if (!doc) return
@@ -145,13 +135,21 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
 
   useEffect(() => {
     if (!doc || !containerRef.current) return
+    renderPage(1)
     renderVisiblePages()
     const ro = new ResizeObserver(() => {
       renderVisiblePages()
     })
     ro.observe(containerRef.current)
-    return () => ro.disconnect()
-  }, [doc, renderVisiblePages])
+    const onOrientation = () => {
+      renderVisiblePages()
+    }
+    window.addEventListener('orientationchange', onOrientation)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('orientationchange', onOrientation)
+    }
+  }, [doc, renderPage, renderVisiblePages])
 
   if (error) {
     return <p className="material-share-public-status">{error}</p>
