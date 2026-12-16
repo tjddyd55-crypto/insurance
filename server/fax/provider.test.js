@@ -54,6 +54,7 @@ test('mock lifecycle and invalid webhook rejection', async () => {
     'FAILED',
     'CANCELED',
     'UNKNOWN',
+    'FAILED',
   ]
   for (const [i, scenario] of scenarios.entries())
     assert.equal(

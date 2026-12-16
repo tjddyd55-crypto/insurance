@@ -63,7 +63,8 @@ function mapFailedResult(result) {
     return { status: 'FAILED', sent: 0, reason: conversionReason() }
   }
   const reason =
-    RESULT_REASON[result] ?? '팩스 전송에 실패했습니다.'
+    RESULT_REASON[result] ??
+    `팩스 전송에 실패했습니다. (코드 ${result})`
   return { status: 'FAILED', sent: 0, reason }
 }
 

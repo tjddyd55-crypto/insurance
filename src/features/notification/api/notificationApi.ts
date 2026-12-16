@@ -1,4 +1,8 @@
-import { notificationBadgeLabel, notificationNavigateKind } from '@insurance-shared/userNotificationCatalog.js'
+import {
+  notificationBadgeLabel,
+  notificationNavigateKind,
+  parseFaxSendFailedCaseId,
+} from '@insurance-shared/userNotificationCatalog.js'
 import { ApiError, apiRequest } from '../../../lib/apiClient'
 import { DEFAULT_USER_ALERT_SETTINGS } from '../config/notificationCenter.config'
 
@@ -55,6 +59,7 @@ export type NotificationListType =
   | 'claim_request_received'
   | 'special_date'
   | 'advisor_consultation_lead'
+  | 'fax_send_failed'
 
 export async function fetchNotifications(
   token: string,
@@ -229,10 +234,16 @@ export function notificationTypeLabel(type: string): string {
 }
 
 export function buildNotificationNavigatePath(notification: NotificationRow): string | null {
-  if (notificationNavigateKind(notification.type) === 'consultation_lead') {
+  const kind = notificationNavigateKind(notification.type)
+  if (kind === 'consultation_lead') {
     const leadId = String(notification.referenceId ?? '').trim()
     if (!leadId) return null
     return `/consultation-leads?lead=${encodeURIComponent(leadId)}`
+  }
+  if (kind === 'claim_case') {
+    const caseId = parseFaxSendFailedCaseId(notification.referenceId)
+    if (caseId == null) return null
+    return `/insurance-claim/cases/${caseId}/detail`
   }
   if (notification.customerId == null || notification.customerId < 1) {
     return null

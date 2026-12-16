@@ -8,7 +8,7 @@ import { notificationReferenceDedupePart, USER_NOTIFICATION_CENTER_SECTIONS, ass
  *
  * 두 스코프 모두 끝에 reference 구분자를 붙인다.
  * legacy 타입은 이 구분자가 항상 빈 문자열이라 기존 식별이 그대로다.
- * advisor_consultation_lead 만 reference_id(leadId)로 갈라진다.
+ * advisor_consultation_lead · fax_send_failed 는 reference_id 로 갈라진다.
  */
 
 function column(alias, name) {

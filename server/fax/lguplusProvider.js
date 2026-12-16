@@ -8,7 +8,16 @@ export const LGFAX_MAX_BYTES = 7 * 1024 * 1024
 
 const FINAL_STATES = ['SUCCESS', 'FAILED', 'PARTIAL_SUCCESS', 'CANCELED']
 
+export const LGUPLUS_TRANSIENT_RESULT_CODES = new Set([101, 103, 105])
+
+/** @param {string | number | null | undefined} code */
+export function isLguplusTransientResultCode(code) {
+  const n = Number(code)
+  return Number.isFinite(n) && LGUPLUS_TRANSIENT_RESULT_CODES.has(n)
+}
+
 const RESULT_REASON = {
+  101: '전송 중 연결이 끊어졌습니다.',
   103: '수신처가 통화 중입니다.',
   104: '수신이 거부되었습니다.',
   105: '수신 응답이 없습니다.',
@@ -28,6 +37,7 @@ function attachmentReason() {
 }
 
 function defaultFailReason(code) {
+  if (code === 999) return '팩스 전송에 실패했습니다. (기타 오류)'
   return RESULT_REASON[code] ?? '팩스 전송에 실패했습니다.'
 }
 
