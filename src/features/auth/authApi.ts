@@ -748,7 +748,6 @@ export interface GaDelegateRow {
   gaCode: string
   gaName: string
   username: string
-  password: string
   role: GaDelegateRole
   status: EntityStatus
   /** ACTIVE | BLOCKED | INACTIVE 표기 */
