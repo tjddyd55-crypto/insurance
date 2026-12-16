@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { ApiError, resolveApiUrl } from '../../../lib/apiClient'
 import { fetchPublicMaterialShare, type PublicMaterialShareItem, type PublicMaterialSharePayload } from '../api'
 import { MaterialSharePublicPdfStack } from '../components/MaterialSharePublicPdfStack'
+import { useMaterialSharePublicViewportMeta } from '../hooks/useMaterialSharePublicViewportMeta'
 import { isKakaoInAppBrowser } from '../materialShare.utils'
 import '../material-share.css'
 
@@ -22,6 +23,29 @@ function downloadHref(viewUrl: string): string {
   return `${abs}${join}download=1`
 }
 
+function PublicDownloadLinks({
+  viewUrl,
+  allowDownload,
+}: {
+  viewUrl: string
+  allowDownload: boolean
+}) {
+  if (!allowDownload) return null
+  const showKakaoHint = isKakaoInAppBrowser()
+  return (
+    <div className="material-share-public-download">
+      <a href={downloadHref(viewUrl)} data-testid="material-share-download-link">
+        다운로드
+      </a>
+      {showKakaoHint ? (
+        <span className="material-share-public-download-hint">
+          다운로드가 안 되면 우측 상단 메뉴에서 &apos;다른 브라우저로 열기&apos;를 선택하세요
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
 function PublicItemBlock({
   item,
   allowDownload,
@@ -29,33 +53,23 @@ function PublicItemBlock({
   item: PublicMaterialShareItem
   allowDownload: boolean
 }) {
-  const showKakaoHint = allowDownload && isKakaoInAppBrowser()
-
   if (item.kind === 'image') {
     return (
-      <figure className="material-share-public-item" data-testid="material-share-public-image">
-        <figcaption className="material-share-public-item__name">{item.name}</figcaption>
-        <img src={absolutePublicUrl(item.viewUrl)} alt={item.name} loading="lazy" style={{ width: '100%' }} />
-        {allowDownload ? (
-          <p className="mt-1">
-            <a href={downloadHref(item.viewUrl)} data-testid="material-share-download-link">
-              다운로드
-            </a>
-            {showKakaoHint ? (
-              <span className="material-share-public-download-hint">
-                다운로드가 안 되면 우측 상단 메뉴에서 &apos;다른 브라우저로 열기&apos;를 선택하세요
-              </span>
-            ) : null}
-          </p>
-        ) : null}
-      </figure>
+      <div className="material-share-public-item" data-testid="material-share-public-image">
+        <img
+          src={absolutePublicUrl(item.viewUrl)}
+          alt={item.name}
+          loading="lazy"
+          className="material-share-public-image"
+        />
+        <PublicDownloadLinks viewUrl={item.viewUrl} allowDownload={allowDownload} />
+      </div>
     )
   }
 
   if (item.kind === 'html') {
     return (
-      <figure className="material-share-public-item" data-testid="material-share-public-html">
-        <figcaption className="material-share-public-item__name">{item.name}</figcaption>
+      <div className="material-share-public-item" data-testid="material-share-public-html">
         <iframe
           src={absolutePublicUrl(item.viewUrl)}
           sandbox="allow-scripts"
@@ -64,19 +78,8 @@ function PublicItemBlock({
           title={item.name}
           className="material-share-public-html-frame"
         />
-        {allowDownload ? (
-          <p className="mt-1">
-            <a href={downloadHref(item.viewUrl)} data-testid="material-share-download-link">
-              다운로드
-            </a>
-            {showKakaoHint ? (
-              <span className="material-share-public-download-hint">
-                다운로드가 안 되면 우측 상단 메뉴에서 &apos;다른 브라우저로 열기&apos;를 선택하세요
-              </span>
-            ) : null}
-          </p>
-        ) : null}
-      </figure>
+        <PublicDownloadLinks viewUrl={item.viewUrl} allowDownload={allowDownload} />
+      </div>
     )
   }
 
@@ -98,28 +101,18 @@ function PublicItemBlock({
 
   const pdfUrl = item.pdfUrl ?? item.viewUrl
   return (
-    <figure className="material-share-public-item">
-      <figcaption className="material-share-public-item__name">{item.name}</figcaption>
+    <div className="material-share-public-item" data-testid="material-share-public-pdf-item">
       <MaterialSharePublicPdfStack pdfUrl={pdfUrl} title={item.name} />
-      {allowDownload ? (
-        <p className="mt-1">
-          <a href={downloadHref(pdfUrl)} data-testid="material-share-download-link">
-            다운로드
-          </a>
-          {showKakaoHint ? (
-            <span className="material-share-public-download-hint">
-              다운로드가 안 되면 우측 상단 메뉴에서 &apos;다른 브라우저로 열기&apos;를 선택하세요
-            </span>
-          ) : null}
-        </p>
-      ) : null}
-    </figure>
+      <PublicDownloadLinks viewUrl={pdfUrl} allowDownload={allowDownload} />
+    </div>
   )
 }
 
 export default function MaterialSharePublicPage() {
   const { token = '' } = useParams()
   const [state, setState] = useState<LoadState>({ status: 'loading' })
+
+  useMaterialSharePublicViewportMeta()
 
   useEffect(() => {
     const meta = document.createElement('meta')
@@ -189,20 +182,16 @@ export default function MaterialSharePublicPage() {
           className="material-share-public-solo-html-frame"
           data-testid="material-share-public-solo-html"
         />
+        <PublicDownloadLinks viewUrl={soloHtml.viewUrl} allowDownload={payload.allowDownload} />
       </div>
     )
   }
 
   return (
     <div className="material-share-public-page" data-testid="material-share-public-page">
-      <h1 className="material-share-public-page__title">{payload.title}</h1>
-      {payload.description ? (
-        <p className="material-share-public-page__desc">{payload.description}</p>
-      ) : null}
       {payload.items.map((item) => (
         <PublicItemBlock key={item.id} item={item} allowDownload={payload.allowDownload} />
       ))}
-      <footer className="material-share-public-footer">ONE FC로 공유된 자료</footer>
     </div>
   )
 }
