@@ -16,7 +16,8 @@ import {
   finalStates,
   providers,
   mockAllowed,
-  telnyxRealSendAllowed,
+  realSendAllowedFor,
+  REAL_FAX_PROVIDERS,
   recipientInAllowlist,
   realSendGateMessage,
   allowlistRejectMessage,
@@ -115,7 +116,9 @@ export async function settings(db, lock = false) {
 export function userFaxFeatureActive(config, env = process.env) {
   if (!config.enabled) return false
   if (mockAllowed(env) && config.provider === 'mock') return true
-  return config.provider === 'telnyx' && env.FAX_PROVIDER === 'telnyx'
+  if (config.provider === 'telnyx' && env.FAX_PROVIDER === 'telnyx') return true
+  if (config.provider === 'popbill' && env.FAX_PROVIDER === 'popbill') return true
+  return false
 }
 export async function enqueue(db, row, actor, items, config, load = read) {
   check(
@@ -125,8 +128,8 @@ export async function enqueue(db, row, actor, items, config, load = read) {
     '대상을 확인해 주세요.',
     400,
   )
-  if (config.provider === 'telnyx')
-    check(telnyxRealSendAllowed(config), realSendGateMessage(), 403)
+  if (REAL_FAX_PROVIDERS.includes(config.provider))
+    check(realSendAllowedFor(config), realSendGateMessage(), 403)
   const batch = randomUUID(),
     docs = current(row)
   let requested = 0
@@ -137,7 +140,7 @@ export async function enqueue(db, row, actor, items, config, load = read) {
     check(doc, '최신 통합 PDF를 다시 확인해 주세요.')
     const recipient = number(item.recipient)
     check(recipient, '팩스번호를 확인해 주세요.', 400)
-    if (config.provider === 'telnyx')
+    if (REAL_FAX_PROVIDERS.includes(config.provider))
       check(
         recipientInAllowlist(recipient),
         allowlistRejectMessage(),
@@ -312,43 +315,74 @@ export async function work(pool, resolve = resolveJobPdf) {
         [job.id, result.providerId],
       )
     })
-  return workTelnyx(pool, resolve)
+  const envProvider = process.env.FAX_PROVIDER
+  if (envProvider === 'telnyx' || envProvider === 'popbill')
+    return workRealProvider(pool, resolve, envProvider)
 }
 
-const staleSubmittingReason = 'Telnyx 응답 확인 필요 (자동 재발송 없음)'
+const staleSubmittingReasons = {
+  telnyx: 'Telnyx 응답 확인 필요 (자동 재발송 없음)',
+  popbill: '팝빌 응답 확인 필요 (자동 재발송 없음)',
+}
 
-async function reconcileStaleTelnyxSubmitting(pool) {
+async function reconcileStaleRealSubmitting(pool, providerName) {
+  const reason = staleSubmittingReasons[providerName]
+  if (!reason) return
   await tx(pool, async (db) => {
     const config = await settings(db)
-    if (!config.enabled || !telnyxRealSendAllowed(config)) return
+    if (
+      !config.enabled ||
+      config.provider !== providerName ||
+      !realSendAllowedFor(config)
+    )
+      return
     await db.query(
       `UPDATE fax_jobs SET status='UNKNOWN',reason=$1,updated_at=now()
- WHERE provider='telnyx' AND status='SUBMITTING' AND provider_id IS NULL
+ WHERE provider=$2 AND status='SUBMITTING' AND provider_id IS NULL
  AND updated_at<now()-interval '5 minutes'`,
-      [staleSubmittingReason],
+      [reason, providerName],
     )
   })
 }
 
 export async function workTelnyx(pool, resolve) {
-  await reconcileStaleTelnyxSubmitting(pool)
-  const adapter = providers.get('telnyx')
+  return workRealProvider(pool, resolve, 'telnyx')
+}
+
+export async function workRealProvider(pool, resolve, providerName) {
+  await reconcileStaleRealSubmitting(pool, providerName)
+  const adapter = providers.get(providerName)
   if (!adapter) return
+
+  const pollClause =
+    providerName === 'popbill'
+      ? `(status IN ('ACCEPTED','SENDING','UNKNOWN') AND updated_at<now()-interval '2 minutes')`
+      : `(status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')`
 
   const work = await tx(pool, async (db) => {
     const config = await settings(db, true)
-    if (!config.enabled || !telnyxRealSendAllowed(config)) return null
+    if (
+      !config.enabled ||
+      config.provider !== providerName ||
+      !realSendAllowedFor(config)
+    )
+      return null
     const {
       rows: [job],
     } = await db.query(
-      `SELECT * FROM fax_jobs WHERE provider='telnyx' AND completed_at IS NULL AND (
- (status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')
+      `SELECT * FROM fax_jobs WHERE provider=$1 AND completed_at IS NULL AND (
+ ${pollClause}
  OR status='QUEUED'
 ) ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      [providerName],
     )
     if (!job) return null
     if (job.status !== 'QUEUED') {
-      if (!job.provider_id) return null
+      if (
+        !job.provider_id &&
+        !(providerName === 'popbill' && job.status === 'UNKNOWN')
+      )
+        return null
       return { kind: 'poll', jobId: job.id, snapshot: job }
     }
     const {
@@ -373,6 +407,13 @@ export async function workTelnyx(pool, resolve) {
         [work.jobId],
       )
       if (!job || finalStates.includes(job.status)) return
+      if (polled.receiptNum && !job.provider_id) {
+        await db.query(
+          `UPDATE fax_jobs SET provider_id=$2,updated_at=now() WHERE id=$1 AND provider_id IS NULL`,
+          [job.id, polled.receiptNum],
+        )
+        job.provider_id = polled.receiptNum
+      }
       if (finalStates.includes(polled.status))
         await finish(db, job, polled, {
           providerStatus: polled.providerStatus,
@@ -449,7 +490,11 @@ export async function workTelnyx(pool, resolve) {
       }
       await db.query(
         `UPDATE fax_jobs SET status='UNKNOWN',reason=$2,updated_at=now() WHERE id=$1 AND status='SUBMITTING'`,
-        [claimed.id, staleSubmittingReason],
+        [
+          claimed.id,
+          staleSubmittingReasons[providerName] ??
+            staleSubmittingReasons.telnyx,
+        ],
       )
     })
   }

@@ -4,8 +4,9 @@ import {
   scenarios,
   number,
   providers,
-  telnyxRealSendAllowed,
+  realSendAllowedFor,
   mapTelnyxWebhookEvent,
+  verifyPopbillWebhookAuth,
 } from './provider.js'
 import {
   tx,
@@ -95,7 +96,7 @@ export function registerFax(
         'SELECT id,company,request_id,revision,recipient,pages,sent,status,reason,created_at,completed_at FROM fax_jobs WHERE case_id=$1 AND actor=$2 AND ga_id=$3 ORDER BY created_at DESC',
         [row.id, row.createdBy, row.gaId],
       )
-      const realSend = telnyxRealSendAllowed(config)
+      const realSend = realSendAllowedFor(config)
       return {
         enabled: true,
         realSend,
@@ -128,11 +129,11 @@ export function registerFax(
           config.provider === 'mock' &&
           config.enabled &&
           !config.blocked.includes(String(req.user.id))
-        const telnyxOk =
-          telnyxRealSendAllowed(config) &&
+        const realOk =
+          realSendAllowedFor(config) &&
           config.enabled &&
           !config.blocked.includes(String(req.user.id))
-        check(mockOk || telnyxOk, '발송이 비활성화되어 있습니다.', 403)
+        check(mockOk || realOk, '발송이 비활성화되어 있습니다.', 403)
         const row = await owner(db, req)
         return enqueue(db, row, row.createdBy, req.body.items, config)
       })
@@ -154,35 +155,60 @@ export function registerFax(
  WHERE j.created_at>=($1::date::timestamp AT TIME ZONE 'Asia/Seoul') AND j.created_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Seoul') ORDER BY j.created_at DESC`,
         [req.query.start, req.query.end],
       )
-      const telnyx = providers.get('telnyx')
-      const connectionStatus =
-        config.provider === 'telnyx'
-          ? await telnyx.getConnectionStatus()
+      const active = providers.get(config.provider)
+      let connectionStatus = null
+      if (config.provider === 'telnyx') {
+        const telnyx = providers.get('telnyx')
+        const fromMasked = process.env.TELNYX_FROM_NUMBER
+          ? `…${String(process.env.TELNYX_FROM_NUMBER).replace(/\D/g, '').slice(-4)}`
           : null
+        connectionStatus = {
+          ...(await telnyx.getConnectionStatus()),
+          fromMasked,
+        }
+      } else if (config.provider === 'popbill') {
+        const popbill = providers.get('popbill')
+        const senderMasked = process.env.POPBILL_SENDER_NUMBER
+          ? `…${String(process.env.POPBILL_SENDER_NUMBER).replace(/\D/g, '').slice(-4)}`
+          : null
+        connectionStatus = {
+          ...(await popbill.getConnectionStatus()),
+          senderMasked,
+        }
+      }
       const gates = {
-        envProvider: process.env.FAX_PROVIDER === 'telnyx',
+        envProvider: process.env.FAX_PROVIDER ?? 'mock',
         envRealSend: process.env.FAX_REAL_SEND_ENABLED === 'true',
         configRealSend: config.realSend === true,
-        allRealSend: telnyxRealSendAllowed(config),
+        allRealSend: realSendAllowedFor(config),
+        popbillEnv: {
+          linkId: Boolean(process.env.POPBILL_LINK_ID),
+          secretKey: Boolean(process.env.POPBILL_SECRET_KEY),
+          corpNum: Boolean(
+            /^\d{10}$/.test(process.env.POPBILL_CORP_NUM ?? ''),
+          ),
+          senderNumber: Boolean(process.env.POPBILL_SENDER_NUMBER),
+          userId: Boolean(process.env.POPBILL_USER_ID),
+          webhookApiKey: Boolean(process.env.POPBILL_WEBHOOK_API_KEY),
+          webhookBasic:
+            Boolean(process.env.POPBILL_WEBHOOK_BASIC_USER) &&
+            Boolean(process.env.POPBILL_WEBHOOK_BASIC_PASSWORD),
+          isTest: process.env.POPBILL_IS_TEST !== 'false',
+        },
       }
-      const fromMasked = process.env.TELNYX_FROM_NUMBER
-        ? `…${String(process.env.TELNYX_FROM_NUMBER).replace(/\D/g, '').slice(-4)}`
-        : null
       return {
         config,
         rows,
         scenarios: [...scenarios, 'mixed'],
-        balance: providers.get(config.provider)?.getCapabilities().balance
-          ? await providers.get(config.provider).getBalance()
+        balance: active?.getCapabilities().balance
+          ? await active.getBalance()
           : null,
         simulations: monthlyPreview(rows, config),
         available: mockAllowed() || userFaxFeatureActive(config),
-        real: telnyxRealSendAllowed(config),
+        real: realSendAllowedFor(config),
         providers: [...providers.keys()],
         gates,
-        connectionStatus: connectionStatus
-          ? { ...connectionStatus, fromMasked }
-          : null,
+        connectionStatus,
       }
     }),
   )
@@ -207,7 +233,8 @@ export function registerFax(
         grants = [],
         realSend = false,
       } = req.body
-      const providerOk = provider === 'mock' || provider === 'telnyx'
+      const providerOk =
+        provider === 'mock' || provider === 'telnyx' || provider === 'popbill'
       check(
         providerOk &&
           typeof enabled === 'boolean' &&
@@ -233,7 +260,8 @@ export function registerFax(
       const config = {
         provider,
         enabled,
-        realSend: provider === 'telnyx' ? realSend : false,
+        realSend:
+          provider === 'telnyx' || provider === 'popbill' ? realSend : false,
         scenario: provider === 'mock' ? scenario : 'success',
         unit,
         monthly,
@@ -315,9 +343,15 @@ export function registerFax(
     const out = await handleTelnyxFaxWebhook(pool, req)
     res.status(out.status).json(out.body)
   })
+  router.post('/fax/webhook/popbill', async (req, res) => {
+    const out = await handlePopbillFaxWebhook(pool, req)
+    res.status(out.status).json(out.body)
+  })
   const runWorker =
     process.env.NODE_ENV !== 'test' &&
-    (mockAllowed() || process.env.FAX_PROVIDER === 'telnyx')
+    (mockAllowed() ||
+      process.env.FAX_PROVIDER === 'telnyx' ||
+      process.env.FAX_PROVIDER === 'popbill')
   if (runWorker) {
     const run = async () => {
       try {
@@ -384,6 +418,100 @@ export async function handleTelnyxFaxWebhook(pool, req) {
     return { status: 200, body: { ok: true } }
   } catch {
     return { status: 200, body: { ok: true } }
+  }
+}
+
+/** @param {import('pg').Pool} pool @param {{ body: unknown, get: (name: string) => string | undefined }} req */
+export async function handlePopbillFaxWebhook(pool, req) {
+  const okBody = { result: 'OK' }
+  try {
+    if (!verifyPopbillWebhookAuth(req, process.env))
+      return { status: 401, body: { message: '인증 실패' } }
+    const corpExpected = process.env.POPBILL_CORP_NUM
+    if (!/^\d{10}$/.test(corpExpected ?? ''))
+      return { status: 401, body: { message: '인증 실패' } }
+    const raw = Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(
+          typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}),
+        )
+    let body
+    try {
+      body = JSON.parse(raw.toString('utf8'))
+    } catch {
+      return { status: 400, body: { message: '형식 오류' } }
+    }
+    const headerCorp =
+      req.get('pb-webhook-corpnum') ?? req.get('Pb-Webhook-Corpnum')
+    if (headerCorp && String(headerCorp) !== corpExpected)
+      return { status: 401, body: { message: '인증 실패' } }
+    if (String(body?.corpNum ?? '') !== corpExpected)
+      return { status: 401, body: { message: '인증 실패' } }
+    if (body?.eventType === 'MANUAL') return { status: 200, body: okBody }
+
+    const eventId = req.get('pb-webhook-mid') ?? req.get('Pb-Webhook-MID')
+    const receiptNum = body?.receiptNum ? String(body.receiptNum) : ''
+    const requestNum = body?.requestNum ? String(body.requestNum) : ''
+    if (!receiptNum && !requestNum) return { status: 200, body: okBody }
+
+    const adapter = providers.get('popbill')
+    await tx(pool, async (db) => {
+      if (eventId) {
+        const inserted = await db.query(
+          `INSERT INTO fax_webhook_events(event_id,provider,fax_id,event_type,occurred_at)
+ VALUES($1,'popbill',$2,$3,$4) ON CONFLICT DO NOTHING RETURNING event_id`,
+          [
+            eventId,
+            receiptNum || requestNum,
+            String(body?.eventType ?? 'RESULT'),
+            body?.resultDT ? new Date(body.resultDT) : null,
+          ],
+        )
+        if (!inserted.rows.length) return
+      }
+      let job = null
+      if (receiptNum) {
+        const {
+          rows: [byReceipt],
+        } = await db.query(
+          `SELECT * FROM fax_jobs WHERE provider='popbill' AND provider_id=$1 FOR UPDATE`,
+          [receiptNum],
+        )
+        job = byReceipt
+      }
+      if (!job && requestNum) {
+        const {
+          rows: [byRequest],
+        } = await db.query(
+          `SELECT * FROM fax_jobs WHERE provider='popbill' AND id=$1 AND provider_id IS NULL FOR UPDATE`,
+          [requestNum],
+        )
+        job = byRequest
+        if (job && receiptNum) {
+          await db.query(
+            `UPDATE fax_jobs SET provider_id=$2,updated_at=now() WHERE id=$1 AND provider_id IS NULL`,
+            [job.id, receiptNum],
+          )
+          job.provider_id = receiptNum
+        }
+      }
+      if (!job) return
+      let polled = null
+      try {
+        if (receiptNum) polled = await adapter.getFaxStatus({ ...job, provider_id: receiptNum })
+        else polled = await adapter.getFaxStatus(job)
+      } catch {
+        return
+      }
+      if (!polled) return
+      await finish(db, job, polled, {
+        providerStatus: polled.providerStatus,
+        lastEventAt: body?.resultDT ? new Date(body.resultDT) : null,
+      })
+    })
+    return { status: 200, body: okBody }
+  } catch {
+    return { status: 200, body: okBody }
   }
 }
 

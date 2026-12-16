@@ -1,6 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { TelnyxFaxProvider } from './telnyxProvider.js'
+import { PopbillFaxProvider } from './popbillProvider.js'
 export { toE164, mapTelnyxFailureReason, mapTelnyxWebhookEvent } from './telnyxProvider.js'
+export {
+  mapPopbillFaxResult,
+  verifyPopbillWebhookAuth,
+} from './popbillProvider.js'
 export {
   telnyxRealSendAllowed,
   telnyxUserFeatureVisible,
@@ -8,6 +13,16 @@ export {
   realSendGateMessage,
   allowlistRejectMessage,
 } from './telnyxGates.js'
+export {
+  popbillRealSendAllowed,
+  popbillUserFeatureVisible,
+  popbillEnvReady,
+} from './popbillGates.js'
+export {
+  REAL_FAX_PROVIDERS,
+  realSendAllowedFor,
+  userFeatureVisibleFor,
+} from './realProviderGates.js'
 
 export const scenarios = [
   'success',
@@ -104,4 +119,5 @@ export class MockFaxProvider {
 export const providers = new Map([
   ['mock', new MockFaxProvider()],
   ['telnyx', new TelnyxFaxProvider()],
+  ['popbill', new PopbillFaxProvider()],
 ])
