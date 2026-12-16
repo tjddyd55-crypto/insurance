@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { emitFocusDebug } from '../../lib/focusDebug'
 import './search-picker-anchor.css'
@@ -57,11 +57,13 @@ export function BaseDialog({
 }: BaseDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const openRef = useRef(open)
-  openRef.current = open
   const onEscapeRequestRef = useRef(onEscapeRequest)
-  onEscapeRequestRef.current = onEscapeRequest
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  useLayoutEffect(() => {
+    openRef.current = open
+    onEscapeRequestRef.current = onEscapeRequest
+    onCloseRef.current = onClose
+  }, [open, onEscapeRequest, onClose])
   const historyBackArmedRef = useRef(false)
 
   const panelSizingClasses =

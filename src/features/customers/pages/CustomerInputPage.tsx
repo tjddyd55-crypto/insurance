@@ -75,7 +75,8 @@ export default function CustomerInputPage({ inviteRegistrationFlow = false }: Pr
       if (!prev[localId]) {
         return prev
       }
-      const { [localId]: _removed, ...rest } = prev
+      const rest = { ...prev }
+      delete rest[localId]
       return rest
     })
   }, [])

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../../../auth/AuthProvider'
 import { fetchSmsDeviceContactLabels } from '../../api/smsBulkRecipientsApi'
 import { createPortal } from 'react-dom'
@@ -831,7 +831,9 @@ export default function SmsBulkRecipientWorkspace({
 
 function SmsBulkToast({ message, revision, onDismiss }: { message: string | null; revision: number; onDismiss: () => void }) {
   const dismissRef = useRef(onDismiss)
-  dismissRef.current = onDismiss
+  useLayoutEffect(() => {
+    dismissRef.current = onDismiss
+  }, [onDismiss])
   useEffect(() => {
     if (!message) return
     const timer = window.setTimeout(() => dismissRef.current(), 1800)
