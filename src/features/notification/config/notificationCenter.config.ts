@@ -5,10 +5,10 @@ export type NotificationSectionConfig = {
   type: Exclude<NotificationListType, 'all'>
   title: string
   dateColumnLabel: string
-  sectionClass: 'age' | 'car' | 'claim' | 'special' | 'consultation'
+  sectionClass: 'age' | 'car' | 'claim' | 'special' | 'consultation' | 'fax'
 }
 
-const SECTION_CLASSES = ['age', 'car', 'claim', 'special', 'consultation'] as const
+const SECTION_CLASSES = ['age', 'car', 'claim', 'special', 'consultation', 'fax'] as const
 
 function isSectionClass(value: string): value is NotificationSectionConfig['sectionClass'] {
   return SECTION_CLASSES.some((item) => item === value)
@@ -20,6 +20,7 @@ const CENTER_NOTIFICATION_TYPES: Record<Exclude<NotificationListType, 'all'>, tr
   special_date: true,
   claim_request_received: true,
   advisor_consultation_lead: true,
+  fax_send_failed: true,
 }
 
 function isCenterNotificationType(value: string): value is Exclude<NotificationListType, 'all'> {

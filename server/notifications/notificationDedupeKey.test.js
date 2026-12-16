@@ -46,6 +46,23 @@ test('CASE1 same user lead A and lead B both survive startup cleanup', () => {
   assert.notEqual(getNotificationDedupeKey(rows[0]), getNotificationDedupeKey(rows[1]))
 })
 
+test('CASE1b two fax job failures for the same user both survive startup cleanup', () => {
+  const rows = [
+    row({
+      id: 21,
+      type: USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+      reference_id: 'case:9:job:aaa-bbb',
+    }),
+    row({
+      id: 22,
+      type: USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+      reference_id: 'case:9:job:ccc-ddd',
+    }),
+  ]
+  assert.deepEqual(keptIds(rows), [21, 22])
+  assert.notEqual(getNotificationDedupeKey(rows[0]), getNotificationDedupeKey(rows[1]))
+})
+
 test('CASE2 duplicate rows for the same lead collapse to the oldest id', () => {
   const rows = [
     row({
@@ -60,6 +77,22 @@ test('CASE2 duplicate rows for the same lead collapse to the oldest id', () => {
     }),
   ]
   assert.deepEqual(keptIds(rows), [10])
+})
+
+test('CASE2b duplicate fax rows for the same job collapse to the oldest id', () => {
+  const rows = [
+    row({
+      id: 31,
+      type: USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+      reference_id: 'case:9:job:aaa-bbb',
+    }),
+    row({
+      id: 30,
+      type: USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+      reference_id: 'case:9:job:aaa-bbb',
+    }),
+  ]
+  assert.deepEqual(keptIds(rows), [30])
 })
 
 test('CASE3 insurance age duplicates keep the previous identity and the oldest row', () => {
@@ -156,6 +189,7 @@ test('startup cleanup SQL keeps the legacy key and adds the lead reference discr
   assert.match(sql, /COALESCE\(dup\.claim_request_id, -1\) = COALESCE\(keep\.claim_request_id, -1\)/)
   assert.doesNotMatch(sql, /special_date_id/)
   assert.match(sql, /advisor_consultation_lead/)
+  assert.match(sql, /fax_send_failed/)
   assert.match(sql, /COALESCE\(dup\.reference_id, ''\)/)
   assert.match(sql, /COALESCE\(keep\.reference_id, ''\)/)
 

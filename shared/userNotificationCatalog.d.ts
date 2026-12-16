@@ -6,6 +6,7 @@ export const USER_NOTIFICATION_TYPES: {
   readonly CUSTOMER_CREATED: 'customer_created'
   readonly NEWSLETTER_PUBLISHED: 'newsletter_published'
   readonly ADVISOR_CONSULTATION_LEAD: 'advisor_consultation_lead'
+  readonly FAX_SEND_FAILED: 'fax_send_failed'
 }
 
 export const USER_NOTIFICATION_TYPE_LABELS: Record<string, string>
@@ -21,7 +22,7 @@ export type UserNotificationCenterSection = {
   dedupe: 'legacy' | 'reference'
   primaryText: 'customer_name' | 'message'
   referenceDate: 'target_date' | 'created_at'
-  navigate: 'customer' | 'consultation_lead'
+  navigate: 'customer' | 'consultation_lead' | 'claim_case'
 }
 
 export const USER_NOTIFICATION_CENTER_SECTIONS: readonly UserNotificationCenterSection[]
@@ -30,7 +31,11 @@ export function assertNotificationTypeToken(type: string): string
 
 export function notificationBadgeLabel(type: string): string
 
-export function notificationNavigateKind(type: string): 'consultation_lead' | 'customer'
+export function buildFaxSendFailedReferenceId(caseId: number, jobId: string): string
+
+export function parseFaxSendFailedCaseId(referenceId?: string | null): number | null
+
+export function notificationNavigateKind(type: string): 'consultation_lead' | 'customer' | 'claim_case'
 
 export function notificationUsesCreatedAtReference(type: string | undefined): boolean
 
