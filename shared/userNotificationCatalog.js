@@ -13,6 +13,7 @@ export const USER_NOTIFICATION_TYPES = {
   CUSTOMER_CREATED: 'customer_created',
   NEWSLETTER_PUBLISHED: 'newsletter_published',
   ADVISOR_CONSULTATION_LEAD: 'advisor_consultation_lead',
+  FAX_SEND_FAILED: 'fax_send_failed',
 }
 
 export const USER_NOTIFICATION_TYPE_LABELS = {
@@ -23,6 +24,7 @@ export const USER_NOTIFICATION_TYPE_LABELS = {
   [USER_NOTIFICATION_TYPES.CUSTOMER_CREATED]: '신규 고객',
   [USER_NOTIFICATION_TYPES.NEWSLETTER_PUBLISHED]: '소식지',
   [USER_NOTIFICATION_TYPES.ADVISOR_CONSULTATION_LEAD]: '상담 신청',
+  [USER_NOTIFICATION_TYPES.FAX_SEND_FAILED]: '팩스 발송 실패',
 }
 
 /**
@@ -107,6 +109,19 @@ export const USER_NOTIFICATION_CENTER_SECTIONS = [
     referenceDate: 'created_at',
     navigate: 'consultation_lead',
   },
+  {
+    type: USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+    title: '팩스 발송 실패',
+    badgeLabel: '팩스',
+    dateColumnLabel: '발생일',
+    sectionClass: 'fax',
+    activeRule: 'always',
+    settingKey: null,
+    dedupe: 'reference',
+    primaryText: 'message',
+    referenceDate: 'created_at',
+    navigate: 'claim_case',
+  },
 ]
 
 const TYPE_TOKEN = /^[a-z0-9_]+$/
@@ -124,12 +139,31 @@ export function assertNotificationTypeToken(type) {
 }
 
 export function notificationBadgeLabel(type) {
-  return findCenterSection(type)?.badgeLabel ?? ''
+  const fromSection = findCenterSection(type)?.badgeLabel
+  if (fromSection) return fromSection
+  return USER_NOTIFICATION_TYPE_LABELS[type] ?? ''
+}
+
+/**
+ * @param {number} caseId
+ * @param {string} jobId
+ */
+export function buildFaxSendFailedReferenceId(caseId, jobId) {
+  return `case:${caseId}:job:${jobId}`
+}
+
+export function parseFaxSendFailedCaseId(referenceId) {
+  const m = String(referenceId ?? '').match(/^case:(\d+):job:/)
+  if (!m) return null
+  const n = Number(m[1])
+  return Number.isInteger(n) && n > 0 ? n : null
 }
 
 export function notificationNavigateKind(type) {
   const kind = findCenterSection(type)?.navigate
-  return kind === 'consultation_lead' ? 'consultation_lead' : 'customer'
+  if (kind === 'consultation_lead') return 'consultation_lead'
+  if (kind === 'claim_case') return 'claim_case'
+  return 'customer'
 }
 
 export function notificationUsesCreatedAtReference(type) {
@@ -159,6 +193,11 @@ export function buildAdvisorConsultationLeadNotificationMessage(visitorName) {
  * message 가 없으면 신청 시점과 같은 문장으로 폴백한다.
  */
 export function formatNotificationPrimaryText(row) {
+  const type = row?.type
+  if (type === USER_NOTIFICATION_TYPES.FAX_SEND_FAILED) {
+    const message = String(row?.message ?? '').trim()
+    return message || USER_NOTIFICATION_TYPE_LABELS[type] || '팩스 발송 실패'
+  }
   const section = findCenterSection(row?.type)
   if (section?.primaryText === 'message') {
     const message = String(row?.message ?? '').trim()

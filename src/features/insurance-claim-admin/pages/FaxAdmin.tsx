@@ -18,6 +18,7 @@ type Config = {
   sender: string
   scenario: string
   provider: string
+  realSend?: boolean
 }
 type Row = {
   id: string
@@ -34,7 +35,18 @@ type Row = {
   confirmed: string | null
   provider: string
 }
+type GaTotal = {
+  gaId: number
+  jobs: number
+  success: number
+  failed: number
+  pages: number
+  sent: number
+  estimated: string
+}
 type ResponseData = {
+  gaTotals?: GaTotal[]
+  gaFilter?: number | null
   balance: string | null
   simulations: {
     month: string
@@ -49,6 +61,22 @@ type ResponseData = {
   available: boolean
   scenarios: string[]
   providers: string[]
+  real?: boolean
+  gates?: {
+    envProvider: string
+    envRealSend: boolean
+    configRealSend: boolean
+    allRealSend: boolean
+  }
+  connectionStatus?: {
+    presence: Record<string, boolean>
+    fromNumberConfigured: boolean
+    fromMasked?: string | null
+    applicationActive: boolean | 'unavailable'
+    krWhitelisted: boolean | 'unavailable'
+    balance: string
+    applicationName: string | null
+  } | null
 }
 const fields = {
   price: '모의 장당 이용료(원)',
@@ -87,6 +115,7 @@ export default function FaxAdmin() {
   const today = day(new Date())
   const [start, setStart] = useState(today.slice(0, 8) + '01'),
     [end, setEnd] = useState(today)
+  const [gaId, setGaId] = useState('')
   const [term, search] = useState(''),
     [message, notify] = useState('')
   const [data, set] = useState<ResponseData>(),
@@ -95,7 +124,11 @@ export default function FaxAdmin() {
     let ignore = false
     if (token && start && end)
       apiRequest<ResponseData>(
-        '/api/admin/fax?start=' + start + '&end=' + end,
+        '/api/admin/fax?start=' +
+          start +
+          '&end=' +
+          end +
+          (gaId.trim() ? '&gaId=' + encodeURIComponent(gaId.trim()) : ''),
         { token },
       )
         .then((result) => {
@@ -107,7 +140,7 @@ export default function FaxAdmin() {
     return () => {
       ignore = true
     }
-  }, [token, start, end, rev])
+  }, [token, start, end, gaId, rev])
   const cfg = data?.config
   if (!cfg || !data) return <p>{message || '조회 중…'}</p>
   const change = (patch: Partial<Config>) =>
@@ -119,12 +152,52 @@ export default function FaxAdmin() {
   )
   return (
     <section className="grid gap-4 p-4">
-      <h2>팩스관리 · 실발송 OFF</h2>
+      <h2>팩스관리 · 실발송 {data.real ? 'ON' : 'OFF'}</h2>
       <strong>
-        모의 발송 현황 ·{' '}
-        {data.available && cfg.enabled ? '모의 연결 가능' : '비활성화'} · 실제
+        {data.real
+          ? `${cfg.provider} 실발송 가능`
+          : '모의/대기'}{' '}
+        ·{' '}
+        {data.available && cfg.enabled ? '기능 활성' : '비활성화'} · 사용자
         과금 없음
       </strong>
+      {data.gates ? (
+        <p className="text-sm">
+          환경 게이트 · FAX_PROVIDER={data.gates.envProvider} ·
+          FAX_REAL_SEND=
+          {data.gates.envRealSend ? 'true' : 'false'} · 설정 realSend=
+          {data.gates.configRealSend ? 'on' : 'off'} · 종합=
+          {data.gates.allRealSend ? '발송 가능' : '차단'}
+        </p>
+      ) : null}
+      {data.connectionStatus ? (
+        <div className="text-sm grid gap-1 border border-[var(--border-default)] p-3 rounded bg-[var(--bg-surface)]">
+          <p>Telnyx 연결 상태</p>
+          <p>
+            API 키 {data.connectionStatus.presence.apiKey ? '설정됨' : '없음'} ·
+            connection {data.connectionStatus.presence.connectionId ? '있음' : '없음'}{' '}
+            · 발신번호{' '}
+            {data.connectionStatus.fromNumberConfigured
+              ? data.connectionStatus.fromMasked
+              : '미설정'}
+          </p>
+          <p>
+            앱 활성{' '}
+            {data.connectionStatus.applicationActive === 'unavailable'
+              ? 'unavailable'
+              : data.connectionStatus.applicationActive
+                ? 'yes'
+                : 'no'}
+            {' · KR 허용 '}
+            {data.connectionStatus.krWhitelisted === 'unavailable'
+              ? 'unavailable'
+              : data.connectionStatus.krWhitelisted
+                ? 'yes'
+                : 'no'}
+          </p>
+          <p>잔액 · {data.connectionStatus.balance}</p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <FormButton
           onClick={() => {
@@ -166,7 +239,25 @@ export default function FaxAdmin() {
           onChange={(e) => setEnd(e.target.value)}
         />
         <FormButton onClick={() => refresh(rev + 1)}>새로고침</FormButton>
+        <FormInput
+          aria-label="GA ID 필터"
+          placeholder="GA ID (전체는 비움)"
+          value={gaId}
+          onChange={(e) => setGaId(e.target.value.replace(/\D/g, ''))}
+          className="max-w-[10rem]"
+        />
       </div>
+      {data.gaTotals?.length ? (
+        <div className="text-sm grid gap-1 border border-[var(--border-default)] p-3 rounded bg-[var(--bg-surface)]">
+          <p>GA별 집계 (선택 기간)</p>
+          {data.gaTotals.map((g) => (
+            <p key={g.gaId}>
+              GA {g.gaId} · {g.jobs}건 · 성공 {g.success} · 실패 {g.failed} ·{' '}
+              {g.pages}쪽 요청 · {g.sent}쪽 전송 · 예상 {g.estimated}원
+            </p>
+          ))}
+        </div>
+      ) : null}
       <FormInput
         placeholder="보험회사, 사용자, GA, 청구번호, 상태"
         value={term}
@@ -294,8 +385,18 @@ export default function FaxAdmin() {
           checked={cfg.enabled}
           onChange={(e) => change({ enabled: e.target.checked })}
         />{' '}
-        테스트 환경 사용
+        팩스 기능 사용
       </label>
+      {cfg.provider === 'telnyx' || cfg.provider === 'popbill' ? (
+        <label>
+          <input
+            type="checkbox"
+            checked={cfg.realSend === true}
+            onChange={(e) => change({ realSend: e.target.checked })}
+          />{' '}
+          실발송 (환경 변수 게이트 추가 필요)
+        </label>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
           공급업체

@@ -1521,7 +1521,19 @@ app.use(
     credentials: true,
   }),
 )
-app.use(express.json({ limit: '12mb' }))
+const telnyxFaxWebhookRaw = express.raw({ type: '*/*', limit: '1mb' })
+const jsonBodyParser = express.json({ limit: '12mb' })
+app.use((req, res, next) => {
+  const url = req.originalUrl?.split('?')[0] ?? ''
+  if (
+    url === '/api/fax/webhook/telnyx' ||
+    url === '/backend/fax/webhook/telnyx' ||
+    url === '/api/fax/webhook/popbill' ||
+    url === '/backend/fax/webhook/popbill'
+  )
+    return telnyxFaxWebhookRaw(req, res, next)
+  return jsonBodyParser(req, res, next)
+})
 
 const apiRouter = express.Router()
 

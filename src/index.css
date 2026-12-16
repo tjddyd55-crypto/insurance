@@ -5725,6 +5725,15 @@ div.cta-button.customers-page__action-btn[role='button']{
   color: var(--text-primary);
 }
 
+.notification-section--fax .notification-section__banner{
+  background: var(--hint-bg);
+  border-bottom-color: var(--hint-border);
+}
+
+.notification-section--fax .notification-section__title{
+  color: var(--hint-text);
+}
+
 .notification-settings-modal__body{
   display: grid;
   gap: 14px;

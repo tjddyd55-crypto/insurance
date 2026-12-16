@@ -1,4 +1,51 @@
+/**
+ * 팩스 프로바이더 중립 계약 (job 행: provider + provider_id 유지)
+ *
+ * - sendFax({ id, recipient, bytes }) — recipient 는 국내 숫자만
+ *   → { providerId, status: 'ACCEPTED', providerStatus? }
+ * - getFaxStatus(job) → {
+ *     status: QUEUED|ACCEPTED|SENDING|SUCCESS|PARTIAL_SUCCESS|FAILED|CANCELED|UNKNOWN,
+ *     sent, reason?, providerStatus?, receiptNum?,
+ *   }
+ * - 거부 오류: err.faxHttpStatus (4xx). 일시 오류: err.faxTransient === true
+ * - getCapabilities / normalizeStatus / estimateCost / getBalance 는 프로바이더별
+ */
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { TelnyxFaxProvider } from './telnyxProvider.js'
+import { PopbillFaxProvider } from './popbillProvider.js'
+import { LguplusFaxProvider } from './lguplusProvider.js'
+export { toE164, mapTelnyxFailureReason, mapTelnyxWebhookEvent } from './telnyxProvider.js'
+export {
+  mapPopbillFaxResult,
+  parsePopbillKstDateTime,
+  verifyPopbillWebhookAuth,
+} from './popbillProvider.js'
+export {
+  telnyxRealSendAllowed,
+  telnyxUserFeatureVisible,
+  recipientInAllowlist,
+  realSendGateMessage,
+  allowlistRejectMessage,
+} from './telnyxGates.js'
+export {
+  popbillRealSendAllowed,
+  popbillUserFeatureVisible,
+  popbillEnvReady,
+} from './popbillGates.js'
+export {
+  KNOWN_FAX_PROVIDERS,
+  REAL_FAX_PROVIDERS,
+  STUB_FAX_PROVIDERS,
+  isKnownFaxProvider,
+  realSendAllowedFor,
+  userFeatureVisibleFor,
+} from './realProviderGates.js'
+export {
+  lguplusRealSendAllowed,
+  lguplusUserFeatureVisible,
+  lguplusEnvReady,
+} from './lguplusGates.js'
+export { mapLguplusFaxResult, LGFAX_MAX_BYTES } from './lguplusProvider.js'
 
 export const scenarios = [
   'success',
@@ -12,6 +59,7 @@ export const scenarios = [
   'balance',
   'cancel',
   'restart',
+  'transient_busy',
 ]
 export function mockAllowed(env = process.env) {
   const stage = env.RAILWAY_ENVIRONMENT_NAME?.toLowerCase()
@@ -24,17 +72,8 @@ export function mockAllowed(env = process.env) {
     env.FAX_REAL_SEND_ENABLED !== 'true'
   )
 }
-export function number(raw) {
-  const normalized = String(raw ?? '')
-    .replace(/[\s-]/g, '')
-    .replace(/^\+82\(0\)/, '0')
-    .replace(/^\+82/, '0')
-  return /^(?:02\d{7,8}|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4]|70)\d{7,8}|050\d{8,9})$/.test(
-    normalized,
-  )
-    ? normalized
-    : null
-}
+export { number } from './faxPhone.js'
+import { number } from './faxPhone.js'
 export const finalStates = ['SUCCESS', 'FAILED', 'PARTIAL_SUCCESS', 'CANCELED']
 export class MockFaxProvider {
   getCapabilities() {
@@ -47,7 +86,9 @@ export class MockFaxProvider {
     return (BigInt(pages) * BigInt(unit)).toString()
   }
   normalizeStatus(value) {
-    return [...finalStates, 'ACCEPTED', 'SENDING'].includes(value)
+    return [...finalStates, 'ACCEPTED', 'SENDING', 'SUBMITTING', 'QUEUED'].includes(
+      value,
+    )
       ? value
       : 'UNKNOWN'
   }
@@ -84,18 +125,27 @@ export class MockFaxProvider {
       }
     if (['success', 'delay'].includes(scenario))
       return { status: 'SUCCESS', sent: pages }
+    const transient = scenario === 'busy' || scenario === 'transient_busy'
     return {
       status: 'FAILED',
       sent: 0,
+      transient,
       reason:
         {
           invalid: '번호 오류',
           unavailable: '수신 불가',
           busy: '통화 중',
+          transient_busy: '통화 중',
           api_error: '요청 실패',
           balance: '잔액 부족',
         }[scenario] ?? '전송 실패',
     }
   }
 }
-export const providers = new Map([['mock', new MockFaxProvider()]])
+
+export const providers = new Map([
+  ['mock', new MockFaxProvider()],
+  ['telnyx', new TelnyxFaxProvider()],
+  ['popbill', new PopbillFaxProvider()],
+  ['lguplus', new LguplusFaxProvider()],
+])

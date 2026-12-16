@@ -14,6 +14,17 @@ export async function ensureFaxSchema(db) {
     `CREATE INDEX IF NOT EXISTS fax_jobs_owner ON fax_jobs(ga_id,actor,case_id,created_at)`,
     `CREATE INDEX IF NOT EXISTS fax_jobs_pending ON fax_jobs(status,updated_at) WHERE completed_at IS NULL`,
     `CREATE TABLE IF NOT EXISTS fax_ledger(job uuid PRIMARY KEY REFERENCES fax_jobs(id),sent int NOT NULL,billable int NOT NULL,estimated numeric(24,0) NOT NULL,confirmed numeric(24,0),user_charge numeric(24,0) NOT NULL DEFAULT 0,created_at timestamptz DEFAULT now())`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS provider_status text`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS billing_status text DEFAULT 'UNCONFIRMED'`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS last_event_at timestamptz`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS retry_of uuid`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS auto_retry int NOT NULL DEFAULT 0`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS next_retry_at timestamptz`,
+    `ALTER TABLE fax_jobs ADD COLUMN IF NOT EXISTS failure_notified_at timestamptz`,
+    `CREATE INDEX IF NOT EXISTS fax_jobs_next_retry ON fax_jobs(next_retry_at) WHERE status='QUEUED' AND next_retry_at IS NOT NULL`,
+    `CREATE TABLE IF NOT EXISTS fax_webhook_events(
+ event_id text PRIMARY KEY,provider text NOT NULL,fax_id text NOT NULL,event_type text NOT NULL,
+ occurred_at timestamptz,received_at timestamptz NOT NULL DEFAULT now())`,
   ])
     await db.query(sql)
 }
