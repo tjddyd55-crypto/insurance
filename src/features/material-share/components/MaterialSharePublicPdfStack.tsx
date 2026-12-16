@@ -1,35 +1,17 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getDocument, type PDFDocumentProxy, type PDFDocumentLoadingTask } from 'pdfjs-dist'
 
-import FormButton from '../../../components/form/FormButton'
 import { resolveAbsoluteApiUrl } from '../../../lib/apiClient'
 import { getPdfJsCmapAndStandardFontUrls } from '../../../lib/pdfjs/pdfDocumentInitParams'
 import { setupPdfWorker } from '../../../lib/pdfjs/setupWorker'
-import {
-  pinchScaleFromDistances,
-  pointerDistance,
-} from '../../insurance-claim/utils/claimDocumentViewerMath'
 import { copyPdfBytesForPdfJs } from '../../pdf-engine/lib/pdfArrayBuffer'
+import { createMaterialSharePublicPdfRenderQueue } from '../lib/materialSharePublicPdfRenderQueue'
 
 setupPdfWorker()
 
 type Props = {
   pdfUrl: string
   title: string
-}
-
-const MIN_ZOOM = 1
-const MAX_ZOOM = 3
-
-function clampMaterialShareZoom(scale: number): number {
-  if (!Number.isFinite(scale)) return 1
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale))
 }
 
 export async function fetchMaterialSharePdfBytes(pdfUrl: string): Promise<Uint8Array> {
@@ -43,13 +25,10 @@ export async function fetchMaterialSharePdfBytes(pdfUrl: string): Promise<Uint8A
 
 export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
-  const [zoom, setZoom] = useState(1)
   const [error, setError] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map())
-  const renderTasksRef = useRef<Set<{ cancel: () => void }>>(new Set())
-  const pinchRef = useRef<{ d0: number; baseZoom: number } | null>(null)
-  const activePointersRef = useRef(new Map<number, { x: number; y: number }>())
+  const renderQueueRef = useRef(createMaterialSharePublicPdfRenderQueue())
 
   useEffect(() => {
     let cancelled = false
@@ -59,16 +38,7 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
     setDoc(null)
     setError('')
 
-    const cancelRenderTasks = () => {
-      for (const task of renderTasksRef.current) {
-        try {
-          task.cancel()
-        } catch {
-          /* ignore */
-        }
-      }
-      renderTasksRef.current.clear()
-    }
+    renderQueueRef.current.cancelAll()
 
     void (async () => {
       try {
@@ -96,7 +66,7 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
 
     return () => {
       cancelled = true
-      cancelRenderTasks()
+      renderQueueRef.current.cancelAll()
       if (activeDoc) {
         void activeDoc.destroy()
         activeDoc = null
@@ -109,34 +79,39 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
   }, [pdfUrl])
 
   const renderPage = useCallback(
-    async (pageNum: number) => {
-      if (!doc || !containerRef.current) return
-      const canvas = canvasRefs.current.get(pageNum)
-      if (!canvas) return
-      const page = await doc.getPage(pageNum)
-      const containerWidth = containerRef.current.clientWidth || 320
-      const baseViewport = page.getViewport({ scale: 1 })
-      const scale =
-        (containerWidth / baseViewport.width) * zoom * Math.min(window.devicePixelRatio || 1, 2)
-      const viewport = page.getViewport({ scale })
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      canvas.width = Math.floor(viewport.width)
-      canvas.height = Math.floor(viewport.height)
-      canvas.style.width = '100%'
-      canvas.style.height = 'auto'
-      const task = page.render({ canvasContext: ctx, viewport, canvas })
-      renderTasksRef.current.add(task)
-      try {
-        await task.promise
-      } catch {
-        /* cancelled render */
-      } finally {
-        renderTasksRef.current.delete(task)
-      }
+    (pageNum: number) => {
+      void renderQueueRef.current.enqueue(pageNum, async (isCurrent) => {
+        if (!isCurrent() || !doc || !containerRef.current) return null
+        const canvas = canvasRefs.current.get(pageNum)
+        if (!canvas) return null
+        const page = await doc.getPage(pageNum)
+        if (!isCurrent() || !containerRef.current) return null
+        const containerWidth = containerRef.current.clientWidth || 320
+        const baseViewport = page.getViewport({ scale: 1 })
+        const scale =
+          (containerWidth / baseViewport.width) * Math.min(window.devicePixelRatio || 1, 2)
+        const viewport = page.getViewport({ scale })
+        const ctx = canvas.getContext('2d')
+        if (!ctx || !isCurrent()) return null
+        canvas.width = Math.floor(viewport.width)
+        canvas.height = Math.floor(viewport.height)
+        canvas.style.width = '100%'
+        canvas.style.height = 'auto'
+        return page.render({ canvasContext: ctx, viewport, canvas })
+      })
     },
-    [doc, zoom],
+    [doc],
   )
+
+  const renderVisiblePages = useCallback(() => {
+    if (!doc) return
+    for (let i = 1; i <= doc.numPages; i += 1) {
+      const el = canvasRefs.current.get(i)
+      if (el && el.getBoundingClientRect().height > 0) {
+        void renderPage(i)
+      }
+    }
+  }, [doc, renderPage])
 
   useEffect(() => {
     if (!doc) return
@@ -156,49 +131,25 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
       if (el) observer.observe(el)
     }
     return () => observer.disconnect()
-  }, [doc, renderPage, zoom])
+  }, [doc, renderPage])
 
   useEffect(() => {
-    if (!doc) return
-    for (let i = 1; i <= doc.numPages; i += 1) {
-      const el = canvasRefs.current.get(i)
-      if (el && el.getBoundingClientRect().height > 0) {
-        void renderPage(i)
-      }
+    if (!doc || !containerRef.current) return
+    renderPage(1)
+    renderVisiblePages()
+    const ro = new ResizeObserver(() => {
+      renderVisiblePages()
+    })
+    ro.observe(containerRef.current)
+    const onOrientation = () => {
+      renderVisiblePages()
     }
-  }, [doc, zoom, renderPage])
-
-  const syncPinchFromActivePointers = useCallback(() => {
-    const map = activePointersRef.current
-    if (map.size !== 2 || !pinchRef.current) return
-    const pts = [...map.values()]
-    const d = pointerDistance(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
-    const next = pinchScaleFromDistances(pinchRef.current.d0, d, pinchRef.current.baseZoom)
-    setZoom(clampMaterialShareZoom(next))
-  }, [])
-
-  const handlePointerDown = (e: ReactPointerEvent) => {
-    const map = activePointersRef.current
-    map.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    e.currentTarget.setPointerCapture(e.pointerId)
-    if (map.size === 2) {
-      const pts = [...map.values()]
-      const d0 = pointerDistance(pts[0].x, pts[0].y, pts[1].x, pts[1].y)
-      pinchRef.current = { d0, baseZoom: zoom }
+    window.addEventListener('orientationchange', onOrientation)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('orientationchange', onOrientation)
     }
-  }
-
-  const handlePointerMove = (e: ReactPointerEvent) => {
-    const map = activePointersRef.current
-    if (!map.has(e.pointerId)) return
-    map.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (map.size === 2) syncPinchFromActivePointers()
-  }
-
-  const handlePointerUp = (e: ReactPointerEvent) => {
-    activePointersRef.current.delete(e.pointerId)
-    if (activePointersRef.current.size < 2) pinchRef.current = null
-  }
+  }, [doc, renderPage, renderVisiblePages])
 
   if (error) {
     return <p className="material-share-public-status">{error}</p>
@@ -208,33 +159,7 @@ export function MaterialSharePublicPdfStack({ pdfUrl, title }: Props) {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="material-share-public-pdf-stack"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-    >
-      <div className="material-share-public-pdf-zoom">
-        <FormButton
-          variant="secondary"
-          size="sm"
-          disabled={zoom <= MIN_ZOOM}
-          onClick={() => setZoom((z) => clampMaterialShareZoom(Math.round((z - 0.25) * 100) / 100))}
-        >
-          −
-        </FormButton>
-        <span className="text-sm self-center">{Math.round(zoom * 100)}%</span>
-        <FormButton
-          variant="secondary"
-          size="sm"
-          disabled={zoom >= MAX_ZOOM}
-          onClick={() => setZoom((z) => clampMaterialShareZoom(Math.round((z + 0.25) * 100) / 100))}
-        >
-          +
-        </FormButton>
-      </div>
+    <div ref={containerRef} className="material-share-public-pdf-stack">
       {Array.from({ length: doc.numPages }, (_, i) => {
         const pageNum = i + 1
         return (
