@@ -1,4 +1,5 @@
 import {ensureFaxSchema} from './fax/schema.js'
+import { ensureLguplusFaxSchema } from './fax/lguplusSchema.js'
 import { ensureScheduleViewPrefsTable } from './apis/registerScheduleViewPrefsApi.js'
 import bcrypt from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
@@ -6885,6 +6886,9 @@ export async function ensureInsuranceClaimCompanySchema(executor) {
   })
 
   await ensureFaxSchema(executor)
+  if (process.env.LGFAX_SCHEMA_ENABLED === 'true') {
+    await ensureLguplusFaxSchema(executor)
+  }
   await executor.query(`
     CREATE TABLE IF NOT EXISTS insurance_claim_cases (
       id SERIAL PRIMARY KEY,

@@ -1,6 +1,23 @@
+/** @param {Record<string, string | undefined>} env */
+export function lguplusEnvReady(env = process.env) {
+  return (
+    env.FAX_FEATURE_ENABLED !== 'false' &&
+    env.FAX_PROVIDER === 'lguplus' &&
+    Boolean(env.LGFAX_DOC_DIR) &&
+    env.LGFAX_SCHEMA_ENABLED === 'true'
+  )
+}
+
 /** @param {{ provider?: string, realSend?: boolean, enabled?: boolean }} config @param {Record<string, string | undefined>} env */
-export function lguplusRealSendAllowed(_config, _env = process.env) {
-  return false
+export function lguplusRealSendAllowed(config, env = process.env) {
+  return (
+    config?.provider === 'lguplus' &&
+    config?.realSend === true &&
+    env.FAX_PROVIDER === 'lguplus' &&
+    env.FAX_REAL_SEND_ENABLED === 'true' &&
+    Boolean(env.LGFAX_DOC_DIR) &&
+    env.LGFAX_SCHEMA_ENABLED === 'true'
+  )
 }
 
 function mockDevAllowed(env = process.env) {
