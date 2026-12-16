@@ -44,6 +44,16 @@ function clampSent(sent, pages) {
   return Math.max(0, Math.min(pages, Math.floor(n)))
 }
 
+/** Popbill resultDT/eventDT: yyyyMMddHHmmss in KST (+09:00) */
+export function parsePopbillKstDateTime(value) {
+  if (value == null || value === '') return null
+  const s = String(value).trim()
+  if (!/^\d{14}$/.test(s)) return null
+  const iso = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:${s.slice(12, 14)}+09:00`
+  const dt = new Date(iso)
+  return Number.isNaN(dt.getTime()) ? null : dt
+}
+
 function conversionReason() {
   return 'PDF를 팩스로 변환하지 못했습니다.'
 }
@@ -77,13 +87,7 @@ export function mapPopbillFaxResult(entry, jobPages) {
     return { status: 'UNKNOWN', sent: 0, providerStatus: String(state) }
 
   if (result === 100) {
-    if (pages > 0 && successPageCnt >= pages)
-      return {
-        status: 'SUCCESS',
-        sent: pages,
-        providerStatus: '100',
-      }
-    if (successPageCnt > 0 && pages > 0 && successPageCnt < pages)
+    if (pages > 0 && successPageCnt > 0 && successPageCnt < pages)
       return {
         status: 'PARTIAL_SUCCESS',
         sent: successPageCnt,
@@ -92,9 +96,8 @@ export function mapPopbillFaxResult(entry, jobPages) {
       }
     if (pages > 0)
       return {
-        status: 'FAILED',
-        sent: 0,
-        reason: '전송 결과를 확인하지 못했습니다.',
+        status: 'SUCCESS',
+        sent: pages,
         providerStatus: '100',
       }
     return { status: 'SUCCESS', sent: 0, providerStatus: '100' }
@@ -154,11 +157,11 @@ function pickFaxResult(rows, { receiptNum, requestNum }) {
   if (!Array.isArray(rows) || !rows.length) return null
   if (receiptNum) {
     const match = rows.find((r) => String(r.receiptNum) === String(receiptNum))
-    if (match) return match
+    return match ?? null
   }
   if (requestNum) {
     const match = rows.find((r) => String(r.requestNum) === String(requestNum))
-    if (match) return match
+    return match ?? null
   }
   return rows[0]
 }
@@ -368,8 +371,13 @@ export class PopbillFaxProvider {
       corpNum,
       options,
     )
+    const receipt = receiptNum == null ? '' : String(receiptNum).trim()
+    if (!receipt || receipt === 'undefined')
+      throw Object.assign(new Error('Popbill 접수번호를 받지 못했습니다.'), {
+        faxTransient: true,
+      })
     return {
-      providerId: String(receiptNum),
+      providerId: receipt,
       status: 'ACCEPTED',
       providerStatus: '0',
     }
@@ -397,8 +405,38 @@ export class PopbillFaxProvider {
     return pickFaxResult(rows, { requestNum })
   }
 
-  async getFaxStatus(job) {
+  async _mapEntryToStatus(job, entry) {
     const pages = job?.pages ?? 0
+    const mapped = mapPopbillFaxResult(entry, pages)
+    const receiptNum = entry.receiptNum
+      ? String(entry.receiptNum)
+      : job.provider_id
+    return {
+      ...mapped,
+      receiptNum: receiptNum ?? undefined,
+      providerStatus:
+        mapped.providerStatus ??
+        (entry.state != null ? String(entry.state) : undefined),
+    }
+  }
+
+  /** Webhook/polling: throws on Popbill API failure; null entry → faxWebhookRetry */
+  async requeryFaxJob(job) {
+    let entry = null
+    if (job?.provider_id) {
+      entry = await this.fetchFaxResultByReceipt(job.provider_id)
+    } else if (job?.id) {
+      entry = await this.fetchFaxResultByRequest(job.id)
+    }
+    if (!entry) {
+      throw Object.assign(new Error('Popbill 전송 결과를 찾지 못했습니다.'), {
+        faxWebhookRetry: true,
+      })
+    }
+    return this._mapEntryToStatus(job, entry)
+  }
+
+  async getFaxStatus(job) {
     try {
       let entry = null
       if (job?.provider_id) {
@@ -407,17 +445,7 @@ export class PopbillFaxProvider {
         entry = await this.fetchFaxResultByRequest(job.id)
       }
       if (!entry) return { status: 'UNKNOWN', sent: 0 }
-      const mapped = mapPopbillFaxResult(entry, pages)
-      const receiptNum = entry.receiptNum
-        ? String(entry.receiptNum)
-        : job.provider_id
-      return {
-        ...mapped,
-        receiptNum: receiptNum ?? undefined,
-        providerStatus:
-          mapped.providerStatus ??
-          (entry.state != null ? String(entry.state) : undefined),
-      }
+      return this._mapEntryToStatus(job, entry)
     } catch {
       return { status: 'UNKNOWN', sent: 0 }
     }

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import {
   PopbillFaxProvider,
   mapPopbillFaxResult,
+  parsePopbillKstDateTime,
   verifyPopbillWebhookAuth,
 } from './popbillProvider.js'
 import {
@@ -126,6 +127,54 @@ test('sendFax uses RequestNum binary receiver and maps receipt', async () => {
   assert.equal(calls[0].options.BinaryFiles[0].fileData.toString(), '%PDF')
 })
 
+test('sendFax rejects empty receipt as transient', async () => {
+  const env = popbillEnv()
+  await assert.rejects(
+    () =>
+      new PopbillFaxProvider(env, {
+        faxService: mockFaxService({
+          sendFaxBinary(_c, _o, success) {
+            success('')
+          },
+        }),
+      }).sendFax({
+        id: randomUUID(),
+        recipient: '0212345678',
+        bytes: Buffer.from('x'),
+      }),
+    (err) => err.faxTransient === true,
+  )
+})
+
+test('requeryFaxJob does not apply unrelated receipt row', async () => {
+  const svc = mockFaxService({
+    getFaxResult(_c, receipt, _u, success) {
+      assert.equal(receipt, 'WANTED')
+      success([
+        {
+          receiptNum: 'OTHER',
+          state: 3,
+          result: 100,
+          successPageCnt: 1,
+        },
+      ])
+    },
+  })
+  const p = new PopbillFaxProvider(popbillEnv(), { faxService: svc })
+  await assert.rejects(
+    () => p.requeryFaxJob({ provider_id: 'WANTED', pages: 2 }),
+    (err) => err.faxWebhookRetry === true,
+  )
+})
+
+test('parsePopbillKstDateTime', () => {
+  const dt = parsePopbillKstDateTime('20260101120000')
+  assert(dt instanceof Date)
+  assert(!Number.isNaN(dt.getTime()))
+  assert.equal(parsePopbillKstDateTime('bad'), null)
+  assert.equal(parsePopbillKstDateTime(''), null)
+})
+
 test('sendFax SDK auth error vs transient', async () => {
   const reject = (code) =>
     mockFaxService({
@@ -168,6 +217,21 @@ test('status mapping states and results', () => {
   const ok = mapPopbillFaxResult({ state: 3, result: 100, successPageCnt: 3 }, 3)
   assert.equal(ok.status, 'SUCCESS')
   assert.equal(ok.sent, 3)
+  const okNoPages = mapPopbillFaxResult({ state: 3, result: 100 }, 3)
+  assert.equal(okNoPages.status, 'SUCCESS')
+  assert.equal(okNoPages.sent, 3)
+  const okZeroPages = mapPopbillFaxResult(
+    { state: 3, result: 100, successPageCnt: 0 },
+    3,
+  )
+  assert.equal(okZeroPages.status, 'SUCCESS')
+  assert.equal(okZeroPages.sent, 3)
+  const partial100 = mapPopbillFaxResult(
+    { state: 3, result: 100, successPageCnt: 1 },
+    3,
+  )
+  assert.equal(partial100.status, 'PARTIAL_SUCCESS')
+  assert.equal(partial100.sent, 1)
   const partial = mapPopbillFaxResult(
     { state: 3, result: 502, successPageCnt: 1 },
     3,
@@ -235,6 +299,7 @@ test('webhook 200 OK valid flow with dedupe and re-query', async () => {
   const prev = { ...process.env }
   Object.assign(process.env, env)
   const events = new Set()
+  let webhookOccurredAt = undefined
   const jobId = randomUUID()
   const store = [
     {
@@ -249,10 +314,18 @@ test('webhook 200 OK valid flow with dedupe and re-query', async () => {
     },
   ]
   const pool = createTxPool(({ flat, params, client }) => {
+    if (
+      flat.includes('FROM fax_webhook_events WHERE event_id') ||
+      flat.includes('fax_webhook_events WHERE event_id')
+    ) {
+      return { rows: events.has(params[0]) ? [{ event_id: params[0] }] : [] }
+    }
     if (flat.includes('INSERT INTO fax_webhook_events')) {
-      if (events.has(params[0])) return { rows: [] }
-      events.add(params[0])
-      return { rows: [{ event_id: params[0] }] }
+      client.pending.push(() => {
+        events.add(params[0])
+        webhookOccurredAt = params[3]
+      })
+      return { rows: [] }
     }
     if (flat.includes("provider='popbill' AND id=$1")) {
       const row = store.find((j) => j.id === params[0])
@@ -312,9 +385,104 @@ test('webhook 200 OK valid flow with dedupe and re-query', async () => {
   assert.deepEqual(first.body, { result: 'OK' })
   assert.equal(first.status, 200)
   assert.equal(store[0].status, 'SUCCESS')
+  assert(webhookOccurredAt instanceof Date)
+  assert(!Number.isNaN(webhookOccurredAt.getTime()))
   const dup = await handlePopbillFaxWebhook(pool, makeReq())
   assert.equal(dup.status, 200)
   assert.equal(events.size, 1)
+  providers.set('popbill', new PopbillFaxProvider())
+  Object.assign(process.env, prev)
+})
+
+test('webhook re-query failure rolls back dedupe and returns 500', async () => {
+  const env = popbillEnv()
+  const prev = { ...process.env }
+  Object.assign(process.env, env)
+  const events = new Set()
+  const jobId = randomUUID()
+  const store = [
+    {
+      id: jobId,
+      provider: 'popbill',
+      provider_id: 'RCPT-FAIL',
+      pages: 1,
+      status: 'ACCEPTED',
+      unit: 1,
+      completed_at: null,
+      sent: 0,
+    },
+  ]
+  let failOnce = true
+  const pool = createTxPool(({ flat, params, client }) => {
+    if (flat.includes('fax_webhook_events WHERE event_id')) {
+      return { rows: events.has(params[0]) ? [{ event_id: params[0] }] : [] }
+    }
+    if (flat.includes('INSERT INTO fax_webhook_events')) {
+      client.pending.push(() => events.add(params[0]))
+      return { rows: [] }
+    }
+    if (flat.includes("provider='popbill' AND provider_id=$1")) {
+      const row = store.find((j) => j.provider_id === params[0])
+      return { rows: row ? [{ ...row }] : [] }
+    }
+    if (flat.includes('UPDATE fax_jobs SET status=$2,sent=$3')) {
+      const row = store.find((j) => j.id === params[0])
+      if (row) {
+        client.pending.push(() => {
+          row.status = params[1]
+          row.sent = params[2]
+          if (params[4]) row.completed_at = new Date()
+        })
+      }
+      return { rows: row ? [{ id: row.id }] : [] }
+    }
+    if (flat.includes('INSERT INTO fax_ledger')) return { rows: [] }
+    return { rows: [] }
+  })
+  const adapter = new PopbillFaxProvider(env, {
+    faxService: mockFaxService({
+      getFaxResult(_c, _r, _u, success, error) {
+        if (failOnce) {
+          failOnce = false
+          error({ code: -99999999, message: 'timeout' })
+          return
+        }
+        success([
+          {
+            receiptNum: 'RCPT-FAIL',
+            state: 3,
+            result: 100,
+            successPageCnt: 1,
+          },
+        ])
+      },
+    }),
+  })
+  providers.set('popbill', adapter)
+  const makeReq = () => ({
+    body: Buffer.from(
+      JSON.stringify({
+        corpNum: corp,
+        receiptNum: 'RCPT-FAIL',
+        eventType: 'RESULT',
+        resultDT: '20260101120000',
+      }),
+    ),
+    get(name) {
+      const n = name.toLowerCase()
+      if (n === 'x-api-key') return env.POPBILL_WEBHOOK_API_KEY
+      if (n === 'pb-webhook-mid') return 'evt-retry'
+      return undefined
+    },
+  })
+  const first = await handlePopbillFaxWebhook(pool, makeReq())
+  assert.equal(first.status, 500)
+  assert.equal(events.size, 0)
+  assert.equal(store[0].status, 'ACCEPTED')
+  const second = await handlePopbillFaxWebhook(pool, makeReq())
+  assert.equal(second.status, 200)
+  assert.equal(events.size, 1)
+  assert.equal(store[0].status, 'SUCCESS')
   providers.set('popbill', new PopbillFaxProvider())
   Object.assign(process.env, prev)
 })

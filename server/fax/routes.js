@@ -6,6 +6,7 @@ import {
   providers,
   realSendAllowedFor,
   mapTelnyxWebhookEvent,
+  parsePopbillKstDateTime,
   verifyPopbillWebhookAuth,
 } from './provider.js'
 import {
@@ -454,20 +455,21 @@ export async function handlePopbillFaxWebhook(pool, req) {
     const requestNum = body?.requestNum ? String(body.requestNum) : ''
     if (!receiptNum && !requestNum) return { status: 200, body: okBody }
 
+    const occurredAt =
+      parsePopbillKstDateTime(body?.resultDT) ??
+      parsePopbillKstDateTime(body?.eventDT) ??
+      null
+
     const adapter = providers.get('popbill')
     await tx(pool, async (db) => {
       if (eventId) {
-        const inserted = await db.query(
-          `INSERT INTO fax_webhook_events(event_id,provider,fax_id,event_type,occurred_at)
- VALUES($1,'popbill',$2,$3,$4) ON CONFLICT DO NOTHING RETURNING event_id`,
-          [
-            eventId,
-            receiptNum || requestNum,
-            String(body?.eventType ?? 'RESULT'),
-            body?.resultDT ? new Date(body.resultDT) : null,
-          ],
+        const {
+          rows: [existing],
+        } = await db.query(
+          `SELECT event_id FROM fax_webhook_events WHERE event_id=$1`,
+          [eventId],
         )
-        if (!inserted.rows.length) return
+        if (existing) return
       }
       let job = null
       if (receiptNum) {
@@ -496,22 +498,32 @@ export async function handlePopbillFaxWebhook(pool, req) {
         }
       }
       if (!job) return
-      let polled = null
-      try {
-        if (receiptNum) polled = await adapter.getFaxStatus({ ...job, provider_id: receiptNum })
-        else polled = await adapter.getFaxStatus(job)
-      } catch {
-        return
-      }
-      if (!polled) return
+      const queryJob =
+        receiptNum && job.provider_id !== receiptNum
+          ? { ...job, provider_id: receiptNum }
+          : job
+      const polled = await adapter.requeryFaxJob(queryJob)
       await finish(db, job, polled, {
         providerStatus: polled.providerStatus,
-        lastEventAt: body?.resultDT ? new Date(body.resultDT) : null,
+        lastEventAt: occurredAt,
       })
+      if (eventId) {
+        await db.query(
+          `INSERT INTO fax_webhook_events(event_id,provider,fax_id,event_type,occurred_at)
+ VALUES($1,'popbill',$2,$3,$4) ON CONFLICT DO NOTHING`,
+          [
+            eventId,
+            receiptNum || requestNum,
+            String(body?.eventType ?? 'RESULT'),
+            occurredAt,
+          ],
+        )
+      }
     })
     return { status: 200, body: okBody }
-  } catch {
-    return { status: 200, body: okBody }
+  } catch (err) {
+    if (err?.faxWebhookRetry) return { status: 500, body: { message: 'retry' } }
+    return { status: 500, body: { message: 'retry' } }
   }
 }
 

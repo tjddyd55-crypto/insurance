@@ -4,6 +4,7 @@ import { PopbillFaxProvider } from './popbillProvider.js'
 export { toE164, mapTelnyxFailureReason, mapTelnyxWebhookEvent } from './telnyxProvider.js'
 export {
   mapPopbillFaxResult,
+  parsePopbillKstDateTime,
   verifyPopbillWebhookAuth,
 } from './popbillProvider.js'
 export {

@@ -356,7 +356,8 @@ export async function workRealProvider(pool, resolve, providerName) {
 
   const pollClause =
     providerName === 'popbill'
-      ? `(status IN ('ACCEPTED','SENDING','UNKNOWN') AND updated_at<now()-interval '2 minutes')`
+      ? `(status IN ('ACCEPTED','SENDING','UNKNOWN') AND updated_at<now()-interval '2 minutes'
+ AND NOT (status='UNKNOWN' AND created_at<now()-interval '24 hours'))`
       : `(status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')`
 
   const work = await tx(pool, async (db) => {
@@ -423,6 +424,11 @@ export async function workRealProvider(pool, resolve, providerName) {
           `UPDATE fax_jobs SET status=$2,provider_status=COALESCE($3,provider_status),updated_at=now() WHERE id=$1 AND completed_at IS NULL`,
           [job.id, polled.status, polled.providerStatus ?? null],
         )
+      else
+        await db.query(
+          `UPDATE fax_jobs SET provider_status=COALESCE($2,provider_status),updated_at=now() WHERE id=$1 AND completed_at IS NULL`,
+          [job.id, polled.providerStatus ?? null],
+        )
     })
     return
   }
@@ -466,9 +472,25 @@ export async function workRealProvider(pool, resolve, providerName) {
         [claimed.id],
       )
       if (!job) return
+      const providerId = result.providerId
+      if (
+        providerId == null ||
+        String(providerId).trim() === '' ||
+        String(providerId) === 'undefined'
+      ) {
+        await db.query(
+          `UPDATE fax_jobs SET status='UNKNOWN',reason=$2,updated_at=now() WHERE id=$1 AND status='SUBMITTING'`,
+          [
+            claimed.id,
+            staleSubmittingReasons[providerName] ??
+              staleSubmittingReasons.telnyx,
+          ],
+        )
+        return
+      }
       await db.query(
         `UPDATE fax_jobs SET provider_id=$2,status='ACCEPTED',provider_status=$3,updated_at=now() WHERE id=$1 AND status='SUBMITTING'`,
-        [claimed.id, result.providerId, result.providerStatus ?? 'queued'],
+        [claimed.id, providerId, result.providerStatus ?? 'queued'],
       )
     })
   } catch (err) {
