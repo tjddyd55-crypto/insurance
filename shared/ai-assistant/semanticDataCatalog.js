@@ -116,6 +116,7 @@ export const AI_SEMANTIC_MANAGED_TABLES = C([
 export const AI_SEMANTIC_FIELDS = C([
   // customers — identifiers / ownership / lifecycle
   field({ key:'customer.id', label:'고객 내부 ID', description:'CRM 고객 레코드의 내부 식별자.', valueType:'integer', storage:{table:'customers',column:'id'}, systemManaged:true, privacyLevel:'internal' }),
+  field({ key:'customer.contractStatus', label:'계약·미계약 구분', description:'계약·미계약 구분 (스키마 확인 전용).', valueType:'string', storage:{table:'customers',column:'contract_status'}, privacyLevel:'internal', capabilities:{read:false} }),
   field({ key:'customer.ownerUserId', label:'고객 소유 사용자', description:'고객 레코드를 소유하는 ONE FC 사용자 ID.', valueType:'string', storage:{table:'customers',column:'user_id'}, systemManaged:true, privacyLevel:'internal' }),
   field({ key:'customer.gaId', label:'GA 소속', description:'고객이 속한 GA 조직 ID.', valueType:'integer', storage:{table:'customers',column:'ga_id'}, systemManaged:true, privacyLevel:'internal' }),
   field({ key:'customer.tenantId', label:'테넌트', description:'멀티테넌트 격리를 위한 내부 테넌트 ID.', valueType:'integer', storage:{table:'customers',column:'tenant_id'}, systemManaged:true, privacyLevel:'internal' }),
@@ -189,6 +190,7 @@ export const AI_SEMANTIC_FIELDS = C([
 
   // customer_cars
   field({ key:'vehicle.id', label:'차량 내부 ID', description:'고객 차량 레코드 내부 ID.', valueType:'integer', storage:{table:'customer_cars',column:'id'}, systemManaged:true, privacyLevel:'internal' }),
+  field({ key:'vehicle.insuranceCompany', label:'차량 보험회사', description:'차량 보험회사 (스키마 확인 전용).', valueType:'string', storage:{table:'customer_cars',column:'insurance_company'}, privacyLevel:'internal', capabilities:{read:false} }),
   field({ key:'vehicle.customerId', label:'차량 고객 ID', description:'차량이 연결된 고객 ID.', valueType:'integer', storage:{table:'customer_cars',column:'customer_id'}, systemManaged:true, privacyLevel:'internal' }),
   field({ key:'vehicle.userId', label:'차량 소유 사용자', description:'차량 데이터 소유 사용자 ID.', valueType:'string', storage:{table:'customer_cars',column:'user_id'}, systemManaged:true, privacyLevel:'internal' }),
   field({ key:'vehicle.gaId', label:'차량 GA', description:'차량 데이터의 GA 조직 ID.', valueType:'integer', storage:{table:'customer_cars',column:'ga_id'}, systemManaged:true, privacyLevel:'internal' }),
