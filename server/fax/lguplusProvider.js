@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { PDFDocument } from 'pdf-lib'
 import { number } from './faxPhone.js'
 import { resolveLgfaxSchemaName } from './lguplusSchema.js'
 
@@ -107,6 +108,16 @@ async function removeFileQuietly(filePath) {
   }
 }
 
+/** @param {Uint8Array | Buffer} bytes */
+async function countPdfPages(bytes) {
+  try {
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
+    return doc.getPageCount()
+  } catch {
+    return null
+  }
+}
+
 export class LguplusFaxProvider {
   /**
    * @param {Record<string, string | undefined>} [env]
@@ -150,6 +161,27 @@ export class LguplusFaxProvider {
       throw err
     } finally {
       client.release()
+    }
+  }
+
+  /** 테스트용 주입 query 도 pool 과 동일하게 트랜잭션으로 감싼다. */
+  async _withInjectedQueryTransaction(fn) {
+    const query = this._query
+    if (!query) {
+      throw new Error('injected query required')
+    }
+    try {
+      await query('BEGIN')
+      const result = await fn(query)
+      await query('COMMIT')
+      return result
+    } catch (err) {
+      try {
+        await query('ROLLBACK')
+      } catch {
+        /* ignore rollback errors in tests */
+      }
+      throw err
     }
   }
 
@@ -198,7 +230,7 @@ export class LguplusFaxProvider {
     return row?.batch_id != null ? String(row.batch_id) : null
   }
 
-  async sendFax({ id, recipient, bytes, pages }) {
+  async sendFax({ id, recipient, bytes }) {
     const domestic = number(recipient)
     if (!domestic || !bytes?.length) {
       throw Object.assign(new Error('invalid fax input'), { faxHttpStatus: 400 })
@@ -209,12 +241,14 @@ export class LguplusFaxProvider {
         { faxHttpStatus: 400 },
       )
     }
-    const pageCount = pages == null ? null : Number(pages)
-    if (
-      Number.isInteger(pageCount) &&
-      pageCount > 0 &&
-      pageCount > LGFAX_MAX_PAGES
-    ) {
+
+    const pdfPages = await countPdfPages(bytes)
+    if (pdfPages == null) {
+      throw Object.assign(new Error('통합 PDF를 다시 생성해 주세요.'), {
+        faxHttpStatus: 400,
+      })
+    }
+    if (pdfPages > LGFAX_MAX_PAGES) {
       throw Object.assign(
         new Error(`팩스는 최대 ${LGFAX_MAX_PAGES}페이지까지 발송할 수 있습니다.`),
         { faxHttpStatus: 400 },
@@ -277,7 +311,7 @@ export class LguplusFaxProvider {
     try {
       let batchId
       if (this._query) {
-        batchId = await runTx(this._query)
+        batchId = await this._withInjectedQueryTransaction(runTx)
       } else {
         if (!this._pool) {
           const { default: pool } = await import('../db.js')
