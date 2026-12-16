@@ -25,6 +25,34 @@ import { syncClaimFaxStatusForRequest } from './faxClaimStatusSync.js'
 import { scheduleAutoRetryIfNeeded } from './faxAutoRetry.js'
 import { notifyFaxSendFailedIfNeeded } from './faxNotifications.js'
 
+const GIVE_UP_UNKNOWN_REASON =
+  '24시간 동안 발송 결과를 확인하지 못했습니다. 보험사 수신 여부를 확인한 뒤 필요하면 재전송하세요.'
+
+/** @param {{ status?: string, completed_at?: unknown, next_retry_at?: unknown } | null | undefined} last */
+function scheduledAutoRetryPending(last) {
+  if (!last || last.status !== 'QUEUED' || last.completed_at) return false
+  if (!last.next_retry_at) return false
+  return new Date(last.next_retry_at).getTime() > Date.now()
+}
+
+/** @param {{ status?: string, provider_status?: string | null } | null | undefined} last */
+function resendNeedsDuplicateConfirm(last) {
+  if (!last) return false
+  if (last.status === 'SUCCESS') return true
+  if (last.status === 'PARTIAL_SUCCESS') return true
+  if (last.status === 'UNKNOWN') return true
+  if (last.status === 'FAILED' && last.provider_status === 'RESULT_UNKNOWN') return true
+  return false
+}
+
+/** @param {{ status?: string } | null | undefined} last */
+function duplicateConfirmMessage(last) {
+  if (last?.status === 'SUCCESS') {
+    return '이미 발송 완료된 건입니다. 다시 보내시겠습니까?'
+  }
+  return '이미 발송되었을 수 있는 건입니다. 보험사 수신 여부를 확인했나요? 다시 보내시겠습니까?'
+}
+
 export function check(
   condition,
   message = '청구 정보가 변경되었습니다. 다시 확인해 주세요.',
@@ -154,22 +182,39 @@ export async function enqueue(db, row, actor, items, config, load = read) {
         403,
       )
     const {
-      rows: [last],
+      rows: [lastRow],
     } = await db.query(
-      'SELECT id,status FROM fax_jobs WHERE request_id=$1 AND revision=$2 ORDER BY created_at DESC LIMIT 1',
+      `SELECT id, status, provider_status, next_retry_at, completed_at
+ FROM fax_jobs WHERE request_id=$1 AND revision=$2 ORDER BY created_at DESC LIMIT 1`,
       [doc.request, doc.revision],
     )
+    let last = lastRow
+    if (scheduledAutoRetryPending(last)) {
+      if (item.cancelScheduledRetry === true) {
+        const {
+          rows: [canceled],
+        } = await db.query(
+          `UPDATE fax_jobs SET status='CANCELED',reason=$2,completed_at=now(),updated_at=now(),failure_notified_at=now()
+ WHERE id=$1 AND status='QUEUED' AND completed_at IS NULL AND next_retry_at>now()
+ RETURNING id`,
+          [
+            last.id,
+            '사용자가 자동 재시도를 취소했습니다.',
+          ],
+        )
+        check(canceled, '자동 재시도가 예정되어 있습니다.', 409)
+        last = { ...last, status: 'CANCELED', completed_at: new Date() }
+      } else {
+        check(false, '자동 재시도가 예정되어 있습니다.', 409)
+      }
+    }
     const inProgress =
       last &&
       !finalStates.includes(last.status) &&
       last.status !== 'UNKNOWN'
-  check(!inProgress, '이전 발송이 아직 진행 중입니다.', 409)
-    if (last?.status === 'SUCCESS') {
-      check(
-        item.confirmDuplicate === true,
-        '이미 발송 완료된 건입니다. 다시 보내시겠습니까?',
-        409,
-      )
+    check(!inProgress, '이전 발송이 아직 진행 중입니다.', 409)
+    if (resendNeedsDuplicateConfirm(last)) {
+      check(item.confirmDuplicate === true, duplicateConfirmMessage(last), 409)
     }
     const resendOk =
       finalStates.includes(last?.status) || last?.status === 'UNKNOWN'
@@ -396,22 +441,35 @@ export async function workTelnyx(pool, resolve) {
   return workRealProvider(pool, resolve, 'telnyx')
 }
 
+let lastAbandonStaleUnknownAt = 0
+
 async function abandonStaleUnknownJobs(pool) {
+  const now = Date.now()
+  if (now - lastAbandonStaleUnknownAt < 60_000) return
+  lastAbandonStaleUnknownAt = now
+
   await tx(pool, async (db) => {
     const { rows } = await db.query(
       `SELECT * FROM fax_jobs WHERE status='UNKNOWN' AND completed_at IS NULL
- AND created_at<now()-interval '24 hours' FOR UPDATE`,
+ AND created_at<now()-interval '24 hours'
+ ORDER BY updated_at
+ LIMIT 20
+ FOR UPDATE SKIP LOCKED`,
     )
     for (const job of rows) {
-      const reason =
-        job.reason ?? '팩스 발송 결과를 확인하지 못했습니다.'
+      const reason = GIVE_UP_UNKNOWN_REASON
       await db.query(
-        `UPDATE fax_jobs SET status='FAILED',reason=$2,completed_at=now(),updated_at=now()
+        `UPDATE fax_jobs SET status='FAILED',provider_status='RESULT_UNKNOWN',reason=$2,completed_at=now(),updated_at=now()
  WHERE id=$1 AND completed_at IS NULL`,
         [job.id, reason],
       )
       await syncClaimFaxStatusForRequest(db, job.request_id)
-      await notifyFaxSendFailedIfNeeded(db, { ...job, status: 'FAILED', reason })
+      await notifyFaxSendFailedIfNeeded(db, {
+        ...job,
+        status: 'FAILED',
+        provider_status: 'RESULT_UNKNOWN',
+        reason,
+      })
     }
   })
 }

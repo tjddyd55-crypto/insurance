@@ -1,5 +1,10 @@
-import { USER_NOTIFICATION_TYPES } from '../notifications/userNotificationTypes.js'
+import {
+  buildFaxSendFailedReferenceId,
+  USER_NOTIFICATION_TYPES,
+} from '../../shared/userNotificationCatalog.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
+
+export { buildFaxSendFailedReferenceId, parseFaxSendFailedCaseId } from '../../shared/userNotificationCatalog.js'
 
 /**
  * @param {number} caseId
@@ -37,24 +42,37 @@ export async function notifyFaxSendFailedIfNeeded(db, job) {
     String(marked.reason ?? '').trim() ||
     (unknownExpired ? '팩스 발송 결과를 확인하지 못했습니다.' : '팩스 전송에 실패했습니다.')
   const message = `[${company}] 청구서 팩스 발송 실패: ${reason}`
-  const path = claimCaseDetailPath(Number(marked.case_id))
-  const fullMessage = `${message} (${path})`
+  const referenceId = buildFaxSendFailedReferenceId(
+    Number(marked.case_id),
+    String(marked.id),
+  )
 
-  await safeQuery(
-    db,
-    `
+  await db.query('SAVEPOINT fax_notify')
+  try {
+    await safeQuery(
+      db,
+      `
     INSERT INTO notifications (
       user_id, ga_id, team_id, type, reference_id, message,
       customer_id, customer_name, target_date, claim_request_id, special_date_id
     )
     VALUES ($1, $2, NULL, $3, $4, $5, NULL, NULL, NULL, NULL, NULL)
     `,
-    [
-      String(marked.actor),
-      Number(marked.ga_id),
-      USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
-      String(marked.id),
-      fullMessage,
-    ],
-  )
+      [
+        String(marked.actor),
+        Number(marked.ga_id),
+        USER_NOTIFICATION_TYPES.FAX_SEND_FAILED,
+        referenceId,
+        message,
+      ],
+    )
+    await db.query('RELEASE SAVEPOINT fax_notify')
+  } catch (err) {
+    await db.query('ROLLBACK TO SAVEPOINT fax_notify')
+    const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : 'unknown'
+    console.error('[fax] notification insert failed', {
+      jobId: String(marked.id),
+      code,
+    })
+  }
 }

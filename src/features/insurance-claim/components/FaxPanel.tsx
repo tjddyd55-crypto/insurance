@@ -9,6 +9,8 @@ import {
   scheduledRetryLabel,
   attemptBadge,
   estimateCostLabel,
+  hasScheduledAutoRetry,
+  needsConfirmDuplicateForLast,
 } from './useFax'
 
 function formatRecipient(raw: string): string {
@@ -42,12 +44,14 @@ export default function FaxPanel({
   const [mode, open] = useState<number | null>(null)
   const [confirm, ask] = useState(false)
   const [duplicateAsk, askDuplicate] = useState(false)
+  const [resendNow, setResendNow] = useState(false)
   if (!f.enabled) return f.error ? <small role="alert">{f.error}</small> : null
   const items = f.docs.filter((d) => !mode || mode === d.request)
-  const start = (request: number, prefill?: string) => {
+  const start = (request: number, prefill?: string, nowScheduled = false) => {
     open(request)
     ask(false)
     askDuplicate(false)
+    setResendNow(nowScheduled)
     const pool = f.docs.filter((d) =>
       request
         ? d.request === request
@@ -85,20 +89,24 @@ export default function FaxPanel({
             </span>
             {f.mockMode ? ' · 모의' : ''}
           </small>
-          {!summary && !locked(d) && (
+          {!summary && (!locked(d) || hasScheduledAutoRetry(d.last)) && (
             <FormButton
               size="sm"
               variant="secondary"
-              onClick={() => start(d.request)}
+              onClick={() =>
+                start(d.request, undefined, hasScheduledAutoRetry(d.last))
+              }
             >
-              {d.last &&
-              ['FAILED', 'CANCELED', 'UNKNOWN', 'PARTIAL_SUCCESS'].includes(
-                d.last.status,
-              )
-                ? '재발송'
-                : d.last
+              {hasScheduledAutoRetry(d.last)
+                ? '지금 재전송'
+                : d.last &&
+                    ['FAILED', 'CANCELED', 'UNKNOWN', 'PARTIAL_SUCCESS'].includes(
+                      d.last.status,
+                    )
                   ? '재발송'
-                  : '팩스 발송'}
+                  : d.last
+                    ? '재발송'
+                    : '팩스 발송'}
             </FormButton>
           )}
         </div>
@@ -115,9 +123,10 @@ export default function FaxPanel({
             const badge = attemptBadge(j)
             const canResend =
               !summary &&
-              ['FAILED', 'CANCELED', 'UNKNOWN', 'PARTIAL_SUCCESS'].includes(
-                j.status,
-              )
+              (hasScheduledAutoRetry(j) ||
+                ['FAILED', 'CANCELED', 'UNKNOWN', 'PARTIAL_SUCCESS'].includes(
+                  j.status,
+                ))
             return (
               <div key={j.id} className="flex flex-wrap items-center gap-2 py-1">
                 <p className="text-sm m-0">
@@ -136,9 +145,11 @@ export default function FaxPanel({
                   <FormButton
                     size="sm"
                     variant="secondary"
-                    onClick={() => start(j.request_id, j.recipient)}
+                    onClick={() =>
+                      start(j.request_id, j.recipient, hasScheduledAutoRetry(j))
+                    }
                   >
-                    재전송
+                    {hasScheduledAutoRetry(j) ? '지금 재전송' : '재전송'}
                   </FormButton>
                 ) : null}
               </div>
@@ -201,9 +212,21 @@ export default function FaxPanel({
               {f.unknownResendWarning}
             </p>
           ) : null}
+          {confirm &&
+          f.ready.some(
+            (d) =>
+              needsConfirmDuplicateForLast(d.last) &&
+              d.last?.status !== 'SUCCESS',
+          ) ? (
+            <p className="text-sm text-[var(--hint-text)]" role="status">
+              {f.riskyDuplicateConfirm}
+            </p>
+          ) : null}
           {duplicateAsk ? (
             <p className="text-sm text-[var(--hint-text)]" role="status">
-              {f.duplicateSuccessConfirm}
+              {f.ready.some((d) => d.last?.status === 'SUCCESS')
+                ? f.duplicateSuccessConfirm
+                : f.riskyDuplicateConfirm}
             </p>
           ) : null}
           {confirm ? (
@@ -252,7 +275,7 @@ export default function FaxPanel({
                   askDuplicate(true)
                   return
                 }
-                if (await f.send(f.needsDuplicateConfirm)) open(null)
+                if (await f.send(f.needsDuplicateConfirm, resendNow)) open(null)
               }}
             >
               {duplicateAsk

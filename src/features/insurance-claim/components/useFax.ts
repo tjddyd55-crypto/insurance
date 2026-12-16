@@ -16,6 +16,7 @@ type Job = {
   retry_of?: string | null
   auto_retry?: number
   next_retry_at?: string | null
+  provider_status?: string | null
   actor?: string
   actor_name?: string | null
 }
@@ -65,11 +66,39 @@ const terminal = new Set([
   'CANCELED',
 ])
 export const locked = (d: Doc) =>
-  !!d.last && !d.last.completed_at && inFlight.has(d.last.status)
+  !!d.last &&
+  !d.last.completed_at &&
+  inFlight.has(d.last.status) &&
+  !hasScheduledAutoRetry(d.last)
 export const unknownResendWarning =
   '이전 발송 결과를 확인하지 못했습니다. 중복 발송될 수 있으니 보험사 접수 여부를 확인한 뒤 재발송해 주세요.'
 export const duplicateSuccessConfirm =
   '이미 발송 완료된 건입니다. 다시 보내시겠습니까?'
+export const riskyDuplicateConfirm =
+  '이미 발송되었을 수 있는 건입니다. 보험사 수신 여부를 확인했나요? 다시 보내시겠습니까?'
+
+export function needsConfirmDuplicateForLast(last: Job | undefined): boolean {
+  if (!last) return false
+  if (last.status === 'SUCCESS') return true
+  if (last.status === 'PARTIAL_SUCCESS') return true
+  if (last.status === 'UNKNOWN') return true
+  if (last.status === 'FAILED' && last.provider_status === 'RESULT_UNKNOWN') {
+    return true
+  }
+  return false
+}
+
+export function duplicateConfirmMessageForLast(last: Job | undefined): string {
+  if (last?.status === 'SUCCESS') return duplicateSuccessConfirm
+  return riskyDuplicateConfirm
+}
+
+export function hasScheduledAutoRetry(job: Job | undefined): boolean {
+  if (!job?.next_retry_at || job.completed_at) return false
+  if (job.status !== 'QUEUED') return false
+  return new Date(job.next_retry_at).getTime() > Date.now()
+}
+
 export const status = (d: Doc) => (d.last ? labels[d.last.status] ?? d.last.status : '미발송')
 
 function formatRetryAt(iso: string | null | undefined): string {
@@ -159,8 +188,13 @@ export function useFax(token: string, id: number, version: string) {
           .replace(/^\+82/, '0'),
       ),
   )
-  const needsDuplicateConfirm = ready.some((d) => d.last?.status === 'SUCCESS')
-  const send = async (confirmDuplicate = false) => {
+  const needsDuplicateConfirm = ready.some((d) =>
+    needsConfirmDuplicateForLast(d.last),
+  )
+  const send = async (
+    confirmDuplicate = false,
+    cancelScheduledRetry = false,
+  ) => {
     if (!ready.length || invalid || busy) return
     if (needsDuplicateConfirm && !confirmDuplicate) return false
     wait(true)
@@ -177,8 +211,12 @@ export function useFax(token: string, id: number, version: string) {
             recipient: d.recipient,
             previous: d.last?.id,
             resend: !!d.last,
-            confirmDuplicate:
-              d.last?.status === 'SUCCESS' ? confirmDuplicate : undefined,
+            confirmDuplicate: needsConfirmDuplicateForLast(d.last)
+              ? confirmDuplicate
+              : undefined,
+            cancelScheduledRetry: hasScheduledAutoRetry(d.last)
+              ? cancelScheduledRetry
+              : undefined,
           })),
         }),
       })
@@ -215,6 +253,9 @@ export function useFax(token: string, id: number, version: string) {
     disclaimer: data?.disclaimer,
     unknownResendWarning,
     duplicateSuccessConfirm,
+    riskyDuplicateConfirm,
+    duplicateConfirmMessageForLast,
+    hasScheduledAutoRetry,
     message:
       ready.length +
       '개 보험회사 발송 · 번호 미입력(팩스번호 입력 필요) ' +

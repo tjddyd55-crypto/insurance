@@ -31,7 +31,11 @@ export function assertNotificationTypeToken(type: string): string
 
 export function notificationBadgeLabel(type: string): string
 
-export function notificationNavigateKind(type: string): 'consultation_lead' | 'customer'
+export function buildFaxSendFailedReferenceId(caseId: number, jobId: string): string
+
+export function parseFaxSendFailedCaseId(referenceId?: string | null): number | null
+
+export function notificationNavigateKind(type: string): 'consultation_lead' | 'customer' | 'claim_case'
 
 export function notificationUsesCreatedAtReference(type: string | undefined): boolean
 

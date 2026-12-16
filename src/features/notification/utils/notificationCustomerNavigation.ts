@@ -1,5 +1,8 @@
 import type { NavigateFunction } from 'react-router-dom'
-import { notificationNavigateKind } from '@insurance-shared/userNotificationCatalog.js'
+import {
+  notificationNavigateKind,
+  parseFaxSendFailedCaseId,
+} from '@insurance-shared/userNotificationCatalog.js'
 import { openCustomerClaimWorkspace } from '../../customers/utils/customerClaimWorkspaceNavigation'
 import { buildExternalCustomerNavigateTarget } from '../../customers/utils/customerRoutePaths'
 import { parseSelectedCustomerId } from '../../customers/utils/customerWorkspaceNavigation'
@@ -33,7 +36,8 @@ export function openNotificationNavigate(params: {
   navigate: NavigateFunction
   isMobile?: boolean
 }): boolean {
-  if (notificationNavigateKind(params.notification.type) === 'consultation_lead') {
+  const kind = notificationNavigateKind(params.notification.type)
+  if (kind === 'consultation_lead') {
     const leadId = String(params.notification.referenceId ?? '').trim()
     if (!leadId) {
       return false
@@ -41,12 +45,24 @@ export function openNotificationNavigate(params: {
     params.navigate(`/consultation-leads?lead=${encodeURIComponent(leadId)}`)
     return true
   }
+  if (kind === 'claim_case') {
+    const caseId = parseFaxSendFailedCaseId(params.notification.referenceId)
+    if (caseId == null) {
+      return false
+    }
+    params.navigate(`/insurance-claim/cases/${caseId}/detail`)
+    return true
+  }
   return openNotificationCustomerNavigate(params)
 }
 
 export function canNavigateFromNotification(row: NotificationRow): boolean {
-  if (notificationNavigateKind(row.type) === 'consultation_lead') {
+  const kind = notificationNavigateKind(row.type)
+  if (kind === 'consultation_lead') {
     return Boolean(String(row.referenceId ?? '').trim())
+  }
+  if (kind === 'claim_case') {
+    return parseFaxSendFailedCaseId(row.referenceId) != null
   }
   return row.customerId != null && row.customerId > 0
 }

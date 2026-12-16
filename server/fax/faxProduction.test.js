@@ -10,7 +10,11 @@ import {
   retryBackoffMinutes,
 } from './faxTransient.js'
 import { scheduleAutoRetryIfNeeded } from './faxAutoRetry.js'
-import { notifyFaxSendFailedIfNeeded } from './faxNotifications.js'
+import {
+  buildFaxSendFailedReferenceId,
+  notifyFaxSendFailedIfNeeded,
+  parseFaxSendFailedCaseId,
+} from './faxNotifications.js'
 import { finish, enqueue } from './service.js'
 import { buildClaimRequestGeneratedDocumentStorageKey } from '../insurance-claim/storage/claimDocumentStorage.js'
 import { current } from './service.js'
@@ -104,24 +108,57 @@ test('notifyFaxSendFailedIfNeeded is once per job', async () => {
   assert.equal(state.inserts, 1)
 })
 
-test('notify uses FAX_SEND_FAILED type', async () => {
+test('notify uses FAX_SEND_FAILED type and case reference', async () => {
   let type = ''
+  let referenceId = ''
+  let message = ''
+  const jobId = randomUUID()
   const db = {
     query: async (sql, params) => {
       if (sql.includes('failure_notified_at')) {
         return {
-          rows: [{ id: randomUUID(), actor: 'u1', ga_id: 1, case_id: 9, company: 'B사', reason: '실패' }],
+          rows: [{ id: jobId, actor: 'u1', ga_id: 1, case_id: 9, company: 'B사', reason: '실패' }],
         }
+      }
+      if (sql === 'SAVEPOINT fax_notify' || sql === 'RELEASE SAVEPOINT fax_notify') {
+        return { rows: [] }
       }
       if (sql.includes('INSERT INTO notifications')) {
         type = params[2]
+        referenceId = params[3]
+        message = params[4]
         return { rows: [] }
       }
       return { rows: [] }
     },
   }
-  await notifyFaxSendFailedIfNeeded(db, { id: randomUUID(), status: 'FAILED' })
+  await notifyFaxSendFailedIfNeeded(db, { id: jobId, status: 'FAILED' })
   assert.equal(type, USER_NOTIFICATION_TYPES.FAX_SEND_FAILED)
+  assert.equal(referenceId, buildFaxSendFailedReferenceId(9, jobId))
+  assert.equal(parseFaxSendFailedCaseId(referenceId), 9)
+  assert.doesNotMatch(message, /\/insurance-claim\//)
+})
+
+test('notify insert failure rolls back savepoint only', async () => {
+  const jobId = randomUUID()
+  const steps = []
+  const db = {
+    query: async (sql) => {
+      steps.push(sql)
+      if (sql.includes('failure_notified_at')) {
+        return {
+          rows: [{ id: jobId, actor: 'u1', ga_id: 1, case_id: 1, company: 'C', reason: 'x' }],
+        }
+      }
+      if (sql.includes('INSERT INTO notifications')) {
+        throw Object.assign(new Error('db'), { code: '23505' })
+      }
+      return { rows: [] }
+    },
+  }
+  await notifyFaxSendFailedIfNeeded(db, { id: jobId, status: 'FAILED' })
+  assert.ok(steps.some((s) => s === 'SAVEPOINT fax_notify'))
+  assert.ok(steps.some((s) => s === 'ROLLBACK TO SAVEPOINT fax_notify'))
 })
 
 function sampleCaseRow() {
@@ -171,7 +208,7 @@ test('enqueue rejects SUCCESS resend without confirmDuplicate', async () => {
   const lastId = randomUUID()
   const db = {
     query: async (sql) => {
-      if (sql.includes('SELECT id,status FROM fax_jobs')) {
+      if (sql.includes('FROM fax_jobs') && sql.includes('ORDER BY created_at DESC')) {
         return { rows: [{ id: lastId, status: 'SUCCESS' }] }
       }
       return { rows: [] }
@@ -199,6 +236,165 @@ test('enqueue rejects SUCCESS resend without confirmDuplicate', async () => {
   )
 })
 
+test('enqueue rejects PARTIAL_SUCCESS resend without confirmDuplicate', async () => {
+  const config = {
+    provider: 'mock',
+    enabled: true,
+    blocked: [],
+    scenario: 'success',
+    unit: 10,
+    grants: [],
+    limit: 0,
+    userLimit: 0,
+  }
+  const row = sampleCaseRow()
+  const doc = current(row)[0]
+  const lastId = randomUUID()
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM fax_jobs')) {
+        return { rows: [{ id: lastId, status: 'PARTIAL_SUCCESS' }] }
+      }
+      return { rows: [] }
+    },
+  }
+  await assert.rejects(
+    () =>
+      enqueue(
+        db,
+        row,
+        'u',
+        [
+          {
+            request: doc.request,
+            revision: doc.revision,
+            recipient: '0212345678',
+            previous: lastId,
+            resend: true,
+          },
+        ],
+        config,
+        async () => Buffer.from('%PDF-1.4'),
+      ),
+    (e) =>
+      e.faxStatus === 409 &&
+      /보험사 수신 여부/.test(e.message),
+  )
+})
+
+test('enqueue rejects scheduled auto-retry without cancel', async () => {
+  const config = {
+    provider: 'mock',
+    enabled: true,
+    blocked: [],
+    scenario: 'success',
+    unit: 10,
+    grants: [],
+    limit: 0,
+    userLimit: 0,
+  }
+  const row = sampleCaseRow()
+  const doc = current(row)[0]
+  const lastId = randomUUID()
+  const future = new Date(Date.now() + 3600_000).toISOString()
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM fax_jobs')) {
+        return {
+          rows: [
+            {
+              id: lastId,
+              status: 'QUEUED',
+              next_retry_at: future,
+              completed_at: null,
+            },
+          ],
+        }
+      }
+      return { rows: [] }
+    },
+  }
+  await assert.rejects(
+    () =>
+      enqueue(
+        db,
+        row,
+        'u',
+        [
+          {
+            request: doc.request,
+            revision: doc.revision,
+            recipient: '0212345678',
+            previous: lastId,
+            resend: true,
+            confirmDuplicate: true,
+          },
+        ],
+        config,
+        async () => Buffer.from('%PDF-1.4'),
+      ),
+    (e) => e.faxStatus === 409 && /자동 재시도/.test(e.message),
+  )
+})
+
+test('enqueue cancelScheduledRetry proceeds', async () => {
+  const config = {
+    provider: 'mock',
+    enabled: true,
+    blocked: [],
+    scenario: 'success',
+    unit: 10,
+    grants: [],
+    limit: 0,
+    userLimit: 0,
+  }
+  const row = sampleCaseRow()
+  const doc = current(row)[0]
+  const lastId = randomUUID()
+  const future = new Date(Date.now() + 3600_000).toISOString()
+  const db = {
+    query: async (sql) => {
+      if (sql.includes('FROM fax_jobs')) {
+        return {
+          rows: [
+            {
+              id: lastId,
+              status: 'QUEUED',
+              next_retry_at: future,
+              completed_at: null,
+            },
+          ],
+        }
+      }
+      if (sql.includes('UPDATE fax_jobs SET status=\'CANCELED\'')) {
+        return { rows: [{ id: lastId }] }
+      }
+      if (sql.includes('INSERT INTO fax_jobs')) {
+        return { rows: [{ id: randomUUID() }] }
+      }
+      return { rows: [] }
+    },
+  }
+  const result = await enqueue(
+    db,
+    row,
+    'u',
+    [
+      {
+        request: doc.request,
+        revision: doc.revision,
+        recipient: '0212345678',
+        previous: lastId,
+        resend: true,
+        cancelScheduledRetry: true,
+      },
+    ],
+    config,
+    async () => Buffer.from('%PDF-1.4'),
+  )
+  assert.ok(result.batch)
+})
+
 test('enqueue rejects while previous job in progress', async () => {
   const config = {
     provider: 'mock',
@@ -215,7 +411,7 @@ test('enqueue rejects while previous job in progress', async () => {
   const lastId = randomUUID()
   const db = {
     query: async (sql) => {
-      if (sql.includes('SELECT id,status FROM fax_jobs')) {
+      if (sql.includes('FROM fax_jobs') && sql.includes('ORDER BY created_at DESC')) {
         return { rows: [{ id: lastId, status: 'SENDING' }] }
       }
       return { rows: [] }
@@ -247,6 +443,9 @@ test('worker SQL includes next_retry_at guard', async () => {
   const { readFileSync } = await import('node:fs')
   const src = readFileSync(new URL('./service.js', import.meta.url), 'utf8')
   assert.match(src, /next_retry_at IS NULL OR next_retry_at<=now\(\)/)
+  assert.match(src, /LIMIT 20/)
+  assert.match(src, /lastAbandonStaleUnknownAt/)
+  assert.match(src, /provider_status='RESULT_UNKNOWN'/)
 })
 
 test('scheduleAutoRetryIfNeeded skips stale revision', async () => {

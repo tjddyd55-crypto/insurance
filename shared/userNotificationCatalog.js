@@ -126,10 +126,30 @@ export function assertNotificationTypeToken(type) {
 }
 
 export function notificationBadgeLabel(type) {
-  return findCenterSection(type)?.badgeLabel ?? ''
+  const fromSection = findCenterSection(type)?.badgeLabel
+  if (fromSection) return fromSection
+  return USER_NOTIFICATION_TYPE_LABELS[type] ?? ''
+}
+
+/**
+ * @param {number} caseId
+ * @param {string} jobId
+ */
+export function buildFaxSendFailedReferenceId(caseId, jobId) {
+  return `case:${caseId}:job:${jobId}`
+}
+
+export function parseFaxSendFailedCaseId(referenceId) {
+  const m = String(referenceId ?? '').match(/^case:(\d+):job:/)
+  if (!m) return null
+  const n = Number(m[1])
+  return Number.isInteger(n) && n > 0 ? n : null
 }
 
 export function notificationNavigateKind(type) {
+  if (type === USER_NOTIFICATION_TYPES.FAX_SEND_FAILED) {
+    return 'claim_case'
+  }
   const kind = findCenterSection(type)?.navigate
   return kind === 'consultation_lead' ? 'consultation_lead' : 'customer'
 }
@@ -161,6 +181,11 @@ export function buildAdvisorConsultationLeadNotificationMessage(visitorName) {
  * message 가 없으면 신청 시점과 같은 문장으로 폴백한다.
  */
 export function formatNotificationPrimaryText(row) {
+  const type = row?.type
+  if (type === USER_NOTIFICATION_TYPES.FAX_SEND_FAILED) {
+    const message = String(row?.message ?? '').trim()
+    return message || USER_NOTIFICATION_TYPE_LABELS[type] || '팩스 발송 실패'
+  }
   const section = findCenterSection(row?.type)
   if (section?.primaryText === 'message') {
     const message = String(row?.message ?? '').trim()
