@@ -324,6 +324,7 @@ export async function work(pool, resolve = resolveJobPdf) {
 const staleSubmittingReasons = {
   telnyx: 'Telnyx 응답 확인 필요 (자동 재발송 없음)',
   popbill: '팝빌 응답 확인 필요 (자동 재발송 없음)',
+  lguplus: 'LG U+ 응답 확인 필요 (자동 재발송 없음)',
 }
 
 async function reconcileStaleRealSubmitting(pool, providerName) {
@@ -355,11 +356,11 @@ export async function workRealProvider(pool, resolve, providerName) {
   const adapter = providers.get(providerName)
   if (!adapter) return
 
-  const pollClause =
-    providerName === 'popbill'
-      ? `(status IN ('ACCEPTED','SENDING','UNKNOWN') AND updated_at<now()-interval '2 minutes'
+  const pollLikePopbill = providerName === 'popbill' || providerName === 'lguplus'
+  const pollClause = pollLikePopbill
+    ? `(status IN ('ACCEPTED','SENDING','UNKNOWN') AND updated_at<now()-interval '2 minutes'
  AND NOT (status='UNKNOWN' AND created_at<now()-interval '24 hours'))`
-      : `(status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')`
+    : `(status IN ('ACCEPTED','SENDING') AND updated_at<now()-interval '2 minutes')`
 
   const work = await tx(pool, async (db) => {
     const config = await settings(db, true)
@@ -382,7 +383,7 @@ export async function workRealProvider(pool, resolve, providerName) {
     if (job.status !== 'QUEUED') {
       if (
         !job.provider_id &&
-        !(providerName === 'popbill' && job.status === 'UNKNOWN')
+        !(pollLikePopbill && job.status === 'UNKNOWN')
       )
         return null
       return { kind: 'poll', jobId: job.id, snapshot: job }

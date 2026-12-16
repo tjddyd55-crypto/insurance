@@ -198,6 +198,12 @@ export function registerFax(
             Boolean(process.env.POPBILL_WEBHOOK_BASIC_PASSWORD),
           isTest: process.env.POPBILL_IS_TEST !== 'false',
         },
+        lguplusEnv: {
+          docDir: Boolean(process.env.LGFAX_DOC_DIR),
+          schemaEnabled: process.env.LGFAX_SCHEMA_ENABLED === 'true',
+          senderNumber: Boolean(process.env.LGFAX_SENDER_NUMBER),
+          senderName: Boolean(process.env.LGFAX_SENDER_NAME),
+        },
       }
       return {
         config,
