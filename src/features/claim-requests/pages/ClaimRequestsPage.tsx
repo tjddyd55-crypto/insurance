@@ -557,7 +557,7 @@ export default function ClaimRequestsPage() {
     }
   }
 
-  const handleCopyText = useCallback(async (value: string, _label: string) => {
+  const handleCopyText = useCallback(async (value: string) => {
     if (!value.trim()) {
       return
     }
@@ -576,7 +576,7 @@ export default function ClaimRequestsPage() {
       setError('먼저 링크를 생성해 주세요.')
       return
     }
-    await handleCopyText(displayedLink, 'URL')
+    await handleCopyText(displayedLink)
     window.location.href = `sms:?body=${encodeURIComponent(displayedLink)}`
   }, [displayedLink, handleCopyText])
 
@@ -585,7 +585,7 @@ export default function ClaimRequestsPage() {
       setError('먼저 링크를 생성해 주세요.')
       return
     }
-    await handleCopyText(displayedLink, 'URL')
+    await handleCopyText(displayedLink)
   }, [displayedLink, handleCopyText])
 
   const handleSelectClaim = useCallback(
@@ -894,7 +894,7 @@ export default function ClaimRequestsPage() {
                 <FormButton
                   htmlType="button"
                   variant="secondary"
-                  onClick={() => void handleCopyText(displayedCode, '코드')}
+                  onClick={() => void handleCopyText(displayedCode)}
                   disabled={!displayedCode}
                 >
                   복사
@@ -906,7 +906,7 @@ export default function ClaimRequestsPage() {
                 <FormButton
                   htmlType="button"
                   variant="secondary"
-                  onClick={() => void handleCopyText(displayedLink, 'URL')}
+                  onClick={() => void handleCopyText(displayedLink)}
                   disabled={!displayedLink}
                 >
                   복사

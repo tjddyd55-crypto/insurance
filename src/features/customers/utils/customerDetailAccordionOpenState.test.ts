@@ -61,6 +61,7 @@ describe('customerDetailAccordionOpenState', () => {
     let state = createDefaultCustomerDetailOpenSections()
     state = toggleCustomerDetailSectionOpen(state, 'vehicle', true)
     state = toggleCustomerDetailSectionOpen(state, 'business', true)
+    expect(state).toMatchObject({ vehicle: true, business: true })
     expect(resetCustomerDetailOpenSectionsForCustomer()).toEqual(
       createDefaultCustomerDetailOpenSections(),
     )

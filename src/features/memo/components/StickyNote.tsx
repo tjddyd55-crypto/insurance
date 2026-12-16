@@ -59,7 +59,6 @@ export default function StickyNote({
   onFontSizeChange,
   onFontWeightChange,
   onMinimize,
-  containerRef: _containerRef,
   getWorkspaceBounds,
   onDeleteRequest,
   onRootClick,

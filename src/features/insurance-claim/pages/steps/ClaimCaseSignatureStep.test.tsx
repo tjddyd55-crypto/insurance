@@ -8,8 +8,8 @@ import ClaimCaseSignatureStep, { type ClaimCaseSignatureHandle } from './ClaimCa
 const { getStatusMock, unsignedPreviewFetcherMock, postSignatureMock } = vi.hoisted(() => ({
   getStatusMock: vi.fn(),
   postSignatureMock: vi.fn(),
-  unsignedPreviewFetcherMock: vi.fn(
-    (_token: string, _caseId: number, _requestId: number, _kind: string) => async () => new Blob(),
+  unsignedPreviewFetcherMock: vi.fn<(token: string, caseId: number, requestId: number, kind: string) => () => Promise<Blob>>(
+    () => async () => new Blob(),
   ),
 }))
 
@@ -25,8 +25,8 @@ vi.mock('../../components/ClaimDocumentViewer', () => ({
     open ? <div data-testid="claim-doc-viewer" className="claim-doc-viewer" /> : null,
 }))
 
-vi.mock('../../../consent/components/SignaturePad', () => {
-  const React = require('react')
+vi.mock('../../../consent/components/SignaturePad', async () => {
+  const React = await import('react')
   return {
     SignaturePad: React.forwardRef(function MockPad(props: { onDirtyChange?: (dirty: boolean) => void }, ref: React.Ref<{ clear: () => void; isEmpty: () => boolean; exportPng: () => Promise<Blob> }>) {
       React.useImperativeHandle(ref, () => ({
