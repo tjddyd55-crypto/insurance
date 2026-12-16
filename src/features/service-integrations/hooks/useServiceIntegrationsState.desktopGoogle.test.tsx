@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { act } from 'react'
+import { act, createRef, useImperativeHandle } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,7 +12,7 @@ vi.mock('../../auth/AuthProvider', () => ({ useAuth: () => auth }))
 const card = (status: string) => ({ key: 'google_calendar', name: 'Google', status, availability: 'ready', kind: 'oauth' })
 let googleStatus = 'disconnected'
 const fetchMock = vi.fn(async () => [card(googleStatus)])
-const connectMock = vi.fn(async (_token: string, _key: string, _options?: { client?: 'desktop' }) => ({ url: 'https://accounts.google.com/o/oauth2/v2/auth?state=s' }))
+const connectMock = vi.fn<(token: string, key: string, options?: { client?: 'desktop' }) => Promise<{ url: string }>>(async () => ({ url: 'https://accounts.google.com/o/oauth2/v2/auth?state=s' }))
 
 vi.mock('../api/serviceIntegrationsApi', async () => {
   const actual = await vi.importActual<typeof import('../api/serviceIntegrationsApi')>('../api/serviceIntegrationsApi')
@@ -21,10 +21,15 @@ vi.mock('../api/serviceIntegrationsApi', async () => {
 
 const { useServiceIntegrationsState, DESKTOP_OAUTH_POLL_MS } = await import('./useServiceIntegrationsState')
 
-let latest: ReturnType<typeof useServiceIntegrationsState>
+const probe = createRef<ReturnType<typeof useServiceIntegrationsState>>()
+function latest() {
+  if (!probe.current) throw new Error('Probe is not mounted')
+  return probe.current
+}
 function Probe() {
-  latest = useServiceIntegrationsState()
-  return <p data-notice>{latest.notice}</p>
+  const state = useServiceIntegrationsState()
+  useImperativeHandle(probe, () => state)
+  return <p data-notice>{state.notice}</p>
 }
 
 describe('데스크톱 앱 Google 연동: 시스템 브라우저 + 상태 재조회', () => {
@@ -61,7 +66,7 @@ describe('데스크톱 앱 Google 연동: 시스템 브라우저 + 상태 재조
       root.render(<MemoryRouter initialEntries={['/service-integrations']}><Probe /></MemoryRouter>)
     })
     await act(async () => {
-      latest.onConnect(card('disconnected') as never)
+      latest().onConnect(card('disconnected') as never)
     })
   }
 
@@ -79,7 +84,7 @@ describe('데스크톱 앱 Google 연동: 시스템 브라우저 + 상태 재조
 
     googleStatus = 'connected'
     await act(async () => { window.dispatchEvent(new Event('focus')) })
-    expect(latest.providers[0].status).toBe('connected')
+    expect(latest().providers[0].status).toBe('connected')
     expect(container.textContent).toContain('Google 계정이 연결되었습니다.')
 
     const after = fetchMock.mock.calls.length

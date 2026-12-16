@@ -1513,7 +1513,6 @@ function RadioOptionsEditor({
       ) : (
         <ul className="pdf-engine-editor__fields">
           {options.map((opt, i) => (
-            // eslint-disable-next-line react/no-array-index-key -- 문자열 라벨만 저장해 노드별 안정적 id 부재
             <li
               key={`opt-${i}`}
               className={

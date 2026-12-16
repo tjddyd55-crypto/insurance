@@ -2,7 +2,7 @@
 
 export const FILE_NAME_MAX_LENGTH = 120
 
-const DISALLOWED_DISPLAY_FILENAME = /[\\/<>?*|"\r\n\u0000]/
+const DISALLOWED_DISPLAY_FILENAME = /[\\/<>?*|"\r\n]/
 
 function normalizeSpaces(raw: string): string {
   return String(raw ?? '').replace(/\s+/g, ' ').trim()
@@ -21,7 +21,7 @@ export function isValidStorageFileName(raw: string, maxLength = FILE_NAME_MAX_LE
   if (!value) {
     return false
   }
-  if (DISALLOWED_DISPLAY_FILENAME.test(value)) {
+  if (value.includes('\u0000') || DISALLOWED_DISPLAY_FILENAME.test(value)) {
     return false
   }
   return true

@@ -17,7 +17,6 @@ type AccountVaultManagerProps = {
 }
 
 export function AccountVaultManager({
-  mode: _mode,
   layout,
   adapter,
   visibleCategories = ALL_USER_INSURER_ACCOUNT_CATEGORIES,

@@ -289,7 +289,7 @@ export default function ClaimRequestsClaimsMobileStandalone() {
     }
   }
 
-  const handleCopyText = useCallback(async (value: string, _label: string) => {
+  const handleCopyText = useCallback(async (value: string) => {
     if (!value.trim()) {
       return
     }
@@ -308,7 +308,7 @@ export default function ClaimRequestsClaimsMobileStandalone() {
       setError('먼저 링크를 생성해 주세요.')
       return
     }
-    await handleCopyText(displayedLink, 'URL')
+    await handleCopyText(displayedLink)
     window.location.href = `sms:?body=${encodeURIComponent(displayedLink)}`
   }, [displayedLink, handleCopyText])
 
@@ -317,7 +317,7 @@ export default function ClaimRequestsClaimsMobileStandalone() {
       setError('먼저 링크를 생성해 주세요.')
       return
     }
-    await handleCopyText(displayedLink, 'URL')
+    await handleCopyText(displayedLink)
   }, [displayedLink, handleCopyText])
 
   const handleSelectClaim = useCallback((id: number) => {
@@ -480,8 +480,8 @@ export default function ClaimRequestsClaimsMobileStandalone() {
       statusMemo={statusMemo}
       statusOptions={STATUS_OPTIONS}
       onCreateLink={() => void handleCreateLink()}
-      onCopyCode={() => void handleCopyText(displayedCode, '코드')}
-      onCopyLink={() => void handleCopyText(displayedLink, 'URL')}
+      onCopyCode={() => void handleCopyText(displayedCode)}
+      onCopyLink={() => void handleCopyText(displayedLink)}
       onShareBySms={() => void handleShareBySms()}
       onShareByKakao={() => void handleShareByKakao()}
       onOpenLinkPreview={handleOpenLinkPreview}

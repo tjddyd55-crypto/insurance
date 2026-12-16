@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const baseDialogMock = vi.fn((_props: Record<string, unknown>) => null)
+const baseDialogMock = vi.fn<(props: Record<string, unknown>) => null>(() => null)
 
 vi.mock('./BaseDialog', () => ({
   BaseDialog: (props: Record<string, unknown>) => {
