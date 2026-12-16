@@ -1,6 +1,25 @@
+/**
+ * 팩스 프로바이더 중립 계약 (job 행: provider + provider_id 유지)
+ *
+ * - sendFax({ id, recipient, bytes }) — recipient 는 국내 숫자만
+ *   → { providerId, status: 'ACCEPTED', providerStatus? }
+ * - getFaxStatus(job) → {
+ *     status: QUEUED|ACCEPTED|SENDING|SUCCESS|PARTIAL_SUCCESS|FAILED|CANCELED|UNKNOWN,
+ *     sent, reason?, providerStatus?, receiptNum?,
+ *   }
+ * - 거부 오류: err.faxHttpStatus (4xx). 일시 오류: err.faxTransient === true
+ * - getCapabilities / normalizeStatus / estimateCost / getBalance 는 프로바이더별
+ */
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { TelnyxFaxProvider } from './telnyxProvider.js'
+import { PopbillFaxProvider } from './popbillProvider.js'
+import { LguplusFaxProvider } from './lguplusProvider.js'
 export { toE164, mapTelnyxFailureReason, mapTelnyxWebhookEvent } from './telnyxProvider.js'
+export {
+  mapPopbillFaxResult,
+  parsePopbillKstDateTime,
+  verifyPopbillWebhookAuth,
+} from './popbillProvider.js'
 export {
   telnyxRealSendAllowed,
   telnyxUserFeatureVisible,
@@ -8,6 +27,23 @@ export {
   realSendGateMessage,
   allowlistRejectMessage,
 } from './telnyxGates.js'
+export {
+  popbillRealSendAllowed,
+  popbillUserFeatureVisible,
+  popbillEnvReady,
+} from './popbillGates.js'
+export {
+  KNOWN_FAX_PROVIDERS,
+  REAL_FAX_PROVIDERS,
+  STUB_FAX_PROVIDERS,
+  isKnownFaxProvider,
+  realSendAllowedFor,
+  userFeatureVisibleFor,
+} from './realProviderGates.js'
+export {
+  lguplusRealSendAllowed,
+  lguplusUserFeatureVisible,
+} from './lguplusGates.js'
 
 export const scenarios = [
   'success',
@@ -104,4 +140,6 @@ export class MockFaxProvider {
 export const providers = new Map([
   ['mock', new MockFaxProvider()],
   ['telnyx', new TelnyxFaxProvider()],
+  ['popbill', new PopbillFaxProvider()],
+  ['lguplus', new LguplusFaxProvider()],
 ])

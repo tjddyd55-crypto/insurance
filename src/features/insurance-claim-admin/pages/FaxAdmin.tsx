@@ -52,7 +52,7 @@ type ResponseData = {
   providers: string[]
   real?: boolean
   gates?: {
-    envProvider: boolean
+    envProvider: string
     envRealSend: boolean
     configRealSend: boolean
     allRealSend: boolean
@@ -138,13 +138,16 @@ export default function FaxAdmin() {
     <section className="grid gap-4 p-4">
       <h2>팩스관리 · 실발송 {data.real ? 'ON' : 'OFF'}</h2>
       <strong>
-        {data.real ? 'Telnyx 실발송 가능' : '모의/대기'} ·{' '}
+        {data.real
+          ? `${cfg.provider} 실발송 가능`
+          : '모의/대기'}{' '}
+        ·{' '}
         {data.available && cfg.enabled ? '기능 활성' : '비활성화'} · 사용자
         과금 없음
       </strong>
       {data.gates ? (
         <p className="text-sm">
-          환경 게이트 · provider={data.gates.envProvider ? 'telnyx' : '—'} ·
+          환경 게이트 · FAX_PROVIDER={data.gates.envProvider} ·
           FAX_REAL_SEND=
           {data.gates.envRealSend ? 'true' : 'false'} · 설정 realSend=
           {data.gates.configRealSend ? 'on' : 'off'} · 종합=
@@ -350,14 +353,14 @@ export default function FaxAdmin() {
         />{' '}
         팩스 기능 사용
       </label>
-      {cfg.provider === 'telnyx' ? (
+      {cfg.provider === 'telnyx' || cfg.provider === 'popbill' ? (
         <label>
           <input
             type="checkbox"
             checked={cfg.realSend === true}
             onChange={(e) => change({ realSend: e.target.checked })}
           />{' '}
-          Telnyx 실발송 (환경 변수 게이트 추가 필요)
+          실발송 (환경 변수 게이트 추가 필요)
         </label>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
