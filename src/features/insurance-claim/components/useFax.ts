@@ -139,12 +139,31 @@ function needsPolling(history: Job[] | undefined) {
   })
 }
 
+export function formatRecipient(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('02') && digits.length >= 9) {
+    return digits.length === 9
+      ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
+      : `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`
+  }
+  if (digits.startsWith('050') && digits.length === 11) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`
+  }
+  if (digits.length === 11) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+  }
+  if (digits.length === 10) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
+  }
+  return raw
+}
+
 export function estimateCostLabel(
   pages: number,
   unit: number | undefined,
   costConfirmed: boolean | undefined,
 ): string {
-  if (costConfirmed && unit != null) {
+  if (costConfirmed && unit != null && unit > 0) {
     return `예상 ${BigInt(pages) * BigInt(unit)}원`
   }
   return '요금 확인 필요'
