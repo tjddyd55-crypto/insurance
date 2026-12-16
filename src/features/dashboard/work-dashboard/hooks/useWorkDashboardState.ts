@@ -17,26 +17,29 @@ export function useWorkDashboardState() {
     error: string
   } | null>(null)
 
-  const reload = useCallback(async () => {
+  const load = useCallback(async () => {
     const request = ++sequence.current
     if (!scope.token?.trim() || !scope.id) return
-    setResult(previous => ({
-      scope, loading: true, error: '', summary: previous?.scope === scope ? previous.summary : null,
-    }))
-    try {
-      const summary = await fetchWorkDashboardSummary(scope.token)
+    await fetchWorkDashboardSummary(scope.token).then(summary => {
       if (request === sequence.current) setResult({ scope, summary, loading: false, error: '' })
-    } catch (e) {
+    }).catch((e: unknown) => {
       if (request !== sequence.current) return
       const error = e instanceof Error ? e.message : '업무 대시보드를 불러오지 못했습니다.'
       setResult({ scope, summary: null, loading: false, error })
-    }
+    })
   }, [scope])
 
+  const reload = useCallback(() => {
+    if (!scope.token?.trim() || !scope.id) return Promise.resolve()
+    setResult(previous => ({
+      scope, loading: true, error: '', summary: previous?.scope === scope ? previous.summary : null,
+    }))
+    return load()
+  }, [load, scope])
   useEffect(() => {
-    void reload()
+    void load()
     return () => { sequence.current += 1 }
-  }, [reload])
+  }, [load])
 
   const current = result?.scope === scope ? result : null
   return {

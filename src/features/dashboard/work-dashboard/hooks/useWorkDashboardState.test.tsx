@@ -1,3 +1,4 @@
+import { FormButton } from '../../../../components/form'
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -21,7 +22,7 @@ it('hides old GA data immediately and rejects out-of-order dashboard responses',
   mock.read.mockImplementation(() => new Promise(resolve => pending.push(resolve)))
   function Probe() {
     const { summary, reload } = useWorkDashboardState()
-    return <button onClick={reload}>{summary?.userDisplayName}</button>
+    return <FormButton onClick={reload}>{summary?.userDisplayName}</FormButton>
   }
   try {
     await act(async () => root.render(<Probe />))
