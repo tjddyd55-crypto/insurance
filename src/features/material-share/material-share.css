@@ -306,47 +306,43 @@
 
 .material-share-public-page {
   min-height: 100vh;
-  background: var(--bg-base, #f8fafc);
-  padding: 1rem 1rem 2.5rem;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
-}
-
-.material-share-public-page__title {
-  margin: 0 0 0.35rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text-primary, #111);
-}
-
-.material-share-public-page__desc {
-  margin: 0 0 1rem;
-  font-size: 0.9rem;
-  color: var(--text-secondary, #555);
-  white-space: pre-wrap;
+  background: var(--bg-base, #fff);
 }
 
 .material-share-public-item {
-  margin-bottom: 1rem;
+  margin: 0;
+  padding: 0;
 }
 
-.material-share-public-item__name {
-  margin: 0 0 0.35rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary, #666);
+.material-share-public-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  vertical-align: top;
 }
 
-.material-share-public-pdf-zoom {
-  display: flex;
-  gap: 0.35rem;
-  margin-bottom: 0.35rem;
+.material-share-public-pdf-stack {
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .material-share-public-pdf-page {
   display: block;
   width: 100%;
-  margin-bottom: 0.35rem;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  vertical-align: top;
+}
+
+.material-share-public-pdf-page + .material-share-public-pdf-page {
+  margin-top: 1px;
 }
 
 .material-share-public-status {
@@ -355,17 +351,9 @@
   color: var(--text-secondary, #555);
 }
 
-.material-share-public-footer {
-  margin-top: 2rem;
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--text-secondary, #888);
-}
-
 .material-share-public-page--solo-html {
-  padding: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 .material-share-public-solo-html-frame,
@@ -378,19 +366,34 @@
 
 .material-share-public-html-frame {
   height: 80vh;
-  border: 1px solid var(--border-default);
+  border: 0;
 }
 
 .material-share-public-solo-html-frame {
+  flex: 1 1 auto;
+  min-height: 0;
   height: 100vh;
   height: 100dvh;
 }
 
+.material-share-public-download {
+  padding: 0.35rem 0.5rem;
+  text-align: center;
+  font-size: 0.7rem;
+}
+
+.material-share-public-download a {
+  color: var(--text-secondary, #777);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .material-share-public-download-hint {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--text-secondary, #777);
   margin-top: 0.15rem;
+  line-height: 1.35;
 }
 
 .material-shares-admin-panel {
