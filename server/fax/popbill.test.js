@@ -532,7 +532,7 @@ test('admin provider list includes popbill and realSend flag', () => {
     REAL_FAX_PROVIDERS.includes('popbill') ? true : false,
     true,
   )
-  assert.equal(REAL_FAX_PROVIDERS.includes('lguplus'), false)
+  assert.equal(REAL_FAX_PROVIDERS.includes('lguplus'), true)
 })
 
 test('verifyPopbillWebhookAuth api key timing safe', () => {

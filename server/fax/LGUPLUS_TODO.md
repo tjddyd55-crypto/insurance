@@ -1,30 +1,27 @@
-# LG U+ 웹팩스 기업연동형 — 미결 사항
+# LG U+ 웹팩스 기업연동형 — 상태 및 미결 사항
 
-연동 가이드 수령 전 `server/fax/lguplusProvider.js` 는 STUB 만 유지한다. 아래는 구현 전에 LG / 사내 인프라와 확인할 질문 목록이다.
+## 확인 완료 (에이전트 Fax.cfg · `faxclient_POSTGRESQL.xml`)
 
-## DB · 에이전트
+- **PostgreSQL 지원**: Fax.cfg `Type=POSTGRESQL`, JDBC·PG SQL 맵·DDL 포함. `db.schema` 로 전용 스키마 지정 (본 프로젝트 기본값 `lgfax`).
+- **Linux**: 가이드상 Unix/Linux 지원. Docker는 에이전트 JAR + JRE 컨테이너로 별도 실행(초안: `deploy/lguplus-fax-agent/`).
+- **파일 전달**: API 업로드가 아니라 `AttFilePath`(기본 `SendDoc`) 로컬 폴더에 PDF를 두고 `TR_DOCNAME` 에 상대 파일명을 기록. 앱(`LGFAX_DOC_DIR`)과 에이전트가 **동일 경로**를 봐야 함.
 
-- PostgreSQL 지원 여부 (공개 자료상 에이전트는 Oracle / MSSQL / MySQL 지원으로 알려짐)
-- Linux 또는 Docker 환경에서 LG 호스트 모듈(에이전트) 실행 가능 여부
-- 전송 큐 테이블 스키마·컬럼·상태 코드 (가이드 확정 전 추측 금지)
-- 전송 결과 회신 방식 (별도 결과 테이블 / 상태 코드 / 폴링 주기)
+## 앱 연동 (이 저장소)
 
-## PDF · 파일 전달
+- 스키마: `server/fax/lguplusSchema.js` · 수동 SQL `server/fax/sql/lgfax_postgres.sql`. `LGFAX_SCHEMA_ENABLED=true` 일 때만 `initDb` 가 생성.
+- 프로바이더: `server/fax/lguplusProvider.js` — DB 큐 INSERT + 파일 쓰기. 매핑 `lgfax.onefc_fax_map` (job UUID ↔ batch id).
+- 실전송 게이트: `lguplusRealSendAllowed` — admin `realSend` + `FAX_PROVIDER=lguplus` + `FAX_REAL_SEND_ENABLED=true` + `LGFAX_DOC_DIR` + `LGFAX_SCHEMA_ENABLED=true`.
+- 워커: Popbill 과 동일 폴링 규칙 (ACCEPTED/SENDING/UNKNOWN 2분, UNKNOWN 24h 상한, SUBMITTING 5분 stale → UNKNOWN).
 
-- PDF 전달 방식: 파일 시스템 경로, DB BLOB, 공유 스토리지(SMB/NFS) 등
-- Railway 등 클라우드에서 에이전트가 접근 가능한 파일 저장 위치
+## 미결 · 운영 전 확인
 
-## 네트워크 · 보안
+- **고정 IP / 계정 IP 제한**: 가이드에 명시 없음. LG 계정·방화벽에 Railway/VM egress IP 등록 필요 여부 확인.
+- **Railway 아웃바운드 3402**: 에이전트가 `118.128.208.142:3402` 로 TCP 접속 가능해야 함.
+- **PostgreSQL DATE 예약**: PG DDL의 `TR_SENDDATE`/`TR_RESERVETIME` 가 DATE 타입이라 시·분 예약 의미가 불명확. 즉시 발송만 사용 중.
+- **DeleteSendFile**: Fax.cfg 에 발송 후 첨부 삭제 옵션 존재 — 앱·장애 분석 시 파일 보존 정책 결정.
+- **테스트 계정 한도**: LG 테스트 ID/PW·발신·건수 제한.
 
-- 고정 IP·방화벽·VPN 요구 사항
-- 발신번호 사전 등록·검증 필요 여부
+## CRM 매핑
 
-## 운영 (Railway)
-
-- Railway(또는 동등 PaaS)에서 고객사 LG 에이전트 설치·운영이 가능한지, 아니면 별도 온프레미스/VM 이 필수인지
-
-## CRM 연동 방향 (가이드 수령 후 결정)
-
-- `fax_jobs` ↔ LG 큐 테이블 매핑 (job `id` / `provider_id` 보존 규칙)
-- 실전송 게이트(`lguplusRealSendAllowed`) 조건
-- 워커: API 폴링 vs DB 브리지 vs 에이전트 푸시
+- `fax_jobs.id` (UUID) ↔ `onefc_fax_map` ↔ `FC_META_TRAN.TR_BATCHID` (`provider_id`).
+- `TR_ID`(16자) 는 에이전트 미사용 — UUID 저장 불가.
