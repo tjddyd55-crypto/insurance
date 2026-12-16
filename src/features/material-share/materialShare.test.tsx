@@ -221,6 +221,13 @@ describe('MaterialSharePublicPage', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    let viewportMeta = document.querySelector('meta[name="viewport"]') as HTMLMetaElement | null
+    if (!viewportMeta) {
+      viewportMeta = document.createElement('meta')
+      viewportMeta.name = 'viewport'
+      document.head.appendChild(viewportMeta)
+    }
+    viewportMeta.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1')
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -229,6 +236,8 @@ describe('MaterialSharePublicPage', () => {
   afterEach(() => {
     act(() => root.unmount())
     host.remove()
+    const viewportMeta = document.querySelector('meta[name="viewport"]')
+    viewportMeta?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1')
   })
 
   it('renders image item and hides download when allowDownload=false', async () => {
@@ -247,6 +256,56 @@ describe('MaterialSharePublicPage', () => {
     })
     expect(document.querySelector('[data-testid="material-share-public-image"]')).not.toBeNull()
     expect(document.querySelector('[data-testid="material-share-download-link"]')).toBeNull()
+    expect(document.querySelector('.material-share-public-page__title')).toBeNull()
+    expect(document.querySelector('.material-share-public-footer')).toBeNull()
+    expect(document.querySelector('figcaption')).toBeNull()
+  })
+
+  it('allows native pinch zoom via viewport meta and restores on unmount', async () => {
+    vi.mocked(materialShareApi.fetchPublicMaterialShare).mockResolvedValueOnce(publicImagePayload)
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/m/x']}>
+          <Routes>
+            <Route path="/m/:token" element={<MaterialSharePublicPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const viewportMeta = document.querySelector('meta[name="viewport"]')
+    expect(viewportMeta?.getAttribute('content')).toBe('width=device-width, initial-scale=1')
+    await act(async () => {
+      root.unmount()
+    })
+    expect(viewportMeta?.getAttribute('content')).toBe('width=device-width, initial-scale=1, maximum-scale=1')
+  })
+
+  it('places download link after image content when allowDownload=true', async () => {
+    vi.mocked(materialShareApi.fetchPublicMaterialShare).mockResolvedValueOnce({
+      ...publicImagePayload,
+      allowDownload: true,
+    })
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/m/x']}>
+          <Routes>
+            <Route path="/m/:token" element={<MaterialSharePublicPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const item = document.querySelector('[data-testid="material-share-public-image"]')
+    const img = item?.querySelector('img')
+    const link = item?.querySelector('[data-testid="material-share-download-link"]')
+    expect(link).not.toBeNull()
+    expect(img && link).toBeTruthy()
+    expect(img!.compareDocumentPosition(link!) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 
   it('html iframe sandbox allows scripts only for platform fit', async () => {
@@ -340,6 +399,14 @@ describe('MaterialSharePublicPdfStack', () => {
       'IntersectionObserver',
       vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn() })),
     )
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+        unobserve = vi.fn()
+      },
+    )
     pdfDestroyMocks.destroyDoc.mockReset()
     pdfDestroyMocks.destroyTask.mockReset()
     pdfDestroyMocks.getDocument.mockImplementation(() => ({
@@ -405,6 +472,21 @@ describe('MaterialSharePublicPdfStack', () => {
     })
     expect(pdfDestroyMocks.destroyTask).toHaveBeenCalled()
     expect(pdfDestroyMocks.destroyDoc).toHaveBeenCalled()
+  })
+
+  it('does not render zoom toolbar controls', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as Response)
+    await act(async () => {
+      root.render(<MaterialSharePublicPdfStack pdfUrl="/api/public/material-shares/x/files/1" title="t" />)
+    })
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(document.querySelector('.material-share-public-pdf-zoom')).toBeNull()
   })
 })
 
@@ -934,6 +1016,8 @@ describe('MaterialSharePublicPage solo html', () => {
     expect(document.querySelector('[data-testid="material-share-public-solo-html"]')).not.toBeNull()
     expect(document.querySelector('.material-share-public-page__title')).toBeNull()
     expect(document.querySelector('.material-share-public-footer')).toBeNull()
+    const viewportMeta = document.querySelector('meta[name="viewport"]')
+    expect(viewportMeta?.getAttribute('content')).toBe('width=device-width, initial-scale=1')
   })
 })
 
