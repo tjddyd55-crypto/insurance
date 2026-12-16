@@ -1504,7 +1504,9 @@ app.use((req, res, next) => {
   const url = req.originalUrl?.split('?')[0] ?? ''
   if (
     url === '/api/fax/webhook/telnyx' ||
-    url === '/backend/fax/webhook/telnyx'
+    url === '/backend/fax/webhook/telnyx' ||
+    url === '/api/fax/webhook/popbill' ||
+    url === '/backend/fax/webhook/popbill'
   )
     return telnyxFaxWebhookRaw(req, res, next)
   return jsonBodyParser(req, res, next)
