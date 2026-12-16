@@ -740,7 +740,7 @@ export async function resolvePublicMaterialShare(pool, tokenRaw, opts = {}) {
   }
 
   const { rows: files } = await pool.query(
-    `SELECT id, kind, original_name, conversion_status, page_count, sort_order, thumb_storage_key
+    `SELECT id, kind, original_name, conversion_status, page_count, sort_order, thumb_storage_key, thumb_updated_at
      FROM material_share_files WHERE material_id = $1 ORDER BY sort_order, id`,
     [material.id],
   )

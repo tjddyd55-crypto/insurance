@@ -4,6 +4,7 @@ import test from 'node:test'
 import sharp from 'sharp'
 
 import {
+  buildMaterialShareOgFallbackJpeg,
   buildMaterialShareOgJpeg,
   MATERIAL_SHARE_OG_HEIGHT,
   MATERIAL_SHARE_OG_WIDTH,
@@ -30,6 +31,14 @@ async function sampleRgb(jpeg, x, y) {
     .toBuffer({ resolveWithObject: true })
   return { r: data[0], g: data[1], b: data[2] }
 }
+
+test('fallback OG jpeg is 1200x630', async () => {
+  const fallback = await buildMaterialShareOgFallbackJpeg()
+  const meta = await sharp(fallback).metadata()
+  assert.equal(meta.width, MATERIAL_SHARE_OG_WIDTH)
+  assert.equal(meta.height, MATERIAL_SHARE_OG_HEIGHT)
+  assert.ok(fallback.length > 500)
+})
 
 test('OG jpeg is always 1200x630', async () => {
   const thumb = await sharp({

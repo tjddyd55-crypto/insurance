@@ -1,7 +1,5 @@
-import fs from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import os from 'node:os'
-import path from 'node:path'
 
 import multer from 'multer'
 
@@ -20,7 +18,6 @@ import {
   patchMaterialShare,
   pickPublicContentKey,
   resolveMaterialShareOwner,
-  resolveOgThumbFile,
   resolveOwnerCoverThumbFile,
   resolvePublicMaterialFile,
   resolvePublicMaterialShare,
@@ -35,10 +32,11 @@ import {
   toPublicFileItem,
 } from './materialShareService.js'
 import { prepareMaterialShareHtmlForView } from './materialShareHtmlView.js'
-import { buildMaterialShareOgJpeg } from './materialShareOgImage.js'
+import { pickEffectiveThumbFile } from './materialShareEffectiveThumb.js'
+import { buildMaterialShareOgFallbackJpeg, buildMaterialShareOgJpeg } from './materialShareOgImage.js'
 import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './materialShareR2.js'
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
-import { buildMaterialShareOgImageUrl } from './materialSharePublicMeta.js'
+import { buildMaterialShareOgImageUrlForShare } from './materialSharePublicMeta.js'
 import { normalizeMaterialShareToken } from './materialShareToken.js'
 import { buildMaterialShareTempDiskFilename, normalizeMaterialShareOriginalName } from './materialShareFilename.js'
 
@@ -561,7 +559,7 @@ export function registerMaterialShareApi(apiRouter, ctx) {
         description: resolved.material.description,
         allowDownload: Boolean(resolved.material.allow_download),
         items: resolved.files.map((f) => toPublicFileItem(f, token)),
-        ogImageUrl: buildMaterialShareOgImageUrl(req, token),
+        ogImageUrl: buildMaterialShareOgImageUrlForShare(req, resolved.material, resolved.files),
       }
       assertPublicPayloadSafe(payload)
       res.setHeader('Cache-Control', 'private, no-store')
@@ -637,33 +635,39 @@ export function registerMaterialShareApi(apiRouter, ctx) {
   })
 
   apiRouter.get('/public/material-shares/:token/og.jpg', async (req, res) => {
+    const sendOgJpeg = (buf) => {
+      res.setHeader('Content-Type', 'image/jpeg')
+      res.setHeader('Cache-Control', 'public, max-age=600')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.send(buf)
+    }
+
     try {
       const token = normalizeMaterialShareToken(req.params.token)
       if (!token) {
         res.status(404).end()
         return
       }
-      const thumbFile = await resolveOgThumbFile(pool, token)
+      const resolved = await resolvePublicMaterialShare(pool, token, {})
+      if (resolved.status !== 'ok') {
+        res.status(404).end()
+        return
+      }
+      const thumbFile = pickEffectiveThumbFile(resolved.material, resolved.files)
       if (thumbFile?.thumb_storage_key) {
-        const settings = await loadMaterialShareSettings(pool)
-        const thumbBuf = await getMaterialShareObjectBuffer(thumbFile.thumb_storage_key, {
-          maxBytes: settings.maxFileBytes,
-        })
-        const ogBuf = await buildMaterialShareOgJpeg(thumbBuf)
-        res.setHeader('Content-Type', 'image/jpeg')
-        res.setHeader('Cache-Control', 'public, max-age=600')
-        res.setHeader('X-Content-Type-Options', 'nosniff')
-        res.send(ogBuf)
-        return
+        try {
+          const settings = await loadMaterialShareSettings(pool)
+          const thumbBuf = await getMaterialShareObjectBuffer(thumbFile.thumb_storage_key, {
+            maxBytes: settings.maxFileBytes,
+          })
+          const ogBuf = await buildMaterialShareOgJpeg(thumbBuf)
+          sendOgJpeg(ogBuf)
+          return
+        } catch {
+          // thumb read/convert 실패 시 브랜드 폴백
+        }
       }
-      const iconPath = path.join(process.cwd(), 'public', 'icon.png')
-      if (fs.existsSync(iconPath)) {
-        res.setHeader('Content-Type', 'image/png')
-        res.setHeader('Cache-Control', 'public, max-age=600')
-        res.sendFile(iconPath)
-        return
-      }
-      res.status(404).end()
+      sendOgJpeg(await buildMaterialShareOgFallbackJpeg())
     } catch {
       res.status(404).end()
     }

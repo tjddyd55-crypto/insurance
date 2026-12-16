@@ -2,7 +2,7 @@ import { escapeHtmlAttr } from '../lib/customerInviteRegistrationPublic.js'
 import { getMaterialShareObjectBuffer } from './materialShareR2.js'
 import { loadMaterialShareSettings } from './materialShareSettings.js'
 import {
-  buildMaterialShareOgImageUrl,
+  buildMaterialShareOgImageUrlForShare,
   buildMaterialSharePageUrl,
   MATERIAL_SHARE_FALLBACK_TITLE,
 } from './materialSharePublicMeta.js'
@@ -166,7 +166,7 @@ export async function tryServeStandaloneMaterialShareHtml(pool, token, req, res)
       html: prepared.html,
       title: resolved.material.title,
       description: resolved.material.description,
-      ogImageUrl: buildMaterialShareOgImageUrl(req, shareToken),
+      ogImageUrl: buildMaterialShareOgImageUrlForShare(req, resolved.material, resolved.files),
       pageUrl: buildMaterialSharePageUrl(req, shareToken),
     })
     applyStandaloneMaterialShareHtmlHeaders(res)
