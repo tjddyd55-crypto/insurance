@@ -69,9 +69,11 @@ export type GaGroupSignupContext = {
 
 export function RegisterPage({
   signupIndustry = 'insurance',
+  initialAgencyCode,
   gaGroupSignup,
 }: {
   signupIndustry?: SignupIndustry
+  initialAgencyCode?: string
   gaGroupSignup?: GaGroupSignupContext
 }) {
   const navigate = useNavigate()
@@ -80,7 +82,9 @@ export function RegisterPage({
   const { isAuthenticated, login, user, token } = useAuth()
   const tenantCodeMode = signupIndustry === 'gym' || signupIndustry === 'government'
   const [gaCode, setGaCode] = useState('')
-  const [registrationCode, setRegistrationCode] = useState('')
+  const [registrationCode, setRegistrationCode] = useState(() =>
+    signupIndustry === 'government' ? (initialAgencyCode ?? '').trim().toUpperCase() : '',
+  )
   const [gaInfo, setGaInfo] = useState<string | null>(null)
   const [gaError, setGaError] = useState('')
   const [inviteRefUserId, setInviteRefUserId] = useState('')
@@ -189,17 +193,6 @@ export function RegisterPage({
       window.clearTimeout(t)
     }
   }, [showSignupTypeChooser, signupType, partnerQuery])
-
-  useEffect(() => {
-    if (signupIndustry !== 'government') {
-      return
-    }
-    const stored = sessionStorage.getItem('government_join_agency_code')?.trim()
-    if (stored) {
-      setRegistrationCode(stored.toUpperCase())
-      sessionStorage.removeItem('government_join_agency_code')
-    }
-  }, [signupIndustry])
 
   useEffect(() => {
     if (secondsLeft <= 0) {
