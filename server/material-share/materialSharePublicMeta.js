@@ -1,18 +1,48 @@
 import { escapeHtmlAttr } from '../lib/customerInviteRegistrationPublic.js'
-import { MATERIAL_SHARE_OG_HEIGHT, MATERIAL_SHARE_OG_WIDTH } from './materialShareOgImage.js'
+import { pickEffectiveThumbFile } from './materialShareEffectiveThumb.js'
+import {
+  MATERIAL_SHARE_OG_HEIGHT,
+  MATERIAL_SHARE_OG_VERSION,
+  MATERIAL_SHARE_OG_WIDTH,
+} from './materialShareOgImage.js'
 
 export const MATERIAL_SHARE_FALLBACK_TITLE = '공유 자료'
 
 /**
+ * @param {Date | string | null | undefined} [thumbUpdatedAt]
+ */
+export function buildMaterialShareOgVersionValue(thumbUpdatedAt) {
+  if (!thumbUpdatedAt) return MATERIAL_SHARE_OG_VERSION
+  const ms = new Date(thumbUpdatedAt).getTime()
+  if (!Number.isFinite(ms) || ms <= 0) return MATERIAL_SHARE_OG_VERSION
+  return `${MATERIAL_SHARE_OG_VERSION}-${ms}`
+}
+
+/**
  * @param {import('express').Request} req
  * @param {string} token
+ * @param {{ thumbUpdatedAt?: Date | string | null }} [options]
  */
-export function buildMaterialShareOgImageUrl(req, token) {
+export function buildMaterialShareOgImageUrl(req, token, options = {}) {
   const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0].trim()
   const host = String(req.headers['x-forwarded-host'] ?? req.get('host') ?? '').split(',')[0].trim()
   const path = `/api/public/material-shares/${encodeURIComponent(token)}/og.jpg`
-  if (!host) return path
-  return `${proto}://${host}${path}`
+  const v = encodeURIComponent(buildMaterialShareOgVersionValue(options.thumbUpdatedAt))
+  const suffix = `?v=${v}`
+  if (!host) return `${path}${suffix}`
+  return `${proto}://${host}${path}${suffix}`
+}
+
+/**
+ * @param {import('express').Request} req
+ * @param {object} material
+ * @param {object[]} files
+ */
+export function buildMaterialShareOgImageUrlForShare(req, material, files) {
+  const token = String(material?.share_token ?? '').trim()
+  if (!token) return buildMaterialShareOgImageUrl(req, 'unknown')
+  const thumb = pickEffectiveThumbFile(material, files)
+  return buildMaterialShareOgImageUrl(req, token, { thumbUpdatedAt: thumb?.thumb_updated_at })
 }
 
 /**
@@ -29,14 +59,16 @@ export function buildMaterialSharePageUrl(req, token) {
 
 /**
  * @param {string} html
- * @param {{ title: string, description: string, token: string }} payload
+ * @param {{ title: string, description: string, token: string, thumbUpdatedAt?: Date | string | null }} payload
  * @param {import('express').Request} req
  */
 export function injectMaterialSharePublicMeta(html, payload, req) {
   const title = String(payload.title ?? '').trim() || MATERIAL_SHARE_FALLBACK_TITLE
   const desc = String(payload.description ?? '').trim().slice(0, 500)
   const token = String(payload.token ?? '').trim()
-  const image = buildMaterialShareOgImageUrl(req, token || 'unknown')
+  const image = buildMaterialShareOgImageUrl(req, token || 'unknown', {
+    thumbUpdatedAt: payload.thumbUpdatedAt,
+  })
   const pageUrl = token ? buildMaterialSharePageUrl(req, token) : buildMaterialSharePageUrl(req, '')
 
   const t = escapeHtmlAttr(title)
