@@ -480,11 +480,15 @@ export const PdfApplicantPreviewStack = forwardRef<PdfApplicantPreviewHandle, St
   ) {
     const scrollRootRef = useRef<HTMLDivElement | null>(null)
     const pageAnchorsRef = useRef<(HTMLDivElement | null)[]>([])
-    const pdfDocCacheRef = useRef<{ buf: ArrayBuffer; doc: PDFDocumentProxy } | null>(null)
-    const loadGenRef = useRef(0)
-    const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null)
-    const [fatal, setFatal] = useState<string | null>(null)
-    const [pages, setPages] = useState(1)
+    const source = useMemo(() => pdfBuffer ? { buffer: pdfBuffer } : null, [pdfBuffer])
+    const [loaded, setLoaded] = useState<{
+      source: typeof source
+      doc: PDFDocumentProxy | null
+      error: string | null
+    } | null>(null)
+    const pdfDoc = loaded?.source === source ? loaded.doc : null
+    const fatal = loaded?.source === source ? loaded.error : null
+    const pages = pdfDoc?.numPages ?? 1
     const [innerW, setInnerW] = useState(0)
     const [previewMaxHeight, setPreviewMaxHeight] = useState(0)
 
@@ -506,52 +510,39 @@ export const PdfApplicantPreviewStack = forwardRef<PdfApplicantPreviewHandle, St
       obs.observe(el)
       queueMicrotask(update)
       return () => obs.disconnect()
-    }, [pdfBuffer, previewContainerRef])
+    }, [pdfDoc, previewContainerRef])
 
     useEffect(() => {
-      if (!pdfBuffer) {
-        void pdfDocCacheRef.current?.doc.destroy().catch(() => {})
-        pdfDocCacheRef.current = null
-        setPdfDoc(null)
-        setPages(1)
-        setFatal(null)
-        return
-      }
-      const myGen = ++loadGenRef.current
+      if (!source) return
       let cancelled = false
-      setFatal(null)
+      let active: PDFDocumentProxy | null = null
       void (async () => {
         try {
-          const cached = pdfDocCacheRef.current
-          let doc = cached?.buf === pdfBuffer ? cached.doc : null
-          if (!doc) {
-            if (cached) void cached.doc.destroy().catch(() => {})
-            const pdfJsBytes = copyPdfBytesForPdfJs(pdfBuffer)
-            doc = await getDocument({
-              data: pdfJsBytes,
-              ...getPdfJsCmapAndStandardFontUrls(),
-              cMapPacked: true,
-              useSystemFonts: true,
-              disableFontFace: false,
-            }).promise
-            pdfDocCacheRef.current = { buf: pdfBuffer, doc }
+          const doc = await getDocument({
+            data: copyPdfBytesForPdfJs(source.buffer),
+            ...getPdfJsCmapAndStandardFontUrls(),
+            cMapPacked: true,
+            useSystemFonts: true,
+            disableFontFace: false,
+          }).promise
+          if (cancelled) {
+            void doc.destroy().catch(() => {})
+            return
           }
-          if (cancelled || myGen !== loadGenRef.current) return
-          setPdfDoc(doc)
-          setPages(doc.numPages)
+          active = doc
+          setLoaded({ source, doc, error: null })
         } catch (e) {
-          if (cancelled || myGen !== loadGenRef.current) return
+          if (cancelled) return
           const { code } = describePdfLoadError(e)
-          setFatal(messageForPdfLoadErrorCode(code))
+          setLoaded({ source, doc: null, error: messageForPdfLoadErrorCode(code) })
           logger.error('pdf-applicant.preview.load-failed', { code, error: e })
-          setPdfDoc(null)
-          setPages(1)
         }
       })()
       return () => {
         cancelled = true
+        void active?.destroy().catch(() => {})
       }
-    }, [pdfBuffer])
+    }, [source])
 
     const scrollToField = useCallback(
       (fieldKey: string) => {
@@ -578,7 +569,7 @@ export const PdfApplicantPreviewStack = forwardRef<PdfApplicantPreviewHandle, St
     }
     if (fatal || !pdfDoc) return <p className="pdf-engine-page__error">{fatal ?? '미리보기 준비 중…'}</p>
 
-    pageAnchorsRef.current = Array.from({ length: pages }, () => null)
+    // Stable callback refs attach and clear page nodes. Renders must preserve mounted anchors.
 
     return (
       <div ref={scrollRootRef} className={`pdf-applicant-preview-stack ${className ?? ''}`}>

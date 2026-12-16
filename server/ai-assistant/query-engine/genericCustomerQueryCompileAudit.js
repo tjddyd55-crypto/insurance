@@ -5,6 +5,12 @@ function sampleFilter(field) {
   const allowed = field.query?.operators?.length ? field.query.operators : null
   const prefer = (op) => !allowed || allowed.includes(op)
 
+  if (field.key === 'customer.birthdayAnniversary') {
+    return { field: field.key, operator: 'PERIOD', value: 'THIS_MONTH' }
+  }
+  if (field.key === 'customer.medicalHistoryRecord') {
+    return { field: field.key, operator: 'EQ', value: 'NOT_RECORDED' }
+  }
   if (field.key === 'customer.labels') {
     return { field: field.key, operator: 'INCLUDES', value: 'VIP' }
   }
@@ -34,12 +40,15 @@ function sampleFilter(field) {
   if (prefer('STARTS_WITH')) return { field: field.key, operator: 'STARTS_WITH', value: 'sample' }
   if (prefer('ENDS_WITH')) return { field: field.key, operator: 'ENDS_WITH', value: 'sample' }
   if (prefer('IS_NOT_NULL')) return { field: field.key, operator: 'IS_NOT_NULL', value: null }
+  if (prefer('IS_EMPTY')) return { field: field.key, operator: 'IS_EMPTY', value: null }
+  if (prefer('IS_NOT_EMPTY')) return { field: field.key, operator: 'IS_NOT_EMPTY', value: null }
   throw new Error('no compile-audit sample operator for ' + field.key)
 }
 
 export function auditGenericCustomerQueryCompileCoverage() {
   const fields = listAiGenericCustomerReadFields()
   const failures = []
+  const policyBlocked = []
 
   for (const field of fields) {
     try {
@@ -48,10 +57,17 @@ export function auditGenericCustomerQueryCompileCoverage() {
         gaPlaceholder: '$2',
         paramStart: 3,
       })
+      if (field.key === 'customer.medicalHistoryRecord') {
+        throw new Error('medical history must reject direct SQL filters')
+      }
       if (!built.whereFragments?.[0]) {
         throw new Error('empty SQL fragment')
       }
     } catch (error) {
+      if (field.key === 'customer.medicalHistoryRecord' && error?.code === 'SEMANTIC_FIELD_NOT_QUERYABLE') {
+        policyBlocked.push(field.key)
+        continue
+      }
       failures.push({
         semanticKey: field.key,
         table: field.storage.table,
@@ -64,7 +80,8 @@ export function auditGenericCustomerQueryCompileCoverage() {
   return {
     ok: failures.length === 0,
     genericCustomerFieldCount: fields.length,
-    compiledFieldCount: fields.length - failures.length,
+    compiledFieldCount: fields.length - failures.length - policyBlocked.length,
+    policyBlocked,
     failureCount: failures.length,
     failures,
   }
