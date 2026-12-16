@@ -1,3 +1,4 @@
+import { currentViewerFrame, type ViewerFrame } from '../domain/currentViewerFrame'
 import { useBinderSourceRefresh } from '../hooks/useBinderSourceRefresh'
 import { binderMaterialDownloadName } from '../utils/binderFileDisplay'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -57,19 +58,6 @@ type CachedMaterial =
   | { kind: 'pdf'; document: PDFDocumentProxy; url: string }
   | { kind: 'image'; url: string }
 
-type ViewerFrame =
-  | {
-    materialId: string
-    kind: 'pdf'
-    document: PDFDocumentProxy
-    pageNumber: number
-  }
-  | {
-    materialId: string
-    kind: 'image'
-    url: string
-  }
-
 type PageLoadError = {
   pageKey: string
   message: string
@@ -109,6 +97,12 @@ export default function PersonalBinderViewerPage() {
     [binder],
   )
   const current = pages[index] ?? null
+  const [pageKey, setPageKey] = useState(current?.key)
+  if (pageKey !== current?.key) {
+    setPageKey(current?.key)
+    setZoom(1)
+    setPageLoadError(null)
+  }
 
   const setViewerZoom = useCallback((next: number) => {
     setZoom((value) => {
@@ -254,57 +248,14 @@ export default function PersonalBinderViewerPage() {
     cacheRef.current.delete(materialId)
   }, [])
 
-  const displayFrame = useMemo((): ViewerFrame | null => {
-    if (!current) return null
-    const cached = loadedRef.current.get(current.material.id)
-    if (cached?.kind === 'pdf') {
-      return {
-        materialId: current.material.id,
-        kind: 'pdf',
-        document: cached.document,
-        pageNumber: current.pdfPageNumber,
-      }
-    }
-    if (cached?.kind === 'image') {
-      return {
-        materialId: current.material.id,
-        kind: 'image',
-        url: cached.url,
-      }
-    }
-    return frame
-  }, [current, frame])
+  const [retry, setRetry] = useState(0)
+  const displayFrame = currentViewerFrame(frame, current)
 
   useEffect(() => {
     if (!current) return undefined
-    setPageLoadError(null)
     const material = current.material
     const materialId = material.id
     const pageNumber = current.pdfPageNumber
-    const cached = loadedRef.current.get(materialId)
-    if (cached?.kind === 'pdf') {
-      setFrame((previous) => {
-        if (
-          previous?.materialId === materialId &&
-          previous.kind === 'pdf' &&
-          previous.document === cached.document &&
-          previous.pageNumber === pageNumber
-        ) {
-          return previous
-        }
-        return { materialId, kind: 'pdf', document: cached.document, pageNumber }
-      })
-      return undefined
-    }
-    if (cached?.kind === 'image') {
-      setFrame((previous) => {
-        if (previous?.materialId === materialId && previous.kind === 'image' && previous.url === cached.url) {
-          return previous
-        }
-        return { materialId, kind: 'image', url: cached.url }
-      })
-      return undefined
-    }
     let cancelled = false
     void loadMaterial(material)
       .then((entry) => {
@@ -333,11 +284,10 @@ export default function PersonalBinderViewerPage() {
       cancelled = true
     }
     // 같은 자료의 다음 페이지는 캐시된 PDFDocument를 유지한다. null로 비우지 않는다.
-  }, [current, loadMaterial, pageLoadErrorMessage])
+  }, [current, loadMaterial, pageLoadErrorMessage, retry])
 
   useEffect(() => {
     if (!current?.key) return
-    setZoom(1)
     viewportRef.current?.scrollTo({ left: 0, top: 0 })
   }, [current?.key])
 
@@ -442,25 +392,7 @@ export default function PersonalBinderViewerPage() {
     invalidateMaterialCache(current.material.id)
     setPageLoadError(null)
     setFrame(null)
-    void loadMaterial(current.material)
-      .then((entry) => {
-        if (entry.kind === 'image') {
-          setFrame({ materialId: current.material.id, kind: 'image', url: entry.url })
-          return
-        }
-        setFrame({
-          materialId: current.material.id,
-          kind: 'pdf',
-          document: entry.document,
-          pageNumber: current.pdfPageNumber,
-        })
-      })
-      .catch((reason) => {
-        setPageLoadError({
-          pageKey: current.key,
-          message: pageLoadErrorMessage(current.material, reason),
-        })
-      })
+    setRetry(value => value + 1)
   }
   const exitViewer = () => {
     const returnTo = viewerReturn?.returnTo ?? (
