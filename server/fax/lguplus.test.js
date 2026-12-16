@@ -9,7 +9,6 @@ import {
   LguplusFaxProvider,
   mapLguplusFaxResult,
   LGFAX_MAX_BYTES,
-  LGFAX_MAX_PAGES,
 } from './lguplusProvider.js'
 import {
   lguplusRealSendAllowed,
@@ -187,11 +186,33 @@ test('sendFax rejects oversize and missing doc dir', async () => {
         recipient: '0212345678',
         bytes: Buffer.alloc(LGFAX_MAX_BYTES + 1),
       }),
-    (e) => e.faxHttpStatus === 400,
+    (e) =>
+      e.faxHttpStatus === 400 &&
+      String(e.message).includes('7MB'),
   )
 })
 
-test('sendFax rejects unparseable PDF and over 30 pages from bytes', async () => {
+async function sendFaxWithQueryMock(dir, bytes) {
+  const tx = []
+  const query = async (sql) => {
+    if (ignoreTx(sql)) {
+      tx.push(sql)
+      return { rows: [] }
+    }
+    const flat = sql.replace(/\s+/g, ' ')
+    if (flat.includes('nextval')) return { rows: [{ batch_id: 11 }] }
+    return { rows: [] }
+  }
+  const p = new LguplusFaxProvider(lguplusEnv(), { query, docDir: dir })
+  const res = await p.sendFax({
+    id: randomUUID(),
+    recipient: '0212345678',
+    bytes,
+  })
+  return { res, tx }
+}
+
+test('sendFax rejects unparseable PDF', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lgfax-'))
   const p = new LguplusFaxProvider(lguplusEnv(), { docDir: dir })
   try {
@@ -206,37 +227,57 @@ test('sendFax rejects unparseable PDF and over 30 pages from bytes', async () =>
         e.faxHttpStatus === 400 &&
         String(e.message).includes('통합 PDF를 다시 생성해 주세요'),
     )
-    const over = await makePdfBytes(LGFAX_MAX_PAGES + 1)
-    await assert.rejects(
-      () =>
-        p.sendFax({
-          id: randomUUID(),
-          recipient: '0212345678',
-          bytes: over,
-        }),
-      (e) =>
-        e.faxHttpStatus === 400 &&
-        String(e.message).includes(String(LGFAX_MAX_PAGES)),
-    )
-    const ok = await makePdfBytes(2)
-    const tx = []
-    const query = async (sql) => {
-      if (ignoreTx(sql)) {
-        tx.push(sql)
-        return { rows: [] }
-      }
-      const flat = sql.replace(/\s+/g, ' ')
-      if (flat.includes('nextval')) return { rows: [{ batch_id: 11 }] }
-      return { rows: [] }
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('sendFax accepts multi-page PDFs (31 and 60 pages)', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lgfax-'))
+  try {
+    for (const pageCount of [31, 60]) {
+      const pdf = await makePdfBytes(pageCount)
+      const { res, tx } = await sendFaxWithQueryMock(dir, pdf)
+      assert.equal(res.status, 'ACCEPTED', `pages=${pageCount}`)
+      assert.deepEqual(tx, ['BEGIN', 'COMMIT'], `pages=${pageCount}`)
     }
-    const p2 = new LguplusFaxProvider(lguplusEnv(), { query, docDir: dir })
-    const res = await p2.sendFax({
-      id: randomUUID(),
-      recipient: '0212345678',
-      bytes: ok,
-    })
-    assert.equal(res.status, 'ACCEPTED')
-    assert.deepEqual(tx, ['BEGIN', 'COMMIT'])
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('sendFax allows PDF between 2MB and 7MB for size guard', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lgfax-'))
+  const twoMb = 2 * 1024 * 1024
+  const target = twoMb + 512 * 1024
+  try {
+    let bytes = await makePdfBytes(1)
+    if (bytes.length < target) {
+      bytes = Buffer.concat([
+        bytes,
+        Buffer.alloc(target - bytes.length, 0),
+      ])
+    }
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true })
+    assert.ok(doc.getPageCount() >= 1)
+    assert.ok(bytes.length > twoMb)
+    assert.ok(bytes.length <= LGFAX_MAX_BYTES)
+
+    let accepted = false
+    try {
+      const { res } = await sendFaxWithQueryMock(dir, bytes)
+      assert.equal(res.status, 'ACCEPTED')
+      accepted = true
+    } catch (e) {
+      assert.ok(
+        !String(e.message).includes('7MB'),
+        `unexpected size rejection: ${e.message}`,
+      )
+    }
+    assert.ok(
+      accepted,
+      'expected send to succeed or fail for non-size reasons only',
+    )
   } finally {
     await fs.rm(dir, { recursive: true, force: true })
   }

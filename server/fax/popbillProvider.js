@@ -333,6 +333,8 @@ export class PopbillFaxProvider {
     const domestic = number(recipient)
     if (!domestic || !bytes?.length)
       throw Object.assign(new Error('invalid fax input'), { faxHttpStatus: 400 })
+    // Popbill send API: max 30 files per fax (we send one PDF). No documented page or file-size cap.
+    // https://developers.popbill.com/reference/fax/node/api/send
     if (bytes.length > MAX_FAX_BYTES)
       throw Object.assign(
         new Error('PDF 크기가 20MB 제한을 초과합니다.'),
