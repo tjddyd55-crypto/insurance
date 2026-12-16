@@ -594,7 +594,7 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
           },
           scope,
         )
-        // fax_status 'sent' 는 발송 API 미구현 — 이 경로에서는 기록하지 않는다.
+        // fax_status 'sent' 는 팩스 발송(finish/enqueue) 경로에서 동기화한다.
         res.json({ request: updated })
       } catch (error) {
         handleDbError(error, req, res)

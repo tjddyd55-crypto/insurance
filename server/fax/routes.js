@@ -64,15 +64,12 @@ export function registerFax(
     }
   }
   const path = '/insurance-claim/cases/:caseId/faxes'
-  const owner = async (db, req) => {
+  const caseScoped = async (db, req) => {
     const id = Number(req.params.caseId)
     check(Number.isSafeInteger(id) && id > 0, '잘못된 청구 번호', 400)
     const row = await loadCase(db, req, id)
     check(
-      row &&
-        row.customerId &&
-        row.gaId === req.insuranceClaimGaId &&
-        row.createdBy === String(req.user.id),
+      row && row.customerId && row.gaId === req.insuranceClaimGaId,
       '청구를 찾을 수 없습니다.',
       404,
     )
@@ -89,15 +86,20 @@ export function registerFax(
         config.blocked.includes(String(req.user.id))
       )
         return { enabled: false }
-      const row = await owner(pool, req)
+      const row = await caseScoped(pool, req)
       const docs = current(row)
       const { rows } = await pool.query(
         'SELECT id,fax_number FROM insurance_companies WHERE id=ANY($1::int[])',
         [docs.map((d) => d.companyId)],
       )
       const { rows: history } = await pool.query(
-        'SELECT id,company,request_id,revision,recipient,pages,sent,status,reason,created_at,completed_at FROM fax_jobs WHERE case_id=$1 AND actor=$2 AND ga_id=$3 ORDER BY created_at DESC',
-        [row.id, row.createdBy, row.gaId],
+        `SELECT j.id,j.company,j.request_id,j.revision,j.recipient,j.pages,j.sent,j.status,j.reason,
+ j.created_at,j.completed_at,j.attempt,j.retry_of,j.auto_retry,j.next_retry_at,j.actor,u.display_name AS actor_name
+ FROM fax_jobs j
+ LEFT JOIN users u ON u.id::text=j.actor
+ WHERE j.case_id=$1 AND j.ga_id=$2
+ ORDER BY j.created_at DESC`,
+        [row.id, row.gaId],
       )
       const realSend = realSendAllowedFor(config)
       return {
@@ -108,13 +110,29 @@ export function registerFax(
         unit: config.unit,
         costConfirmed: realSend,
         history,
-        docs: docs.map(({ key, ...d }) => ({
-          ...d,
-          fileName: `${d.company}-claim.pdf`,
-          recipient:
-            number(rows.find((r) => r.id === d.companyId)?.fax_number) ?? '',
-          last: history.find((h) => h.revision === d.revision),
-        })),
+        docs: docs.map(({ key, ...d }) => {
+          const reqRow = row.requests.find((r) => r.id === d.request)
+          const manual = number(reqRow?.faxNumber)
+          const companyFax = number(
+            rows.find((r) => r.id === d.companyId)?.fax_number,
+          )
+          const recipient = manual ?? companyFax ?? ''
+          const recipientSource = manual
+            ? 'request'
+            : companyFax
+              ? 'company'
+              : 'none'
+          return {
+            ...d,
+            fileName: `${d.company}-claim.pdf`,
+            recipient,
+            recipientSource,
+            last: history.find(
+              (h) =>
+                h.request_id === d.request && h.revision === d.revision,
+            ),
+          }
+        }),
         disclaimer:
           '팩스 발송 완료는 보험사 접수·지급 완료를 의미하지 않습니다.',
       }
@@ -137,8 +155,8 @@ export function registerFax(
           config.enabled &&
           !config.blocked.includes(String(req.user.id))
         check(mockOk || realOk, '발송이 비활성화되어 있습니다.', 403)
-        const row = await owner(db, req)
-        return enqueue(db, row, row.createdBy, req.body.items, config)
+        const row = await caseScoped(db, req)
+        return enqueue(db, row, String(req.user.id), req.body.items, config)
       })
     }),
   )
@@ -152,12 +170,17 @@ export function registerFax(
     ...admin,
     route(async (req) => {
       const config = await settings(pool)
+      const gaFilter = req.query.gaId ? Number(req.query.gaId) : null
       const { rows } = await pool.query(
         `SELECT j.id,j.actor,j.ga_id,j.company,j.case_id,j.provider,j.pages,j.sent,j.status,j.created_at,j.reason,l.estimated,l.confirmed,l.billable,l.user_charge
  FROM fax_jobs j LEFT JOIN fax_ledger l ON j.id=l.job
- WHERE j.created_at>=($1::date::timestamp AT TIME ZONE 'Asia/Seoul') AND j.created_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Seoul') ORDER BY j.created_at DESC`,
-        [req.query.start, req.query.end],
+ WHERE j.created_at>=($1::date::timestamp AT TIME ZONE 'Asia/Seoul')
+ AND j.created_at<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Seoul')
+ AND ($3::int IS NULL OR j.ga_id=$3)
+ ORDER BY j.created_at DESC`,
+        [req.query.start, req.query.end, gaFilter],
       )
+      const gaTotals = summarizeGaFaxTotals(rows)
       const active = providers.get(config.provider)
       let connectionStatus = null
       if (config.provider === 'telnyx') {
@@ -208,6 +231,8 @@ export function registerFax(
       return {
         config,
         rows,
+        gaTotals,
+        gaFilter,
         scenarios: [...scenarios, 'mixed'],
         balance: active?.getCapabilities().balance
           ? await active.getBalance()
@@ -529,6 +554,33 @@ export async function handlePopbillFaxWebhook(pool, req) {
     if (err?.faxWebhookRetry) return { status: 500, body: { message: 'retry' } }
     return { status: 500, body: { message: 'retry' } }
   }
+}
+
+function summarizeGaFaxTotals(rows) {
+  const byGa = new Map()
+  for (const row of rows) {
+    const gaId = Number(row.ga_id)
+    const group = byGa.get(gaId) ?? {
+      gaId,
+      jobs: 0,
+      success: 0,
+      failed: 0,
+      pages: 0,
+      sent: 0,
+      estimated: 0n,
+    }
+    group.jobs += 1
+    group.pages += Number(row.pages ?? 0)
+    group.sent += Number(row.sent ?? 0)
+    if (row.status === 'SUCCESS') group.success += 1
+    if (['FAILED', 'CANCELED'].includes(String(row.status))) group.failed += 1
+    group.estimated += BigInt(row.estimated ?? 0)
+    byGa.set(gaId, group)
+  }
+  return Array.from(byGa.values(), (g) => ({
+    ...g,
+    estimated: g.estimated.toString(),
+  }))
 }
 
 function monthlyPreview(rows, config) {

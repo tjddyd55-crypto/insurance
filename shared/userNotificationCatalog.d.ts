@@ -6,6 +6,7 @@ export const USER_NOTIFICATION_TYPES: {
   readonly CUSTOMER_CREATED: 'customer_created'
   readonly NEWSLETTER_PUBLISHED: 'newsletter_published'
   readonly ADVISOR_CONSULTATION_LEAD: 'advisor_consultation_lead'
+  readonly FAX_SEND_FAILED: 'fax_send_failed'
 }
 
 export const USER_NOTIFICATION_TYPE_LABELS: Record<string, string>

@@ -59,6 +59,7 @@ export const scenarios = [
   'balance',
   'cancel',
   'restart',
+  'transient_busy',
 ]
 export function mockAllowed(env = process.env) {
   const stage = env.RAILWAY_ENVIRONMENT_NAME?.toLowerCase()
@@ -124,14 +125,17 @@ export class MockFaxProvider {
       }
     if (['success', 'delay'].includes(scenario))
       return { status: 'SUCCESS', sent: pages }
+    const transient = scenario === 'busy' || scenario === 'transient_busy'
     return {
       status: 'FAILED',
       sent: 0,
+      transient,
       reason:
         {
           invalid: '번호 오류',
           unavailable: '수신 불가',
           busy: '통화 중',
+          transient_busy: '통화 중',
           api_error: '요청 실패',
           balance: '잔액 부족',
         }[scenario] ?? '전송 실패',
