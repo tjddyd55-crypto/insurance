@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   duplicateSuccessConfirm,
   estimateCostLabel,
+  formatRecipient,
   hasScheduledAutoRetry,
   labels,
   needsConfirmDuplicateForLast,
@@ -34,6 +35,22 @@ describe('useFax helpers', () => {
   it('estimateCostLabel shows fee hint when cost is not confirmed', () => {
     expect(estimateCostLabel(3, 100, false)).toBe('요금 확인 필요')
     expect(estimateCostLabel(3, 100, true)).toBe('예상 300원')
+  })
+
+  it('estimateCostLabel shows fee hint when unit is zero or missing', () => {
+    expect(estimateCostLabel(3, 0, true)).toBe('요금 확인 필요')
+    expect(estimateCostLabel(3, -1, true)).toBe('요금 확인 필요')
+    expect(estimateCostLabel(3, undefined, true)).toBe('요금 확인 필요')
+  })
+
+  it('formatRecipient formats Korean fax numbers', () => {
+    expect(formatRecipient('05044789523')).toBe('0504-478-9523')
+    expect(formatRecipient('02-123-4567')).toBe('02-123-4567')
+    expect(formatRecipient('0212345678')).toBe('02-1234-5678')
+    expect(formatRecipient('0311234567')).toBe('031-123-4567')
+    expect(formatRecipient('03112345678')).toBe('031-1234-5678')
+    expect(formatRecipient('07012345678')).toBe('070-1234-5678')
+    expect(formatRecipient('01012345678')).toBe('010-1234-5678')
   })
 
   it('duplicate success confirm message is fixed Korean copy', () => {

@@ -9,25 +9,10 @@ import {
   scheduledRetryLabel,
   attemptBadge,
   estimateCostLabel,
+  formatRecipient,
   hasScheduledAutoRetry,
   needsConfirmDuplicateForLast,
 } from './useFax'
-
-function formatRecipient(raw: string): string {
-  const digits = raw.replace(/\D/g, '')
-  if (digits.startsWith('02') && digits.length >= 9) {
-    return digits.length === 9
-      ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
-      : `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`
-  }
-  if (digits.length === 11) {
-    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
-  }
-  if (digits.length === 10) {
-    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
-  }
-  return raw
-}
 
 export default function FaxPanel({
   token,
@@ -69,7 +54,7 @@ export default function FaxPanel({
   }
   const totalPages = f.ready.reduce((a, d) => a + d.pages, 0)
   const totalCost =
-    f.costConfirmed && f.unit != null
+    f.costConfirmed && f.unit != null && f.unit > 0
       ? String(f.ready.reduce((a, d) => a + d.pages, 0) * f.unit)
       : null
   return (
