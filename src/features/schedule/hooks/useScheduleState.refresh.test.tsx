@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { act } from 'react'
+import { act, createRef, useImperativeHandle } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,10 +25,15 @@ vi.mock('../api/scheduleApi', async () => {
 const { resetScheduleViewPrefsForTest } = await import('../domain/scheduleViewPrefs')
 const { useScheduleState, AUTO_REFETCH_MIN_MS } = await import('./useScheduleState')
 
-let latest: ReturnType<typeof useScheduleState>
+const probe = createRef<ReturnType<typeof useScheduleState>>()
+function latest() {
+  if (!probe.current) throw new Error('Probe is not mounted')
+  return probe.current
+}
 function Probe() {
-  latest = useScheduleState()
-  return <ul>{latest.events.map((event) => <li key={event.id}>{event.title}</li>)}</ul>
+  const state = useScheduleState()
+  useImperativeHandle(probe, () => state)
+  return <ul>{state.events.map((event) => <li key={event.id}>{event.title}</li>)}</ul>
 }
 
 function response(title: string, fetchedAt: string) {
@@ -71,33 +76,33 @@ describe('일정 새로고침·마지막 갱신·focus 자동 재조회', () => 
     await mount()
     prefs.fetch.mockResolvedValue({ sources: [] } as never)
     await act(async () => { window.dispatchEvent(new Event('focus')) })
-    expect(latest.sources).toEqual([])
+    expect(latest().sources).toEqual([])
     expect(prefs.fetch).toHaveBeenCalledTimes(2)
   })
 
   it('수동 새로고침은 refresh=1, 진행 중 표시, 성공 안내, 마지막 갱신 갱신', async () => {
     await mount()
     expect(calls[0].refresh).toBe(false)
-    expect(latest.lastRefreshedAt).toBe('2026-10-02T03:00:00.000Z')
-    await act(async () => { latest.onRefresh() })
-    expect(latest.refreshing).toBe(true)
+    expect(latest().lastRefreshedAt).toBe('2026-10-02T03:00:00.000Z')
+    await act(async () => { latest().onRefresh() })
+    expect(latest().refreshing).toBe(true)
     expect(calls[1].refresh).toBe(true)
     await act(async () => { calls[1].resolve(response('새 조회', '2026-10-02T03:05:00.000Z')) })
-    expect(latest.refreshing).toBe(false)
-    expect(latest.refreshMessage).toEqual({ kind: 'success', text: '일정을 새로 불러왔습니다.' })
-    expect(latest.lastRefreshedAt).toBe('2026-10-02T03:05:00.000Z')
+    expect(latest().refreshing).toBe(false)
+    expect(latest().refreshMessage).toEqual({ kind: 'success', text: '일정을 새로 불러왔습니다.' })
+    expect(latest().lastRefreshedAt).toBe('2026-10-02T03:05:00.000Z')
     expect(container.textContent).toContain('새 조회')
   })
 
   it('10초 제한(429)이면 보던 일정·마지막 갱신을 유지하고 오류 안내', async () => {
     await mount()
-    await act(async () => { latest.onRefresh() })
+    await act(async () => { latest().onRefresh() })
     await act(async () => { calls[1].reject(new ApiError('일정 새로고침은 잠시 후 다시 시도해 주세요. (7초)', 429, { code: 'refresh_rate_limited', retryAfterSec: 7 })) })
-    expect(latest.refreshing).toBe(false)
-    expect(latest.refreshMessage).toEqual({ kind: 'error', text: '일정 새로고침은 잠시 후 다시 시도해 주세요. (7초)' })
+    expect(latest().refreshing).toBe(false)
+    expect(latest().refreshMessage).toEqual({ kind: 'error', text: '일정 새로고침은 잠시 후 다시 시도해 주세요. (7초)' })
     expect(container.textContent).toContain('첫 조회')
-    expect(latest.lastRefreshedAt).toBe('2026-10-02T03:00:00.000Z')
-    expect(latest.error).toBe('')
+    expect(latest().lastRefreshedAt).toBe('2026-10-02T03:00:00.000Z')
+    expect(latest().error).toBe('')
   })
 
   it('focus·visibility 로 자동 재조회(refresh 없이), 15초 안이면 건너뜀', async () => {
@@ -109,6 +114,6 @@ describe('일정 새로고침·마지막 갱신·focus 자동 재조회', () => 
     expect(calls.length).toBe(2)
     expect(calls[1].refresh).toBe(false)
     await act(async () => { calls[1].resolve(response('자동 조회', '2026-10-02T03:01:00.000Z')) })
-    expect(latest.lastRefreshedAt).toBe('2026-10-02T03:01:00.000Z')
+    expect(latest().lastRefreshedAt).toBe('2026-10-02T03:01:00.000Z')
   })
 })

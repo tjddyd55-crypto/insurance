@@ -338,7 +338,6 @@ const ApplicantPdfPageRow = forwardRef<HTMLDivElement | null, PageProps>(functio
                 </span>
               ) : (
                 wrapped.map((ln, li) => (
-                  // eslint-disable-next-line react/no-array-index-key -- 순수 줄 표현
                   <span key={li}>
                     {ln}
                     {li + 1 < wrapped.length ? '\n' : null}

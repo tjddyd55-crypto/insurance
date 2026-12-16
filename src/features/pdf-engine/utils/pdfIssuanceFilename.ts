@@ -9,7 +9,7 @@ import { getKstDateCompactString } from '../../../utils/displayDateTime'
 function sanitizeSegment(raw: string, fallback: string): string {
   const s = String(raw ?? '')
     .trim()
-    .replace(/[\r\n\u0000]/g, '')
+    .replace(/[\r\n]/g, '').split('\u0000').join('')
     .replace(/[\\/:*?"<>|]/g, '_')
     .replace(/\s+/g, '_')
     .replace(/_+/g, '_')
