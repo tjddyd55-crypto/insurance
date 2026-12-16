@@ -427,7 +427,6 @@ function mapInsurerManagerRow(row) {
     insurerType: row.insurer_type,
     insurerName: String(row.insurer_name ?? '').trim(),
     username: String(row.username ?? '').trim(),
-    password: String(row.password_plaintext ?? ''),
     status: st === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
     createdAt: toIsoString(row.created_at),
   }
@@ -446,7 +445,6 @@ function mapLossAdjusterRow(row) {
     insurerName: companyName || personName,
     managerName: personName,
     username: String(row.username ?? '').trim(),
-    password: String(row.password_plaintext ?? ''),
     status: st === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
     createdAt: toIsoString(row.created_at),
   }
@@ -3350,7 +3348,7 @@ apiRouter.get('/insurer-managers', requireAuth, requireGaInsurerManagerMutator, 
     const r = await safeQuery(
       pool,
       `
-      SELECT im.id, im.company_id, im.insurer_type, im.insurer_name, im.username, im.password_plaintext, im.status, im.created_at, g.code AS ga_code
+      SELECT im.id, im.company_id, im.insurer_type, im.insurer_name, im.username, im.status, im.created_at, g.code AS ga_code
       FROM insurer_managers im
       INNER JOIN ga_companies g ON g.id = im.ga_id
       WHERE im.ga_id = $1 AND im.is_deleted = false
@@ -3432,11 +3430,11 @@ apiRouter.post('/insurer-managers', requireAuth, requireGaInsurerManagerMutator,
     const ins = await safeQuery(
       pool,
       `
-      INSERT INTO insurer_managers (id, ga_id, company_id, insurer_type, insurer_name, username, password_hash, password_plaintext, status, is_deleted)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ACTIVE', false)
-      RETURNING id, company_id, insurer_type, insurer_name, username, password_plaintext, status, created_at
+      INSERT INTO insurer_managers (id, ga_id, company_id, insurer_type, insurer_name, username, password_hash, status, is_deleted)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'ACTIVE', false)
+      RETURNING id, company_id, insurer_type, insurer_name, username, status, created_at
       `,
-      [id, gaId, link.master.id, typeNorm, nameNorm, normalizedUsername, passwordHash, plainPw],
+      [id, gaId, link.master.id, typeNorm, nameNorm, normalizedUsername, passwordHash],
     )
     const g0 = await systemQuery(pool, `SELECT code FROM ga_companies WHERE id = $1`, [gaId])
     try {
@@ -3613,8 +3611,6 @@ apiRouter.patch('/insurer-managers/:id', requireAuth, requireGaInsurerManagerMut
     if (passwordUpdate != null) {
       setParts.push(`password_hash = $${n++}`)
       vals.push(await bcrypt.hash(passwordUpdate, 10))
-      setParts.push(`password_plaintext = $${n++}`)
-      vals.push(passwordUpdate)
     }
 
     if (setParts.length === 0) {
@@ -3631,7 +3627,7 @@ apiRouter.patch('/insurer-managers/:id', requireAuth, requireGaInsurerManagerMut
       UPDATE insurer_managers
       SET ${setParts.join(', ')}
       WHERE id = $${idPos} AND ga_id = $${gaPos} AND is_deleted = false
-      RETURNING id, company_id, insurer_type, insurer_name, username, password_plaintext, status, created_at
+      RETURNING id, company_id, insurer_type, insurer_name, username, status, created_at
       `,
       vals,
     )
@@ -3748,7 +3744,7 @@ apiRouter.get('/loss-adjusters', requireAuth, requireGaInsurerManagerMutator, as
     const r = await safeQuery(
       pool,
       `
-      SELECT la.id, la.company_id, la.company_name, la.adjuster_type, la.adjuster_name, la.username, la.password_plaintext, la.status, la.created_at, g.code AS ga_code
+      SELECT la.id, la.company_id, la.company_name, la.adjuster_type, la.adjuster_name, la.username, la.status, la.created_at, g.code AS ga_code
       FROM loss_adjusters la
       INNER JOIN ga_companies g ON g.id = la.ga_id
       WHERE la.ga_id = $1 AND la.is_deleted = false
@@ -3798,11 +3794,11 @@ apiRouter.post('/loss-adjusters', requireAuth, requireGaInsurerManagerMutator, a
     const ins = await safeQuery(
       pool,
       `
-      INSERT INTO loss_adjusters (id, ga_id, company_id, company_name, adjuster_type, adjuster_name, username, password_hash, password_plaintext, status, is_deleted)
-      VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, 'ACTIVE', false)
-      RETURNING id, company_id, company_name, adjuster_type, adjuster_name, username, password_plaintext, status, created_at
+      INSERT INTO loss_adjusters (id, ga_id, company_id, company_name, adjuster_type, adjuster_name, username, password_hash, status, is_deleted)
+      VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, 'ACTIVE', false)
+      RETURNING id, company_id, company_name, adjuster_type, adjuster_name, username, status, created_at
       `,
-      [id, gaId, companyName, LOSS_ADJUSTER_DEFAULT_TYPE, adjusterName, normalizedUsername, passwordHash, plainPw],
+      [id, gaId, companyName, LOSS_ADJUSTER_DEFAULT_TYPE, adjusterName, normalizedUsername, passwordHash],
     )
     const g0 = await systemQuery(pool, `SELECT code FROM ga_companies WHERE id = $1`, [gaId])
     try {
@@ -3953,8 +3949,6 @@ apiRouter.patch('/loss-adjusters/:id', requireAuth, requireGaInsurerManagerMutat
     if (passwordUpdate != null) {
       setParts.push(`password_hash = $${n++}`)
       vals.push(await bcrypt.hash(passwordUpdate, 10))
-      setParts.push(`password_plaintext = $${n++}`)
-      vals.push(passwordUpdate)
     }
 
     if (setParts.length === 0) {
@@ -3971,7 +3965,7 @@ apiRouter.patch('/loss-adjusters/:id', requireAuth, requireGaInsurerManagerMutat
       UPDATE loss_adjusters
       SET ${setParts.join(', ')}
       WHERE id = $${idPos} AND ga_id = $${gaPos} AND is_deleted = false
-      RETURNING id, company_id, company_name, adjuster_type, adjuster_name, username, password_plaintext, status, created_at
+      RETURNING id, company_id, company_name, adjuster_type, adjuster_name, username, status, created_at
       `,
       vals,
     )

@@ -464,7 +464,6 @@ export default function InsurerManagersPage({ managerKind = 'insurer', embedded 
                 <th>{config.entityLabel}</th>
                 {isLossAdjusterMode ? <th>손해사정사 이름</th> : null}
                 <th>아이디</th>
-                <th>비밀번호</th>
                 <th>상태</th>
                 <th className="admin-table-cell--actions">관리</th>
               </tr>
@@ -472,7 +471,7 @@ export default function InsurerManagersPage({ managerKind = 'insurer', embedded 
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={isLossAdjusterMode ? 6 : 5} style={{ padding: 20, color: 'var(--text-sub)' }}>
+                  <td colSpan={isLossAdjusterMode ? 5 : 4} style={{ padding: 20, color: 'var(--text-sub)' }}>
                     {config.listEmpty}
                   </td>
                 </tr>
@@ -482,7 +481,6 @@ export default function InsurerManagersPage({ managerKind = 'insurer', embedded 
                     <td>{r.insurerName}</td>
                     {isLossAdjusterMode ? <td>{r.managerName?.trim() || '—'}</td> : null}
                     <td style={{ fontVariantNumeric: 'tabular-nums' }}>{r.username}</td>
-                    <td style={{ wordBreak: 'break-all' }}>{r.password?.trim() ? r.password : '—'}</td>
                     <td>
                       <div className="admin-table-actions" style={{ alignItems: 'center' }}>
                         <StatusBadge status={r.status} />
@@ -532,10 +530,6 @@ export default function InsurerManagersPage({ managerKind = 'insurer', embedded 
                 <div className="admin-user-card__row">
                   <span className="admin-user-card__label">아이디</span>
                   <span className="admin-user-card__value">{r.username}</span>
-                </div>
-                <div className="admin-user-card__row">
-                  <span className="admin-user-card__label">비밀번호</span>
-                  <span className="admin-user-card__value">{r.password?.trim() ? r.password : '—'}</span>
                 </div>
                 <div className="admin-user-card__row">
                   <span className="admin-user-card__label">상태</span>
