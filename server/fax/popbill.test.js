@@ -12,7 +12,11 @@ import {
   popbillUserFeatureVisible,
   popbillIsTest,
 } from './popbillGates.js'
-import { realSendAllowedFor, REAL_FAX_PROVIDERS } from './realProviderGates.js'
+import {
+  realSendAllowedFor,
+  REAL_FAX_PROVIDERS,
+  isKnownFaxProvider,
+} from './realProviderGates.js'
 import { providers, recipientInAllowlist } from './provider.js'
 import { handlePopbillFaxWebhook } from './routes.js'
 
@@ -523,10 +527,12 @@ test('allowlist enforcement with popbill real-send config', () => {
 test('admin provider list includes popbill and realSend flag', () => {
   assert(providers.has('popbill'))
   assert(REAL_FAX_PROVIDERS.includes('popbill'))
-  const provider = 'popbill'
-  const stored =
-    provider === 'telnyx' || provider === 'popbill' ? true : false
-  assert.equal(stored, true)
+  assert(isKnownFaxProvider('lguplus'))
+  assert.equal(
+    REAL_FAX_PROVIDERS.includes('popbill') ? true : false,
+    true,
+  )
+  assert.equal(REAL_FAX_PROVIDERS.includes('lguplus'), false)
 })
 
 test('verifyPopbillWebhookAuth api key timing safe', () => {

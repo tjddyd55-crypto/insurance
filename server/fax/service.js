@@ -118,6 +118,7 @@ export function userFaxFeatureActive(config, env = process.env) {
   if (mockAllowed(env) && config.provider === 'mock') return true
   if (config.provider === 'telnyx' && env.FAX_PROVIDER === 'telnyx') return true
   if (config.provider === 'popbill' && env.FAX_PROVIDER === 'popbill') return true
+  if (config.provider === 'lguplus' && env.FAX_PROVIDER === 'lguplus') return true
   return false
 }
 export async function enqueue(db, row, actor, items, config, load = read) {
@@ -316,7 +317,7 @@ export async function work(pool, resolve = resolveJobPdf) {
       )
     })
   const envProvider = process.env.FAX_PROVIDER
-  if (envProvider === 'telnyx' || envProvider === 'popbill')
+  if (REAL_FAX_PROVIDERS.includes(envProvider ?? ''))
     return workRealProvider(pool, resolve, envProvider)
 }
 

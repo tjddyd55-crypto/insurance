@@ -5,6 +5,8 @@ import {
   number,
   providers,
   realSendAllowedFor,
+  REAL_FAX_PROVIDERS,
+  isKnownFaxProvider,
   mapTelnyxWebhookEvent,
   parsePopbillKstDateTime,
   verifyPopbillWebhookAuth,
@@ -234,10 +236,8 @@ export function registerFax(
         grants = [],
         realSend = false,
       } = req.body
-      const providerOk =
-        provider === 'mock' || provider === 'telnyx' || provider === 'popbill'
       check(
-        providerOk &&
+        isKnownFaxProvider(provider) &&
           typeof enabled === 'boolean' &&
           typeof realSend === 'boolean' &&
           (provider === 'mock'
@@ -261,8 +261,7 @@ export function registerFax(
       const config = {
         provider,
         enabled,
-        realSend:
-          provider === 'telnyx' || provider === 'popbill' ? realSend : false,
+        realSend: REAL_FAX_PROVIDERS.includes(provider) ? realSend : false,
         scenario: provider === 'mock' ? scenario : 'success',
         unit,
         monthly,
@@ -351,8 +350,7 @@ export function registerFax(
   const runWorker =
     process.env.NODE_ENV !== 'test' &&
     (mockAllowed() ||
-      process.env.FAX_PROVIDER === 'telnyx' ||
-      process.env.FAX_PROVIDER === 'popbill')
+      REAL_FAX_PROVIDERS.includes(process.env.FAX_PROVIDER ?? ''))
   if (runWorker) {
     const run = async () => {
       try {
