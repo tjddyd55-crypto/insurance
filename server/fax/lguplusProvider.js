@@ -4,8 +4,7 @@ import { PDFDocument } from 'pdf-lib'
 import { number } from './faxPhone.js'
 import { resolveLgfaxSchemaName } from './lguplusSchema.js'
 
-export const LGFAX_MAX_BYTES = 2 * 1024 * 1024
-export const LGFAX_MAX_PAGES = 30
+export const LGFAX_MAX_BYTES = 7 * 1024 * 1024
 
 const FINAL_STATES = ['SUCCESS', 'FAILED', 'PARTIAL_SUCCESS', 'CANCELED']
 
@@ -237,7 +236,7 @@ export class LguplusFaxProvider {
     }
     if (bytes.length > LGFAX_MAX_BYTES) {
       throw Object.assign(
-        new Error('첨부 파일 크기가 2MB 제한을 초과합니다.'),
+        new Error('첨부 파일 크기가 7MB 제한을 초과합니다.'),
         { faxHttpStatus: 400 },
       )
     }
@@ -247,12 +246,6 @@ export class LguplusFaxProvider {
       throw Object.assign(new Error('통합 PDF를 다시 생성해 주세요.'), {
         faxHttpStatus: 400,
       })
-    }
-    if (pdfPages > LGFAX_MAX_PAGES) {
-      throw Object.assign(
-        new Error(`팩스는 최대 ${LGFAX_MAX_PAGES}페이지까지 발송할 수 있습니다.`),
-        { faxHttpStatus: 400 },
-      )
     }
 
     const docDir = this.docDir()

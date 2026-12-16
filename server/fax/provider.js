@@ -45,7 +45,7 @@ export {
   lguplusUserFeatureVisible,
   lguplusEnvReady,
 } from './lguplusGates.js'
-export { mapLguplusFaxResult, LGFAX_MAX_BYTES, LGFAX_MAX_PAGES } from './lguplusProvider.js'
+export { mapLguplusFaxResult, LGFAX_MAX_BYTES } from './lguplusProvider.js'
 
 export const scenarios = [
   'success',
