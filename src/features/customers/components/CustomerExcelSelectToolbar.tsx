@@ -19,7 +19,7 @@ export type CustomerExcelSelectToolbarProps = {
   toggleExcelColumn: (id: string) => void
 }
 
-export default function CustomerExcelSelectToolbar(props: CustomerExcelSelectToolbarProps) {
+export default function CustomerExcelSelectToolbar({ selectAllRef, ...props }: CustomerExcelSelectToolbarProps) {
   if (props.variant === 'toolbar') {
     return (
       <div className="customers-excel-toolbar" role="region" aria-label="엑셀 다운로드 선택">
@@ -29,7 +29,7 @@ export default function CustomerExcelSelectToolbar(props: CustomerExcelSelectToo
         <div className="customers-excel-toolbar__row">
           <label className="customers-excel-toolbar__select-all">
             <FormInput
-              ref={props.selectAllRef}
+              ref={selectAllRef}
               type="checkbox"
               checked={props.allVisibleSelected}
               onChange={props.onToggleSelectAll}
