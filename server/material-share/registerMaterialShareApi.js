@@ -38,7 +38,7 @@ import { getMaterialShareObjectBuffer, MATERIAL_SHARE_MAX_READ_BYTES } from './m
 import { loadMaterialShareSettings, updateMaterialShareSettings, settingsForClient } from './materialShareSettings.js'
 import { buildMaterialShareOgImageUrlForShare } from './materialSharePublicMeta.js'
 import { normalizeMaterialShareToken } from './materialShareToken.js'
-import { buildMaterialShareTempDiskFilename, normalizeMaterialShareOriginalName } from './materialShareFilename.js'
+import { buildMaterialShareTempDiskFilename, normalizeMultipartMaterialName } from './materialShareFilename.js'
 
 /**
  * @param {import('express').Router} apiRouter
@@ -55,8 +55,11 @@ export function registerMaterialShareApi(apiRouter, ctx) {
   function makeUpload(maxBytes) {
     const storage = multer.diskStorage({
       destination: (_req, _file, cb) => cb(null, os.tmpdir()),
-      filename: (_req, file, cb) => {
-        file.originalname = normalizeMaterialShareOriginalName(file.originalname)
+      filename: (req, file, cb) => {
+        file.originalname = normalizeMultipartMaterialName(
+          file.originalname,
+          req.get('X-ONEFC-Filename-Encoding'),
+        )
         cb(null, buildMaterialShareTempDiskFilename())
       },
     })

@@ -85,3 +85,15 @@ export function buildMaterialShareContentDisposition(disposition, displayNameRaw
   const star = encodeURIComponent(name)
   return `${kind}; filename="${ascii}"; filename*=UTF-8''${star}`
 }
+// React Native encodes multipart filenames with encodeURIComponent. Decode once,
+// before sanitizing and truncating. Web filenames can contain literal % escapes.
+export function normalizeMultipartMaterialName(raw, encoding) {
+  if (encoding === 'uri-component') {
+    try {
+      return normalizeMaterialShareOriginalName(decodeURIComponent(raw))
+    } catch (error) {
+      if (!(error instanceof URIError)) throw error
+    }
+  }
+  return normalizeMaterialShareOriginalName(raw)
+}
