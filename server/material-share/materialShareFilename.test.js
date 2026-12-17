@@ -5,6 +5,7 @@ import {
   buildMaterialShareContentDisposition,
   isLatin1MojibakeUtf8String,
   normalizeMaterialShareOriginalName,
+  normalizeMultipartMaterialName,
   repairLatin1MojibakeFilename,
   truncateByCodePoints,
 } from './materialShareFilename.js'
@@ -49,4 +50,12 @@ test('Content-Disposition handles Korean quotes semicolon emoji', () => {
   const emoji = '문서📄.pdf'
   const h3 = buildMaterialShareContentDisposition('inline', emoji)
   assert.equal(decodeURIComponent(h3.match(/filename\*=UTF-8''(.+)$/)?.[1]), emoji)
+})
+test('native multipart filename decoding preserves literal escapes and web names', () => {
+  const name = '고객 안내장'.repeat(12) + ' 100% %20.pdf'
+  const encoded = encodeURIComponent(name)
+  assert.equal(normalizeMultipartMaterialName(encoded, 'uri-component'), name)
+  assert.equal(normalizeMultipartMaterialName(name), name)
+  assert.equal(normalizeMultipartMaterialName('a%2Fb%00.png', 'uri-component'), 'a_b.png')
+  assert.equal(normalizeMultipartMaterialName('a%ZZ.pdf', 'uri-component'), 'a%ZZ.pdf')
 })
