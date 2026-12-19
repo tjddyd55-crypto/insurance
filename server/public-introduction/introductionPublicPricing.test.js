@@ -276,3 +276,23 @@ test('registerPublicIntroductionApi pricing route returns contract shape and no-
   assert.equal(res.body.plans.monthly.totalAmount, 14900)
   assert.equal(res.body.plans.annual.totalUsageMonths, 14)
 })
+test('공개 코드와 일치하는 유효한 구독 무료 쿠폰만 소개 페이지에 노출한다', async () => {
+  const row = { type: 'free_months', free_months: 2, is_active: true, owner_name: 'private' }
+  const resolve = (overrides = {}) => resolveIntroductionPublicCoupon({
+    async query(sql, params) {
+      assert.match(sql, /^\s*SELECT/i)
+      assert.equal(params[0], 'PUBLIC01')
+      if (!sql.includes('FROM billing_promotion_codes')) return { rows: [], rowCount: 0 }
+      return { rows: [{ ...row, ...overrides }], rowCount: 1 }
+    },
+  }, { couponCodeRaw: 'public01' })
+  const coupon = await resolve()
+  assert.equal(coupon.code, 'PUBLIC01')
+  assert.equal(coupon.freeMonths, 2)
+  assert.deepEqual(Object.keys(coupon).sort(), ['code', 'description', 'freeMonths', 'title'])
+  for (const invalid of [
+    { is_active: false }, { deleted_at: new Date() }, { ends_at: '2000-01-01' },
+    { starts_at: '2100-01-01' }, { type: 'amount_off' }, { free_months: 0 },
+    { max_redemptions: 5, used_count: 5 }, { applies_to_plan_code: 'ga_custom_plan' },
+  ]) assert.equal(await resolve(invalid), null)
+})
