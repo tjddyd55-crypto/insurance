@@ -1,3 +1,4 @@
+import { loadPromotionCodeRow, validatePromotionCodeRow } from '../insurance-billing/promotionService.js'
 import { normalizePromotionCode } from '../promotions/promotionCode.js'
 import { findPromotionCodeByNormalized, validatePromotionCode } from '../promotions/promotionService.js'
 
@@ -45,7 +46,15 @@ export async function resolveIntroductionPublicCoupon(executor, opts = {}) {
   if (!codeNormalized) return null
 
   const promo = await findPromotionCodeByNormalized(executor, codeNormalized)
-  if (!promo || !isIntroPublicFreeMonthsPromotion(promo)) {
+  // 기존 공개 코드가 가입 프로모션에 없으면 구독 쿠폰의 동일 코드만 확인한다.
+  if (!promo) {
+    const row = await loadPromotionCodeRow(executor, { code: codeNormalized })
+    if (!row || row.type !== 'free_months' || !validatePromotionCodeRow(row).valid) return null
+    const months = Number(row.free_months)
+    if (!Number.isInteger(months) || months < 1 || months > 12) return null
+    return publicCoupon(codeNormalized, months)
+  }
+  if (!isIntroPublicFreeMonthsPromotion(promo)) {
     return null
   }
 
@@ -56,8 +65,12 @@ export async function resolveIntroductionPublicCoupon(executor, opts = {}) {
   }
 
   const freeMonths = Math.floor(Number(check.promo.durationMonths))
+  return publicCoupon(String(check.promo.code ?? codeNormalized), freeMonths)
+}
+
+function publicCoupon(code, freeMonths) {
   return {
-    code: String(check.promo.code ?? codeNormalized),
+    code,
     title: buildIntroCouponTitle(freeMonths),
     description: buildIntroCouponDescription(freeMonths),
     freeMonths,
