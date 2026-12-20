@@ -1275,6 +1275,10 @@ body:has(.intro-landing) {
   background: var(--bg-surface);
 }
 
+.intro-landing-coupon + .intro-landing-download__cards {
+  margin-top: 16px;
+}
+
 .intro-landing-coupon__title {
   margin: 0 0 12px;
   font-size: 18px;
