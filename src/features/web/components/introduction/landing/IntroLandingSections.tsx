@@ -52,7 +52,6 @@ function HeroSection({ goToSection }: IntroSectionProps) {
         body={INTRO_HERO.body}
         asPageTitle
       />
-      <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} loading="eager" className="intro-landing-hero__screen" />
       <div className="intro-landing-hero__actions">
         <IntroSectionLink
           sectionId={CTA_TARGET.download}
@@ -91,7 +90,7 @@ function PcDashboardSection() {
         title={INTRO_PC_DASHBOARD.title}
         body={INTRO_PC_DASHBOARD.body}
       />
-      <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} />
+      <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} loading="eager" />
     </IntroSectionShell>
   )
 }
@@ -175,10 +174,6 @@ function SyncSection() {
             <p className="intro-landing-sync__card-desc">{device.desc}</p>
           </article>
         ))}
-      </div>
-      <div className="intro-landing-sync__screens">
-        <IntroScreenFigure image={INTRO_SCREEN_SHOTS.pcDashboard} caption="PC" />
-        <IntroScreenFigure image={INTRO_SCREEN_SHOTS.mobileDashboard} caption={INTRO_MOBILE_APP.screenLabel} />
       </div>
     </IntroSectionShell>
   )

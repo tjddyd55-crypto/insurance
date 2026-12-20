@@ -13,10 +13,19 @@ describe('introductionLandingContent', () => {
     expect(raw).not.toMatch(/178,?800/)
   })
 
-  it('marks share and fax as coming soon', () => {
+  it('shows available sharing and fax screens', () => {
     const share = INTRO_FEATURE_SECTIONS.find((s) => s.id === 'file-share')
     const fax = INTRO_FEATURE_SECTIONS.find((s) => s.id === 'fax')
-    expect(share?.availability).toBe('coming')
-    expect(fax?.availability).toBe('coming')
+    expect(share?.availability).toBe('available')
+    expect(fax?.availability).toBe('available')
+    expect(share?.imageKey).toBe('pcShare')
+    expect(fax?.imageKey).toBe('pcFax')
+  })
+
+  it('uses a distinct screen for each available feature', () => {
+    const keys = INTRO_FEATURE_SECTIONS.filter((s) => s.availability === 'available').map((s) => s.imageKey)
+    expect(keys).not.toContain(undefined)
+    expect(keys).not.toContain('pcDashboard')
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })
