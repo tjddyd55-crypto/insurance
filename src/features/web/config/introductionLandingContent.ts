@@ -123,9 +123,11 @@ export type IntroFeatureAvailability = 'available' | 'coming'
 
 export const INTRO_HERO = {
   eyebrow: '보험업무 통합 플랫폼',
-  title: '보험업무에 필요한\n모든 기능을 하나로',
+  title: '보험 고객관리,\nONE FC 하나로 끝',
   body: '고객관리부터 문자, 청구, 원수사 소식과 업무편의까지. 여러 프로그램을 오가던 복잡한 업무를 ONE FC 하나로 통합하세요.',
   primaryCta: 'ONE FC 설치하기',
+  trialCtaSuffix: '개월 무료로 시작하기',
+  trialSteps: '앱 또는 PC 프로그램 설치 → 회원가입 → 쿠폰 등록',
   secondaryCta: '주요 기능 살펴보기',
   helperStrong: '사용할 기기에 맞는 ONE FC를 설치하세요.',
   helperSub: '회원가입은 설치한 앱 또는 PC 프로그램에서 진행됩니다.',
