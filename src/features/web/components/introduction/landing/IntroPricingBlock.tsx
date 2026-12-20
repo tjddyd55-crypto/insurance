@@ -107,18 +107,47 @@ export function IntroPricingSection({ pricing, goToSection }: IntroPricingBlockP
   )
 }
 
-export function IntroCouponSection({ pricing }: Pick<IntroPricingBlockProps, 'pricing'>) {
-  const coupon = pricing.status === 'ready' ? pricing.coupon : null
+export function IntroCouponCard({
+  coupon,
+  codeTestId,
+}: {
+  coupon: NonNullable<IntroductionPricingState['coupon']>
+  codeTestId: string
+}) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
-    if (!coupon?.code) return
     const ok = await copyTextToClipboard(coupon.code)
     if (ok) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     }
   }
+
+  return (
+    <div className="intro-landing-coupon">
+      <p className="intro-landing-coupon__title">{coupon.title}</p>
+      <div className="intro-landing-coupon__row">
+        <code className="intro-landing-coupon__code" data-testid={codeTestId}>
+          {coupon.code}
+        </code>
+        {/* eslint-disable-next-line no-restricted-syntax -- 소개 랜딩 전용 버튼 스타일(intro-landing-btn) */}
+        <button
+          type="button"
+          className="intro-landing-btn intro-landing-btn--secondary intro-landing-btn--sm"
+          onClick={() => void handleCopy()}
+          aria-live="polite"
+        >
+          {copied ? INTRO_COUPON.copiedFeedback : INTRO_COUPON.copyButton}
+        </button>
+      </div>
+      <p className="intro-landing-coupon__hint">{INTRO_COUPON.registerHint}</p>
+    </div>
+  )
+}
+
+export function IntroCouponSection({ pricing }: Pick<IntroPricingBlockProps, 'pricing'>) {
+  const coupon = pricing.status === 'ready' ? pricing.coupon : null
 
   if (!coupon) {
     return null
@@ -132,24 +161,7 @@ export function IntroCouponSection({ pricing }: Pick<IntroPricingBlockProps, 'pr
         title={INTRO_COUPON.title}
         body={coupon.description}
       />
-      <div className="intro-landing-coupon">
-        <p className="intro-landing-coupon__title">{coupon.title}</p>
-        <div className="intro-landing-coupon__row">
-          <code className="intro-landing-coupon__code" data-testid="intro-signup-coupon-code">
-            {coupon.code}
-          </code>
-          {/* eslint-disable-next-line no-restricted-syntax -- 소개 랜딩 전용 버튼 스타일(intro-landing-btn) */}
-          <button
-            type="button"
-            className="intro-landing-btn intro-landing-btn--secondary intro-landing-btn--sm"
-            onClick={() => void handleCopy()}
-            aria-live="polite"
-          >
-            {copied ? INTRO_COUPON.copiedFeedback : INTRO_COUPON.copyButton}
-          </button>
-        </div>
-        <p className="intro-landing-coupon__hint">{INTRO_COUPON.registerHint}</p>
-      </div>
+      <IntroCouponCard coupon={coupon} codeTestId="intro-signup-coupon-code" />
     </IntroSectionShell>
   )
 }

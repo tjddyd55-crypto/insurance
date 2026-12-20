@@ -17,7 +17,7 @@ import {
   type IntroductionPricingState,
 } from '../../../hooks/useIntroductionPricing'
 import IntroContactForm from './IntroContactForm'
-import { IntroCouponSection, IntroPricingSection } from './IntroPricingBlock'
+import { IntroCouponCard, IntroCouponSection, IntroPricingSection } from './IntroPricingBlock'
 import { IntroScreenFigure } from './IntroScreenFigure'
 import {
   IntroChipList,
@@ -42,7 +42,9 @@ type IntroLandingSectionsProps = IntroSectionProps & {
   pricing?: IntroductionPricingState
 }
 
-function HeroSection({ goToSection }: IntroSectionProps) {
+type IntroCoupon = IntroductionPricingState['coupon']
+
+function HeroSection({ goToSection, coupon }: IntroSectionProps & { coupon: IntroCoupon }) {
   return (
     <IntroSectionShell id="overview" tone="hero">
       <IntroSectionHeading
@@ -58,7 +60,7 @@ function HeroSection({ goToSection }: IntroSectionProps) {
           className="intro-landing-btn intro-landing-btn--primary"
           onNavigate={goToSection}
         >
-          {INTRO_HERO.primaryCta}
+          {coupon ? `${coupon.freeMonths}${INTRO_HERO.trialCtaSuffix}` : INTRO_HERO.primaryCta}
         </IntroSectionLink>
         <IntroSectionLink
           sectionId={CTA_TARGET.solution}
@@ -69,8 +71,14 @@ function HeroSection({ goToSection }: IntroSectionProps) {
         </IntroSectionLink>
       </div>
       <p className="intro-landing-hero__helper">
-        <strong>{INTRO_HERO.helperStrong}</strong>
-        <span>{INTRO_HERO.helperSub}</span>
+        {coupon ? (
+          <strong>{INTRO_HERO.trialSteps}</strong>
+        ) : (
+          <>
+            <strong>{INTRO_HERO.helperStrong}</strong>
+            <span>{INTRO_HERO.helperSub}</span>
+          </>
+        )}
       </p>
       <IntroChipList
         items={INTRO_HERO.diagramSources}
@@ -200,7 +208,7 @@ function IntroDownloadCardLink({ card }: { card: IntroDownloadCard }) {
   )
 }
 
-function DownloadSection() {
+function DownloadSection({ coupon }: { coupon: IntroCoupon }) {
   return (
     <IntroSectionShell id="download" tone="light">
       <IntroSectionHeading
@@ -226,6 +234,7 @@ function DownloadSection() {
         </ol>
         <p className="intro-landing-note">{INTRO_DOWNLOAD.accountNote}</p>
       </div>
+      {coupon ? <IntroCouponCard coupon={coupon} codeTestId="intro-download-coupon-code" /> : null}
       <div className="intro-landing-download__cards">
         {INTRO_DOWNLOAD.cards.map((card) => (
           <article key={card.id} className="intro-landing-download__card">
@@ -296,9 +305,13 @@ export function IntroLandingSections({
   promoSlot,
   pricing = INTRODUCTION_PRICING_INITIAL,
 }: IntroLandingSectionsProps) {
+  const coupon = pricing.status === 'ready' && pricing.coupon && pricing.coupon.freeMonths > 0
+    ? pricing.coupon
+    : null
+
   return (
     <>
-      <HeroSection goToSection={goToSection} />
+      <HeroSection goToSection={goToSection} coupon={coupon} />
       {promoSlot}
       <PcDashboardSection />
       <MobileAppSection />
@@ -307,7 +320,7 @@ export function IntroLandingSections({
       <SyncSection />
       <IntroPricingSection pricing={pricing} goToSection={goToSection} />
       <IntroCouponSection pricing={pricing} />
-      <DownloadSection />
+      <DownloadSection coupon={coupon} />
       <ContactSection goToSection={goToSection} contactForm={contactForm} />
     </>
   )
