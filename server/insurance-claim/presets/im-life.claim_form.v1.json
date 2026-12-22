@@ -1260,17 +1260,46 @@
       "placements": [
         {
           "page": 0,
-          "x": 215,
-          "y": 88.5,
-          "width": 215,
-          "height": 8,
-          "fontSize": 7,
+          "x": 260,
+          "y": 104,
+          "width": 22,
+          "height": 12,
+          "fontSize": 9,
           "align": "center",
           "checkboxStyle": "check",
-          "maskBackground": true,
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 312,
+          "y": 104,
+          "width": 22,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 366,
+          "y": 104,
+          "width": 22,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
           "positionAnchor": "center"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 2
+      }
     },
     {
       "fieldKey": "claim_beneficiary_name",

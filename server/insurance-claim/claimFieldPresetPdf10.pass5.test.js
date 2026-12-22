@@ -11,12 +11,12 @@ test('bnp-cardif-life.claim_form.v1 — manifest·로드·필드 28개', async (
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('bnp-cardif-life.consent_form.v1 — manifest·로드·필드 30개', async () => {
+test('bnp-cardif-life.consent_form.v1 — manifest·로드·필드 31개', async () => {
   assert.equal(resolvePresetManifestForCompany('BNP파리바카디프생명', 'consent_form')?.presetId, 'bnp-cardif-life.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('BNP파리바카디프손해보험', 'consent_form')?.presetId, 'bnp-cardif-life.consent_form.v1')
   const preset = await loadClaimFieldPresetById('bnp-cardif-life.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 30)
+  assert.equal(preset.fields.length, 31)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

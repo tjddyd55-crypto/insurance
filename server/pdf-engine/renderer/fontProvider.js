@@ -2,7 +2,9 @@
  * PDF 출력에 쓸 한글 폰트 단일 소스.
  *
  * 동작:
- *   - server/fonts/NotoSansKR-Regular.{otf,ttf} 또는 env CONSENT_FONT_PATH 에서 로드.
+ *   - env CONSENT_FONT_PATH, server/fonts/newsletter/NotoSansKR-Regular-glyf.ttf(TrueType glyf),
+ *     server/fonts/NotoSansKR-Regular.{otf,ttf} 순으로 로드.
+ *     glyf TTF 를 CFF .otf 보다 우선: pdf-lib 가 CFF OTF 를 CIDFontType2 로 내장하면 MuPDF 계열에서 한글이 깨진다.
  *   - 파일 바이트는 프로세스당 1회 읽고 모듈 캐시에 담아 재사용.
  *   - pdf-lib 의 embedFont 는 각 PDFDocument 에 종속이라 매 렌더마다 새로 임베드.
  *
@@ -18,6 +20,7 @@ import fontkit from '@pdf-lib/fontkit'
 /** 검색 순서: 1) 환경변수 CONSENT_FONT_PATH (기존 동의서와 공유), 2) 프로젝트 번들 */
 const FONT_CANDIDATES = [
   process.env.CONSENT_FONT_PATH,
+  path.join(process.cwd(), 'server/fonts/newsletter/NotoSansKR-Regular-glyf.ttf'),
   path.join(process.cwd(), 'server/fonts/NotoSansKR-Regular.otf'),
   path.join(process.cwd(), 'server/fonts/NotoSansKR-Regular.ttf'),
 ].filter(Boolean)
@@ -41,7 +44,8 @@ async function loadFontBytes() {
 
   cachedError = new Error(
     'PDF 렌더링에 필요한 한글 폰트 파일을 찾을 수 없습니다. ' +
-      'server/fonts/NotoSansKR-Regular.otf 를 두거나 CONSENT_FONT_PATH 환경변수에 절대 경로를 지정하세요.',
+      'server/fonts/newsletter/NotoSansKR-Regular-glyf.ttf 또는 server/fonts/NotoSansKR-Regular.{otf,ttf} 를 두거나 ' +
+      'CONSENT_FONT_PATH 환경변수에 절대 경로를 지정하세요.',
   )
   throw cachedError
 }

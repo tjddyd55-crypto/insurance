@@ -17,6 +17,33 @@ function placementCheckedValues(field) {
   ]
 }
 
+/**
+ * QA 가상 미리보기 — multi 체크박스(JSON 배열)에서 체크할 optionValue 목록
+ * @param {string[]} values placement 순서의 고유 optionValue
+ * @param {string} fieldKey
+ * @returns {string[]}
+ */
+function virtualPreviewMultiCheckboxValues(values, fieldKey) {
+  const key = String(fieldKey ?? '')
+  if (key === 'claim_long_term_care') {
+    if (values.includes('none')) {
+      return ['none']
+    }
+    return values.slice(0, Math.min(2, values.length))
+  }
+  if (key === 'claim_coverage' || /^claim_treatment_detail/.test(key)) {
+    if (values.includes('outpatient')) {
+      return ['outpatient']
+    }
+    const medical = values.find((v) => v === 'actual_medical' || v === 'medical')
+    if (medical) {
+      return [medical]
+    }
+    return values.slice(0, Math.min(2, values.length))
+  }
+  return values.slice(0, Math.min(2, values.length))
+}
+
 function isMultiCheckboxField(field) {
   const values = placementCheckedValues(field)
   if (values.length <= 2 && values.includes('yes') && values.includes('no')) {
@@ -61,6 +88,73 @@ const EXCLUSIVE_CHECKBOX_FIELD_PAIRS = [
   ['claim_address_home', 'claim_address_work'],
 ]
 
+/** QA 가상 미리보기 — 상해·통원 시나리오에서 사고유형 세부는 넘어짐만 선택 */
+const VIRTUAL_ACCIDENT_TYPE_DETAIL_SKIP_KEYS = new Set([
+  'claim_accident_traffic_detail',
+  'claim_vehicle_seat',
+  'claim_motorcycle',
+  'claim_accident_repetitive',
+  'claim_accident_sport',
+  'claim_accident_moving_object',
+  'claim_accident_trip',
+  'claim_accident_assault',
+  'claim_accident_occupation',
+  'claim_accident_club',
+])
+
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec | undefined} field
+ */
+function isVehicleSeatDriverPassengerField(field) {
+  if (!field || String(field.fieldKey ?? '') !== 'claim_vehicle_seat') return false
+  const placements = Array.isArray(field.placements) ? field.placements : []
+  return placements.some((p) => {
+    const v = String(p.optionValue ?? p.checkedValue ?? '')
+    return v === 'driver' || v === 'passenger'
+  })
+}
+
+/** 넘어짐(trip)·낙상(fall)이 둘 다 있는 양식(예: KB doc120) */
+function hasAccidentTripAndFallFields(formFieldKeys) {
+  return (
+    formFieldKeys?.has('claim_accident_trip') === true &&
+    formFieldKeys?.has('claim_accident_fall') === true
+  )
+}
+
+/**
+ * @param {string} fieldKey
+ */
+function isVirtualPreviewClaimReasonFieldKey(fieldKey) {
+  if (/^claim_treatment_/.test(fieldKey)) return true
+  if (/^claim_coverage_/.test(fieldKey)) return true
+  return /^claim_accident_(death|disability|diagnosis|surgery|inpatient|outpatient|annuity)$/.test(
+    fieldKey,
+  )
+}
+
+/**
+ * @param {Set<string> | undefined} formFieldKeys
+ * @returns {Set<string> | null} null이면 청구사유 배타 규칙 미적용(기존 동작)
+ */
+function virtualPreviewClaimReasonWinnerKeys(formFieldKeys) {
+  if (!formFieldKeys?.size) return null
+  if (formFieldKeys.has('claim_accident_outpatient')) {
+    const winners = new Set(['claim_accident_outpatient'])
+    if (formFieldKeys.has('claim_coverage_actual_medical')) {
+      winners.add('claim_coverage_actual_medical')
+    }
+    return winners
+  }
+  if (formFieldKeys.has('claim_accident_inpatient')) {
+    return new Set(['claim_accident_inpatient'])
+  }
+  if (formFieldKeys.has('claim_accident_diagnosis')) {
+    return new Set(['claim_accident_diagnosis'])
+  }
+  return null
+}
+
 /**
  * @param {Set<string> | undefined} formFieldKeys
  * @returns {string | null}
@@ -75,9 +169,10 @@ function accountRelationWinnerKey(formFieldKeys) {
 /**
  * @param {string} fieldKey
  * @param {Set<string> | undefined} formFieldKeys
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec | undefined} [field]
  * @returns {boolean} true면 이 필드는 가상값에서 체크하지 않음
  */
-function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys) {
+function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
   if (!formFieldKeys?.size) return false
 
   if (fieldKey.endsWith('_yes')) {
@@ -94,10 +189,66 @@ function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys) {
     if (winner && fieldKey !== winner) return true
   }
 
+  // KB doc120: claim_intake_additional 좌표가 청구사유 '납입면제' 칸과 겹침 → 통원 QA에서만 미체크
+  if (
+    hasAccidentTripAndFallFields(formFieldKeys) &&
+    formFieldKeys.has('claim_intake_additional') &&
+    fieldKey === 'claim_intake_additional'
+  ) {
+    return true
+  }
+
+  // KB doc120: claim_intake_new 는 청구사유 'FNB' 칸(x=350.5)과 겹침 → trip·fall 동시 양식에서 미체크
+  if (
+    hasAccidentTripAndFallFields(formFieldKeys) &&
+    formFieldKeys.has('claim_intake_new') &&
+    fieldKey === 'claim_intake_new'
+  ) {
+    return true
+  }
+
   for (const [preferred, alternate] of EXCLUSIVE_CHECKBOX_FIELD_PAIRS) {
     if (!formFieldKeys.has(preferred) || !formFieldKeys.has(alternate)) continue
     if (fieldKey === preferred) return false
     if (fieldKey === alternate) return true
+  }
+
+  if (fieldKey === 'claim_type_other' && formFieldKeys.has('claim_type_injury')) {
+    return true
+  }
+
+  if (fieldKey === 'claim_accident_fall' && formFieldKeys.has('claim_accident_trip')) {
+    return true
+  }
+
+  // KB doc120 등 trip·fall 동시 양식: 좌표가 반복작업 칸과 겹쳐 QA 미리보기에서만 미체크
+  if (
+    fieldKey === 'claim_auto_insurance' &&
+    hasAccidentTripAndFallFields(formFieldKeys)
+  ) {
+    return true
+  }
+
+  if (VIRTUAL_ACCIDENT_TYPE_DETAIL_SKIP_KEYS.has(fieldKey)) {
+    if (fieldKey === 'claim_vehicle_seat' && isVehicleSeatDriverPassengerField(field)) {
+      return false
+    }
+    if (fieldKey === 'claim_accident_trip' && formFieldKeys.has('claim_accident_trip')) {
+      return false
+    }
+    // KB doc120: claim_motorcycle 는 보행자 세부; 그 외 양식은 이륜차 항목 → trip·fall 양식에서만 미체크
+    if (
+      (fieldKey === 'claim_motorcycle' || fieldKey === 'claim_accident_traffic_detail') &&
+      !hasAccidentTripAndFallFields(formFieldKeys)
+    ) {
+      return false
+    }
+    return true
+  }
+
+  const claimReasonWinners = virtualPreviewClaimReasonWinnerKeys(formFieldKeys)
+  if (claimReasonWinners && isVirtualPreviewClaimReasonFieldKey(fieldKey)) {
+    return !claimReasonWinners.has(fieldKey)
   }
 
   return false
@@ -129,10 +280,13 @@ export function virtualValueForPresetField(field, options = {}) {
       return 'agree'
     }
     if (isMultiCheckboxField(field)) {
-      return JSON.stringify(checked.slice(0, Math.min(2, checked.length)))
+      if (shouldSkipExclusiveCheckboxVirtual(fieldKey, options.formFieldKeys, field)) {
+        return ''
+      }
+      return JSON.stringify(virtualPreviewMultiCheckboxValues(checked, fieldKey))
     }
     const baseCheckboxValue = checked[0] ?? 'yes'
-    if (shouldSkipExclusiveCheckboxVirtual(fieldKey, options.formFieldKeys)) {
+    if (shouldSkipExclusiveCheckboxVirtual(fieldKey, options.formFieldKeys, field)) {
       return ''
     }
     return baseCheckboxValue
@@ -151,6 +305,10 @@ export function virtualValueForPresetField(field, options = {}) {
   }
 
   if (/written_date|작성일자|작성일/i.test(`${fieldKey} ${field.label ?? ''}`)) {
+    return '2025-12-02'
+  }
+
+  if (/first_visit|_issue_date$|issue_date/.test(fieldKey)) {
     return '2025-12-02'
   }
 

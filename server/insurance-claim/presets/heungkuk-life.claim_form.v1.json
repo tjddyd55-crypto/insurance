@@ -1306,7 +1306,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 439,
+          "x": 648,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1333,7 +1333,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 647,
+          "x": 857,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1360,7 +1360,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 861,
+          "x": 1020,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1387,7 +1387,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 1020,
+          "x": 1180,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1414,7 +1414,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 1180,
+          "x": 1513,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1441,7 +1441,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 1345,
+          "x": 1344,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1468,7 +1468,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 1511,
+          "x": 1694,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1495,7 +1495,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 1695,
+          "x": 1852,
           "y": 1300,
           "width": 42,
           "height": 42,
@@ -1680,8 +1680,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 622.9,
-          "y": 2023.6,
+          "x": 719,
+          "y": 1221,
           "width": 70,
           "height": 34,
           "fontSize": 41.7,
@@ -1693,8 +1693,8 @@
         },
         {
           "page": 0,
-          "x": 732.9,
-          "y": 2023.6,
+          "x": 954,
+          "y": 1221,
           "width": 70,
           "height": 34,
           "fontSize": 41.7,
@@ -1706,8 +1706,8 @@
         },
         {
           "page": 0,
-          "x": 842.9,
-          "y": 2023.6,
+          "x": 1192.5,
+          "y": 1221,
           "width": 70,
           "height": 34,
           "fontSize": 41.7,
@@ -1719,8 +1719,8 @@
         },
         {
           "page": 0,
-          "x": 937.9,
-          "y": 2023.6,
+          "x": 1429.5,
+          "y": 1221,
           "width": 60,
           "height": 34,
           "fontSize": 41.7,
@@ -1728,19 +1728,6 @@
           "checkboxStyle": "check",
           "maskBackground": true,
           "datePart": "hour",
-          "positionAnchor": "center"
-        },
-        {
-          "page": 0,
-          "x": 1027.9,
-          "y": 2023.6,
-          "width": 60,
-          "height": 34,
-          "fontSize": 41.7,
-          "align": "center",
-          "checkboxStyle": "check",
-          "maskBackground": true,
-          "datePart": "minute",
           "positionAnchor": "center"
         }
       ],
@@ -2083,6 +2070,100 @@
           "height": 41.9,
           "fontSize": 29.2,
           "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_beneficiary_actual_owner",
+      "label": "실제소유자 여부",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 7,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 440,
+          "y": 2385,
+          "width": 60,
+          "height": 60,
+          "fontSize": 50,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 668,
+          "y": 2385,
+          "width": 60,
+          "height": 60,
+          "fontSize": 50,
+          "align": "center",
+          "optionValue": "no",
+          "checkedValue": "no",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_lump_sum",
+      "label": "분할보험금 일시금 신청",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 7,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 1798,
+          "y": 1777,
+          "width": 86,
+          "height": 70,
+          "fontSize": 60,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_split_payment",
+      "label": "분할보험금 매회 직접청구",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 7,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 1798,
+          "y": 1677,
+          "width": 86,
+          "height": 70,
+          "fontSize": 60,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
           "checkboxStyle": "check",
           "positionAnchor": "center"
         }
