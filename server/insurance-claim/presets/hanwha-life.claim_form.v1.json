@@ -45,13 +45,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 440,
-          "y": 150,
-          "width": 78,
+          "x": 542,
+          "y": 158,
+          "width": 52,
           "height": 16,
           "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -559,11 +560,12 @@
       "placements": [
         {
           "page": 0,
-          "x": 235.5,
+          "x": 243.5,
           "y": 428.1,
-          "width": 127,
+          "width": 119,
           "height": 12,
           "fontSize": 8,
+          "minFontSize": 5.5,
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
@@ -1095,6 +1097,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 455,
+          "y": 158,
+          "width": 90,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check"
         }
       ]
     },

@@ -700,7 +700,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고(내원)경위",
-      "fieldType": "text",
+      "fieldType": "textarea",
       "required": false,
       "orderIndex": 33,
       "inputRole": "customer",
@@ -710,14 +710,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 190,
+          "x": 202,
           "y": 332.74,
-          "width": 140,
+          "width": 142,
           "height": 24,
-          "fontSize": 10,
+          "fontSize": 8,
+          "minFontSize": 5.5,
           "align": "left",
-          "checkboxStyle": "check",
-          "minFontSize": 6
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1131,6 +1131,19 @@
           "checkboxStyle": "check",
           "maskBackground": true,
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 440,
+          "y": 117.0,
+          "width": 90,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1147,13 +1160,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 440,
-          "y": 110,
-          "width": 88,
-          "height": 14,
+          "x": 548,
+          "y": 117.0,
+          "width": 54,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },

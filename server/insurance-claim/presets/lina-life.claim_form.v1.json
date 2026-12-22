@@ -55,6 +55,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 155,
+          "y": 68,
+          "width": 76,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1287,11 +1300,12 @@
       "placements": [
         {
           "page": 0,
-          "x": 395,
+          "x": 450,
           "y": 317,
-          "width": 100,
+          "width": 150,
           "height": 10,
-          "fontSize": 8,
+          "fontSize": 7.5,
+          "minFontSize": 5.5,
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
@@ -1301,7 +1315,7 @@
     {
       "fieldKey": "claim_description",
       "label": "사고경위",
-      "fieldType": "text",
+      "fieldType": "textarea",
       "required": false,
       "orderIndex": 28,
       "inputRole": "customer",
@@ -1311,14 +1325,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 402,
-          "y": 302,
-          "width": 145,
-          "height": 12,
-          "fontSize": 7,
+          "x": 162,
+          "y": 291,
+          "width": 390,
+          "height": 17,
+          "fontSize": 7.5,
+          "minFontSize": 5.5,
           "align": "left",
-          "checkboxStyle": "check",
-          "minFontSize": 6
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1673,10 +1687,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 165,
+          "x": 242,
           "y": 68,
-          "width": 100,
-          "height": 14,
+          "width": 52,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",

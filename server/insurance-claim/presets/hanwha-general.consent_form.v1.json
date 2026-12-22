@@ -635,6 +635,54 @@
       ]
     },
     {
+      "fieldKey": "consent_p3_signatory_name",
+      "label": "청구권자(피보험자) 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 1,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "placements": [
+        {
+          "page": 1,
+          "x": 472,
+          "y": 151.2,
+          "width": 76,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_guardian_1_name",
+      "label": "법정대리인 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 2,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "placements": [
+        {
+          "page": 1,
+          "x": 472,
+          "y": 128.2,
+          "width": 76,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p3_signature_insured",
       "label": "consent_p3_signature_insured",
       "fieldType": "signature",
@@ -647,10 +695,10 @@
       "placements": [
         {
           "page": 1,
-          "x": 478.5,
-          "y": 150.89,
-          "width": 72,
-          "height": 11.2,
+          "x": 547,
+          "y": 151.2,
+          "width": 56,
+          "height": 16,
           "fontSize": 7,
           "align": "left",
           "checkboxStyle": "check",
@@ -671,10 +719,10 @@
       "placements": [
         {
           "page": 1,
-          "x": 478.5,
-          "y": 125.89,
-          "width": 72,
-          "height": 11.2,
+          "x": 547,
+          "y": 128.2,
+          "width": 56,
+          "height": 16,
           "fontSize": 7,
           "align": "left",
           "checkboxStyle": "check",

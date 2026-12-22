@@ -901,6 +901,7 @@
           "align": "left",
           "checkboxStyle": "check",
           "maskBackground": true,
+          "minFontSize": 5.5,
           "positionAnchor": "center"
         }
       ]
@@ -943,11 +944,12 @@
       "placements": [
         {
           "page": 0,
-          "x": 115.21,
-          "y": 604.18,
-          "width": 37.42,
-          "height": 8.8,
-          "fontSize": 7,
+          "x": 226,
+          "y": 605.0,
+          "width": 58,
+          "height": 11,
+          "fontSize": 6.5,
+          "minFontSize": 4.5,
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
@@ -1247,17 +1249,46 @@
       "placements": [
         {
           "page": 0,
-          "x": 305,
-          "y": 154.18,
-          "width": 147,
-          "height": 8,
-          "fontSize": 7,
-          "align": "left",
+          "x": 258,
+          "y": 107.7,
+          "width": 28,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
           "checkboxStyle": "check",
-          "maskBackground": true,
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 312,
+          "y": 107.7,
+          "width": 26,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 366,
+          "y": 107.7,
+          "width": 26,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
           "positionAnchor": "center"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 2
+      }
     },
     {
       "fieldKey": "claim_beneficiary_name",
@@ -1282,6 +1313,19 @@
           "checkboxStyle": "check",
           "maskBackground": true,
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 108,
+          "y": 127.6,
+          "width": 68,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -1298,10 +1342,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 165.6,
-          "y": 127.09,
-          "width": 50,
-          "height": 20,
+          "x": 167,
+          "y": 127.6,
+          "width": 44,
+          "height": 16,
           "fontSize": 6,
           "align": "left",
           "checkboxStyle": "check",

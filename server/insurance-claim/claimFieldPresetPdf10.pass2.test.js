@@ -31,12 +31,12 @@ test('hanwha-general.claim_form.v1 — manifest·로드·필드 41개', async ()
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('hanwha-general.consent_form.v1 — manifest·로드·필드 23개', async () => {
+test('hanwha-general.consent_form.v1 — manifest·로드·필드 25개', async () => {
   assert.equal(resolvePresetManifestForCompany('한화손해보험', 'consent_form')?.presetId, 'hanwha-general.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('한화생명', 'consent_form')?.presetId, 'hanwha-general.consent_form.v1')
   const preset = await loadClaimFieldPresetById('hanwha-general.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 23)
+  assert.equal(preset.fields.length, 25)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
