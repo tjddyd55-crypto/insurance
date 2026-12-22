@@ -636,6 +636,84 @@
           "checkboxStyle": "check"
         }
       ]
+    },
+    {
+      "fieldKey": "consent_p3_beneficiary_name",
+      "label": "consent_p3_beneficiary_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 22,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 118,
+          "y": 146,
+          "width": 55,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_beneficiary",
+      "label": "consent_p3_signature_beneficiary",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 23,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 196,
+          "y": 146,
+          "width": 44,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_guardian_1_name",
+      "label": "consent_p3_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 24,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 118,
+          "y": 97,
+          "width": 55,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
     }
   ]
 }

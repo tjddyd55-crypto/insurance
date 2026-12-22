@@ -1885,6 +1885,19 @@
           "checkboxStyle": "check",
           "maskBackground": true,
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 145,
+          "y": 155,
+          "width": 85,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1901,13 +1914,16 @@
       "placements": [
         {
           "page": 0,
-          "x": 135,
-          "y": 148,
-          "width": 75,
-          "height": 13,
-          "fontSize": 6,
+          "x": 235,
+          "y": 155,
+          "width": 46,
+          "height": 14,
+          "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1924,13 +1940,41 @@
       "placements": [
         {
           "page": 0,
-          "x": 350,
-          "y": 148,
-          "width": 80,
-          "height": 13,
-          "fontSize": 6,
+          "x": 435,
+          "y": 155,
+          "width": 44,
+          "height": 14,
+          "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_guardian_name",
+      "label": "claim_guardian_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 47,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 385,
+          "y": 155,
+          "width": 65,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     }

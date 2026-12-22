@@ -532,6 +532,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 472,
+          "y": 151,
+          "width": 65,
+          "height": 13,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1367,14 +1380,16 @@
       "placements": [
         {
           "page": 0,
-          "x": 501,
+          "x": 533,
           "y": 179,
-          "width": 40,
+          "width": 42,
           "height": 13,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     },
@@ -1391,12 +1406,64 @@
       "placements": [
         {
           "page": 0,
-          "x": 501,
+          "x": 533,
           "y": 165,
-          "width": 40,
+          "width": 42,
           "height": 13,
           "fontSize": 9,
           "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_guardian_name",
+      "label": "claim_guardian_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 38,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 472,
+          "y": 165,
+          "width": 65,
+          "height": 13,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_beneficiary",
+      "label": "signature_beneficiary",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 39,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 533,
+          "y": 151,
+          "width": 42,
+          "height": 13,
+          "fontSize": 9,
+          "align": "left",
+          "optionValue": null,
+          "checkedValue": null,
           "checkboxStyle": "check",
           "positionAnchor": "center"
         }

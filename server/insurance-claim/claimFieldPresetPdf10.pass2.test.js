@@ -12,13 +12,13 @@ test('kb-insurance.claim_form.v1 — manifest·로드·필드 50개', async () =
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('kb-insurance.consent_form.v1 — manifest·로드·필드 32개', async () => {
+test('kb-insurance.consent_form.v1 — manifest·로드·필드 36개', async () => {
   assert.equal(resolvePresetManifestForCompany('KB손해보험', 'consent_form')?.presetId, 'kb-insurance.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('KB라이프', 'consent_form')?.presetId, 'kb-insurance.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('KB생명', 'consent_form')?.presetId, 'kb-insurance.consent_form.v1')
   const preset = await loadClaimFieldPresetById('kb-insurance.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 32)
+  assert.equal(preset.fields.length, 36)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -49,11 +49,11 @@ test('hana-insurance.claim_form.v1 — manifest·로드·필드 35개', async ()
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('hana-insurance.consent_form.v1 — manifest·로드·필드 23개', async () => {
+test('hana-insurance.consent_form.v1 — manifest·로드·필드 27개', async () => {
   assert.equal(resolvePresetManifestForCompany('하나손해보험', 'consent_form')?.presetId, 'hana-insurance.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('하나생명', 'consent_form')?.presetId, 'hana-insurance.consent_form.v1')
   const preset = await loadClaimFieldPresetById('hana-insurance.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 23)
+  assert.equal(preset.fields.length, 27)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
