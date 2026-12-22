@@ -76,9 +76,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 473.55,
-          "y": 452.17,
+          "page": 1,
+          "x": 397.75,
+          "y": 288.53,
           "width": 4.23,
           "height": 4.23,
           "fontSize": 7,
@@ -103,11 +103,11 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 541.6,
-          "y": 452.17,
-          "width": 3.3,
-          "height": 3.3,
+          "page": 1,
+          "x": 491.26,
+          "y": 288.53,
+          "width": 4.12,
+          "height": 4.12,
           "fontSize": 7,
           "align": "center",
           "optionValue": "agree",
@@ -130,9 +130,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 473.55,
-          "y": 389.77,
+          "page": 1,
+          "x": 397.75,
+          "y": 225.29,
           "width": 4.23,
           "height": 4.23,
           "fontSize": 7,
@@ -157,9 +157,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 541.55,
-          "y": 389.87,
+          "page": 1,
+          "x": 488.5,
+          "y": 225.29,
           "width": 4.12,
           "height": 4.12,
           "fontSize": 7,
@@ -184,9 +184,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 473.55,
-          "y": 297.12,
+          "page": 1,
+          "x": 397.75,
+          "y": 131.42,
           "width": 4.18,
           "height": 4.18,
           "fontSize": 7,
@@ -211,9 +211,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 541.45,
-          "y": 297.12,
+          "page": 1,
+          "x": 491.26,
+          "y": 131.42,
           "width": 4.18,
           "height": 4.18,
           "fontSize": 7,

@@ -614,6 +614,11 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
+    if (key === 'claim_type' && fieldType === 'checkbox') {
+      out[key] = claimType
+      continue
+    }
+
     const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType, field)
     if (claimTypeCheckbox !== null) {
       out[key] = claimTypeCheckbox

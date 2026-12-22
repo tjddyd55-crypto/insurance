@@ -387,10 +387,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 476.75,
-          "y": 685.39,
-          "width": 83.51,
-          "height": 20,
+          "x": 412.1,
+          "y": 660,
+          "width": 120,
+          "height": 22,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",

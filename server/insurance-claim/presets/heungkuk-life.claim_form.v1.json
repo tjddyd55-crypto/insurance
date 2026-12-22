@@ -1750,10 +1750,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 1594.2,
-          "y": 2027.6,
-          "width": 204.3,
-          "height": 53.4,
+          "x": 1920,
+          "y": 1221,
+          "width": 480,
+          "height": 70,
           "fontSize": 33.3,
           "align": "left",
           "checkboxStyle": "check",

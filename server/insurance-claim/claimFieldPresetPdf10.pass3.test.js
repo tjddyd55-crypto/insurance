@@ -20,12 +20,12 @@ test('hyundai-marine.consent_form.v1 — manifest·로드·필드 28개', async 
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('meritz-fire.claim_form.v1 — manifest·로드·필드 44개', async () => {
+test('meritz-fire.claim_form.v1 — manifest·로드·필드 43개', async () => {
   assert.equal(resolvePresetManifestForCompany('메리츠화재', 'claim_form')?.presetId, 'meritz-fire.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('메리츠생명', 'claim_form')?.presetId, 'meritz-fire.claim_form.v1')
   const preset = await loadClaimFieldPresetById('meritz-fire.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 44)
+  assert.equal(preset.fields.length, 43)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
