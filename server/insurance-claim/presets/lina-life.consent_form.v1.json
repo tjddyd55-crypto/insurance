@@ -142,6 +142,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 342.2,
+          "y": 344.4,
+          "width": 10.1,
+          "height": 8.9,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -192,6 +204,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 341.3,
+          "y": 242.9,
+          "width": 9.8,
+          "height": 10,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -246,6 +270,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 341.3,
+          "y": 137.3,
+          "width": 9.8,
+          "height": 10,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -296,6 +332,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 342.5,
+          "y": 265.4,
+          "width": 9.8,
+          "height": 8.9,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -350,6 +398,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 341.5,
+          "y": 166.3,
+          "width": 8.9,
+          "height": 8.9,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -400,6 +460,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 343,
+          "y": 70.3,
+          "width": 8.8,
+          "height": 8.9,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -454,6 +526,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 2,
+          "x": 343,
+          "y": 486.5,
+          "width": 9.8,
+          "height": 9.1,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -506,6 +590,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 2,
+          "x": 341.8,
+          "y": 435.1,
+          "width": 9.1,
+          "height": 8.9,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -556,6 +652,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 2,
+          "x": 341.8,
+          "y": 330.5,
+          "width": 8.8,
+          "height": 8.8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
