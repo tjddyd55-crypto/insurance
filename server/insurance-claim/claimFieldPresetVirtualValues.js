@@ -101,6 +101,16 @@ const EXCLUSIVE_CHECKBOX_FIELD_PAIRS = [
   ['claim_address_home', 'claim_address_work'],
 ]
 
+/** QA 가상 미리보기 — 질병/상해/교통 이외 claim_type_* 보조 칸은 자동 체크 금지 */
+function isAuxiliaryClaimTypeCheckboxFieldKey(fieldKey) {
+  const match = String(fieldKey ?? '').match(/^claim_type_(.+)$/)
+  if (!match) {
+    return false
+  }
+  const suffix = match[1]
+  return suffix !== 'disease' && suffix !== 'injury' && suffix !== 'traffic'
+}
+
 /** QA 가상 미리보기 — 상해·통원 시나리오에서 사고유형 세부는 넘어짐만 선택 */
 const VIRTUAL_ACCIDENT_TYPE_DETAIL_SKIP_KEYS = new Set([
   'claim_accident_traffic_detail',
@@ -272,6 +282,10 @@ function virtualPreviewYesNoCheckboxValue(field, fieldKey) {
 function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
   if (!formFieldKeys?.size) return false
 
+  if (isAuxiliaryClaimTypeCheckboxFieldKey(fieldKey)) {
+    return true
+  }
+
   if (fieldKey.endsWith('_yes')) {
     const noKey = `${fieldKey.slice(0, -4)}_no`
     if (formFieldKeys.has(noKey)) return false
@@ -314,11 +328,7 @@ function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
   }
 
   if (formFieldKeys.has('claim_type_injury')) {
-    if (
-      fieldKey === 'claim_type_disease' ||
-      fieldKey === 'claim_type_traffic' ||
-      fieldKey === 'claim_type_other'
-    ) {
+    if (fieldKey === 'claim_type_disease' || fieldKey === 'claim_type_traffic') {
       return true
     }
   }

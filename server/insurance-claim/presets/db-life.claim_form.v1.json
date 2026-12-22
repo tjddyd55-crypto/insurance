@@ -595,32 +595,6 @@
       ]
     },
     {
-      "fieldKey": "claim_type_traffic",
-      "label": "교통사고",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 25,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 224.9,
-          "y": 291.5,
-          "width": 7.8,
-          "height": 7.8,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "agree",
-          "checkedValue": "agree",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
       "fieldKey": "claim_intake_additional",
       "label": "추가청구",
       "fieldType": "checkbox",

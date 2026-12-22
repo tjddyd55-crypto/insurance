@@ -73,16 +73,64 @@ function shouldBlankAccidentFieldForDisease(fieldKey, claimData) {
   return ACCIDENT_DATETIME_OR_PLACE_FIELD_KEYS.has(key)
 }
 
-function resolveClaimTypeCheckboxValue(fieldKey, claimType, field) {
-  const match = String(fieldKey ?? '').match(/^claim_type_(disease|injury|traffic)$/)
-  if (!match) {
-    return null
+function placementOptionOrCheckedValues(field) {
+  const placements = Array.isArray(field?.placements) ? field.placements : []
+  const values = new Set()
+  for (const placement of placements) {
+    const checked = placementCheckedValue(placement)
+    if (checked) {
+      values.add(String(checked).trim())
+    }
+    const option = placement?.optionValue
+    if (option != null && String(option).trim() !== '') {
+      values.add(String(option).trim())
+    }
   }
+  return values
+}
+
+function resolveUnifiedClaimTypeCheckboxValue(claimType, field) {
   if (!claimType) {
     return ''
   }
-  // 배치의 checkedValue(예: 'agree')를 그대로 써야 보험사 양식마다 체크가 찍힌다.
-  return match[1] === claimType ? defaultCheckedValueForField(field) : ''
+  if (claimType === 'disease' || claimType === 'injury') {
+    return claimType
+  }
+  if (claimType === 'traffic') {
+    const options = placementOptionOrCheckedValues(field)
+    if (options.has('traffic')) {
+      return 'traffic'
+    }
+    if (options.has('injury')) {
+      return 'injury'
+    }
+    return 'traffic'
+  }
+  return claimType
+}
+
+function resolveClaimTypeCheckboxValue(fieldKey, claimType, field, formHasTrafficField) {
+  const match = String(fieldKey ?? '').match(/^claim_type_(.+)$/)
+  if (!match) {
+    return null
+  }
+  const suffix = match[1]
+  if (!claimType) {
+    return ''
+  }
+  if (suffix === 'disease') {
+    return claimType === 'disease' ? defaultCheckedValueForField(field) : ''
+  }
+  if (suffix === 'injury') {
+    return claimType === 'injury' || (claimType === 'traffic' && !formHasTrafficField)
+      ? defaultCheckedValueForField(field)
+      : ''
+  }
+  if (suffix === 'traffic') {
+    return claimType === 'traffic' ? defaultCheckedValueForField(field) : ''
+  }
+  // claim_type_other · property · liability 등 보조 유형 — 질병/상해/교통 선택 시 체크 금지
+  return ''
 }
 
 function resolvedNotifyTarget(claimData) {
@@ -599,6 +647,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       ? input.contractorSnapshot
       : insured
   const claimType = resolvedClaimType(input.claimData ?? {})
+  const formHasTrafficField = fields.some((f) => String(f?.fieldKey ?? '') === 'claim_type_traffic')
   /** @type {Record<string, string>} */
   const out = {}
 
@@ -615,11 +664,11 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     }
 
     if (key === 'claim_type' && fieldType === 'checkbox') {
-      out[key] = claimType
+      out[key] = resolveUnifiedClaimTypeCheckboxValue(claimType, field)
       continue
     }
 
-    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType, field)
+    const claimTypeCheckbox = resolveClaimTypeCheckboxValue(key, claimType, field, formHasTrafficField)
     if (claimTypeCheckbox !== null) {
       out[key] = claimTypeCheckbox
       continue

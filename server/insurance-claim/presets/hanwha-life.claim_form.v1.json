@@ -109,58 +109,6 @@
       ]
     },
     {
-      "fieldKey": "claim_type_traffic",
-      "label": "claim_type_traffic",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 3,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 196,
-          "y": 496.2,
-          "width": 6,
-          "height": 6,
-          "fontSize": 9,
-          "align": "center",
-          "optionValue": "yes",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_other",
-      "label": "claim_type_other",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 4,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 352,
-          "y": 496.2,
-          "width": 6,
-          "height": 6,
-          "fontSize": 9,
-          "align": "center",
-          "optionValue": "yes",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
       "fieldKey": "claim_accident_death",
       "label": "claim_accident_death",
       "fieldType": "checkbox",

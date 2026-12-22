@@ -709,6 +709,32 @@
       ]
     },
     {
+      "fieldKey": "claim_type_traffic",
+      "label": "사고유형 - 교통사고",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 16,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 407.7,
+          "y": 394.5,
+          "width": 6.5,
+          "height": 6.5,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
       "fieldKey": "claim_accident_inpatient",
       "label": "claim_accident_inpatient",
       "fieldType": "checkbox",
@@ -1313,8 +1339,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 490,
-          "y": 226,
+          "x": 522,
+          "y": 242,
           "width": 12,
           "height": 12,
           "fontSize": 8,
