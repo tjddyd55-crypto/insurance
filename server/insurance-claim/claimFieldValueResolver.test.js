@@ -172,6 +172,67 @@ test('동의서 consentTarget=insured — contractorSameAsInsured=true면 계약
   assert.equal(values.contractor_name, '홍길동')
 })
 
+test('동의서 — 수익자·대리인 signatory 이름 필드', () => {
+  const input = {
+    insuredSnapshot: { name: '피보험자' },
+    beneficiarySnapshot: { name: '수익자甲' },
+    delegateSnapshot: { name: '대리人' },
+  }
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'consent_p3_signatory_name_2' },
+      { fieldKey: 'consent_p2_beneficiary_name' },
+      { fieldKey: 'consent_p3_signatory_name_3' },
+    ],
+    input,
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(values.consent_p3_signatory_name_2, '수익자甲')
+  assert.equal(values.consent_p2_beneficiary_name, '수익자甲')
+  assert.equal(values.consent_p3_signatory_name_3, '대리人')
+})
+
+test('동의서 — 피보험자 생년월일-성별·주민번호 필드', () => {
+  const valuesHyphen = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'consent_p1_insured_birth_gender' },
+      { fieldKey: 'consent_p1_insured_ssn' },
+      {
+        fieldKey: 'consent_p1_insured_ssn_mapped',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'ssn' },
+      },
+    ],
+    { insuredSnapshot: { ssn: '800213-1234567' } },
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(valuesHyphen.consent_p1_insured_birth_gender, '800213-1')
+  assert.equal(valuesHyphen.consent_p1_insured_ssn, '800213-1234567')
+  assert.equal(valuesHyphen.consent_p1_insured_ssn_mapped, '800213-1234567')
+
+  const valuesPlain = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'consent_p1_insured_ssn' },
+      {
+        fieldKey: 'consent_p1_insured_ssn_mapped',
+        dataMapping: { dataSourceType: 'customer', customerFieldKey: 'ssn' },
+      },
+    ],
+    { insuredSnapshot: { ssn: '8002131234567' } },
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(valuesPlain.consent_p1_insured_ssn, '800213-1234567')
+  assert.equal(valuesPlain.consent_p1_insured_ssn_mapped, '800213-1234567')
+})
+
+test('동의서 consentTarget=insured — payment_bank_name 은 여전히 공란', () => {
+  const values = resolveInsuranceClaimFieldValues(
+    [{ fieldKey: 'payment_bank_name' }],
+    { ...sampleInput, paymentData: { bankName: '국민은행' } },
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(values.payment_bank_name, '')
+})
+
 test('customer mapping — beneficiary 필드키는 beneficiarySnapshot 을 사용한다', () => {
   const values = resolveInsuranceClaimFieldValues(
     [

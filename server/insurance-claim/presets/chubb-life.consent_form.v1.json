@@ -197,6 +197,72 @@
       ]
     },
     {
+      "fieldKey": "consent_p2_signatory_name",
+      "label": "consent_p2_signatory_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 115,
+          "y": 111,
+          "width": 85,
+          "height": 11,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_guardian_1_name",
+      "label": "consent_p2_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 345,
+          "y": 111,
+          "width": 75,
+          "height": 11,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p2_beneficiary_name",
+      "label": "consent_p2_beneficiary_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 1,
+          "x": 115,
+          "y": 97,
+          "width": 85,
+          "height": 11,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p2_disagree_1",
       "label": "consent_p2_disagree_1",
       "fieldType": "checkbox",

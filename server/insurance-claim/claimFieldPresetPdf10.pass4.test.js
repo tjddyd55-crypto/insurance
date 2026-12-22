@@ -49,11 +49,11 @@ test('lotte-insurance.claim_form.v1 — manifest·로드·필드 44개', async (
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('lotte-insurance.consent_form.v1 — manifest·로드·필드 32개', async () => {
+test('lotte-insurance.consent_form.v1 — manifest·로드·필드 36개', async () => {
   assert.equal(resolvePresetManifestForCompany('롯데손해보험', 'consent_form')?.presetId, 'lotte-insurance.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('롯데카드', 'consent_form')?.presetId, 'lotte-insurance.consent_form.v1')
   const preset = await loadClaimFieldPresetById('lotte-insurance.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 32)
+  assert.equal(preset.fields.length, 36)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
