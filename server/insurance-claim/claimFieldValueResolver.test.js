@@ -567,6 +567,84 @@ test('청구 유형 체크박스 — 배치 checkedValue(agree)를 그대로 사
   assert.equal(filled.claim_type_disease, '')
 })
 
+test('교통사고 청구 — 전용 claim_type_traffic 없으면 재해(claim_type_injury)에 폴백', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_type_disease',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_type_injury',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { claimType: 'traffic' },
+  })
+  assert.equal(values.claim_type_disease, '')
+  assert.equal(values.claim_type_injury, 'agree')
+  assert.equal('claim_type_traffic' in values, false)
+})
+
+test('교통사고 청구 — claim_type_traffic 필드가 있으면 traffic만 체크', () => {
+  const fields = [
+    {
+      fieldKey: 'claim_type_injury',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+    {
+      fieldKey: 'claim_type_traffic',
+      fieldType: 'checkbox',
+      placements: [{ checkedValue: 'agree' }],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData: { claimType: 'traffic' },
+  })
+  assert.equal(values.claim_type_injury, '')
+  assert.equal(values.claim_type_traffic, 'agree')
+})
+
+test('통합 claim_type — 교통사고이고 traffic placement 없으면 injury로 폴백', () => {
+  const field = {
+    fieldKey: 'claim_type',
+    fieldType: 'checkbox',
+    placements: [
+      { optionValue: 'disease', checkedValue: 'disease' },
+      { optionValue: 'injury', checkedValue: 'injury' },
+    ],
+  }
+  const values = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    claimData: { claimType: 'traffic' },
+  })
+  assert.equal(values.claim_type, 'injury')
+  assert.equal(isCheckboxPlacementChecked(values.claim_type, field.placements[1]), true)
+})
+
+test('보조 사고유형 claim_type_other·property — 선택 유형과 무관하게 비체크', () => {
+  const fields = [
+    { fieldKey: 'claim_type_other', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+    { fieldKey: 'claim_type_property', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+    { fieldKey: 'claim_type_liability', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+    { fieldKey: 'claim_type_injury', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },
+  ]
+  for (const claimType of ['disease', 'injury', 'traffic']) {
+    const values = resolveInsuranceClaimFieldValues(fields, {
+      ...sampleInput,
+      claimData: { claimType },
+    })
+    assert.equal(values.claim_type_other, '', `other must stay blank for ${claimType}`)
+    assert.equal(values.claim_type_property, '', `property must stay blank for ${claimType}`)
+    assert.equal(values.claim_type_liability, '', `liability must stay blank for ${claimType}`)
+  }
+})
+
 test('통합 claim_type 체크박스 — claimData.claimType에서 상해·질병 값을 해석한다', () => {
   const field = {
     fieldKey: 'claim_type',

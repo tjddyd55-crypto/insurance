@@ -9,6 +9,27 @@ import {
   placementCheckedValue,
 } from '../pdf-engine/renderer/checkboxStampLogic.js'
 
+test('가상값 — 보조 claim_type_other·property는 자동 체크하지 않음', () => {
+  const formFieldKeys = new Set([
+    'claim_type_disease',
+    'claim_type_injury',
+    'claim_type_other',
+    'claim_type_property',
+  ])
+  const other = {
+    fieldKey: 'claim_type_other',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'agree' }],
+  }
+  const property = {
+    fieldKey: 'claim_type_property',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'agree' }],
+  }
+  assert.equal(virtualValueForPresetField(other, { formFieldKeys }), '')
+  assert.equal(virtualValueForPresetField(property, { formFieldKeys }), '')
+})
+
 test('가상값 — _yes/_no 분리 필드는 yes만 체크', () => {
   const yesField = {
     fieldKey: 'claim_medical_aid_yes',

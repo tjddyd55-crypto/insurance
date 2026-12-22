@@ -1212,8 +1212,8 @@
       ]
     },
     {
-      "fieldKey": "claim_coverage_actual_medical",
-      "label": "claim_coverage_actual_medical",
+      "fieldKey": "claim_treatment_fracture",
+      "label": "골절",
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 24,
@@ -1290,8 +1290,8 @@
       ]
     },
     {
-      "fieldKey": "claim_intake_new",
-      "label": "claim_intake_new",
+      "fieldKey": "claim_treatment_other",
+      "label": "기타",
       "fieldType": "checkbox",
       "required": false,
       "orderIndex": 27,
@@ -1328,8 +1328,8 @@
       "options": [],
       "placements": [
         {
-          "x": 110.8,
-          "y": 550.2,
+          "x": 108.0,
+          "y": 560.0,
           "page": 1,
           "align": "center",
           "width": 4.3,
@@ -1354,8 +1354,8 @@
       "options": [],
       "placements": [
         {
-          "x": 312.3,
-          "y": 556.7,
+          "x": 314.0,
+          "y": 560.0,
           "page": 1,
           "align": "center",
           "width": 4.3,

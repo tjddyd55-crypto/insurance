@@ -476,8 +476,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 240,
-          "y": 435.8,
+          "x": 239.5,
+          "y": 435.5,
           "width": 8.5,
           "height": 8.5,
           "fontSize": 7,
@@ -502,34 +502,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 239.2,
-          "y": 435.24,
-          "width": 10,
-          "height": 10,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "agree",
-          "checkedValue": "agree",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_traffic",
-      "label": "교통사고",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 25,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 376.85,
-          "y": 435.24,
+          "x": 97.8,
+          "y": 435.5,
           "width": 10,
           "height": 10,
           "fontSize": 7,
