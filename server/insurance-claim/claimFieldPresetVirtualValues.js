@@ -42,9 +42,70 @@ function isMultiCheckboxField(field) {
   return values.length > 2
 }
 
+const ACCOUNT_RELATION_FIELD_KEYS = [
+  'account_relation_self',
+  'account_relation_spouse',
+  'account_relation_parent',
+  'account_relation_child',
+  'account_relation_sibling',
+  'account_relation_other',
+]
+
+/** @type {[string, string][]} 첫 키가 QA 미리보기에서 선택되는 쪽 */
+const EXCLUSIVE_CHECKBOX_FIELD_PAIRS = [
+  ['claim_intake_new', 'claim_intake_additional'],
+  ['claim_lump_sum', 'claim_split_payment'],
+  ['claim_fx_conversion_skip', 'claim_fx_conversion_apply'],
+  ['claim_identity_resident_id', 'claim_identity_driver_license'],
+  ['claim_vehicle_driver', 'claim_vehicle_passenger'],
+  ['claim_address_home', 'claim_address_work'],
+]
+
+/**
+ * @param {Set<string> | undefined} formFieldKeys
+ * @returns {string | null}
+ */
+function accountRelationWinnerKey(formFieldKeys) {
+  if (!formFieldKeys?.size) return null
+  const present = ACCOUNT_RELATION_FIELD_KEYS.filter((k) => formFieldKeys.has(k))
+  if (present.length <= 1) return null
+  return present[0]
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {Set<string> | undefined} formFieldKeys
+ * @returns {boolean} true면 이 필드는 가상값에서 체크하지 않음
+ */
+function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys) {
+  if (!formFieldKeys?.size) return false
+
+  if (fieldKey.endsWith('_yes')) {
+    const noKey = `${fieldKey.slice(0, -4)}_no`
+    if (formFieldKeys.has(noKey)) return false
+  }
+  if (fieldKey.endsWith('_no')) {
+    const yesKey = fieldKey.replace(/_no$/, '_yes')
+    if (formFieldKeys.has(yesKey)) return true
+  }
+
+  if (fieldKey.startsWith('account_relation_')) {
+    const winner = accountRelationWinnerKey(formFieldKeys)
+    if (winner && fieldKey !== winner) return true
+  }
+
+  for (const [preferred, alternate] of EXCLUSIVE_CHECKBOX_FIELD_PAIRS) {
+    if (!formFieldKeys.has(preferred) || !formFieldKeys.has(alternate)) continue
+    if (fieldKey === preferred) return false
+    if (fieldKey === alternate) return true
+  }
+
+  return false
+}
+
 /**
  * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec} field
- * @param {{ consentAgree?: boolean | 'mixed' | 'none', fieldIndex?: number }} [options]
+ * @param {{ consentAgree?: boolean | 'mixed' | 'none', fieldIndex?: number, formFieldKeys?: Set<string> }} [options]
  */
 export function virtualValueForPresetField(field, options = {}) {
   const fieldType = String(field.fieldType ?? 'text')
@@ -70,7 +131,11 @@ export function virtualValueForPresetField(field, options = {}) {
     if (isMultiCheckboxField(field)) {
       return JSON.stringify(checked.slice(0, Math.min(2, checked.length)))
     }
-    return checked[0] ?? 'yes'
+    const baseCheckboxValue = checked[0] ?? 'yes'
+    if (shouldSkipExclusiveCheckboxVirtual(fieldKey, options.formFieldKeys)) {
+      return ''
+    }
+    return baseCheckboxValue
   }
 
   if (/claim_number|consent_.*claim_number/i.test(fieldKey)) {

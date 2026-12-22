@@ -95,6 +95,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 479.8,
+          "y": 653.7,
+          "width": 8.6,
+          "height": 8.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -145,6 +157,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 415,
+          "y": 424.5,
+          "width": 7.4,
+          "height": 7.5,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -199,6 +223,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 415,
+          "y": 363.6,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -249,6 +285,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 415,
+          "y": 280.1,
+          "width": 7.4,
+          "height": 7.2,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -303,6 +351,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 415,
+          "y": 696,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -353,6 +413,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 415,
+          "y": 637.2,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -407,6 +479,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 415,
+          "y": 555.6,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -457,6 +541,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 415,
+          "y": 179.3,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -511,6 +607,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 1,
+          "x": 415,
+          "y": 97.9,
+          "width": 7.4,
+          "height": 7.2,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -561,6 +669,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 2,
+          "x": 415,
+          "y": 559.9,
+          "width": 7.4,
+          "height": 7.4,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }
@@ -615,6 +735,18 @@
           "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
+        },
+        {
+          "page": 2,
+          "x": 415,
+          "y": 513.8,
+          "width": 7.4,
+          "height": 7.5,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
         }
       ]
     },
@@ -665,6 +797,18 @@
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 2,
+          "x": 415,
+          "y": 432.2,
+          "width": 7.4,
+          "height": 7.5,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "disagree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }

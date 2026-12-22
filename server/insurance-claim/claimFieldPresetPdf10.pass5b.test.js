@@ -38,12 +38,12 @@ test('hanwha-life.consent_form.v1 — manifest·로드·필드 30개', async () 
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('heungkuk-life.claim_form.v1 — manifest·로드·필드 48개', async () => {
+test('heungkuk-life.claim_form.v1 — manifest·로드·필드 49개', async () => {
   assert.equal(resolvePresetManifestForCompany('흥국생명', 'claim_form')?.presetId, 'heungkuk-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('흥국화재', 'claim_form')?.presetId, 'heungkuk-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('heungkuk-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 48)
+  assert.equal(preset.fields.length, 49)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -122,11 +122,11 @@ test('db-life.consent_form.v1 — manifest·로드·필드 28개', async () => {
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('im-life.claim_form.v1 — manifest·로드·필드 41개', async () => {
+test('im-life.claim_form.v1 — manifest·로드·필드 42개', async () => {
   assert.equal(resolvePresetManifestForCompany('iM라이프', 'claim_form')?.presetId, 'im-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('im-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 41)
+  assert.equal(preset.fields.length, 42)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -164,19 +164,19 @@ test('kdb-life.claim_form.v1 — manifest·로드·필드 39개', async () => {
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('kdb-life.consent_form.v1 — manifest·로드·필드 20개', async () => {
+test('kdb-life.consent_form.v1 — manifest·로드·필드 32개', async () => {
   assert.equal(resolvePresetManifestForCompany('KDB생명', 'consent_form')?.presetId, 'kdb-life.consent_form.v1')
   const preset = await loadClaimFieldPresetById('kdb-life.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 20)
+  assert.equal(preset.fields.length, 32)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('kyobo-life.claim_form.v1 — manifest·로드·필드 36개', async () => {
+test('kyobo-life.claim_form.v1 — manifest·로드·필드 37개', async () => {
   assert.equal(resolvePresetManifestForCompany('교보생명', 'claim_form')?.presetId, 'kyobo-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('kyobo-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 36)
+  assert.equal(preset.fields.length, 37)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

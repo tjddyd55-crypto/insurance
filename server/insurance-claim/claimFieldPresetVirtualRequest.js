@@ -43,11 +43,16 @@ function applyVirtualFieldsToState(fields, options = {}) {
     },
   }
 
+  const formFieldKeys = new Set(
+    fields.map((f) => String(f.fieldKey ?? '').trim()).filter(Boolean),
+  )
+
   let consentIndex = 0
   for (const field of fields) {
     const value = virtualValueForPresetField(field, {
       consentAgree: options.consentAgree,
       fieldIndex: consentIndex,
+      formFieldKeys,
     })
     if (value == null) {
       if (field.dataMapping?.consentChoice === true) {

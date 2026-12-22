@@ -45,13 +45,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 440,
-          "y": 150,
-          "width": 78,
+          "x": 542,
+          "y": 158,
+          "width": 52,
           "height": 16,
           "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
