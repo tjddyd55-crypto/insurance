@@ -45,13 +45,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 440,
-          "y": 150,
-          "width": 78,
+          "x": 542,
+          "y": 158,
+          "width": 52,
           "height": 16,
           "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -97,58 +98,6 @@
           "page": 0,
           "x": 284.3,
           "y": 496.2,
-          "width": 6,
-          "height": 6,
-          "fontSize": 9,
-          "align": "center",
-          "optionValue": "yes",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_traffic",
-      "label": "claim_type_traffic",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 3,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 284.3,
-          "y": 496.2,
-          "width": 6,
-          "height": 6,
-          "fontSize": 9,
-          "align": "center",
-          "optionValue": "yes",
-          "checkedValue": "yes",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_other",
-      "label": "claim_type_other",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 4,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 409.3,
-          "y": 478.1,
           "width": 6,
           "height": 6,
           "fontSize": 9,
@@ -355,7 +304,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 409.3,
+          "x": 379,
           "y": 478.1,
           "width": 6,
           "height": 6,
@@ -381,7 +330,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 409.4,
+          "x": 441,
           "y": 478.1,
           "width": 6,
           "height": 6,
@@ -689,8 +638,8 @@
           "height": 6,
           "fontSize": 9,
           "align": "center",
-          "optionValue": "yes",
-          "checkedValue": "yes",
+          "optionValue": "no",
+          "checkedValue": "no",
           "checkboxStyle": "check"
         }
       ]

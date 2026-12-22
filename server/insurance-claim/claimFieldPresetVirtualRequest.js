@@ -43,11 +43,17 @@ function applyVirtualFieldsToState(fields, options = {}) {
     },
   }
 
+  const formFieldKeys = new Set(
+    fields.map((f) => String(f.fieldKey ?? '').trim()).filter(Boolean),
+  )
+
   let consentIndex = 0
   for (const field of fields) {
     const value = virtualValueForPresetField(field, {
       consentAgree: options.consentAgree,
       fieldIndex: consentIndex,
+      formFieldKeys,
+      fields,
     })
     if (value == null) {
       if (field.dataMapping?.consentChoice === true) {
@@ -93,6 +99,12 @@ export function buildVirtualClaimRequestForPresetTest(options = {}, fields = [])
     guardianSnapshot: {
       name: '가상법정대리인',
     },
+    guardian2Snapshot: {
+      name: '가상법정대리인2',
+    },
+    delegateSnapshot: {
+      name: '가상대리인',
+    },
     signatureData: {
       insuredSignature: {
         storageKey: 'virtual-test/signature-insured.png',
@@ -104,6 +116,22 @@ export function buildVirtualClaimRequestForPresetTest(options = {}, fields = [])
       },
       guardianSignature: {
         storageKey: 'virtual-test/signature-guardian.png',
+        inlinePngBase64: GUARDIAN_SIGNATURE_PNG_BASE64,
+      },
+      beneficiarySignature: {
+        storageKey: 'virtual-test/signature-beneficiary.png',
+        inlinePngBase64: VIRTUAL_SIGNATURE_PNG_BASE64,
+      },
+      guardian2Signature: {
+        storageKey: 'virtual-test/signature-guardian2.png',
+        inlinePngBase64: GUARDIAN_SIGNATURE_PNG_BASE64,
+      },
+      jointCustodySignature: {
+        storageKey: 'virtual-test/signature-joint-custody.png',
+        inlinePngBase64: GUARDIAN_SIGNATURE_PNG_BASE64,
+      },
+      delegateSignature: {
+        storageKey: 'virtual-test/signature-delegate.png',
         inlinePngBase64: GUARDIAN_SIGNATURE_PNG_BASE64,
       },
     },

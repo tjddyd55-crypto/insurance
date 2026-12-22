@@ -764,6 +764,50 @@
       ]
     },
     {
+      "fieldKey": "consent_p5_signatory_name",
+      "label": "consent_p5_signatory_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 48,
+          "y": 155,
+          "width": 85,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p5_guardian_1_name",
+      "label": "consent_p5_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 215,
+          "y": 155,
+          "width": 85,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p5_signature_insured",
       "label": "consent_p5_signature_insured",
       "fieldType": "signature",
@@ -776,10 +820,10 @@
       "placements": [
         {
           "page": 3,
-          "x": 60,
-          "y": 152,
-          "width": 110,
-          "height": 15,
+          "x": 135,
+          "y": 156,
+          "width": 55,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
@@ -800,10 +844,10 @@
       "placements": [
         {
           "page": 3,
-          "x": 232,
-          "y": 152,
-          "width": 110,
-          "height": 15,
+          "x": 305,
+          "y": 156,
+          "width": 55,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
@@ -837,6 +881,50 @@
       ]
     },
     {
+      "fieldKey": "consent_p6_signatory_name",
+      "label": "consent_p6_signatory_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 4,
+          "x": 48,
+          "y": 314,
+          "width": 85,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p6_guardian_1_name",
+      "label": "consent_p6_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 4,
+          "x": 215,
+          "y": 314,
+          "width": 85,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p6_signature_insured",
       "label": "피보험자 서명",
       "fieldType": "signature",
@@ -849,10 +937,10 @@
       "placements": [
         {
           "page": 4,
-          "x": 93,
-          "y": 316.2,
-          "width": 64,
-          "height": 13.6,
+          "x": 135,
+          "y": 315,
+          "width": 55,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
@@ -873,10 +961,10 @@
       "placements": [
         {
           "page": 4,
-          "x": 262,
-          "y": 316.2,
-          "width": 64,
-          "height": 13.6,
+          "x": 305,
+          "y": 315,
+          "width": 55,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",

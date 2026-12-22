@@ -1001,34 +1001,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 525,
+          "x": 548,
           "y": 67,
-          "width": 30,
+          "width": 48,
           "height": 20,
-          "align": "left",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "signature_guardian",
-      "label": "법정대리인 서명",
-      "fieldType": "signature",
-      "required": false,
-      "orderIndex": 12,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 475,
-          "y": 65,
-          "width": 31,
-          "height": 18,
-          "align": "left",
-          "checkboxStyle": "check"
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1047,7 +1026,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 496,
+          "x": 445,
           "y": 682.1,
           "width": 140,
           "height": 18,
@@ -1647,8 +1626,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 100.08,
-          "y": 470.52,
+          "x": 81.0,
+          "y": 471.0,
           "width": 7.56,
           "height": 9.36,
           "fontSize": 10,
@@ -1659,8 +1638,8 @@
         },
         {
           "page": 0,
-          "x": 236.16,
-          "y": 470.52,
+          "x": 216.0,
+          "y": 471.0,
           "width": 7.56,
           "height": 9.36,
           "fontSize": 10,
@@ -1671,8 +1650,8 @@
         },
         {
           "page": 0,
-          "x": 323.28,
-          "y": 470.16,
+          "x": 341.0,
+          "y": 471.0,
           "width": 7.56,
           "height": 9.72,
           "fontSize": 10,
@@ -1683,8 +1662,8 @@
         },
         {
           "page": 0,
-          "x": 453.24,
-          "y": 470.16,
+          "x": 471.0,
+          "y": 471.0,
           "width": 7.56,
           "height": 9.72,
           "fontSize": 10,
@@ -2174,13 +2153,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 568,
+          "x": 500,
           "y": 352,
-          "width": 22,
+          "width": 80,
           "height": 16,
           "fontSize": 7,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },

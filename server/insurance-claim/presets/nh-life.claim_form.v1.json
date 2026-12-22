@@ -1051,6 +1051,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 445,
+          "y": 164.5,
+          "width": 90,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1671,14 +1684,16 @@
       "placements": [
         {
           "page": 0,
-          "x": 548.6,
-          "y": 164.49,
-          "width": 50,
-          "height": 20,
+          "x": 535,
+          "y": 164.5,
+          "width": 48,
+          "height": 16,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     },

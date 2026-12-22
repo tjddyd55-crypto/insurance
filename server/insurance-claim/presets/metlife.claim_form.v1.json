@@ -406,6 +406,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 298,
+          "y": 154,
+          "width": 70,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -849,8 +862,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 89.8,
-          "y": 689,
+          "x": 126.2,
+          "y": 671.1,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -875,8 +888,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 124.8,
-          "y": 689,
+          "x": 164.5,
+          "y": 671.1,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -901,8 +914,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 160.6,
-          "y": 689,
+          "x": 293.45,
+          "y": 692.4,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -927,8 +940,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 218.6,
-          "y": 689,
+          "x": 257.7,
+          "y": 692.4,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -953,8 +966,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 254.4,
-          "y": 689,
+          "x": 221.9,
+          "y": 692.4,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -979,8 +992,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 290.2,
-          "y": 689,
+          "x": 128.2,
+          "y": 692.4,
           "width": 7.4,
           "height": 6.5,
           "fontSize": 9,
@@ -1005,8 +1018,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 326.9,
-          "y": 689,
+          "x": 92.5,
+          "y": 692.4,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -1031,8 +1044,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 463.2,
-          "y": 689,
+          "x": 164.0,
+          "y": 692.4,
           "width": 7,
           "height": 6.5,
           "fontSize": 9,
@@ -1058,7 +1071,7 @@
         {
           "page": 0,
           "x": 507.8,
-          "y": 689,
+          "y": 692.4,
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
@@ -1364,13 +1377,66 @@
       "placements": [
         {
           "page": 0,
-          "x": 262,
-          "y": 150,
-          "width": 80,
+          "x": 358,
+          "y": 154,
+          "width": 44,
           "height": 14,
           "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_guardian_name",
+      "label": "claim_guardian_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 30,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 478,
+          "y": 154,
+          "width": 70,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_guardian",
+      "label": "signature_guardian",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 31,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 542,
+          "y": 154,
+          "width": 44,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     }
