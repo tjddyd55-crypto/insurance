@@ -97,14 +97,27 @@
       "placements": [
         {
           "page": 0,
-          "x": 400.62,
+          "x": 435,
           "y": 445.58,
-          "width": 21.76,
+          "width": 95,
           "height": 10.2,
-          "fontSize": 7,
-          "align": "left",
+          "fontSize": 8,
+          "align": "center",
           "checkboxStyle": "check",
           "maskBackground": true,
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 365,
+          "y": 127.6,
+          "width": 95,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
           "positionAnchor": "center"
         }
       ]
@@ -1247,17 +1260,46 @@
       "placements": [
         {
           "page": 0,
-          "x": 305,
-          "y": 154.18,
-          "width": 147,
-          "height": 8,
-          "fontSize": 7,
-          "align": "left",
+          "x": 260,
+          "y": 104,
+          "width": 22,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
           "checkboxStyle": "check",
-          "maskBackground": true,
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 312,
+          "y": 104,
+          "width": 22,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 366,
+          "y": 104,
+          "width": 22,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
           "positionAnchor": "center"
         }
-      ]
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 2
+      }
     },
     {
       "fieldKey": "claim_beneficiary_name",
@@ -1298,11 +1340,37 @@
       "placements": [
         {
           "page": 0,
-          "x": 165.6,
-          "y": 127.09,
-          "width": 50,
-          "height": 20,
-          "fontSize": 6,
+          "x": 140,
+          "y": 127.6,
+          "width": 26,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_applicant_name",
+      "label": "수익자 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 47,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 80,
+          "y": 127.6,
+          "width": 56,
+          "height": 14,
+          "fontSize": 8,
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"

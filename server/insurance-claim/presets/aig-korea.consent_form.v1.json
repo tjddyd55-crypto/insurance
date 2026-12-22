@@ -738,8 +738,7 @@
       "orderIndex": 25,
       "inputRole": "customer",
       "dataMapping": {
-        "dataSourceType": "customer",
-        "customerFieldKey": "name"
+        "dataSourceType": "manual"
       },
       "placements": [
         {

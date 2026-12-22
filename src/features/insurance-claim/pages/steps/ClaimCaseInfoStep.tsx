@@ -273,7 +273,8 @@ export default function ClaimCaseInfoStep({
     (templateFieldKeys ?? []).includes(key) || hasTemplateFieldKey(templateFields, key)
   const notifyNeedsName = hasFormKey('claim_notify_name')
   // 별도 안내 대상 이름 칸이 있는 양식은 연락처도 함께 받는다(라이나 등 claim_notify_phone 사용).
-  const notifyNeedsPhone = hasFormKey('claim_notify_extra_phone') || notifyNeedsName
+  const notifyNeedsPhone =
+    hasFormKey('claim_notify_extra_phone') || hasFormKey('claim_notify_phone') || notifyNeedsName
   const showNotifyOtherFields = notifyTargetUiValue === 'other' && (notifyNeedsName || notifyNeedsPhone)
 
   return (

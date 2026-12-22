@@ -387,10 +387,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 476.75,
-          "y": 685.39,
-          "width": 83.51,
-          "height": 20,
+          "x": 412.1,
+          "y": 660,
+          "width": 120,
+          "height": 22,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
@@ -476,8 +476,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 240,
-          "y": 435.8,
+          "x": 239.5,
+          "y": 435.5,
           "width": 8.5,
           "height": 8.5,
           "fontSize": 7,
@@ -502,34 +502,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 239.2,
-          "y": 435.24,
-          "width": 10,
-          "height": 10,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "agree",
-          "checkedValue": "agree",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
-      "fieldKey": "claim_type_traffic",
-      "label": "교통사고",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 25,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 0,
-          "x": 376.85,
-          "y": 435.24,
+          "x": 97.8,
+          "y": 435.5,
           "width": 10,
           "height": 10,
           "fontSize": 7,
@@ -1098,6 +1072,19 @@
           "checkboxStyle": "check",
           "maskBackground": true,
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 478,
+          "y": 184,
+          "width": 70,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -1114,14 +1101,16 @@
       "placements": [
         {
           "page": 0,
-          "x": 168.05,
-          "y": 106.7,
-          "width": 50,
-          "height": 20,
-          "fontSize": 6,
+          "x": 548,
+          "y": 184,
+          "width": 46,
+          "height": 16,
+          "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     }

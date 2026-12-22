@@ -934,8 +934,20 @@
       "placements": [
         {
           "page": 0,
-          "x": 90.65,
-          "y": 392.44,
+          "x": 291.3,
+          "y": 502.0,
+          "width": 10,
+          "height": 10,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        },
+        {
+          "page": 0,
+          "x": 90.7,
+          "y": 392.4,
           "width": 10,
           "height": 10,
           "fontSize": 7,

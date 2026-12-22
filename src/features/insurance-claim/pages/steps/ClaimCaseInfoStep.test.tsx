@@ -216,6 +216,17 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
     act(() => root.unmount())
   })
 
+  it('별도 지정 shows phone when only claim_notify_phone is on template (no extra_phone)', () => {
+    const { container, root } = renderStep(
+      { notifyTarget: 'other' },
+      {},
+      { templateFields: [], templateFieldKeys: ['claim_notify_phone'] },
+    )
+    expect(container.querySelector('.claim-case-info__notify-other')).not.toBeNull()
+    expect(container.querySelector('.claim-case-info__notify-other')?.textContent).toContain('연락처')
+    act(() => root.unmount())
+  })
+
   it('manual account shows bank, account number, holder only', () => {
     const { container, root } = renderStep(
       {},

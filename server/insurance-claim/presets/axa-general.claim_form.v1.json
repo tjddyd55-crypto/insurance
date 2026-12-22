@@ -755,13 +755,14 @@
       "placements": [
         {
           "page": 0,
-          "x": 352,
+          "x": 342,
           "y": 474.5,
-          "width": 46,
+          "width": 52,
           "height": 10,
           "fontSize": 8,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "minFontSize": 5.5
         }
       ]
     },

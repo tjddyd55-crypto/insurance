@@ -4,7 +4,11 @@ import { PDFDocument } from 'pdf-lib'
 import { buildInsuranceClaimStampPayload } from './buildInsuranceClaimStampPayload.js'
 import { buildVirtualClaimRequestForPresetTest } from './claimFieldPresetVirtualRequest.js'
 import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
-import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import {
+  resolveInsuranceClaimFieldValues,
+  shouldSuppressMedicalAidOnClaimForm,
+  shouldSuppressOtherInsuranceOnClaimForm,
+} from './claimFieldValueResolver.js'
 import {
   isCheckboxPlacementChecked,
   placementCheckedValue,
@@ -17,6 +21,39 @@ const PRESET_IDS = [
   'meritz-fire.claim_form.v1',
   'meritz-fire.consent_form.v1',
 ]
+
+/** claimType !== traffic 이면 resolver 가 공란으로 두는 교통 전용 체크박스 */
+const PLANNER_SMS_VIRTUAL_UNCHECKED_KEYS = new Set([
+  'claim_planner_sms',
+  'claim_planner_sms_yes',
+  'claim_planner_sms_no',
+])
+
+const TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS = new Set([
+  'claim_vehicle_seat',
+  'claim_vehicle_seat_other',
+  'claim_vehicle_number',
+  'claim_motorcycle',
+  'claim_motorcycle_owner',
+  'claim_auto_insurance',
+  'claim_auto_insurance_yes',
+  'claim_auto_insurance_no',
+  'claim_auto_insurer',
+  'claim_auto_manager',
+  'claim_auto_phone',
+  'claim_traffic_accident',
+  'claim_vehicle_driver',
+  'claim_vehicle_passenger',
+])
+
+/** 가상 미리보기에서 추가접수·이전 사고접수번호·일부청구 텍스트는 의도적으로 공란 */
+function isQaVirtualPreviewIntentionallyEmptyTextField(field) {
+  if (String(field.fieldType ?? 'text') !== 'text') return false
+  const haystack = `${field.fieldKey ?? ''} ${field.label ?? ''}`
+  if (/intake_additional|추가접수/.test(haystack)) return true
+  if (/claim_partial|일부청구/.test(haystack)) return true
+  return false
+}
 
 function assertNonEmptyResolved(field, fullValue) {
   const textOutput = field.textOutput ?? { mode: 'text' }
@@ -48,6 +85,7 @@ for (const presetId of PRESET_IDS) {
     const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
     // 질병이면 사고일시·장소를 찍지 않으므로, 사고 필드까지 검증하려면 상해로 고정한다.
     request.claimData = { ...request.claimData, claimType: 'injury' }
+    const claimType = String(request.claimData?.claimType ?? '').trim()
 
     const resolved = resolveInsuranceClaimFieldValues(fields, request, {
       documentType,
@@ -88,6 +126,25 @@ for (const presetId of PRESET_IDS) {
         if (/^claim_type_(disease|traffic)$/.test(String(key))) {
           continue
         }
+        if (claimType !== 'traffic' && TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS.has(String(key))) {
+          continue
+        }
+        if (
+          documentType === 'claim_form' &&
+          shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)
+        ) {
+          continue
+        }
+        if (documentType === 'claim_form' && shouldSuppressMedicalAidOnClaimForm(key, field, fields)) {
+          continue
+        }
+        if (
+          documentType === 'claim_form' &&
+          PLANNER_SMS_VIRTUAL_UNCHECKED_KEYS.has(String(key)) &&
+          !String(raw ?? '').trim()
+        ) {
+          continue
+        }
         if (placements.length > 0) {
           assert.ok(checked.length >= 1, `${key} checkbox must have at least one checked placement`)
         }
@@ -100,12 +157,32 @@ for (const presetId of PRESET_IDS) {
       if (/guardian|법정대리인/.test(`${key} ${field.label ?? ''}`) && field.required !== true) {
         if (!String(resolved[key] ?? '').trim()) continue
       }
+      if (claimType !== 'traffic' && TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS.has(String(key))) {
+        continue
+      }
+      if (
+        documentType === 'claim_form' &&
+        shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)
+      ) {
+        continue
+      }
+      if (documentType === 'claim_form' && shouldSuppressMedicalAidOnClaimForm(key, field, fields)) {
+        continue
+      }
+      if (isQaVirtualPreviewIntentionallyEmptyTextField(field)) {
+        assert.equal(
+          String(resolved[key] ?? '').trim(),
+          '',
+          `non-empty value for ${key} (QA virtual preview keeps additional intake / partial claim text empty)`,
+        )
+        continue
+      }
       assertNonEmptyResolved(field, resolved[key])
     }
   })
 }
 
-test('체크박스 단일 선택 — yes만 저장 시 yes placement 하나만 체크', async () => {
+test('청구서 — 의료급여 수급권자 체크는 PDF 출력 공란(체크 0개)', async () => {
   const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
   const fields = normalizePresetFields(preset.fields)
   const medical = fields.find((f) => f.fieldKey === 'claim_medical_aid')
@@ -113,9 +190,9 @@ test('체크박스 단일 선택 — yes만 저장 시 yes placement 하나만 �
   const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
   const payload = await buildInsuranceClaimStampPayload(fields, request, 'claim_form')
   const raw = payload.values.claim_medical_aid
+  assert.equal(String(raw ?? '').trim(), '')
   const checked = medical.placements.filter((p) => isCheckboxPlacementChecked(raw, p))
-  assert.equal(checked.length, 1)
-  assert.equal(placementCheckedValue(checked[0]), 'yes')
+  assert.equal(checked.length, 0)
 })
 
 test('동의서 프리셋 — 선택형 필드는 agree만 체크·disagree placement 0', async () => {

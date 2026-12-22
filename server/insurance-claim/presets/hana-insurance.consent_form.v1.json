@@ -64,6 +64,168 @@
   },
   "fields": [
     {
+      "fieldKey": "consent_p1_disagree_1",
+      "label": "consent_p1_disagree_1",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 473.6,
+          "y": 452.1,
+          "width": 4.23,
+          "height": 4.23,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_agree_1",
+      "label": "consent_p1_agree_1",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 541.6,
+          "y": 452.1,
+          "width": 4.12,
+          "height": 4.12,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_disagree_2",
+      "label": "consent_p1_disagree_2",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 473.6,
+          "y": 389.8,
+          "width": 4.23,
+          "height": 4.23,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_agree_2",
+      "label": "consent_p1_agree_2",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 541.6,
+          "y": 389.8,
+          "width": 4.12,
+          "height": 4.12,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_disagree_3",
+      "label": "consent_p1_disagree_3",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 473.6,
+          "y": 297.1,
+          "width": 4.18,
+          "height": 4.18,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "disagree",
+          "checkedValue": "disagree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_agree_3",
+      "label": "consent_p1_agree_3",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 541.6,
+          "y": 297.1,
+          "width": 4.18,
+          "height": 4.18,
+          "fontSize": 7,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p2_disagree_1",
       "label": "consent_p2_disagree_1",
       "fieldType": "checkbox",
@@ -76,9 +238,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 473.55,
-          "y": 452.17,
+          "page": 1,
+          "x": 473.6,
+          "y": 295.4,
           "width": 4.23,
           "height": 4.23,
           "fontSize": 7,
@@ -103,11 +265,11 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
+          "page": 1,
           "x": 541.6,
-          "y": 452.17,
-          "width": 3.3,
-          "height": 3.3,
+          "y": 292.9,
+          "width": 4.12,
+          "height": 4.12,
           "fontSize": 7,
           "align": "center",
           "optionValue": "agree",
@@ -130,9 +292,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 473.55,
-          "y": 389.77,
+          "page": 1,
+          "x": 473.6,
+          "y": 230.0,
           "width": 4.23,
           "height": 4.23,
           "fontSize": 7,
@@ -157,9 +319,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 541.55,
-          "y": 389.87,
+          "page": 1,
+          "x": 541.6,
+          "y": 230.5,
           "width": 4.12,
           "height": 4.12,
           "fontSize": 7,
@@ -184,9 +346,9 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 473.55,
-          "y": 297.12,
+          "page": 1,
+          "x": 474.9,
+          "y": 136.9,
           "width": 4.18,
           "height": 4.18,
           "fontSize": 7,
@@ -211,119 +373,11 @@
       "options": [],
       "placements": [
         {
-          "page": 0,
-          "x": 541.45,
-          "y": 297.12,
+          "page": 1,
+          "x": 541.5,
+          "y": 138.6,
           "width": 4.18,
           "height": 4.18,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "agree",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "positionAnchor": "center"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_disagree_1",
-      "label": "consent_p3_disagree_1",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 1,
-          "x": 473.55,
-          "y": 230.02,
-          "width": 3.3,
-          "height": 3.3,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "disagree",
-          "checkedValue": "disagree",
-          "checkboxStyle": "check",
-          "positionAnchor": "center"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_agree_1",
-      "label": "consent_p3_agree_1",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 1,
-          "x": 541.6,
-          "y": 230.52,
-          "width": 3.3,
-          "height": 3.3,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "agree",
-          "checkedValue": "agree",
-          "checkboxStyle": "check",
-          "positionAnchor": "center"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_disagree_2",
-      "label": "consent_p3_disagree_2",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 1,
-          "x": 474.95,
-          "y": 136.92,
-          "width": 3.3,
-          "height": 3.3,
-          "fontSize": 7,
-          "align": "center",
-          "optionValue": "disagree",
-          "checkedValue": "disagree",
-          "checkboxStyle": "check",
-          "positionAnchor": "center"
-        }
-      ]
-    },
-    {
-      "fieldKey": "consent_p3_agree_2",
-      "label": "consent_p3_agree_2",
-      "fieldType": "checkbox",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "options": [],
-      "placements": [
-        {
-          "page": 1,
-          "x": 541.55,
-          "y": 138.57,
-          "width": 4.12,
-          "height": 4.12,
           "fontSize": 7,
           "align": "center",
           "optionValue": "agree",
@@ -695,14 +749,122 @@
       "placements": [
         {
           "page": 3,
-          "x": 244.8,
-          "y": 375.02,
-          "width": 88,
-          "height": 16,
+          "x": 255,
+          "y": 373,
+          "width": 48,
+          "height": 14,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p5_guardian_1_name",
+      "label": "consent_p5_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 1,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 3,
+          "x": 445,
+          "y": 383,
+          "width": 65,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
           "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p5_signature_guardian_1",
+      "label": "consent_p5_signature_guardian_1",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 2,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 520,
+          "y": 383,
+          "width": 46,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p5_beneficiary_name",
+      "label": "consent_p5_beneficiary_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 3,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 3,
+          "x": 445,
+          "y": 363,
+          "width": 65,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p5_signature_beneficiary",
+      "label": "consent_p5_signature_beneficiary",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 4,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 520,
+          "y": 363,
+          "width": 46,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     }
