@@ -6,6 +6,7 @@ import { buildVirtualClaimRequestForPresetTest } from './claimFieldPresetVirtual
 import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
 import {
   resolveInsuranceClaimFieldValues,
+  shouldSuppressMedicalAidOnClaimForm,
   shouldSuppressOtherInsuranceOnClaimForm,
 } from './claimFieldValueResolver.js'
 import {
@@ -22,6 +23,12 @@ const PRESET_IDS = [
 ]
 
 /** claimType !== traffic 이면 resolver 가 공란으로 두는 교통 전용 체크박스 */
+const PLANNER_SMS_VIRTUAL_UNCHECKED_KEYS = new Set([
+  'claim_planner_sms',
+  'claim_planner_sms_yes',
+  'claim_planner_sms_no',
+])
+
 const TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS = new Set([
   'claim_vehicle_seat',
   'claim_vehicle_seat_other',
@@ -128,6 +135,16 @@ for (const presetId of PRESET_IDS) {
         ) {
           continue
         }
+        if (documentType === 'claim_form' && shouldSuppressMedicalAidOnClaimForm(key, field, fields)) {
+          continue
+        }
+        if (
+          documentType === 'claim_form' &&
+          PLANNER_SMS_VIRTUAL_UNCHECKED_KEYS.has(String(key)) &&
+          !String(raw ?? '').trim()
+        ) {
+          continue
+        }
         if (placements.length > 0) {
           assert.ok(checked.length >= 1, `${key} checkbox must have at least one checked placement`)
         }
@@ -149,6 +166,9 @@ for (const presetId of PRESET_IDS) {
       ) {
         continue
       }
+      if (documentType === 'claim_form' && shouldSuppressMedicalAidOnClaimForm(key, field, fields)) {
+        continue
+      }
       if (isQaVirtualPreviewIntentionallyEmptyTextField(field)) {
         assert.equal(
           String(resolved[key] ?? '').trim(),
@@ -162,7 +182,7 @@ for (const presetId of PRESET_IDS) {
   })
 }
 
-test('체크박스 단일 선택 — yes만 저장 시 yes placement 하나만 체크', async () => {
+test('청구서 — 의료급여 수급권자 체크는 PDF 출력 공란(체크 0개)', async () => {
   const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
   const fields = normalizePresetFields(preset.fields)
   const medical = fields.find((f) => f.fieldKey === 'claim_medical_aid')
@@ -170,9 +190,9 @@ test('체크박스 단일 선택 — yes만 저장 시 yes placement 하나만 �
   const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
   const payload = await buildInsuranceClaimStampPayload(fields, request, 'claim_form')
   const raw = payload.values.claim_medical_aid
+  assert.equal(String(raw ?? '').trim(), '')
   const checked = medical.placements.filter((p) => isCheckboxPlacementChecked(raw, p))
-  assert.equal(checked.length, 1)
-  assert.equal(placementCheckedValue(checked[0]), 'yes')
+  assert.equal(checked.length, 0)
 })
 
 test('동의서 프리셋 — 선택형 필드는 agree만 체크·disagree placement 0', async () => {

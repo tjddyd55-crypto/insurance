@@ -123,6 +123,9 @@ const VIRTUAL_PREVIEW_UNCHECKED_FIELD_KEYS = new Set([
   'claim_auto_insurance_yes',
   'claim_auto_insurance_no',
   'claim_motorcycle_insurance',
+  'claim_planner_sms',
+  'claim_planner_sms_yes',
+  'claim_planner_sms_no',
 ])
 
 const VIRTUAL_ACCIDENT_TYPE_DETAIL_SKIP_KEYS = new Set([

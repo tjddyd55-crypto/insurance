@@ -306,8 +306,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 193.1,
-          "y": 621.12,
+          "x": 108.5,
+          "y": 620.62,
           "width": 3.3,
           "height": 3.3,
           "fontSize": 7,
@@ -333,7 +333,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 264,
+          "x": 193.1,
           "y": 621.12,
           "width": 4.18,
           "height": 4.18,
@@ -360,8 +360,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 108.5,
-          "y": 620.62,
+          "x": 264,
+          "y": 621.12,
           "width": 3.19,
           "height": 3.19,
           "fontSize": 7,
@@ -375,7 +375,7 @@
     },
     {
       "fieldKey": "claim_notify_name",
-      "label": "보상안내 기타 성명",
+      "label": "보상안내 성명",
       "fieldType": "text",
       "required": false,
       "orderIndex": 12,
@@ -396,16 +396,6 @@
           "checkboxStyle": "check",
           "maskBackground": true,
           "positionAnchor": "center"
-        },
-        {
-          "page": 0,
-          "x": 321,
-          "y": 615.5,
-          "width": 80,
-          "height": 11,
-          "fontSize": 8,
-          "align": "left",
-          "checkboxStyle": "check"
         }
       ]
     },

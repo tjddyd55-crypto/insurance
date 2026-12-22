@@ -1037,12 +1037,12 @@ test('DB doc116 — 심사과정 오배치 notify 채널은 PDF 출력 억제', 
   assert.equal(values.claim_notify_channel_email, '')
 })
 
-test('DB doc116 — claim_medical_aid 좌표(의료급여 예)는 실제 입력값 유지', async () => {
+test('DB doc116 — claim_medical_aid 좌표는 유지·의료급여 입력 yes여도 PDF 출력은 공란', async () => {
   const fields = normalizePresetFields((await loadClaimFieldPresetById('db-life.claim_form.v1')).fields)
   const med = fields.find((f) => f.fieldKey === 'claim_medical_aid')
   assert.ok(med?.placements?.[0])
   assert.ok(Math.abs(Number(med.placements[0].x) - 226) <= 4)
-  assert.ok(Math.abs(Number(med.placements[0].y) - 284.6) <= 4)
+  assert.ok(Math.abs(Number(med.placements[0].y) - 274.5) <= 4)
 
   const values = resolveInsuranceClaimFieldValues(
     fields,
@@ -1052,5 +1052,336 @@ test('DB doc116 — claim_medical_aid 좌표(의료급여 예)는 실제 입력�
     },
     { documentType: 'claim_form' },
   )
+  assert.equal(values.claim_medical_aid, '')
+})
+
+test('BNP doc94 — 오배치 claim_medical_aid(SMS 체크)는 의료급여 억제 제외·입력값 유지', async () => {
+  const fields = normalizePresetFields(
+    (await loadClaimFieldPresetById('bnp-cardif-life.claim_form.v1')).fields,
+  )
+  const med = fields.find((f) => f.fieldKey === 'claim_medical_aid')
+  assert.ok(med?.placements?.[0])
+  assert.ok(Math.abs(Number(med.placements[0].x) - 36.4) <= 4)
+  assert.ok(Math.abs(Number(med.placements[0].y) - 226.7) <= 4)
+  assert.ok(fields.some((f) => f.fieldKey === 'claim_notify_channel_sms'))
+
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      claimData: {
+        ...sampleInput.claimData,
+        medicalAid: 'yes',
+        notifyChannelSms: 'agree',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
   assert.equal(values.claim_medical_aid, 'yes')
+  assert.equal(values.claim_notify_channel_sms, 'agree')
+})
+
+test('삼성생명 — claim_medical_aid_yes/no 분리 키는 입력값 있어도 PDF 출력 공란', async () => {
+  const fields = normalizePresetFields(
+    (await loadClaimFieldPresetById('samsung-life.claim_form.v1')).fields,
+  )
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      claimData: {
+        ...sampleInput.claimData,
+        medicalAid: 'yes',
+        medicalAidYes: 'yes',
+        medicalAidNo: 'no',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_medical_aid_yes, '')
+  assert.equal(values.claim_medical_aid_no, '')
+})
+
+function presetFieldsSubset(allFields, keys) {
+  const want = new Set(keys)
+  return allFields.filter((f) => want.has(String(f.fieldKey ?? '')))
+}
+
+const notifySampleExtra = {
+  notifyName: '별도담당',
+  notifyPhone: '010-5555-6666',
+  notifyRelation: '친구',
+  plannerName: '김설계',
+  plannerPhone: '010-7777-8888',
+}
+
+test('보상안내 notifyTarget — 현대해상(통합 체크·성명·연락처·설계사 SMS)', async () => {
+  const all = normalizePresetFields((await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')).fields)
+  const keys = [
+    'claim_notify_target',
+    'claim_notify_name',
+    'claim_notify_phone',
+    'claim_planner_sms',
+  ]
+  const fields = presetFieldsSubset(all, keys)
+
+  const plannerInput = {
+    ...sampleInput,
+    plannerSnapshot: { name: '로그인설계', phone: '010-9000-1000' },
+    claimData: { ...sampleInput.claimData, notifyTarget: 'planner', ...notifySampleExtra },
+  }
+  const plannerValues = resolveInsuranceClaimFieldValues(fields, plannerInput, { documentType: 'claim_form' })
+  assert.equal(plannerValues.claim_notify_target, 'other')
+  assert.equal(plannerValues.claim_planner_sms, 'yes')
+  assert.equal(plannerValues.claim_notify_name, '김설계')
+  assert.equal(plannerValues.claim_notify_phone, '010-7777-8888')
+
+  const insuredValues = resolveInsuranceClaimFieldValues(
+    fields,
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'insured', ...notifySampleExtra } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(insuredValues.claim_notify_target, 'insured')
+  assert.equal(insuredValues.claim_notify_name, '피보험자')
+  assert.equal(insuredValues.claim_notify_phone, '010-1111-2222')
+  assert.equal(insuredValues.claim_planner_sms, '')
+
+  const contractorValues = resolveInsuranceClaimFieldValues(
+    fields,
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'contractor', ...notifySampleExtra } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(contractorValues.claim_notify_target, 'contractor')
+  assert.equal(contractorValues.claim_notify_name, '계약자')
+  assert.equal(contractorValues.claim_notify_phone, '010-3333-4444')
+
+  const otherValues = resolveInsuranceClaimFieldValues(
+    fields,
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'other', ...notifySampleExtra } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(otherValues.claim_notify_target, 'other')
+  assert.equal(otherValues.claim_notify_name, '별도담당')
+  assert.equal(otherValues.claim_notify_phone, '010-5555-6666')
+})
+
+test('보상안내 notifyTarget — KB손보(기타 전용 성명·관계는 피보험/계약자 시 공란)', async () => {
+  const all = normalizePresetFields((await loadClaimFieldPresetById('kb-insurance.claim_form.v1')).fields)
+  const fields = presetFieldsSubset(all, [
+    'claim_notify_target_insured',
+    'claim_notify_target_contractor',
+    'claim_notify_target_other',
+    'claim_notify_name',
+    'account_relation',
+    'claim_notify_phone',
+  ])
+  const base = {
+    ...sampleInput,
+    claimData: { ...sampleInput.claimData, ...notifySampleExtra },
+  }
+
+  for (const target of ['insured', 'contractor']) {
+    const values = resolveInsuranceClaimFieldValues(
+      fields,
+      { ...base, claimData: { ...base.claimData, notifyTarget: target } },
+      { documentType: 'claim_form' },
+    )
+    assert.equal(values.claim_notify_name, '', target)
+    assert.equal(values.account_relation, '', target)
+    assert.equal(isCheckboxPlacementChecked(values[`claim_notify_target_${target}`], fields.find((f) => f.fieldKey === `claim_notify_target_${target}`).placements[0]), true, target)
+  }
+
+  const otherValues = resolveInsuranceClaimFieldValues(
+    fields,
+    { ...base, claimData: { ...base.claimData, notifyTarget: 'other' } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(otherValues.claim_notify_name, '별도담당')
+  assert.equal(otherValues.account_relation, '친구')
+  assert.equal(otherValues.claim_notify_phone, '010-5555-6666')
+
+  const plannerValues = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...base,
+      plannerSnapshot: { name: '스냅설계', phone: '010-2222-3333' },
+      claimData: {
+        ...base.claimData,
+        notifyTarget: 'planner',
+        notifyName: '',
+        notify_name: '',
+        plannerName: '',
+        planner_name: '',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(plannerValues.claim_notify_name, '스냅설계')
+  assert.equal(plannerValues.account_relation, '친구')
+})
+
+test('보상안내 notifyTarget — 한화/흥국생명 설계사 SMS yes·no', async () => {
+  for (const presetId of ['hanwha-life.claim_form.v1', 'heungkuk-life.claim_form.v1']) {
+    const all = normalizePresetFields((await loadClaimFieldPresetById(presetId)).fields)
+    const fields = presetFieldsSubset(all, ['claim_planner_sms_yes', 'claim_planner_sms_no'])
+    if (fields.length < 2) {
+      continue
+    }
+    const plannerValues = resolveInsuranceClaimFieldValues(
+      fields,
+      { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'planner' } },
+      { documentType: 'claim_form' },
+    )
+    assert.equal(
+      isCheckboxPlacementChecked(plannerValues.claim_planner_sms_yes, fields[0].placements[0]),
+      true,
+      presetId,
+    )
+    assert.equal(plannerValues.claim_planner_sms_no, '', presetId)
+
+    const insuredValues = resolveInsuranceClaimFieldValues(
+      fields,
+      { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'insured' } },
+      { documentType: 'claim_form' },
+    )
+    assert.equal(insuredValues.claim_planner_sms_yes, '', presetId)
+    assert.equal(insuredValues.claim_planner_sms_no, '', presetId)
+  }
+})
+
+test('보상안내 notifyTarget — 오배치 claim_notify_target_* 억제(DB·교보·신한라이프)', async () => {
+  const dbFields = normalizePresetFields((await loadClaimFieldPresetById('db-life.claim_form.v1')).fields)
+  const dbMis = dbFields.find((f) => f.fieldKey === 'claim_notify_target_insured')
+  const dbValues = resolveInsuranceClaimFieldValues(
+    [dbMis],
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'insured' } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(dbValues.claim_notify_target_insured, '')
+
+  const kyoboFields = normalizePresetFields((await loadClaimFieldPresetById('kyobo-life.claim_form.v1')).fields)
+  const kyoboMis = kyoboFields.find((f) => f.fieldKey === 'claim_notify_target_insured')
+  const kyoboValues = resolveInsuranceClaimFieldValues(
+    [kyoboMis],
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'insured' } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(kyoboValues.claim_notify_target_insured, '')
+
+  const shinhanFields = normalizePresetFields((await loadClaimFieldPresetById('shinhan-life.claim_form.v1')).fields)
+  const shinhanSubset = presetFieldsSubset(shinhanFields, [
+    'claim_notify_target_insured',
+    'claim_notify_target_contractor',
+  ])
+  const shinhanValues = resolveInsuranceClaimFieldValues(
+    shinhanSubset,
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'insured' } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(shinhanValues.claim_notify_target_insured, '')
+  assert.equal(shinhanValues.claim_notify_target_contractor, '')
+})
+
+test('보상안내 notifyTarget — AXA(other 옵션 없음) other·planner 선택 시 체크 공란', async () => {
+  const all = normalizePresetFields((await loadClaimFieldPresetById('axa-general.claim_form.v1')).fields)
+  const field = all.find((f) => f.fieldKey === 'claim_notify_target')
+  for (const notifyTarget of ['other', 'planner']) {
+    const values = resolveInsuranceClaimFieldValues(
+      [field],
+      { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget } },
+      { documentType: 'claim_form' },
+    )
+    assert.equal(values.claim_notify_target, '', notifyTarget)
+  }
+  const insuredValues = resolveInsuranceClaimFieldValues(
+    [field],
+    { ...sampleInput, claimData: { ...sampleInput.claimData, notifyTarget: 'insured' } },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(insuredValues.claim_notify_target, 'insured')
+})
+
+test('보상안내 notifyTarget — AIA 수익자/청구인 성명은 notifyTarget으로 덮어쓰지 않음', async () => {
+  const all = normalizePresetFields((await loadClaimFieldPresetById('aia-life.claim_form.v1')).fields)
+  const field = all.find((f) => f.fieldKey === 'claim_notify_name')
+  assert.match(String(field.label), /수익자/)
+  const values = resolveInsuranceClaimFieldValues(
+    [field],
+    {
+      ...sampleInput,
+      claimData: {
+        ...sampleInput.claimData,
+        notifyTarget: 'insured',
+        notifyName: '덮어쓰면안됨',
+        claim_notify_name: '직접입력',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_notify_name, '직접입력')
+  assert.notEqual(values.claim_notify_name, '덮어쓰면안됨')
+  assert.notEqual(values.claim_notify_name, '피보험자')
+})
+
+test('보상안내 notifyTarget=planner — stale notifyName/notifyPhone은 설계사 스냅샷보다 우선하지 않음', async () => {
+  const all = normalizePresetFields((await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')).fields)
+  const fields = presetFieldsSubset(all, ['claim_notify_name', 'claim_notify_phone'])
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      plannerSnapshot: { name: '로그인설계', phone: '010-9000-1000' },
+      claimData: {
+        ...sampleInput.claimData,
+        notifyTarget: 'planner',
+        notifyName: '별도담당',
+        notifyPhone: '010-5555-6666',
+        plannerName: '',
+        planner_name: '',
+        plannerPhone: '',
+        planner_phone: '',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_notify_name, '로그인설계')
+  assert.equal(values.claim_notify_phone, '010-9000-1000')
+})
+
+test('AIA doc148 — 수익자/청구인 성명 claim_notify_name 공란 시 수익자·피보험자 이름 폴백', async () => {
+  const all = normalizePresetFields((await loadClaimFieldPresetById('aia-life.claim_form.v1')).fields)
+  const field = all.find((f) => f.fieldKey === 'claim_notify_name')
+  assert.match(String(field.label), /수익자/)
+
+  const withBeneficiary = resolveInsuranceClaimFieldValues(
+    [field],
+    {
+      ...sampleInput,
+      beneficiarySnapshot: { name: '수익자甲' },
+      claimData: {
+        ...sampleInput.claimData,
+        notifyTarget: 'other',
+        notifyName: '기타담당',
+        claim_notify_name: '',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(withBeneficiary.claim_notify_name, '수익자甲')
+
+  const insuredOnly = resolveInsuranceClaimFieldValues(
+    [field],
+    {
+      ...sampleInput,
+      beneficiarySnapshot: {},
+      claimData: {
+        ...sampleInput.claimData,
+        notifyTarget: 'other',
+        notifyName: '기타담당',
+        claim_notify_name: '',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(insuredOnly.claim_notify_name, '피보험자')
 })
