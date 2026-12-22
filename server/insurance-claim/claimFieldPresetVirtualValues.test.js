@@ -286,6 +286,37 @@ test('가상값 — AIA 청구서 manual 텍스트에 가상값 문자열 없음
   }
 })
 
+test('가상값 — 신규 청구 QA에서 추가접수·일부청구 텍스트 칸은 공란', () => {
+  const additionalIntakeFields = [
+    { fieldKey: 'claim_intake_additional', label: '추가접수', fieldType: 'text' },
+    { fieldKey: 'claim_intake_additional_no', fieldType: 'text' },
+    {
+      fieldKey: 'claim_case_no',
+      label: '사고번호 추가접수',
+      fieldType: 'text',
+    },
+  ]
+  for (const field of additionalIntakeFields) {
+    assert.equal(
+      virtualValueForPresetField(field, {}),
+      '',
+      `${field.fieldKey} must be empty for new-claim QA virtual preview`,
+    )
+  }
+
+  const partialClaimFields = [
+    { fieldKey: 'claim_partial', label: '일부청구', fieldType: 'text' },
+    { fieldKey: 'claim_partial_amount', fieldType: 'text' },
+  ]
+  for (const field of partialClaimFields) {
+    assert.equal(
+      virtualValueForPresetField(field, {}),
+      '',
+      `${field.fieldKey} must be empty for partial-claim QA virtual preview`,
+    )
+  }
+})
+
 test('라이나 doc130 — 통원·실손만 체크(입원 동시 체크 없음)', async () => {
   const preset = await loadClaimFieldPresetById('lina-life.claim_form.v1')
   const fields = normalizePresetFields(preset.fields)

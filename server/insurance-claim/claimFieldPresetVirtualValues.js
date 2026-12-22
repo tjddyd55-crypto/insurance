@@ -632,10 +632,10 @@ export function virtualValueForPresetField(field, options = {}) {
     return '본인'
   }
   if (/intake_additional|추가접수/.test(`${fieldKey} ${field.label ?? ''}`)) {
-    return 'VM-363-ADD-001'
+    return ''
   }
   if (/claim_partial|일부청구/.test(`${fieldKey} ${field.label ?? ''}`)) {
-    return '일부청구 QA'
+    return ''
   }
   if (/other_insurance_other|타보험 기타/.test(`${fieldKey} ${field.label ?? ''}`)) {
     return '가상단체보험'
