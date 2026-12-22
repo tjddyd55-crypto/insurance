@@ -2,12 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadClaimFieldPresetById, resolvePresetManifestForCompany } from './claimFieldPresetService.js'
 
-test('hyundai-marine.claim_form.v1 — manifest·로드·필드 36개', async () => {
+test('hyundai-marine.claim_form.v1 — manifest·로드·필드 35개', async () => {
   assert.equal(resolvePresetManifestForCompany('현대해상', 'claim_form')?.presetId, 'hyundai-marine.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('현대라이프', 'claim_form')?.presetId, 'hyundai-marine.claim_form.v1')
   const preset = await loadClaimFieldPresetById('hyundai-marine.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 36)
+  assert.equal(preset.fields.length, 35)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
