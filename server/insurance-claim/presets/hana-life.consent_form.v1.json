@@ -724,6 +724,42 @@
           "checkboxStyle": "check",
           "datePart": "day",
           "positionAnchor": "center"
+        },
+        {
+          "page": 2,
+          "x": 99,
+          "y": 203,
+          "width": 18,
+          "height": 10,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 2,
+          "x": 132,
+          "y": 203,
+          "width": 18,
+          "height": 10,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 2,
+          "x": 165,
+          "y": 203,
+          "width": 18,
+          "height": 10,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
+          "positionAnchor": "center"
         }
       ],
       "textOutput": {

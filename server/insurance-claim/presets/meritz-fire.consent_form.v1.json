@@ -721,6 +721,60 @@
           "maskBackground": true
         }
       ]
+    },
+    {
+      "fieldKey": "consent_p3_written_date",
+      "label": "작성일자",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 27,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 78,
+          "y": 412,
+          "width": 18,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 2,
+          "x": 138,
+          "y": 412,
+          "width": 18,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 2,
+          "x": 198,
+          "y": 412,
+          "width": 18,
+          "height": 12,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 2
+      }
     }
   ]
 }

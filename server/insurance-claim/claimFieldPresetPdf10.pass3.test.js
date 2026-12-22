@@ -29,12 +29,12 @@ test('meritz-fire.claim_form.v1 — manifest·로드·필드 44개', async () =>
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('meritz-fire.consent_form.v1 — manifest·로드·필드 26개', async () => {
+test('meritz-fire.consent_form.v1 — manifest·로드·필드 27개', async () => {
   assert.equal(resolvePresetManifestForCompany('메리츠화재', 'consent_form')?.presetId, 'meritz-fire.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('메리츠생명', 'consent_form')?.presetId, 'meritz-fire.consent_form.v1')
   const preset = await loadClaimFieldPresetById('meritz-fire.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 26)
+  assert.equal(preset.fields.length, 27)
   // 메리츠 동의서 1·2쪽에는 서명란이 인쇄돼 있지 않음(서명은 3쪽 서명표 한 곳) — p1/p2 서명 필드는 placement 없음이 정상
   const noSignSpot = /^consent_p[12]_signature_/
   for (const f of preset.fields) {
