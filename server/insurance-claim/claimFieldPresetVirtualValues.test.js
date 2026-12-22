@@ -4,7 +4,10 @@ import { buildVirtualClaimRequestForPresetTest } from './claimFieldPresetVirtual
 import { virtualValueForPresetField } from './claimFieldPresetVirtualValues.js'
 import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
 import { buildInsuranceClaimStampPayload } from './buildInsuranceClaimStampPayload.js'
-import { shouldSuppressOtherInsuranceOnClaimForm } from './claimFieldValueResolver.js'
+import {
+  shouldSuppressMedicalAidOnClaimForm,
+  shouldSuppressOtherInsuranceOnClaimForm,
+} from './claimFieldValueResolver.js'
 import {
   isCheckboxPlacementChecked,
   placementCheckedValue,
@@ -67,6 +70,7 @@ test('가상값 — 흥국생명 청구서 배타 체크박스 단일 선택', a
     const noField = fields.find((f) => f.fieldKey === noKey)
     if (!yesField || !noField) continue
     if (shouldSuppressOtherInsuranceOnClaimForm(yesKey, yesField, fields)) continue
+    if (shouldSuppressMedicalAidOnClaimForm(yesKey, yesField, fields)) continue
 
     const yesChecked = yesField.placements.filter((p) =>
       isCheckboxPlacementChecked(payload.values[yesKey], p),

@@ -48,7 +48,19 @@ const NOTIFY_TARGET_CHECKBOX_KEYS = new Set([
   'claim_notify_target_other',
 ])
 
-const NOTIFY_OTHER_CONTACT_FIELD_KEYS = new Set(['claim_notify_name', 'claim_notify_extra_phone', 'claim_notify_phone'])
+const NOTIFY_CONTACT_FIELD_KEYS = new Set([
+  'claim_notify_name',
+  'claim_notify_extra_phone',
+  'claim_notify_phone',
+  'account_relation',
+  'payment_account_relation',
+])
+
+const PLANNER_SMS_FIELD_KEYS = new Set(['claim_planner_sms', 'claim_planner_sms_yes', 'claim_planner_sms_no'])
+
+const BENEFICIARY_CLAIMANT_NOTIFY_NAME_LABEL = /수익자\s*\/\s*청구인/
+
+const NOTIFY_RELATION_LABEL_PATTERN = /보상안내.*관계/
 
 /** 청구서 PDF 출력에서 항상 공란 — 프리셋·DB 좌표는 유지 (spec t1085) */
 const OTHER_INSURANCE_CLAIM_OUTPUT_EXEMPT_KEYS = new Set([
@@ -123,6 +135,24 @@ function isDbLifeDoc116MisplacedNotifyForm(fields) {
   return Math.abs(Number(p.x) - 209) <= 4 && Math.abs(Number(p.y) - 218.4) <= 4
 }
 
+/**
+ * BNP파리바카디프생명 doc94: claim_medical_aid 는 라벨만 의료급여이고 좌표는 안내방법 SMS 체크다.
+ * 의료급여 출력 공란 처리 시 SMS 체크가 사라지므로 claim_medical_aid 는 억제하지 않는다.
+ * @param {Array<{ fieldKey?: string, placements?: Array<{ x?: number, y?: number }> }>} fields
+ */
+function isBnpCardifDoc94MisplacedMedicalAidForm(fields) {
+  const keys = formFieldKeySet(fields)
+  if (!keys.has('claim_medical_aid') || !keys.has('claim_notify_channel_sms')) {
+    return false
+  }
+  const medicalAid = fields.find((f) => f.fieldKey === 'claim_medical_aid')
+  const p = medicalAid?.placements?.[0]
+  if (!p) {
+    return false
+  }
+  return Math.abs(Number(p.x) - 36.4) <= 4 && Math.abs(Number(p.y) - 226.7) <= 4
+}
+
 function applyLinaDoc130AndDbDoc116OutputRules(out, fields) {
   if (isLinaDoc130MisnamedReferenceOtherInsuranceForm(fields)) {
     for (const key of LINA_DOC130_AUTO_INSURANCE_SUPPRESS_KEYS) {
@@ -182,6 +212,50 @@ function applyClaimFormOtherInsuranceOutputSuppression(out, fields) {
       continue
     }
     if (shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)) {
+      out[key] = ''
+    }
+  }
+}
+
+const MEDICAL_AID_CLAIM_OUTPUT_KEY_PATTERN = /^claim_medical_aid(_yes|_no)?$/
+const MEDICAL_AID_LABEL_SUPPRESS_PATTERN = /수급권자|의료급여/
+
+/**
+ * 청구서에서 의료급여(의료비) 수급권자 예/아니오 체크는 PDF에 찍지 않는다.
+ * @param {string} fieldKey
+ * @param {{ label?: string }} [field]
+ * @param {Array<{ fieldKey?: string, placements?: Array<{ x?: number, y?: number }> }>} [fields] 양식 판별용(BNP doc94 예외)
+ */
+export function shouldSuppressMedicalAidOnClaimForm(fieldKey, field, fields) {
+  const key = String(fieldKey ?? '').trim()
+  if (
+    fields &&
+    isBnpCardifDoc94MisplacedMedicalAidForm(fields) &&
+    key === 'claim_medical_aid'
+  ) {
+    return false
+  }
+  if (MEDICAL_AID_CLAIM_OUTPUT_KEY_PATTERN.test(key)) {
+    return true
+  }
+  const label = String(field?.label ?? '')
+  if (label && MEDICAL_AID_LABEL_SUPPRESS_PATTERN.test(label) && /^claim_/.test(key)) {
+    return true
+  }
+  return false
+}
+
+/**
+ * @param {Record<string, string>} out
+ * @param {Array<{ fieldKey?: string, label?: string }>} fields
+ */
+function applyClaimFormMedicalAidOutputSuppression(out, fields) {
+  for (const field of fields) {
+    const key = String(field?.fieldKey ?? '').trim()
+    if (!key || !(key in out)) {
+      continue
+    }
+    if (shouldSuppressMedicalAidOnClaimForm(key, field, fields)) {
       out[key] = ''
     }
   }
@@ -480,46 +554,314 @@ function notifyPdfTarget(notifyTarget) {
   return raw
 }
 
+function placementNearCoords(placement, x, y, tolerance = 4) {
+  if (!placement) {
+    return false
+  }
+  return Math.abs(Number(placement.x) - x) <= tolerance && Math.abs(Number(placement.y) - y) <= tolerance
+}
+
+/**
+ * 오배치된 claim_notify_target_* — 좌표는 유지하되 PDF 체크는 항상 공란.
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<{ x?: number, y?: number }> }} field
+ */
+function isMisplacedNotifyTargetCheckboxField(fieldKey, field) {
+  const key = String(fieldKey ?? '')
+  const p = field?.placements?.[0]
+  if (!p) {
+    return false
+  }
+  if (key === 'claim_notify_target_insured') {
+    if (placementNearCoords(p, 531.6, 203.6)) {
+      return true
+    }
+    if (placementNearCoords(p, 36.2, 236.4)) {
+      return true
+    }
+    if (placementNearCoords(p, 81.5, 89.2)) {
+      return true
+    }
+  }
+  if (key === 'claim_notify_target_contractor' && placementNearCoords(p, 135.9, 89.2)) {
+    return true
+  }
+  return false
+}
+
+/**
+ * @param {Array<{ fieldKey?: string, placements?: Array<object> }>} fields
+ */
+function formHasNotifyTargetOtherOption(fields) {
+  const keys = formFieldKeySet(fields)
+  if (keys.has('claim_notify_target_other')) {
+    return true
+  }
+  const unified = fields.find((f) => f.fieldKey === 'claim_notify_target')
+  if (!unified) {
+    return false
+  }
+  const placements = Array.isArray(unified.placements) ? unified.placements : []
+  return placements.some((p) => placementCheckedValue(p) === 'other')
+}
+
+/**
+ * @param {{ fieldKey?: string, label?: string }} field
+ * @param {Array<{ fieldKey?: string, placements?: Array<object> }>} fields
+ */
+function isOtherOnlyNotifyNameField(field, fields) {
+  if (String(field?.fieldKey ?? '') !== 'claim_notify_name') {
+    return false
+  }
+  if (!formHasNotifyTargetOtherOption(fields)) {
+    return false
+  }
+  return /기타/.test(String(field?.label ?? ''))
+}
+
+function isBeneficiaryClaimantNotifyNameField(field) {
+  if (String(field?.fieldKey ?? '') !== 'claim_notify_name') {
+    return false
+  }
+  return BENEFICIARY_CLAIMANT_NOTIFY_NAME_LABEL.test(String(field?.label ?? ''))
+}
+
 /**
  * @param {string} fieldKey
- * @param {object} claimData
- * @returns {string | null}
+ * @param {{ label?: string, placements?: Array<{ x?: number, y?: number }> }} field
+ * @param {Array<{ fieldKey?: string, placements?: Array<object> }>} fields
  */
-function resolveNotifyOtherContactFieldValue(fieldKey, claimData, field) {
+function isNotifyCompensationRelationField(fieldKey, field, fields) {
+  if (!formHasNotifyTargetOtherOption(fields)) {
+    return false
+  }
   const key = String(fieldKey ?? '')
-  if (!NOTIFY_OTHER_CONTACT_FIELD_KEYS.has(key)) {
-    return null
+  if (key !== 'account_relation' && key !== 'payment_account_relation') {
+    return false
   }
-  const notifyTarget = resolvedNotifyTarget(claimData)
-  if (notifyPdfTarget(notifyTarget) !== 'other') {
-    // 피보험자·계약자·설계사: 프리셋에 매핑(고객 정보 등)이 있으면 기존 매핑을 그대로 쓰고,
-    // 매핑이 없으면 별도 지정용으로 입력해 둔 값이 새지 않도록 공란으로 둔다.
-    return field?.dataMapping?.dataSourceType ? null : ''
+  const label = String(field?.label ?? '')
+  if (NOTIFY_RELATION_LABEL_PATTERN.test(label)) {
+    return true
   }
-  const data = claimData && typeof claimData === 'object' ? claimData : {}
-  if (key === 'claim_notify_name') {
-    return text(
-      valueByKey(data, 'notifyName') ||
-        valueByKey(data, 'notify_name') ||
-        valueByKey(data, 'claim_notify_name'),
+  const p = field?.placements?.[0]
+  if (key === 'account_relation' && placementNearCoords(p, 481, 615.5)) {
+    return true
+  }
+  return false
+}
+
+function buildNotifyTargetPersonDetails(input) {
+  const claimData = input.claimData ?? {}
+  const insured = input.insuredSnapshot ?? {}
+  const contractor =
+    input.contractorSameAsInsured === false && input.contractorSnapshot
+      ? input.contractorSnapshot
+      : insured
+  const plannerSnap = input.plannerSnapshot ?? input.agentSnapshot ?? {}
+
+  const plannerName = text(
+    valueByKey(claimData, 'plannerName') ||
+      valueByKey(claimData, 'planner_name') ||
+      valueByKey(plannerSnap, 'name') ||
+      valueByKey(claimData, 'notifyName') ||
+      valueByKey(claimData, 'notify_name'),
+  )
+  const plannerPhone = text(
+    valueByKey(claimData, 'plannerPhone') ||
+      valueByKey(claimData, 'planner_phone') ||
+      valueByKey(plannerSnap, 'phone') ||
+      valueByKey(claimData, 'notifyPhone') ||
+      valueByKey(claimData, 'notify_phone'),
+  )
+  const otherName = text(
+    valueByKey(claimData, 'notifyName') ||
+      valueByKey(claimData, 'notify_name') ||
+      valueByKey(claimData, 'claim_notify_name'),
+  )
+  const otherPhone = text(
+    valueByKey(claimData, 'notifyPhone') ||
+      valueByKey(claimData, 'notify_phone') ||
+      valueByKey(claimData, 'notify_extra_phone') ||
+      valueByKey(claimData, 'claim_notify_phone') ||
+      valueByKey(claimData, 'claim_notify_extra_phone'),
+  )
+
+  return { insured, contractor, plannerName, plannerPhone, otherName, otherPhone }
+}
+
+function resolveNotifyTargetRelationValue(notifyTarget, claimData) {
+  if (notifyTarget === 'insured' || notifyTarget === 'contractor') {
+    return ''
+  }
+  if (notifyTarget === 'planner') {
+    return (
+      text(valueByKey(claimData, 'notifyRelation') || valueByKey(claimData, 'notify_relation')) || '설계사'
     )
   }
-  if (key === 'claim_notify_extra_phone' || key === 'claim_notify_phone') {
-    return text(
-      valueByKey(data, 'notifyPhone') ||
-        valueByKey(data, 'notify_phone') ||
-        valueByKey(data, 'notify_extra_phone') ||
-        valueByKey(data, key) ||
-        valueByKey(data, 'claim_notify_extra_phone'),
-    )
+  if (notifyTarget === 'other') {
+    return text(valueByKey(claimData, 'notifyRelation') || valueByKey(claimData, 'notify_relation'))
   }
   return ''
 }
 
-function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
+function resolveNotifyTargetExtraPhoneValue(notifyTarget, claimData, plannerPhone, otherPhone) {
+  const explicit =
+    valueByKey(claimData, 'claim_notify_extra_phone') || valueByKey(claimData, 'notify_extra_phone')
+  if (explicit) {
+    return text(explicit)
+  }
+  if (notifyTarget === 'other') {
+    return otherPhone
+  }
+  if (notifyTarget === 'planner') {
+    return plannerPhone
+  }
+  return ''
+}
+
+function resolveNotifyTargetPhoneValue(notifyTarget, insured, contractor, plannerPhone, otherPhone) {
+  if (notifyTarget === 'insured') {
+    return valueByKey(insured, 'phone')
+  }
+  if (notifyTarget === 'contractor') {
+    return valueByKey(contractor, 'phone')
+  }
+  if (notifyTarget === 'planner') {
+    return plannerPhone
+  }
+  if (notifyTarget === 'other') {
+    return otherPhone
+  }
+  return ''
+}
+
+function resolveNotifyTargetNameValue(notifyTarget, field, fields, insured, contractor, plannerName, otherName) {
+  if (isOtherOnlyNotifyNameField(field, fields)) {
+    if (notifyTarget === 'insured' || notifyTarget === 'contractor') {
+      return ''
+    }
+    if (notifyTarget === 'planner') {
+      return plannerName
+    }
+    if (notifyTarget === 'other') {
+      return otherName
+    }
+    return ''
+  }
+  if (notifyTarget === 'insured') {
+    return valueByKey(insured, 'name')
+  }
+  if (notifyTarget === 'contractor') {
+    return valueByKey(contractor, 'name')
+  }
+  if (notifyTarget === 'planner') {
+    return plannerName
+  }
+  if (notifyTarget === 'other') {
+    return otherName
+  }
+  return ''
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ label?: string, dataMapping?: object, placements?: Array<object> }} field
+ * @param {object} input
+ * @param {Array<{ fieldKey?: string, label?: string, placements?: Array<object> }>} fields
+ * @returns {string | null} null = notifyTarget 미지정·비보상안내 필드 → 기존 해석 유지
+ */
+function resolveNotifyTargetDerivedFieldValue(fieldKey, field, input, fields) {
+  const key = String(fieldKey ?? '')
+  if (!NOTIFY_CONTACT_FIELD_KEYS.has(key)) {
+    return null
+  }
+  if (key === 'claim_notify_name' && isBeneficiaryClaimantNotifyNameField(field)) {
+    const claimData = input.claimData ?? {}
+    const explicit = text(valueByKey(claimData, 'claim_notify_name'))
+    if (explicit) {
+      return explicit
+    }
+    const beneficiary = input.beneficiarySnapshot ?? {}
+    const insured = input.insuredSnapshot ?? {}
+    return text(valueByKey(beneficiary, 'name') || valueByKey(insured, 'name'))
+  }
+
+  const notifyTarget = resolvedNotifyTarget(input.claimData ?? {})
+  if (!notifyTarget) {
+    return null
+  }
+
+  const claimData = input.claimData ?? {}
+  const { insured, contractor, plannerName, plannerPhone, otherName, otherPhone } =
+    buildNotifyTargetPersonDetails(input)
+
+  if (isNotifyCompensationRelationField(key, field, fields)) {
+    return resolveNotifyTargetRelationValue(notifyTarget, claimData)
+  }
+
+  if (key === 'claim_notify_name') {
+    return resolveNotifyTargetNameValue(
+      notifyTarget,
+      field,
+      fields,
+      insured,
+      contractor,
+      plannerName,
+      otherName,
+    )
+  }
+  if (key === 'claim_notify_phone') {
+    return resolveNotifyTargetPhoneValue(notifyTarget, insured, contractor, plannerPhone, otherPhone)
+  }
+  if (key === 'claim_notify_extra_phone') {
+    return resolveNotifyTargetExtraPhoneValue(notifyTarget, claimData, plannerPhone, otherPhone)
+  }
+  return null
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} claimData
+ * @returns {string | null}
+ */
+function resolveNotifyPlannerSmsValue(fieldKey, field, claimData) {
+  const key = String(fieldKey ?? '')
+  if (!PLANNER_SMS_FIELD_KEYS.has(key)) {
+    return null
+  }
+  const notifyTarget = resolvedNotifyTarget(claimData)
+  if (!notifyTarget) {
+    return null
+  }
+  if (notifyTarget === 'planner') {
+    if (key === 'claim_planner_sms') {
+      const placements = Array.isArray(field.placements) ? field.placements : []
+      for (const placement of placements) {
+        const checked = placementCheckedValue(placement)
+        if (checked === 'yes') {
+          return 'yes'
+        }
+      }
+      return 'yes'
+    }
+    if (key === 'claim_planner_sms_yes') {
+      return defaultCheckedValueForField(field)
+    }
+    if (key === 'claim_planner_sms_no') {
+      return ''
+    }
+  }
+  return ''
+}
+
+function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData, fields) {
   const key = String(fieldKey ?? '')
   if (!NOTIFY_TARGET_CHECKBOX_KEYS.has(key)) {
     return null
+  }
+  if (isMisplacedNotifyTargetCheckboxField(key, field)) {
+    return ''
   }
   const notifyTarget = resolvedNotifyTarget(claimData)
   if (!notifyTarget) {
@@ -527,6 +869,7 @@ function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
   }
 
   const pdfTarget = notifyPdfTarget(notifyTarget)
+  const hasOtherOption = formHasNotifyTargetOtherOption(fields)
 
   if (key === 'claim_notify_target') {
     const placements = Array.isArray(field.placements) ? field.placements : []
@@ -536,7 +879,7 @@ function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
         return checked
       }
     }
-    return pdfTarget
+    return ''
   }
 
   const selectedKeyByTarget = {
@@ -546,6 +889,9 @@ function resolveNotifyTargetCheckboxValue(fieldKey, field, claimData) {
   }
   const selectedFieldKey = selectedKeyByTarget[pdfTarget]
   if (!selectedFieldKey) {
+    return ''
+  }
+  if (pdfTarget === 'other' && !hasOtherOption) {
     return ''
   }
   if (key === selectedFieldKey) {
@@ -990,13 +1336,19 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
-    const notifyCheckbox = resolveNotifyTargetCheckboxValue(key, field, input.claimData ?? {})
+    const plannerSms = resolveNotifyPlannerSmsValue(key, field, input.claimData ?? {})
+    if (plannerSms !== null) {
+      out[key] = plannerSms
+      continue
+    }
+
+    const notifyCheckbox = resolveNotifyTargetCheckboxValue(key, field, input.claimData ?? {}, fields)
     if (notifyCheckbox !== null) {
       out[key] = notifyCheckbox
       continue
     }
 
-    const notifyContact = resolveNotifyOtherContactFieldValue(key, input.claimData ?? {}, field)
+    const notifyContact = resolveNotifyTargetDerivedFieldValue(key, field, input, fields)
     if (notifyContact !== null) {
       out[key] = notifyContact
       continue
@@ -1069,6 +1421,7 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
   if (documentType !== 'consent_form') {
     applyClaimFormTrafficAndAccidentDetailRules(out, fields, claimType)
     applyClaimFormOtherInsuranceOutputSuppression(out, fields)
+    applyClaimFormMedicalAidOutputSuppression(out, fields)
     applyLinaDoc130AndDbDoc116OutputRules(out, fields)
   }
 

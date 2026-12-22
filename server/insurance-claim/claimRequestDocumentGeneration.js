@@ -72,6 +72,36 @@ export async function generateClaimRequestDocuments(deps) {
     signatureData: includeSignatures ? (request.signatureData ?? {}) : {},
   }
 
+  const claimDataForPlanner =
+    requestForStamp.claimData ??
+    requestForStamp._caseCommon?.claimData ??
+    request.claimData ??
+  {}
+  const plannerNotifyTarget =
+    claimDataForPlanner.notifyTarget === 'planner' || claimDataForPlanner.notify_target === 'planner'
+  if (plannerNotifyTarget && !requestForStamp.plannerSnapshot && pool?.query && storageUserId) {
+    try {
+      const { rows } = await pool.query(
+        `SELECT
+          COALESCE(NULLIF(TRIM(display_name), ''), NULLIF(TRIM(name), ''), username, '') AS name,
+          COALESCE(NULLIF(TRIM(phone_number), ''), '') AS phone
+        FROM users
+        WHERE id = $1
+        LIMIT 1`,
+        [storageUserId],
+      )
+      const row = rows[0]
+      if (row) {
+        requestForStamp.plannerSnapshot = {
+          name: String(row.name ?? ''),
+          phone: String(row.phone ?? ''),
+        }
+      }
+    } catch {
+      // mock pool·조회 실패 시 기존 흐름 유지
+    }
+  }
+
   const claimDocument = await getActiveDocumentForCompany(pool, request.insuranceCompanyId, 'claim_form')
   if (!claimDocument) {
     return { ok: false, httpStatus: 400, code: 'CLAIM_FORM_MISSING', message: '청구서 PDF 설정이 필요합니다.' }
