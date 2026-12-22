@@ -86,25 +86,13 @@
       "placements": [
         {
           "page": 0,
-          "x": 513.8,
-          "y": 653.7,
-          "width": 8.4,
-          "height": 8.4,
-          "fontSize": 9,
-          "align": "center",
-          "optionValue": "agree",
-          "checkedValue": "agree",
-          "checkboxStyle": "check"
-        },
-        {
-          "page": 0,
           "x": 479.8,
           "y": 653.7,
           "width": 8.6,
           "height": 8.4,
           "fontSize": 9,
           "align": "center",
-          "optionValue": "disagree",
+          "optionValue": "agree",
           "checkedValue": "agree",
           "checkboxStyle": "check"
         }

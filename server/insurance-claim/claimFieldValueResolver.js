@@ -50,6 +50,322 @@ const NOTIFY_TARGET_CHECKBOX_KEYS = new Set([
 
 const NOTIFY_OTHER_CONTACT_FIELD_KEYS = new Set(['claim_notify_name', 'claim_notify_extra_phone', 'claim_notify_phone'])
 
+/** 청구서 PDF 출력에서 항상 공란 — 프리셋·DB 좌표는 유지 (spec t1085) */
+const OTHER_INSURANCE_CLAIM_OUTPUT_EXEMPT_KEYS = new Set([
+  'claim_coverage_other',
+  'claim_type_other',
+  'claim_notify_target_other',
+  'claim_vehicle_seat_other',
+  'account_relation_other',
+  'claim_treatment_other',
+  'claim_use_prior_payment_account',
+  'claim_group_insurance',
+])
+
+const OTHER_INSURANCE_LABEL_SUPPRESS_PATTERN =
+  /타보험|타사\s*실손|타사실손|타사보험|다른\s*보험/
+
+/** 청구서 PDF — 자동차보험(타보험과 동일 정책) 처리 여부·보험사 등 라벨 억제 */
+const AUTO_INSURANCE_CLAIM_OUTPUT_LABEL_PATTERN =
+  /자동차\s*보험|자동차\s*\/\s*산재/
+
+/**
+ * 라이나생명 doc130: claim_other_insurance_yes/no 는 '참고사항' 행(유지계약 심사·지급 요청) 체크박스다.
+ * 키 이름만 타보험으로 되어 있어 타보험 억제 대상에서 제외한다.
+ * @param {Array<{ fieldKey?: string, placements?: Array<{ y?: number }> }>} fields
+ */
+function isLinaDoc130MisnamedReferenceOtherInsuranceForm(fields) {
+  const keys = formFieldKeySet(fields)
+  if (
+    !keys.has('claim_other_insurance_yes') ||
+    !keys.has('claim_medical_aid_yes') ||
+    !keys.has('claim_medical_aid_no')
+  ) {
+    return false
+  }
+  if (keys.has('claim_police_report_yes')) {
+    return false
+  }
+  const otherYes = fields.find((f) => f.fieldKey === 'claim_other_insurance_yes')
+  const y = otherYes?.placements?.[0]?.y
+  if (y == null) {
+    return false
+  }
+  return Math.abs(Number(y) - 278.4) <= 4
+}
+
+const LINA_DOC130_REFERENCE_OTHER_INSURANCE_KEYS = new Set([
+  'claim_other_insurance_yes',
+  'claim_other_insurance_no',
+])
+
+const LINA_DOC130_AUTO_INSURANCE_SUPPRESS_KEYS = new Set([
+  'claim_auto_insurance_yes',
+  'claim_auto_insurance_no',
+])
+
+const DB_LIFE_DOC116_MISPLACED_NOTIFY_KEYS = new Set([
+  'claim_notify_channel_sms',
+  'claim_notify_channel_mail',
+  'claim_notify_channel_email',
+])
+
+function isDbLifeDoc116MisplacedNotifyForm(fields) {
+  const keys = formFieldKeySet(fields)
+  if (!keys.has('claim_notify_channel_sms') || !keys.has('claim_medical_aid')) {
+    return false
+  }
+  const sms = fields.find((f) => f.fieldKey === 'claim_notify_channel_sms')
+  const p = sms?.placements?.[0]
+  if (!p) {
+    return false
+  }
+  return Math.abs(Number(p.x) - 209) <= 4 && Math.abs(Number(p.y) - 218.4) <= 4
+}
+
+function applyLinaDoc130AndDbDoc116OutputRules(out, fields) {
+  if (isLinaDoc130MisnamedReferenceOtherInsuranceForm(fields)) {
+    for (const key of LINA_DOC130_AUTO_INSURANCE_SUPPRESS_KEYS) {
+      if (key in out) {
+        out[key] = ''
+      }
+    }
+  }
+  if (isDbLifeDoc116MisplacedNotifyForm(fields)) {
+    for (const key of DB_LIFE_DOC116_MISPLACED_NOTIFY_KEYS) {
+      if (key in out) {
+        out[key] = ''
+      }
+    }
+  }
+}
+
+/**
+ * 청구서(documentType !== consent_form)에서 타보험·타사 실손 관련 칸은 PDF에 찍지 않는다.
+ * @param {string} fieldKey
+ * @param {{ label?: string }} [field]
+ * @param {Array<{ fieldKey?: string, placements?: Array<{ y?: number }> }>} [fields] 양식 판별용(라이나 doc130 예외)
+ */
+export function shouldSuppressOtherInsuranceOnClaimForm(fieldKey, field, fields) {
+  const key = String(fieldKey ?? '').trim()
+  if (!key || OTHER_INSURANCE_CLAIM_OUTPUT_EXEMPT_KEYS.has(key)) {
+    return false
+  }
+  if (/^claim_auto_/.test(key)) {
+    return key !== 'claim_auto_debit'
+  }
+  if (/^claim_other_insurance/.test(key) || /^claim_other_auto_insurer/.test(key)) {
+    if (
+      fields &&
+      isLinaDoc130MisnamedReferenceOtherInsuranceForm(fields) &&
+      LINA_DOC130_REFERENCE_OTHER_INSURANCE_KEYS.has(key)
+    ) {
+      return false
+    }
+    return true
+  }
+  const label = String(field?.label ?? '')
+  if (OTHER_INSURANCE_LABEL_SUPPRESS_PATTERN.test(label)) {
+    return true
+  }
+  return AUTO_INSURANCE_CLAIM_OUTPUT_LABEL_PATTERN.test(label)
+}
+
+/**
+ * @param {Record<string, string>} out
+ * @param {Array<{ fieldKey?: string, label?: string }>} fields
+ */
+function applyClaimFormOtherInsuranceOutputSuppression(out, fields) {
+  for (const field of fields) {
+    const key = String(field?.fieldKey ?? '').trim()
+    if (!key || !(key in out)) {
+      continue
+    }
+    if (shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)) {
+      out[key] = ''
+    }
+  }
+}
+
+/** 교통사고(claimType=traffic)일 때만 PDF에 찍는 청구서 전용 상세 필드 */
+const TRAFFIC_ONLY_DETAIL_FIELD_KEYS = new Set([
+  'claim_vehicle_seat',
+  'claim_vehicle_seat_other',
+  'claim_vehicle_number',
+  'claim_motorcycle',
+  'claim_motorcycle_owner',
+  'claim_auto_insurance',
+  'claim_auto_insurance_yes',
+  'claim_auto_insurance_no',
+  'claim_auto_insurer',
+  'claim_auto_manager',
+  'claim_auto_phone',
+  'claim_traffic_accident',
+  'claim_vehicle_driver',
+  'claim_vehicle_passenger',
+])
+
+/** KB doc120 사고유형 세부 칸 (trip + traffic_detail 공존 양식에서만 규칙 B 적용) */
+const KB_DOC120_ACCIDENT_DETAIL_KEYS = new Set([
+  'claim_accident_traffic_detail',
+  'claim_vehicle_seat',
+  'claim_motorcycle',
+  'claim_accident_repetitive',
+  'claim_accident_sport',
+  'claim_accident_moving_object',
+  'claim_accident_trip',
+  'claim_accident_fall',
+  'claim_accident_assault',
+  'claim_accident_occupation',
+  'claim_accident_club',
+])
+
+function formFieldKeySet(fields) {
+  return new Set(
+    (Array.isArray(fields) ? fields : [])
+      .map((f) => String(f?.fieldKey ?? '').trim())
+      .filter(Boolean),
+  )
+}
+
+function isKbDoc120AccidentDetailForm(fields) {
+  const keys = formFieldKeySet(fields)
+  return keys.has('claim_accident_trip') && keys.has('claim_accident_traffic_detail')
+}
+
+function isAiaDoc148TrafficRoleForm(fields) {
+  const keys = formFieldKeySet(fields)
+  return (
+    keys.has('claim_traffic_accident') &&
+    keys.has('claim_vehicle_driver') &&
+    keys.has('claim_vehicle_passenger')
+  )
+}
+
+/** 메트라이프 doc132: 실손 필드가 연금 분할 칸(y~692)에만 있고 청구사유 행과 겹침 */
+function shouldSuppressMetlifePensionRowActualMedical(fields) {
+  const keys = formFieldKeySet(fields)
+  if (
+    !keys.has('claim_coverage_actual_medical') ||
+    !keys.has('claim_accident_outpatient') ||
+    !keys.has('claim_accident_surgery')
+  ) {
+    return false
+  }
+  const surgery = fields.find((f) => f.fieldKey === 'claim_accident_surgery')
+  const coverage = fields.find((f) => f.fieldKey === 'claim_coverage_actual_medical')
+  const surgY = surgery?.placements?.[0]?.y
+  const cov = coverage?.placements?.[0]
+  if (surgY == null || !cov) {
+    return false
+  }
+  if (Math.abs(Number(surgY) - 692.4) > 6) {
+    return false
+  }
+  return Number(cov.x) > 450 && Math.abs(Number(cov.y) - 692.4) <= 6
+}
+
+function normalizeSingleCheckboxValue(value) {
+  if (value == null || value === '') {
+    return ''
+  }
+  if (Array.isArray(value)) {
+    const first = value.find((v) => v != null && String(v).trim() !== '')
+    return first == null ? '' : String(first).trim()
+  }
+  const s = String(value).trim()
+  if (s.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(s)
+      if (Array.isArray(parsed)) {
+        const first = parsed.find((v) => v != null && String(v).trim() !== '')
+        return first == null ? '' : String(first).trim()
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  if (s.includes(',')) {
+    const first = s
+      .split(',')
+      .map((part) => part.trim())
+      .find(Boolean)
+    return first ?? ''
+  }
+  return s
+}
+
+/**
+ * @param {Record<string, string>} out
+ * @param {Array<{ fieldKey?: string }>} fields
+ * @param {string} claimType
+ */
+function applyClaimFormTrafficAndAccidentDetailRules(out, fields, claimType) {
+  const kbDoc120 = isKbDoc120AccidentDetailForm(fields)
+  const aiaTrafficRow = isAiaDoc148TrafficRoleForm(fields)
+  const suppressActualMedical = shouldSuppressMetlifePensionRowActualMedical(fields)
+
+  if (claimType !== 'traffic') {
+    for (const key of TRAFFIC_ONLY_DETAIL_FIELD_KEYS) {
+      if (kbDoc120 && (key === 'claim_vehicle_seat' || key === 'claim_motorcycle')) {
+        continue
+      }
+      if (key in out) {
+        out[key] = ''
+      }
+    }
+  }
+
+  if (kbDoc120) {
+    if (claimType === 'disease') {
+      for (const key of KB_DOC120_ACCIDENT_DETAIL_KEYS) {
+        if (key in out) {
+          out[key] = ''
+        }
+      }
+    } else if (claimType === 'traffic') {
+      for (const key of KB_DOC120_ACCIDENT_DETAIL_KEYS) {
+        if (key === 'claim_accident_traffic_detail') {
+          continue
+        }
+        if (key in out) {
+          out[key] = ''
+        }
+      }
+      const trafficDetailField = fields.find((f) => f?.fieldKey === 'claim_accident_traffic_detail')
+      if (trafficDetailField && 'claim_accident_traffic_detail' in out) {
+        out.claim_accident_traffic_detail = defaultCheckedValueForField(trafficDetailField)
+      }
+    } else if (claimType === 'injury') {
+      for (const key of KB_DOC120_ACCIDENT_DETAIL_KEYS) {
+        if (key === 'claim_vehicle_seat' || key === 'claim_motorcycle') {
+          continue
+        }
+        if (key in out) {
+          out[key] = ''
+        }
+      }
+    }
+  }
+
+  if (claimType === 'traffic' && aiaTrafficRow) {
+    if ('claim_vehicle_driver' in out) {
+      out.claim_vehicle_driver = ''
+    }
+    if ('claim_vehicle_passenger' in out) {
+      out.claim_vehicle_passenger = ''
+    }
+  }
+
+  if (claimType === 'traffic' && 'claim_vehicle_seat' in out) {
+    out.claim_vehicle_seat = normalizeSingleCheckboxValue(out.claim_vehicle_seat)
+  }
+
+  if (suppressActualMedical && 'claim_coverage_actual_medical' in out) {
+    out.claim_coverage_actual_medical = ''
+  }
+}
+
 function resolvedClaimType(claimData) {
   const data = claimData && typeof claimData === 'object' ? claimData : {}
   const raw =
@@ -748,6 +1064,12 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       input,
       mapping,
     )
+  }
+
+  if (documentType !== 'consent_form') {
+    applyClaimFormTrafficAndAccidentDetailRules(out, fields, claimType)
+    applyClaimFormOtherInsuranceOutputSuppression(out, fields)
+    applyLinaDoc130AndDbDoc116OutputRules(out, fields)
   }
 
   return out

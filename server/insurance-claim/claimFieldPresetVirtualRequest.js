@@ -53,6 +53,7 @@ function applyVirtualFieldsToState(fields, options = {}) {
       consentAgree: options.consentAgree,
       fieldIndex: consentIndex,
       formFieldKeys,
+      fields,
     })
     if (value == null) {
       if (field.dataMapping?.consentChoice === true) {
