@@ -72,11 +72,11 @@ test('mirae-asset-life.consent_form.v1 — manifest·로드·필드 25개', asyn
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('tongyang-life.claim_form.v1 — manifest·로드·필드 36개', async () => {
+test('tongyang-life.claim_form.v1 — manifest·로드·필드 37개', async () => {
   assert.equal(resolvePresetManifestForCompany('동양생명', 'claim_form')?.presetId, 'tongyang-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('tongyang-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 36)
+  assert.equal(preset.fields.length, 37)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

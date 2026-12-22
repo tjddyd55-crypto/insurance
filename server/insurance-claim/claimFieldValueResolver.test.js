@@ -566,3 +566,28 @@ test('청구 유형 체크박스 — 배치 checkedValue(agree)를 그대로 사
   assert.equal(filled.claim_type_injury, 'agree')
   assert.equal(filled.claim_type_disease, '')
 })
+
+test('통합 claim_type 체크박스 — claimData.claimType에서 상해·질병 값을 해석한다', () => {
+  const field = {
+    fieldKey: 'claim_type',
+    fieldType: 'checkbox',
+    placements: [
+      { optionValue: 'disease', checkedValue: 'disease' },
+      { optionValue: 'injury', checkedValue: 'injury' },
+    ],
+  }
+  const injury = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    claimData: { claimType: 'injury' },
+  })
+  assert.equal(injury.claim_type, 'injury')
+  assert.equal(
+    isCheckboxPlacementChecked(injury.claim_type, field.placements[1]),
+    true,
+  )
+  const disease = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    claimData: { claimType: 'disease' },
+  })
+  assert.equal(disease.claim_type, 'disease')
+})

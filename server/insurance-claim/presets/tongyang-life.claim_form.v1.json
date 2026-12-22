@@ -1298,6 +1298,32 @@
           "positionAnchor": "center"
         }
       ]
+    },
+    {
+      "fieldKey": "claim_confirm_notice",
+      "label": "상기내용 확인",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 490,
+          "y": 226,
+          "width": 12,
+          "height": 12,
+          "fontSize": 8,
+          "align": "center",
+          "optionValue": "agree",
+          "checkedValue": "agree",
+          "checkboxStyle": "check"
+        }
+      ]
     }
   ]
 }

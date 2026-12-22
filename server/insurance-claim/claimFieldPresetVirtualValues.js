@@ -23,8 +23,21 @@ function placementCheckedValues(field) {
  * @param {string} fieldKey
  * @returns {string[]}
  */
+function virtualPreviewNotifyChannelValues(values) {
+  if (values.includes('sms')) {
+    return ['sms']
+  }
+  if (values.includes('email')) {
+    return ['email']
+  }
+  return values.length > 0 ? [values[0]] : []
+}
+
 function virtualPreviewMultiCheckboxValues(values, fieldKey) {
   const key = String(fieldKey ?? '')
+  if (/notify_channel$|notify_extra$/.test(key)) {
+    return virtualPreviewNotifyChannelValues(values)
+  }
   if (key === 'claim_long_term_care') {
     if (values.includes('none')) {
       return ['none']
@@ -166,6 +179,90 @@ function accountRelationWinnerKey(formFieldKeys) {
   return present[0]
 }
 
+const NOTIFY_OPTION_SUFFIX_PRIORITY = ['_sms', '_email', '_phone', '_mail', '_fax']
+const NOTIFY_TARGET_SUFFIX_PRIORITY = ['_insured', '_contractor', '_beneficiary', '_other']
+const EXCLUSIVE_NOTIFY_EXCLUDED_SUFFIXES = ['_refuse', '_none']
+
+/** @returns {string | null} */
+function exclusiveBooleanGroupWinner(fieldKey, formFieldKeys) {
+  if (!formFieldKeys?.size) return null
+  const key = String(fieldKey ?? '')
+
+  const notifyMatch = key.match(/^(claim_notify_(?:channel|progress|result|extra))_(.+)$/)
+  if (notifyMatch) {
+    const prefix = notifyMatch[1]
+    if (EXCLUSIVE_NOTIFY_EXCLUDED_SUFFIXES.some((s) => key.endsWith(s))) {
+      return null
+    }
+    const siblings = [...formFieldKeys].filter(
+      (k) =>
+        k.startsWith(`${prefix}_`) &&
+        !EXCLUSIVE_NOTIFY_EXCLUDED_SUFFIXES.some((s) => k.endsWith(s)),
+    )
+    if (siblings.length <= 1) return null
+    for (const suffix of NOTIFY_OPTION_SUFFIX_PRIORITY) {
+      const found = siblings.find((k) => k.endsWith(suffix))
+      if (found) return found
+    }
+    return siblings.sort()[0]
+  }
+
+  const targetMatch = key.match(/^claim_notify_target_(.+)$/)
+  if (targetMatch) {
+    const siblings = [...formFieldKeys].filter((k) => k.startsWith('claim_notify_target_'))
+    if (siblings.length <= 1) return null
+    for (const suffix of NOTIFY_TARGET_SUFFIX_PRIORITY) {
+      const found = siblings.find((k) => k.endsWith(suffix))
+      if (found) return found
+    }
+    return siblings.sort()[0]
+  }
+
+  return null
+}
+
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec} field
+ */
+function virtualPreviewSingleCheckboxValue(field, fieldKey) {
+  const checked = placementCheckedValues(field)
+  const key = String(fieldKey ?? '')
+  if (key === 'claim_type' && checked.includes('injury')) {
+    return 'injury'
+  }
+  if (key === 'claim_treatment' && checked.includes('outpatient')) {
+    return 'outpatient'
+  }
+  if (key === 'claim_coverage') {
+    const medical = checked.find((v) => v === 'actual_medical' || v === 'medical')
+    if (medical) return medical
+    if (checked.includes('outpatient')) return 'outpatient'
+  }
+  return checked[0] ?? 'yes'
+}
+
+/**
+ * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec} field
+ */
+function virtualPreviewYesNoCheckboxValue(field, fieldKey) {
+  const checked = placementCheckedValues(field)
+  const key = String(fieldKey ?? '')
+  if (
+    (key === 'claim_auto_insurance' || key === 'claim_motorcycle') &&
+    checked.includes('yes') &&
+    checked.includes('no')
+  ) {
+    return 'no'
+  }
+  if (key === 'claim_auto_insurance') {
+    if (checked.length === 1 && (checked[0] === 'agree' || checked[0] === 'yes')) {
+      return ''
+    }
+  }
+  return null
+}
+
+
 /**
  * @param {string} fieldKey
  * @param {Set<string> | undefined} formFieldKeys
@@ -182,6 +279,9 @@ function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
   if (fieldKey.endsWith('_no')) {
     const yesKey = fieldKey.replace(/_no$/, '_yes')
     if (formFieldKeys.has(yesKey)) return true
+  }
+  if (fieldKey === 'claim_other_auto_insurer_1' && formFieldKeys.has('claim_other_auto_insurer_2')) {
+    return true
   }
 
   if (fieldKey.startsWith('account_relation_')) {
@@ -213,7 +313,32 @@ function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
     if (fieldKey === alternate) return true
   }
 
-  if (fieldKey === 'claim_type_other' && formFieldKeys.has('claim_type_injury')) {
+  if (formFieldKeys.has('claim_type_injury')) {
+    if (
+      fieldKey === 'claim_type_disease' ||
+      fieldKey === 'claim_type_traffic' ||
+      fieldKey === 'claim_type_other'
+    ) {
+      return true
+    }
+  }
+
+  const notifyGroupWinner = exclusiveBooleanGroupWinner(fieldKey, formFieldKeys)
+  if (notifyGroupWinner && fieldKey !== notifyGroupWinner) {
+    return true
+  }
+  if (EXCLUSIVE_NOTIFY_EXCLUDED_SUFFIXES.some((s) => fieldKey.endsWith(s))) {
+    const prefixMatch = fieldKey.match(/^(claim_notify_(?:channel|progress|result|extra))_/)
+    if (prefixMatch) {
+      const prefix = prefixMatch[1]
+      const hasSiblings = [...formFieldKeys].some(
+        (k) => k.startsWith(`${prefix}_`) && !EXCLUSIVE_NOTIFY_EXCLUDED_SUFFIXES.some((s) => k.endsWith(s)),
+      )
+      if (hasSiblings) return true
+    }
+  }
+
+  if (fieldKey === 'claim_intake_additional') {
     return true
   }
 
@@ -285,11 +410,17 @@ export function virtualValueForPresetField(field, options = {}) {
       }
       return JSON.stringify(virtualPreviewMultiCheckboxValues(checked, fieldKey))
     }
-    const baseCheckboxValue = checked[0] ?? 'yes'
+    const yesNoValue = virtualPreviewYesNoCheckboxValue(field, fieldKey)
+    if (yesNoValue !== null) {
+      if (shouldSkipExclusiveCheckboxVirtual(fieldKey, options.formFieldKeys, field)) {
+        return ''
+      }
+      return yesNoValue
+    }
     if (shouldSkipExclusiveCheckboxVirtual(fieldKey, options.formFieldKeys, field)) {
       return ''
     }
-    return baseCheckboxValue
+    return virtualPreviewSingleCheckboxValue(field, fieldKey)
   }
 
   if (/claim_number|consent_.*claim_number/i.test(fieldKey)) {

@@ -550,8 +550,8 @@
           "height": 2.75,
           "fontSize": 7,
           "align": "center",
-          "optionValue": "hospital_daily",
-          "checkedValue": "hospital_daily",
+          "optionValue": "actual_medical",
+          "checkedValue": "actual_medical",
           "checkboxStyle": "check",
           "positionAnchor": "center"
         },
@@ -563,8 +563,8 @@
           "height": 2.75,
           "fontSize": 7,
           "align": "center",
-          "optionValue": "outpatient",
-          "checkedValue": "outpatient",
+          "optionValue": "hospital_daily",
+          "checkedValue": "hospital_daily",
           "checkboxStyle": "check",
           "positionAnchor": "center"
         },
