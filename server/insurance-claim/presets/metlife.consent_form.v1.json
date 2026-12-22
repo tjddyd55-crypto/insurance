@@ -59,10 +59,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 392,
-          "y": 499.7,
-          "width": 6.8,
-          "height": 4,
+          "x": 411.8,
+          "y": 519.1,
+          "width": 8.3,
+          "height": 8.3,
           "fontSize": 9,
           "align": "center",
           "optionValue": "disagree",
@@ -85,10 +85,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 538.6,
-          "y": 499,
-          "width": 4.7,
-          "height": 4.3,
+          "x": 498.2,
+          "y": 519.1,
+          "width": 8.3,
+          "height": 8.3,
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
@@ -319,10 +319,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 469.1,
-          "y": 95,
-          "width": 6.1,
-          "height": 3.2,
+          "x": 411.8,
+          "y": 95.4,
+          "width": 8.3,
+          "height": 8.3,
           "fontSize": 9,
           "align": "center",
           "optionValue": "disagree",
@@ -345,10 +345,10 @@
       "placements": [
         {
           "page": 0,
-          "x": 510.8,
-          "y": 95,
-          "width": 6.1,
-          "height": 3.2,
+          "x": 498.2,
+          "y": 95.4,
+          "width": 8.3,
+          "height": 8.3,
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
@@ -371,10 +371,10 @@
       "placements": [
         {
           "page": 1,
-          "x": 392,
-          "y": 478.1,
-          "width": 6.8,
-          "height": 4,
+          "x": 411.8,
+          "y": 495.4,
+          "width": 8.3,
+          "height": 8.6,
           "fontSize": 9,
           "align": "center",
           "optionValue": "disagree",
@@ -397,10 +397,10 @@
       "placements": [
         {
           "page": 1,
-          "x": 538.6,
-          "y": 477.4,
-          "width": 4.7,
-          "height": 4.3,
+          "x": 498.2,
+          "y": 495.4,
+          "width": 8.3,
+          "height": 8.6,
           "fontSize": 9,
           "align": "center",
           "optionValue": "agree",
@@ -684,11 +684,11 @@
       "placements": [
         {
           "page": 2,
-          "x": 100,
-          "y": 125,
-          "width": 70,
-          "height": 8,
-          "fontSize": 8,
+          "x": 120,
+          "y": 287,
+          "width": 110,
+          "height": 13,
+          "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check"
         }

@@ -48,6 +48,52 @@
   },
   "fields": [
     {
+      "fieldKey": "consent_p1_insured_name",
+      "label": "consent_p1_insured_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "name"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 125,
+          "y": 612,
+          "width": 160,
+          "height": 14,
+          "fontSize": 10,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p1_insured_ssn",
+      "label": "consent_p1_insured_ssn",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "customer",
+        "customerFieldKey": "ssn"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 385,
+          "y": 612,
+          "width": 160,
+          "height": 14,
+          "fontSize": 10,
+          "align": "center"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p1_disagree_1",
       "label": "consent_p1_disagree_1",
       "fieldType": "checkbox",

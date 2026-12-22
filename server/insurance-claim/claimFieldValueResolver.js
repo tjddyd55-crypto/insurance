@@ -356,11 +356,83 @@ function isPersonNameFieldKey(fieldKey, customerFieldKey) {
   return /^(insured_|contractor_|customer_|policyholder_|secondary_)?name$/.test(key)
 }
 
+function isConsentSsnFieldKey(fieldKey, mapping) {
+  const key = String(fieldKey ?? '')
+  if (/_birth_gender$/i.test(key) || /_ssn$/i.test(key)) {
+    return true
+  }
+  if (mapping?.dataSourceType === 'customer') {
+    const ck = String(mapping.customerFieldKey ?? '')
+    if (ck === 'ssn' || ck === 'residentRegistrationNumber') {
+      return true
+    }
+  }
+  return false
+}
+
+function formatConsentBirthGender(rawSsn) {
+  const digits = String(rawSsn ?? '').replace(/\D/g, '')
+  if (digits.length >= 7) {
+    return `${digits.slice(0, 6)}-${digits.slice(6, 7)}`
+  }
+  return text(rawSsn)
+}
+
+function formatConsentFullSsn(rawSsn) {
+  const raw = text(rawSsn)
+  if (raw.includes('-')) {
+    return raw
+  }
+  const digits = String(rawSsn ?? '').replace(/\D/g, '')
+  if (digits.length === 13) {
+    return `${digits.slice(0, 6)}-${digits.slice(6, 13)}`
+  }
+  return raw
+}
+
+function resolveConsentSsnValue(fieldKey, mapping, targetPerson) {
+  const raw = valueByKey(targetPerson, 'ssn') || valueByKey(targetPerson, 'residentRegistrationNumber')
+  const key = String(fieldKey ?? '')
+  if (/_birth_gender$/i.test(key)) {
+    return formatConsentBirthGender(raw)
+  }
+  return formatConsentFullSsn(raw)
+}
+
+function isConsentAllowedNonBlankTextField(fieldKey, mapping) {
+  if (isPersonNameFieldKey(fieldKey, mapping?.customerFieldKey)) {
+    return true
+  }
+  const key = String(fieldKey ?? '')
+  if (/_signatory_name$/.test(key) || key === 'consent_p4_self_name') {
+    return true
+  }
+  if (/_signatory_name_2$/.test(key) || /_beneficiary_name$/.test(key)) {
+    return true
+  }
+  if (/_signatory_name_3$/.test(key)) {
+    return true
+  }
+  if (/_insured_name$/.test(key)) {
+    return true
+  }
+  if (/guardian_\d+_name$/.test(key) || key === 'consent_p4_guardian_name') {
+    return true
+  }
+  if (/written_date/i.test(key)) {
+    return true
+  }
+  if (isConsentSsnFieldKey(fieldKey, mapping)) {
+    return true
+  }
+  return false
+}
+
 function applyConsentFormTextBlanking(fieldKey, fieldType, mapping, resolvedValue) {
   if (fieldType === 'checkbox' || fieldType === 'signature') {
     return resolvedValue
   }
-  if (isPersonNameFieldKey(fieldKey, mapping?.customerFieldKey)) {
+  if (isConsentAllowedNonBlankTextField(fieldKey, mapping)) {
     return resolvedValue
   }
   return ''
@@ -400,6 +472,28 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
 
     if (/_signatory_name$/.test(key) || key === 'consent_p4_self_name') {
       out[key] = valueByKey(targetPerson, 'name')
+      continue
+    }
+
+    if (/_signatory_name_2$/.test(key) || /_beneficiary_name$/.test(key)) {
+      out[key] = valueByKey(input.beneficiarySnapshot ?? {}, 'name')
+      continue
+    }
+
+    if (/_signatory_name_3$/.test(key)) {
+      const delegatePerson =
+        input.delegateSnapshot ?? input.claimData?.delegate ?? input.guardianSnapshot ?? {}
+      out[key] = valueByKey(delegatePerson, 'name')
+      continue
+    }
+
+    if (/_insured_name$/.test(key)) {
+      out[key] = valueByKey(targetPerson, 'name')
+      continue
+    }
+
+    if (isConsentSsnFieldKey(key, mapping)) {
+      out[key] = resolveConsentSsnValue(key, mapping, targetPerson)
       continue
     }
 
