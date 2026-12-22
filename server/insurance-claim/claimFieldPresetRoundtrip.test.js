@@ -39,6 +39,15 @@ const TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS = new Set([
   'claim_vehicle_passenger',
 ])
 
+/** 가상 미리보기에서 추가접수·이전 사고접수번호·일부청구 텍스트는 의도적으로 공란 */
+function isQaVirtualPreviewIntentionallyEmptyTextField(field) {
+  if (String(field.fieldType ?? 'text') !== 'text') return false
+  const haystack = `${field.fieldKey ?? ''} ${field.label ?? ''}`
+  if (/intake_additional|추가접수/.test(haystack)) return true
+  if (/claim_partial|일부청구/.test(haystack)) return true
+  return false
+}
+
 function assertNonEmptyResolved(field, fullValue) {
   const textOutput = field.textOutput ?? { mode: 'text' }
   const mode = textOutput.mode ?? 'text'
@@ -138,6 +147,14 @@ for (const presetId of PRESET_IDS) {
         documentType === 'claim_form' &&
         shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)
       ) {
+        continue
+      }
+      if (isQaVirtualPreviewIntentionallyEmptyTextField(field)) {
+        assert.equal(
+          String(resolved[key] ?? '').trim(),
+          '',
+          `non-empty value for ${key} (QA virtual preview keeps additional intake / partial claim text empty)`,
+        )
         continue
       }
       assertNonEmptyResolved(field, resolved[key])
