@@ -10,29 +10,29 @@ test('abl-life.claim_form.v1 — manifest·로드·필드 37개', async () => {
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('abl-life.consent_form.v1 — manifest·로드·필드 38개', async () => {
+test('abl-life.consent_form.v1 — manifest·로드·필드 43개', async () => {
   assert.equal(resolvePresetManifestForCompany('ABL생명', 'consent_form')?.presetId, 'abl-life.consent_form.v1')
   const preset = await loadClaimFieldPresetById('abl-life.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 38)
+  assert.equal(preset.fields.length, 43)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('samsung-fire.claim_form.v1 — manifest·로드·필드 39개', async () => {
+test('samsung-fire.claim_form.v1 — manifest·로드·필드 41개', async () => {
   assert.equal(resolvePresetManifestForCompany('삼성화재', 'claim_form')?.presetId, 'samsung-fire.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('삼성생명', 'claim_form')?.presetId, 'samsung-fire.claim_form.v1')
   const preset = await loadClaimFieldPresetById('samsung-fire.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 39)
+  assert.equal(preset.fields.length, 41)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('samsung-fire.consent_form.v1 — manifest·로드·필드 24개', async () => {
+test('samsung-fire.consent_form.v1 — manifest·로드·필드 27개', async () => {
   assert.equal(resolvePresetManifestForCompany('삼성화재', 'consent_form')?.presetId, 'samsung-fire.consent_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('삼성생명', 'consent_form')?.presetId, 'samsung-fire.consent_form.v1')
   const preset = await loadClaimFieldPresetById('samsung-fire.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 24)
+  assert.equal(preset.fields.length, 27)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -47,14 +47,14 @@ test('yebyeol-general.claim_form.v1 — manifest·로드·필드 38개', async (
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('yebyeol-general.consent_form.v1 — manifest·로드·필드 26개', async () => {
+test('yebyeol-general.consent_form.v1 — manifest·로드·필드 27개', async () => {
   assert.equal(
     resolvePresetManifestForCompany('예별손해보험(구 MG손해보험)', 'consent_form')?.presetId,
     'yebyeol-general.consent_form.v1',
   )
   const preset = await loadClaimFieldPresetById('yebyeol-general.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 26)
+  assert.equal(preset.fields.length, 27)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -66,14 +66,14 @@ test('fubon-hyundai-life.claim_form.v1 — manifest·로드·필드 34개', asyn
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('fubon-hyundai-life.consent_form.v1 — manifest·로드·필드 50개', async () => {
+test('fubon-hyundai-life.consent_form.v1 — manifest·로드·필드 55개', async () => {
   assert.equal(
     resolvePresetManifestForCompany('푸본현대생명', 'consent_form')?.presetId,
     'fubon-hyundai-life.consent_form.v1',
   )
   const preset = await loadClaimFieldPresetById('fubon-hyundai-life.consent_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 50)
+  assert.equal(preset.fields.length, 55)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

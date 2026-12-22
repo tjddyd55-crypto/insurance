@@ -55,6 +55,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 165,
+          "y": 68,
+          "width": 85,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },
@@ -406,6 +419,19 @@
           "height": 19.3,
           "fontSize": 9,
           "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 165,
+          "y": 50,
+          "width": 85,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
           "checkboxStyle": "check",
           "positionAnchor": "center"
         }
@@ -1673,12 +1699,87 @@
       "placements": [
         {
           "page": 0,
-          "x": 165,
+          "x": 245,
           "y": 68,
           "width": 100,
           "height": 14,
           "fontSize": 9,
           "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_beneficiary",
+      "label": "signature_beneficiary",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 43,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 245,
+          "y": 50,
+          "width": 48,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_guardian_name",
+      "label": "claim_guardian_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 44,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 430,
+          "y": 68,
+          "width": 85,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "signature_guardian",
+      "label": "signature_guardian",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 45,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 520,
+          "y": 68,
+          "width": 48,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "optionValue": null,
+          "checkedValue": null,
           "checkboxStyle": "check",
           "positionAnchor": "center"
         }

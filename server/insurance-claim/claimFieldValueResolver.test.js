@@ -490,6 +490,70 @@ test('청구서 claim_form — 기존 필드 매핑 유지', () => {
   })
 })
 
+test('청구서 — payment_account_holder_ssn 이 비면 beneficiary·insured 로 fallback', () => {
+  const withHolder = resolveInsuranceClaimFieldValues(
+    [{ fieldKey: 'payment_account_holder_ssn' }],
+    {
+      insuredSnapshot: { ssn: '900101-1234567' },
+      beneficiarySnapshot: { ssn: '850101-1234567' },
+      paymentData: { holderSsn: '880101-1234567' },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(withHolder.payment_account_holder_ssn, '880101-1234567')
+
+  const fromBeneficiary = resolveInsuranceClaimFieldValues(
+    [{ fieldKey: 'payment_account_holder_ssn' }],
+    {
+      insuredSnapshot: { ssn: '900101-1234567' },
+      beneficiarySnapshot: { ssn: '850101-1234567' },
+      paymentData: {},
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(fromBeneficiary.payment_account_holder_ssn, '850101-1234567')
+})
+
+test('청구서 — claim_applicant_ssn·claim_applicant_name·claim_guardian_name fallback', () => {
+  const input = {
+    insuredSnapshot: { name: '피보험', ssn: '900101-1234567' },
+    beneficiarySnapshot: { name: '수익자', ssn: '850101-1234567' },
+    guardianSnapshot: { name: '법정대리인' },
+    claimData: {},
+    paymentData: {},
+  }
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'claim_applicant_ssn' },
+      { fieldKey: 'claim_applicant_name' },
+      { fieldKey: 'claim_guardian_name' },
+    ],
+    input,
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_applicant_ssn, '850101-1234567')
+  assert.equal(values.claim_applicant_name, '수익자')
+  assert.equal(values.claim_guardian_name, '법정대리인')
+})
+
+test('동의서 — consent_p3_guardian_name·consent_p4_delegate_name', () => {
+  const input = {
+    insuredSnapshot: { name: '피보험' },
+    guardianSnapshot: { name: '법정대리인' },
+    delegateSnapshot: { name: '대리인' },
+  }
+  const values = resolveInsuranceClaimFieldValues(
+    [
+      { fieldKey: 'consent_p3_guardian_name', fieldType: 'text' },
+      { fieldKey: 'consent_p4_delegate_name', fieldType: 'text' },
+    ],
+    input,
+    { documentType: 'consent_form', consentTarget: 'insured' },
+  )
+  assert.equal(values.consent_p3_guardian_name, '법정대리인')
+  assert.equal(values.consent_p4_delegate_name, '대리인')
+})
+
 test('청구 유형 체크박스 — 배치 checkedValue(agree)를 그대로 사용', () => {
   const fields = [
     { fieldKey: 'claim_type_injury', fieldType: 'checkbox', placements: [{ checkedValue: 'agree' }] },

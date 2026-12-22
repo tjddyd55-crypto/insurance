@@ -179,8 +179,16 @@ export function virtualValueForPresetField(field, options = {}) {
   if (/accident_place|사고장소/.test(fieldKey)) {
     return '가상사고장소'
   }
-  if (fieldKey === 'claim_guardian_name' || fieldKey === 'signature_guardian') {
-    return fieldType === 'signature' ? null : '가상대리'
+  if (
+    fieldKey === 'claim_applicant_ssn' ||
+    fieldKey === 'payment_account_holder_ssn' ||
+    fieldKey === 'claim_applicant_name' ||
+    fieldKey === 'claim_guardian_name'
+  ) {
+    return null
+  }
+  if (fieldKey === 'signature_guardian') {
+    return null
   }
   if (/^insured_|^contractor_|^payment_/.test(fieldKey)) {
     return null

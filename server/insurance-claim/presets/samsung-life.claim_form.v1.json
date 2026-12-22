@@ -985,6 +985,19 @@
           "align": "left",
           "checkboxStyle": "check",
           "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 465,
+          "y": 117,
+          "width": 70,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
         }
       ]
     },

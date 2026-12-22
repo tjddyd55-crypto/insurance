@@ -662,14 +662,16 @@
       "placements": [
         {
           "page": 3,
-          "x": 500,
-          "y": 442.5,
-          "width": 38,
-          "height": 16,
+          "x": 533,
+          "y": 442,
+          "width": 46,
+          "height": 14,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     },
@@ -686,14 +688,94 @@
       "placements": [
         {
           "page": 3,
-          "x": 500,
-          "y": 422.5,
-          "width": 38,
-          "height": 16,
+          "x": 533,
+          "y": 422,
+          "width": 46,
+          "height": 14,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_guardian_1_name",
+      "label": "consent_p4_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 24,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 455,
+          "y": 422,
+          "width": 80,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_beneficiary_name",
+      "label": "consent_p4_beneficiary_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 25,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 455,
+          "y": 402,
+          "width": 80,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_signature_beneficiary",
+      "label": "consent_p4_signature_beneficiary",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 26,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 533,
+          "y": 402,
+          "width": 46,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     }

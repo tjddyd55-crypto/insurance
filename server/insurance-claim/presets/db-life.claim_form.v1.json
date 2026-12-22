@@ -1234,6 +1234,31 @@
         "valueKind": "digits_only",
         "yearDigits": 4
       }
+    },
+    {
+      "fieldKey": "signature_guardian",
+      "label": "signature_guardian",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 48,
+      "inputRole": "customer",
+      "dataMapping": null,
+      "options": null,
+      "placements": [
+        {
+          "page": 0,
+          "x": 548,
+          "y": 98,
+          "width": 52,
+          "height": 15,
+          "fontSize": 9,
+          "align": "left",
+          "optionValue": null,
+          "checkedValue": null,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
     }
   ]
 }

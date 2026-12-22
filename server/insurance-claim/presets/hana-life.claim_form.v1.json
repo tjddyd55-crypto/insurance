@@ -53,13 +53,16 @@
       "placements": [
         {
           "page": 1,
-          "x": 321,
-          "y": 212,
-          "width": 93,
-          "height": 12,
+          "x": 428,
+          "y": 218,
+          "width": 44,
+          "height": 14,
           "fontSize": 9,
           "align": "left",
-          "checkboxStyle": "check"
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
         }
       ]
     },
@@ -485,6 +488,19 @@
           "height": 16.5,
           "fontSize": 9,
           "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 1,
+          "x": 365,
+          "y": 218,
+          "width": 70,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "optionValue": null,
+          "checkedValue": null,
           "checkboxStyle": "check",
           "positionAnchor": "center"
         }

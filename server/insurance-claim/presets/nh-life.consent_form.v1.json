@@ -373,7 +373,7 @@
       "placements": [
         {
           "page": 2,
-          "x": 423.4,
+          "x": 474.7,
           "y": 446.4,
           "width": 6.5,
           "height": 6.5,
@@ -399,7 +399,7 @@
       "placements": [
         {
           "page": 2,
-          "x": 474.7,
+          "x": 423.4,
           "y": 446.4,
           "width": 6.5,
           "height": 6.5,
@@ -425,7 +425,7 @@
       "placements": [
         {
           "page": 2,
-          "x": 423.4,
+          "x": 474.7,
           "y": 355.7,
           "width": 6.5,
           "height": 6.5,
@@ -451,7 +451,7 @@
       "placements": [
         {
           "page": 2,
-          "x": 474.7,
+          "x": 423.4,
           "y": 355.7,
           "width": 6.5,
           "height": 6.5,
@@ -477,7 +477,7 @@
       "placements": [
         {
           "page": 2,
-          "x": 423.4,
+          "x": 474.7,
           "y": 219.6,
           "width": 6.5,
           "height": 6.5,
@@ -503,7 +503,7 @@
       "placements": [
         {
           "page": 2,
-          "x": 474.7,
+          "x": 423.4,
           "y": 219.6,
           "width": 6.5,
           "height": 6.5,
@@ -582,14 +582,16 @@
       "placements": [
         {
           "page": 2,
-          "x": 350,
-          "y": 205,
-          "width": 42,
-          "height": 8,
+          "x": 128,
+          "y": 143.5,
+          "width": 60,
+          "height": 14,
           "fontSize": 8,
-          "align": "left",
+          "align": "center",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     },
@@ -606,14 +608,172 @@
       "placements": [
         {
           "page": 2,
-          "x": 532.37,
-          "y": 150.07,
-          "width": 50,
-          "height": 20,
+          "x": 182,
+          "y": 143.5,
+          "width": 36,
+          "height": 14,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
-          "positionAnchor": "center"
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_beneficiary_name",
+      "label": "consent_p3_beneficiary_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 21,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 307,
+          "y": 143.5,
+          "width": 60,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_beneficiary",
+      "label": "consent_p3_signature_beneficiary",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 22,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 359,
+          "y": 143.5,
+          "width": 36,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_guardian_1_name",
+      "label": "consent_p3_guardian_1_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 23,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 482,
+          "y": 149,
+          "width": 60,
+          "height": 12,
+          "fontSize": 7.5,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_guardian_1",
+      "label": "consent_p3_signature_guardian_1",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 24,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 532,
+          "y": 149,
+          "width": 36,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_guardian_2_name",
+      "label": "consent_p3_guardian_2_name",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 25,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 482,
+          "y": 135,
+          "width": 60,
+          "height": 12,
+          "fontSize": 7.5,
+          "align": "center",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p3_signature_guardian_2",
+      "label": "consent_p3_signature_guardian_2",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 26,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 2,
+          "x": 532,
+          "y": 135,
+          "width": 36,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
         }
       ]
     }

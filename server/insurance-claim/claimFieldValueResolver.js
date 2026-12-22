@@ -416,7 +416,10 @@ function isConsentAllowedNonBlankTextField(fieldKey, mapping) {
   if (/_insured_name$/.test(key)) {
     return true
   }
-  if (/guardian_\d+_name$/.test(key) || key === 'consent_p4_guardian_name') {
+  if (/guardian_\d+_name$/.test(key) || /_guardian_name$/.test(key)) {
+    return true
+  }
+  if (/_delegate_name$/.test(key)) {
     return true
   }
   if (/written_date/i.test(key)) {
@@ -426,6 +429,46 @@ function isConsentAllowedNonBlankTextField(fieldKey, mapping) {
     return true
   }
   return false
+}
+
+/**
+ * 청구서(claim_form) 전용 — 매핑 후에도 비어 있을 때 snapshot/payment fallback.
+ * @param {string} fieldKey
+ * @param {string} resolved
+ * @param {object} input
+ * @param {object} mapping
+ */
+function resolveClaimFormFieldFallback(fieldKey, resolved, input, mapping) {
+  const key = String(fieldKey ?? '')
+  let value = text(resolved)
+
+  if (key === 'payment_account_holder_ssn') {
+    const useFallback = mapping?.dataSourceType !== 'customer' || !value.trim()
+    if (useFallback) {
+      value =
+        valueByKey(input.paymentData ?? {}, 'holderSsn') ||
+        valueByKey(input.beneficiarySnapshot ?? {}, 'ssn') ||
+        valueByKey(input.insuredSnapshot ?? {}, 'ssn')
+    }
+  }
+
+  if (key === 'claim_applicant_ssn' && !value.trim()) {
+    value =
+      valueByKey(input.beneficiarySnapshot ?? {}, 'ssn') ||
+      valueByKey(input.insuredSnapshot ?? {}, 'ssn')
+  }
+
+  if (key === 'claim_applicant_name' && !value.trim()) {
+    value =
+      valueByKey(input.beneficiarySnapshot ?? {}, 'name') ||
+      valueByKey(input.insuredSnapshot ?? {}, 'name')
+  }
+
+  if (key === 'claim_guardian_name' && !value.trim()) {
+    value = valueByKey(input.guardianSnapshot ?? input.claimData?.guardian ?? {}, 'name')
+  }
+
+  return value
 }
 
 function applyConsentFormTextBlanking(fieldKey, fieldType, mapping, resolvedValue) {
@@ -487,6 +530,14 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
       continue
     }
 
+    if (/_delegate_name$/.test(key)) {
+      out[key] =
+        valueByKey(input.delegateSnapshot ?? {}, 'name') ||
+        valueByKey(input.claimData?.delegate ?? {}, 'name') ||
+        valueByKey(input.guardianSnapshot ?? {}, 'name')
+      continue
+    }
+
     if (/_insured_name$/.test(key)) {
       out[key] = valueByKey(targetPerson, 'name')
       continue
@@ -507,7 +558,7 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
       out[key] = valueByKey(snap ?? {}, 'name')
       continue
     }
-    if (key === 'consent_p4_guardian_name') {
+    if (/_guardian_name$/.test(key)) {
       out[key] = valueByKey(input.guardianSnapshot ?? input.claimData?.guardian ?? {}, 'name')
       continue
     }
@@ -604,10 +655,11 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       if (!resolved && (ck === 'ssn' || ck === 'residentRegistrationNumber')) {
         resolved = valueByKey(person, 'ssn') || valueByKey(person, 'residentRegistrationNumber')
       }
-      out[key] =
+      const afterCustomer =
         documentType === 'consent_form'
           ? applyConsentFormTextBlanking(key, fieldType, mapping, resolved)
-          : resolved
+          : resolveClaimFormFieldFallback(key, resolved, input, mapping)
+      out[key] = afterCustomer
       continue
     }
 
@@ -636,7 +688,12 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       continue
     }
 
-    out[key] = formatGroupValue(group, fieldName, raw, fieldType)
+    out[key] = resolveClaimFormFieldFallback(
+      key,
+      formatGroupValue(group, fieldName, raw, fieldType),
+      input,
+      mapping,
+    )
   }
 
   return out
