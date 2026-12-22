@@ -3,6 +3,7 @@
  */
 
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
+import { shouldSuppressOtherInsuranceOnClaimForm } from './claimFieldValueResolver.js'
 
 const VIRTUAL_CLAIM_NUMBER = '2025-VM-000363'
 
@@ -112,6 +113,18 @@ function isAuxiliaryClaimTypeCheckboxFieldKey(fieldKey) {
 }
 
 /** QA 가상 미리보기 — 상해·통원 시나리오에서 사고유형 세부는 넘어짐만 선택 */
+/** QA 가상 미리보기 — 청구 데이터 근거 없이 자동 체크하지 않음 */
+const VIRTUAL_PREVIEW_UNCHECKED_FIELD_KEYS = new Set([
+  'claim_police_report_yes',
+  'claim_police_report_no',
+  'claim_industrial_accident_yes',
+  'claim_industrial_accident_no',
+  'claim_auto_insurance',
+  'claim_auto_insurance_yes',
+  'claim_auto_insurance_no',
+  'claim_motorcycle_insurance',
+])
+
 const VIRTUAL_ACCIDENT_TYPE_DETAIL_SKIP_KEYS = new Set([
   'claim_accident_traffic_detail',
   'claim_vehicle_seat',
@@ -258,16 +271,11 @@ function virtualPreviewYesNoCheckboxValue(field, fieldKey) {
   const checked = placementCheckedValues(field)
   const key = String(fieldKey ?? '')
   if (
-    (key === 'claim_auto_insurance' || key === 'claim_motorcycle') &&
+    key === 'claim_motorcycle' &&
     checked.includes('yes') &&
     checked.includes('no')
   ) {
     return 'no'
-  }
-  if (key === 'claim_auto_insurance') {
-    if (checked.length === 1 && (checked[0] === 'agree' || checked[0] === 'yes')) {
-      return ''
-    }
   }
   return null
 }
@@ -279,8 +287,26 @@ function virtualPreviewYesNoCheckboxValue(field, fieldKey) {
  * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec | undefined} [field]
  * @returns {boolean} true면 이 필드는 가상값에서 체크하지 않음
  */
+function shouldSkipAccountRelationWithoutSelf(fieldKey, formFieldKeys) {
+  if (!String(fieldKey ?? '').startsWith('account_relation_')) {
+    return false
+  }
+  if (!formFieldKeys?.size || formFieldKeys.has('account_relation_self')) {
+    return false
+  }
+  return ACCOUNT_RELATION_FIELD_KEYS.some((k) => formFieldKeys.has(k))
+}
+
 function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
   if (!formFieldKeys?.size) return false
+
+  if (VIRTUAL_PREVIEW_UNCHECKED_FIELD_KEYS.has(fieldKey)) {
+    return true
+  }
+
+  if (shouldSkipAccountRelationWithoutSelf(fieldKey, formFieldKeys)) {
+    return true
+  }
 
   if (isAuxiliaryClaimTypeCheckboxFieldKey(fieldKey)) {
     return true
@@ -389,6 +415,75 @@ function shouldSkipExclusiveCheckboxVirtual(fieldKey, formFieldKeys, field) {
   return false
 }
 
+const VIRTUAL_PREVIEW_NAME_HONG = '가상홍길동'
+const VIRTUAL_PREVIEW_JOB_PLACEHOLDER = '가상직장·가상직무'
+
+/** @param {string} fieldKey @param {string} [label] */
+function virtualPreviewHaystack(fieldKey, label) {
+  return `${fieldKey} ${label ?? ''}`
+}
+
+/**
+ * QA 가상 미리보기 — 조건부·선택 입력 칸은 공란(실제 청구 시에만 채움).
+ * @param {string} fieldKey
+ * @param {string} [label]
+ * @param {string} fieldType
+ */
+function virtualPreviewShouldLeaveEmpty(fieldKey, label, fieldType) {
+  const key = String(fieldKey ?? '')
+  const hay = virtualPreviewHaystack(key, label)
+
+  if (/vehicle_seat_other/.test(key)) {
+    return true
+  }
+  if (key === 'claim_coverage_exclusion') {
+    return true
+  }
+  if (key === 'claim_coverage_other' && fieldType !== 'checkbox') {
+    return true
+  }
+  if (/disease_code|diagnosis_code|질병.*분류/.test(hay)) {
+    return true
+  }
+  if (/delegator|delegate|위임/.test(hay)) {
+    return true
+  }
+  if (/english|영문/.test(hay)) {
+    return true
+  }
+  if (/nationality|국적|residence_country|실거주국|residence_address|실거주\s*주소/.test(hay)) {
+    return true
+  }
+  if (/driver_license|운전면허/.test(hay)) {
+    return true
+  }
+  if (/workplace|직장명/.test(hay)) {
+    return true
+  }
+  return false
+}
+
+/** @param {string} fieldKey @param {string} [label] */
+function virtualPreviewIsNameLikeField(fieldKey, label) {
+  if (virtualPreviewShouldLeaveEmpty(fieldKey, label, 'text')) {
+    return false
+  }
+  const hay = virtualPreviewHaystack(fieldKey, label)
+  if (/victim|피해자/.test(hay)) {
+    return false
+  }
+  return /(?:^|_)(name)(?:_|$)|성명|이름/.test(hay)
+}
+
+/** @param {string} fieldKey @param {string} [label] */
+function virtualPreviewIsJobLikeField(fieldKey, label) {
+  const hay = virtualPreviewHaystack(fieldKey, label)
+  if (/workplace|직장명/.test(hay)) {
+    return false
+  }
+  return /\bjob\b|직업|직장\/직무|직장·직무|업종/.test(hay)
+}
+
 /**
  * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec} field
  * @param {{ consentAgree?: boolean | 'mixed' | 'none', fieldIndex?: number, formFieldKeys?: Set<string> }} [options]
@@ -397,6 +492,7 @@ export function virtualValueForPresetField(field, options = {}) {
   const fieldType = String(field.fieldType ?? 'text')
   const fieldKey = String(field.fieldKey ?? '')
   const mapping = field.dataMapping ?? {}
+  const presetFields = Array.isArray(options.fields) ? options.fields : undefined
 
   if (fieldType === 'signature') {
     return null
@@ -404,6 +500,13 @@ export function virtualValueForPresetField(field, options = {}) {
 
   if (mapping.dataSourceType === 'customer') {
     return null
+  }
+
+  if (
+    shouldSuppressOtherInsuranceOnClaimForm(fieldKey, field, presetFields) &&
+    fieldKey !== 'claim_auto_debit'
+  ) {
+    return ''
   }
 
   if (fieldType === 'checkbox') {
@@ -478,7 +581,7 @@ export function virtualValueForPresetField(field, options = {}) {
     return 'driver'
   }
   if (/vehicle_seat_other/.test(fieldKey)) {
-    return '가상기타좌석'
+    return ''
   }
   if (/auto_insurer|보험회사/.test(fieldKey)) {
     return '가상손보'
@@ -537,7 +640,11 @@ export function virtualValueForPresetField(field, options = {}) {
   if (/other_insurance_other|타보험 기타/.test(`${fieldKey} ${field.label ?? ''}`)) {
     return '가상단체보험'
   }
-  if (/diagnosis|진단명/.test(fieldKey)) {
+  const fieldLabel = field.label ?? ''
+  if (virtualPreviewShouldLeaveEmpty(fieldKey, fieldLabel, fieldType)) {
+    return ''
+  }
+  if (/diagnosis|진단명/.test(fieldKey) && !/diagnosis_code|disease_code/.test(fieldKey)) {
     return '가상요통'
   }
   if (/accident_place|사고장소/.test(fieldKey)) {
@@ -561,5 +668,12 @@ export function virtualValueForPresetField(field, options = {}) {
     return '01055556666'
   }
 
-  return '가상값'
+  if (virtualPreviewIsNameLikeField(fieldKey, fieldLabel)) {
+    return VIRTUAL_PREVIEW_NAME_HONG
+  }
+  if (virtualPreviewIsJobLikeField(fieldKey, fieldLabel)) {
+    return VIRTUAL_PREVIEW_JOB_PLACEHOLDER
+  }
+
+  return ''
 }

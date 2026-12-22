@@ -1077,7 +1077,7 @@
       "options": [],
       "placements": [
         {
-          "x": 222.5,
+          "x": 272.6,
           "y": 344.1,
           "page": 0,
           "align": "center",
@@ -1103,7 +1103,7 @@
       "options": [],
       "placements": [
         {
-          "x": 272.6,
+          "x": 308.9,
           "y": 344.1,
           "page": 0,
           "align": "center",
@@ -1129,7 +1129,7 @@
       "options": [],
       "placements": [
         {
-          "x": 308.9,
+          "x": 347,
           "y": 344.1,
           "page": 0,
           "align": "center",
@@ -1155,7 +1155,7 @@
       "options": [],
       "placements": [
         {
-          "x": 347,
+          "x": 383.3,
           "y": 344.1,
           "page": 0,
           "align": "center",
@@ -1207,8 +1207,8 @@
       "options": [],
       "placements": [
         {
-          "x": 229.2,
-          "y": 342.48,
+          "x": 222.5,
+          "y": 344.1,
           "page": 0,
           "align": "center",
           "width": 6.5,
@@ -1465,8 +1465,8 @@
       "options": [],
       "placements": [
         {
-          "x": 103,
-          "y": 249.6,
+          "x": 401,
+          "y": 269,
           "page": 0,
           "align": "center",
           "width": 6.5,
@@ -1491,15 +1491,15 @@
       "options": [],
       "placements": [
         {
-          "x": 137,
-          "y": 249.6,
+          "x": 437,
+          "y": 269,
           "page": 0,
           "align": "center",
           "width": 6.5,
           "height": 6.5,
           "fontSize": 9,
-          "optionValue": "yes",
-          "checkedValue": "yes",
+          "optionValue": "no",
+          "checkedValue": "no",
           "checkboxStyle": "check"
         }
       ]

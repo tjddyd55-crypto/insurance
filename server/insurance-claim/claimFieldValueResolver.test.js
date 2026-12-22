@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { isCheckboxPlacementChecked } from '../pdf-engine/renderer/checkboxStampLogic.js'
-import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import {
+  resolveInsuranceClaimFieldValues,
+  shouldSuppressOtherInsuranceOnClaimForm,
+} from './claimFieldValueResolver.js'
 import { applyConsentFormCheckboxValues } from './buildInsuranceClaimStampPayload.js'
+import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
 
 const sampleInput = {
   insuredSnapshot: { name: '피보험자', ssn: '900101-1234567', phone: '010-1111-2222', address: '서울', job: '회사원' },
@@ -645,6 +649,188 @@ test('보조 사고유형 claim_type_other·property — 선택 유형과 무관
   }
 })
 
+const kbDoc120AccidentDetailFields = [
+  {
+    fieldKey: 'claim_accident_traffic_detail',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'yes' }],
+  },
+  {
+    fieldKey: 'claim_accident_trip',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'yes' }],
+  },
+  { fieldKey: 'claim_accident_fall', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+  { fieldKey: 'claim_vehicle_seat', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+]
+
+const aiaTrafficRoleFields = [
+  {
+    fieldKey: 'claim_traffic_accident',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'yes' }],
+  },
+  {
+    fieldKey: 'claim_vehicle_driver',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'yes' }],
+  },
+  {
+    fieldKey: 'claim_vehicle_passenger',
+    fieldType: 'checkbox',
+    placements: [{ checkedValue: 'yes' }],
+  },
+]
+
+test('질병·상해 — 교통사고 전용 상세 필드는 값이 있어도 공란', () => {
+  const fields = [
+    { fieldKey: 'claim_auto_insurer', fieldType: 'text' },
+    { fieldKey: 'claim_vehicle_driver', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_traffic_accident', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+  ]
+  const claimData = {
+    claimType: 'injury',
+    autoInsurer: '손보사',
+    vehicleDriver: 'yes',
+    trafficAccident: 'yes',
+  }
+  const values = resolveInsuranceClaimFieldValues(fields, { ...sampleInput, claimData })
+  assert.equal(values.claim_auto_insurer, '')
+  assert.equal(values.claim_vehicle_driver, '')
+  assert.equal(values.claim_traffic_accident, '')
+})
+
+test('교통사고 — 자동차보험 처리 칸은 공란, 교통 상세(사고 유형)는 유지', () => {
+  const fields = [
+    { fieldKey: 'claim_auto_insurer', fieldType: 'text', label: '자동차보험 보험사' },
+    { fieldKey: 'claim_auto_insurance_no', fieldType: 'checkbox', placements: [{ checkedValue: 'no' }] },
+    { fieldKey: 'claim_traffic_accident', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_vehicle_number', fieldType: 'text' },
+    { fieldKey: 'claim_vehicle_seat', fieldType: 'checkbox', placements: [{ checkedValue: 'driver' }] },
+  ]
+  const claimData = {
+    claimType: 'traffic',
+    autoInsurer: '손보사',
+    autoInsuranceNo: 'no',
+    trafficAccident: 'yes',
+    vehicleNumber: '12가3456',
+    vehicleSeat: 'driver',
+  }
+  const values = resolveInsuranceClaimFieldValues(fields, {
+    ...sampleInput,
+    claimData,
+  })
+  assert.equal(claimData.autoInsurer, '손보사')
+  assert.equal(values.claim_auto_insurer, '')
+  assert.equal(values.claim_auto_insurance_no, '')
+  assert.equal(values.claim_traffic_accident, 'yes')
+  assert.equal(values.claim_vehicle_number, '12가3456')
+  assert.equal(values.claim_vehicle_seat, 'driver')
+})
+
+test('KB doc120 — 질병이면 사고유형 세부 전부 공란', () => {
+  const values = resolveInsuranceClaimFieldValues(kbDoc120AccidentDetailFields, {
+    ...sampleInput,
+    claimData: {
+      claimType: 'disease',
+      accidentTrip: 'yes',
+      accidentTrafficDetail: 'yes',
+    },
+  })
+  assert.equal(values.claim_accident_trip, '')
+  assert.equal(values.claim_accident_traffic_detail, '')
+})
+
+test('KB doc120 — 교통이면 traffic_detail 만 체크 (claimData 비어 있어도 강제)', () => {
+  const values = resolveInsuranceClaimFieldValues(kbDoc120AccidentDetailFields, {
+    ...sampleInput,
+    claimData: {
+      claimType: 'traffic',
+      accidentTrip: 'yes',
+    },
+  })
+  assert.equal(values.claim_accident_traffic_detail, 'yes')
+  assert.equal(values.claim_accident_trip, '')
+  assert.equal(values.claim_vehicle_seat, '')
+})
+
+test('KB doc120 — 상해는 사고유형 세부 공란(가상값·claimData trip 제외, 좌석·이륜 제외)', () => {
+  const values = resolveInsuranceClaimFieldValues(kbDoc120AccidentDetailFields, {
+    ...sampleInput,
+    claimData: {
+      claimType: 'injury',
+      accidentTrip: 'yes',
+      accidentTrafficDetail: 'yes',
+      vehicleSeat: 'yes',
+    },
+  })
+  assert.equal(values.claim_accident_trip, '')
+  assert.equal(values.claim_accident_fall, '')
+  assert.equal(values.claim_accident_traffic_detail, '')
+  assert.equal(values.claim_vehicle_seat, 'yes')
+})
+
+test('AIA doc148 — 교통사고 시 본인운전만 체크·차량탑승·보행자 공란', () => {
+  const values = resolveInsuranceClaimFieldValues(aiaTrafficRoleFields, {
+    ...sampleInput,
+    claimData: {
+      claimType: 'traffic',
+      trafficAccident: 'yes',
+      vehicleDriver: 'yes',
+      vehiclePassenger: 'yes',
+    },
+  })
+  assert.equal(values.claim_traffic_accident, 'yes')
+  assert.equal(values.claim_vehicle_driver, '')
+  assert.equal(values.claim_vehicle_passenger, '')
+})
+
+test('교통사고 — claim_vehicle_seat 배열 값은 첫 항목만', () => {
+  const field = {
+    fieldKey: 'claim_vehicle_seat',
+    fieldType: 'checkbox',
+    placements: [
+      { optionValue: 'driver', checkedValue: 'driver' },
+      { optionValue: 'passenger', checkedValue: 'passenger' },
+    ],
+  }
+  const values = resolveInsuranceClaimFieldValues([field], {
+    ...sampleInput,
+    claimData: { claimType: 'traffic', vehicleSeat: ['driver', 'passenger'] },
+  })
+  assert.equal(values.claim_vehicle_seat, 'driver')
+})
+
+test('메트라이프 청구사유 행 — claim_coverage_actual_medical 는 연금 분할 칸에 찍지 않음', () => {
+  const metlifeRowFields = [
+    {
+      fieldKey: 'claim_accident_surgery',
+      fieldType: 'checkbox',
+      placements: [{ x: 128.2, y: 692.4, checkedValue: 'yes' }],
+    },
+    {
+      fieldKey: 'claim_accident_outpatient',
+      fieldType: 'checkbox',
+      placements: [{ x: 164, y: 692.4, checkedValue: 'yes' }],
+    },
+    {
+      fieldKey: 'claim_coverage_actual_medical',
+      fieldType: 'checkbox',
+      placements: [{ x: 507.8, y: 692.4, checkedValue: 'yes' }],
+    },
+  ]
+  const values = resolveInsuranceClaimFieldValues(metlifeRowFields, {
+    ...sampleInput,
+    claimData: {
+      claimType: 'injury',
+      coverageActualMedical: 'yes',
+      accidentOutpatient: 'yes',
+    },
+  })
+  assert.equal(values.claim_accident_outpatient, 'yes')
+  assert.equal(values.claim_coverage_actual_medical, '')
+})
+
 test('통합 claim_type 체크박스 — claimData.claimType에서 상해·질병 값을 해석한다', () => {
   const field = {
     fieldKey: 'claim_type',
@@ -668,4 +854,203 @@ test('통합 claim_type 체크박스 — claimData.claimType에서 상해·질�
     claimData: { claimType: 'disease' },
   })
   assert.equal(disease.claim_type, 'disease')
+})
+
+test('청구서 — 타보험·타사 실손 관련 필드는 PDF 출력값을 공란으로 둔다 (t1085)', () => {
+  const fields = [
+    { fieldKey: 'claim_other_insurance_yes', fieldType: 'checkbox', label: '타보험', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_other_insurance_no', fieldType: 'checkbox', placements: [{ checkedValue: 'no' }] },
+    { fieldKey: 'claim_other_insurance_status', fieldType: 'checkbox', label: '타보험 해당', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_other_insurance_other', fieldType: 'text', label: '타보험 회사명' },
+    { fieldKey: 'claim_other_auto_insurer_1', fieldType: 'text' },
+    { fieldKey: 'claim_other_auto_insurer', fieldType: 'text', label: '타보험 보험회사' },
+    { fieldKey: 'claim_custom_tasa', fieldType: 'text', label: '타사 실손 가입여부' },
+    { fieldKey: 'claim_coverage_other', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_type_other', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_notify_target_other', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_vehicle_seat_other', fieldType: 'text' },
+    { fieldKey: 'account_relation_other', fieldType: 'text' },
+    { fieldKey: 'claim_treatment_other', fieldType: 'text' },
+    { fieldKey: 'claim_auto_insurer', fieldType: 'text', label: '자동차보험사' },
+    { fieldKey: 'claim_group_insurance', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_use_prior_payment_account', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+  ]
+  const input = {
+    ...sampleInput,
+    claimData: {
+      claimType: 'traffic',
+      notifyTarget: 'other',
+      otherInsurance: 'yes',
+      otherInsuranceYes: 'yes',
+      otherInsuranceNo: 'no',
+      otherInsuranceStatus: 'yes',
+      otherInsuranceOther: '삼성화재',
+      otherAutoInsurer1: '현대해상',
+      otherAutoInsurer: 'KB손보',
+      customTasa: 'yes',
+      coverageOther: 'yes',
+      typeOther: 'yes',
+      notifyTargetOther: 'yes',
+      vehicleSeatOther: '기타좌석',
+      treatmentOther: '기타치료',
+      autoInsurer: 'DB손보',
+      groupInsurance: 'yes',
+      usePriorPaymentAccount: 'yes',
+    },
+    paymentData: {
+      ...sampleInput.paymentData,
+      relationOther: '기타관계',
+    },
+  }
+
+  const values = resolveInsuranceClaimFieldValues(fields, input, { documentType: 'claim_form' })
+
+  const suppressed = [
+    'claim_other_insurance_yes',
+    'claim_other_insurance_no',
+    'claim_other_insurance_status',
+    'claim_other_insurance_other',
+    'claim_other_auto_insurer_1',
+    'claim_other_auto_insurer',
+    'claim_custom_tasa',
+    'claim_auto_insurer',
+  ]
+  for (const key of suppressed) {
+    assert.equal(values[key], '', `expected blank ${key}`)
+  }
+
+  assert.equal(values.claim_coverage_other, 'yes')
+  assert.equal(shouldSuppressOtherInsuranceOnClaimForm('claim_type_other', {}), false)
+  assert.equal(values.claim_notify_target_other, 'yes')
+  assert.equal(values.claim_vehicle_seat_other, '기타좌석')
+  assert.equal(values.account_relation_other, '기타관계')
+  assert.equal(values.claim_treatment_other, '기타치료')
+  assert.equal(input.claimData.autoInsurer, 'DB손보')
+  assert.equal(values.claim_group_insurance, 'yes')
+  assert.equal(values.claim_use_prior_payment_account, 'yes')
+})
+
+test('청구서 — 질병·상해·교통 모두 자동차보험 처리 칸은 PDF 공란, 교통만 차량번호·탑승위치 유지', () => {
+  const fields = [
+    { fieldKey: 'claim_auto_insurance_yes', fieldType: 'checkbox', placements: [{ checkedValue: 'yes' }] },
+    { fieldKey: 'claim_auto_insurer', fieldType: 'text', label: '자동차보험사' },
+    { fieldKey: 'claim_vehicle_number', fieldType: 'text' },
+    { fieldKey: 'claim_vehicle_seat', fieldType: 'checkbox', placements: [{ checkedValue: 'driver' }] },
+  ]
+  const base = {
+    autoInsuranceYes: 'yes',
+    autoInsurer: 'KB손보',
+    vehicleNumber: '99나8888',
+    vehicleSeat: 'driver',
+  }
+  for (const claimType of ['disease', 'injury', 'traffic']) {
+    const claimData = { ...base, claimType }
+    const values = resolveInsuranceClaimFieldValues(fields, { ...sampleInput, claimData }, { documentType: 'claim_form' })
+    assert.equal(values.claim_auto_insurance_yes, '', claimType)
+    assert.equal(values.claim_auto_insurer, '', claimType)
+    if (claimType === 'traffic') {
+      assert.equal(values.claim_vehicle_number, '99나8888', claimType)
+      assert.equal(values.claim_vehicle_seat, 'driver', claimType)
+    } else {
+      assert.equal(values.claim_vehicle_number, '', claimType)
+      assert.equal(values.claim_vehicle_seat, '', claimType)
+    }
+  }
+})
+
+test('shouldSuppressOtherInsuranceOnClaimForm — 제외 키는 false', () => {
+  assert.equal(shouldSuppressOtherInsuranceOnClaimForm('claim_auto_insurer', {}), true)
+  assert.equal(shouldSuppressOtherInsuranceOnClaimForm('claim_auto_debit', {}), false)
+  assert.equal(shouldSuppressOtherInsuranceOnClaimForm('claim_coverage_other', {}), false)
+  assert.equal(shouldSuppressOtherInsuranceOnClaimForm('claim_other_insurance_yes', {}), true)
+  assert.equal(
+    shouldSuppressOtherInsuranceOnClaimForm('odd_key', { label: '다른 보험회사 계약' }),
+    true,
+  )
+})
+
+test('shouldSuppressOtherInsuranceOnClaimForm — 라이나 doc130 참고사항 yes/no는 억제하지 않음', async () => {
+  const lina = normalizePresetFields((await loadClaimFieldPresetById('lina-life.claim_form.v1')).fields)
+  const nh = normalizePresetFields((await loadClaimFieldPresetById('nh-life.claim_form.v1')).fields)
+  const linaYes = lina.find((f) => f.fieldKey === 'claim_other_insurance_yes')
+  const nhYes = nh.find((f) => f.fieldKey === 'claim_other_insurance_yes')
+  assert.equal(
+    shouldSuppressOtherInsuranceOnClaimForm('claim_other_insurance_yes', linaYes, lina),
+    false,
+  )
+  assert.equal(shouldSuppressOtherInsuranceOnClaimForm('claim_other_insurance_yes', nhYes, nh), true)
+})
+
+test('라이나 doc130 — claim_other_insurance_yes PDF 출력값이 억제되지 않는다', async () => {
+  const fields = normalizePresetFields((await loadClaimFieldPresetById('lina-life.claim_form.v1')).fields)
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      claimData: {
+        ...sampleInput.claimData,
+        otherInsuranceYes: 'yes',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_other_insurance_yes, 'yes')
+})
+
+test('라이나 doc130 — claim_auto_insurance_yes/no PDF 출력 억제', async () => {
+  const fields = normalizePresetFields((await loadClaimFieldPresetById('lina-life.claim_form.v1')).fields)
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      claimData: {
+        ...sampleInput.claimData,
+        claimType: 'traffic',
+        autoInsuranceYes: 'yes',
+        autoInsuranceNo: 'no',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_auto_insurance_yes, '')
+  assert.equal(values.claim_auto_insurance_no, '')
+})
+
+test('DB doc116 — 심사과정 오배치 notify 채널은 PDF 출력 억제', async () => {
+  const fields = normalizePresetFields((await loadClaimFieldPresetById('db-life.claim_form.v1')).fields)
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      claimData: {
+        ...sampleInput.claimData,
+        medicalAid: 'yes',
+        notifyChannelSms: 'agree',
+        notifyChannelMail: 'agree',
+        notifyChannelEmail: 'agree',
+      },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_notify_channel_sms, '')
+  assert.equal(values.claim_notify_channel_mail, '')
+  assert.equal(values.claim_notify_channel_email, '')
+})
+
+test('DB doc116 — claim_medical_aid 좌표(의료급여 예)는 실제 입력값 유지', async () => {
+  const fields = normalizePresetFields((await loadClaimFieldPresetById('db-life.claim_form.v1')).fields)
+  const med = fields.find((f) => f.fieldKey === 'claim_medical_aid')
+  assert.ok(med?.placements?.[0])
+  assert.ok(Math.abs(Number(med.placements[0].x) - 226) <= 4)
+  assert.ok(Math.abs(Number(med.placements[0].y) - 284.6) <= 4)
+
+  const values = resolveInsuranceClaimFieldValues(
+    fields,
+    {
+      ...sampleInput,
+      claimData: { ...sampleInput.claimData, medicalAid: 'yes' },
+    },
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.claim_medical_aid, 'yes')
 })

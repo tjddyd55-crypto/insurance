@@ -4,7 +4,10 @@ import { PDFDocument } from 'pdf-lib'
 import { buildInsuranceClaimStampPayload } from './buildInsuranceClaimStampPayload.js'
 import { buildVirtualClaimRequestForPresetTest } from './claimFieldPresetVirtualRequest.js'
 import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
-import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import {
+  resolveInsuranceClaimFieldValues,
+  shouldSuppressOtherInsuranceOnClaimForm,
+} from './claimFieldValueResolver.js'
 import {
   isCheckboxPlacementChecked,
   placementCheckedValue,
@@ -17,6 +20,24 @@ const PRESET_IDS = [
   'meritz-fire.claim_form.v1',
   'meritz-fire.consent_form.v1',
 ]
+
+/** claimType !== traffic 이면 resolver 가 공란으로 두는 교통 전용 체크박스 */
+const TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS = new Set([
+  'claim_vehicle_seat',
+  'claim_vehicle_seat_other',
+  'claim_vehicle_number',
+  'claim_motorcycle',
+  'claim_motorcycle_owner',
+  'claim_auto_insurance',
+  'claim_auto_insurance_yes',
+  'claim_auto_insurance_no',
+  'claim_auto_insurer',
+  'claim_auto_manager',
+  'claim_auto_phone',
+  'claim_traffic_accident',
+  'claim_vehicle_driver',
+  'claim_vehicle_passenger',
+])
 
 function assertNonEmptyResolved(field, fullValue) {
   const textOutput = field.textOutput ?? { mode: 'text' }
@@ -48,6 +69,7 @@ for (const presetId of PRESET_IDS) {
     const request = buildVirtualClaimRequestForPresetTest({ consentAgree: 'all' }, fields)
     // 질병이면 사고일시·장소를 찍지 않으므로, 사고 필드까지 검증하려면 상해로 고정한다.
     request.claimData = { ...request.claimData, claimType: 'injury' }
+    const claimType = String(request.claimData?.claimType ?? '').trim()
 
     const resolved = resolveInsuranceClaimFieldValues(fields, request, {
       documentType,
@@ -88,6 +110,15 @@ for (const presetId of PRESET_IDS) {
         if (/^claim_type_(disease|traffic)$/.test(String(key))) {
           continue
         }
+        if (claimType !== 'traffic' && TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS.has(String(key))) {
+          continue
+        }
+        if (
+          documentType === 'claim_form' &&
+          shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)
+        ) {
+          continue
+        }
         if (placements.length > 0) {
           assert.ok(checked.length >= 1, `${key} checkbox must have at least one checked placement`)
         }
@@ -99,6 +130,15 @@ for (const presetId of PRESET_IDS) {
       }
       if (/guardian|법정대리인/.test(`${key} ${field.label ?? ''}`) && field.required !== true) {
         if (!String(resolved[key] ?? '').trim()) continue
+      }
+      if (claimType !== 'traffic' && TRAFFIC_ONLY_CLAIM_CHECKBOX_KEYS.has(String(key))) {
+        continue
+      }
+      if (
+        documentType === 'claim_form' &&
+        shouldSuppressOtherInsuranceOnClaimForm(key, field, fields)
+      ) {
+        continue
       }
       assertNonEmptyResolved(field, resolved[key])
     }
