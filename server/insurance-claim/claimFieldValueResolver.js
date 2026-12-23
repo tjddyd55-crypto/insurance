@@ -1191,6 +1191,27 @@ function applyConsentFormTextBlanking(fieldKey, fieldType, mapping, resolvedValu
   return ''
 }
 
+/**
+ * 동의서 3페이지 «대리인(위임수익자) 성명» — 서명 역할(delegate)과 동일 출처.
+ * @param {object} input
+ */
+function resolveConsentSignatoryName3(input) {
+  const caseCommon = input._caseCommon
+  if (caseCommon != null && typeof caseCommon === 'object') {
+    const claimantName = valueByKey(caseCommon.claimant ?? {}, 'name')
+    if (text(claimantName)) {
+      return claimantName
+    }
+    return valueByKey(input.claimantSnapshot ?? {}, 'name')
+  }
+  const delegatePerson = input.delegateSnapshot ?? input.claimData?.delegate ?? {}
+  const fromDelegate = valueByKey(delegatePerson, 'name')
+  if (text(fromDelegate)) {
+    return fromDelegate
+  }
+  return valueByKey(input.claimantSnapshot ?? {}, 'name')
+}
+
 function resolveConsentFormFieldValues(fields, input, consentTarget) {
   const insured = input.insuredSnapshot ?? {}
   const contractor =
@@ -1234,9 +1255,7 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
     }
 
     if (/_signatory_name_3$/.test(key)) {
-      const delegatePerson =
-        input.delegateSnapshot ?? input.claimData?.delegate ?? input.guardianSnapshot ?? {}
-      out[key] = valueByKey(delegatePerson, 'name')
+      out[key] = resolveConsentSignatoryName3(input)
       continue
     }
 
