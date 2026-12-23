@@ -15,6 +15,11 @@ import {
   type GaDelegateRow,
 } from '../../auth/authApi'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
+import {
+  DELEGATE_PASSWORD_HINT,
+  getDelegatePasswordResetValidationError,
+  getDelegatePasswordValidationError,
+} from '../delegatePasswordRule'
 
 const STATUS_META: Record<string, { label: string; fg: string; bg: string }> = {
   ACTIVE: {
@@ -144,6 +149,11 @@ export default function GaDelegateManagementPage({
       setCreateErr('GA를 선택하세요.')
       return
     }
+    const createPasswordErr = getDelegatePasswordValidationError(createPassword)
+    if (createPasswordErr) {
+      setCreateErr(createPasswordErr)
+      return
+    }
     setCreateErr('')
     setCreateBusy(true)
     try {
@@ -196,6 +206,11 @@ export default function GaDelegateManagementPage({
   const submitEdit = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing || !token?.trim()) {
+      return
+    }
+    const editPasswordErr = getDelegatePasswordResetValidationError(editPassword)
+    if (editPasswordErr) {
+      setEditErr(editPasswordErr)
       return
     }
     setEditErr('')
@@ -446,7 +461,7 @@ export default function GaDelegateManagementPage({
                 autoComplete="off"
               />
             </FieldWrapper>
-            <FieldWrapper label="비밀번호" className="admin-modal-field">
+            <FieldWrapper label="비밀번호" className="admin-modal-field" helperText={DELEGATE_PASSWORD_HINT}>
               <FormInput
                 className="admin-form-input"
                 type="text"
@@ -455,6 +470,7 @@ export default function GaDelegateManagementPage({
                 required
                 disabled={createBusy}
                 autoComplete="off"
+                placeholder={DELEGATE_PASSWORD_HINT}
               />
             </FieldWrapper>
             <FieldWrapper label="이름 (표시용, 선택)" className="admin-modal-field">
@@ -510,7 +526,7 @@ export default function GaDelegateManagementPage({
                 autoComplete="off"
               />
             </FieldWrapper>
-            <FieldWrapper label="비밀번호" className="admin-modal-field">
+            <FieldWrapper label="비밀번호" className="admin-modal-field" helperText={DELEGATE_PASSWORD_HINT}>
               <FormInput
                 className="admin-form-input"
                 type="text"
@@ -518,7 +534,7 @@ export default function GaDelegateManagementPage({
                 onChange={(e) => setEditPassword(e.target.value)}
                 disabled={editBusy}
                 autoComplete="off"
-                placeholder="비워 두면 유지"
+                placeholder={`비워 두면 유지 · ${DELEGATE_PASSWORD_HINT}`}
               />
             </FieldWrapper>
             <FieldWrapper label="상태" className="admin-modal-field">

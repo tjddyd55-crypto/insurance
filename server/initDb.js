@@ -1372,6 +1372,14 @@ export async function initDb() {
   `)
 
   await pool.query(`
+    UPDATE users
+    SET delegate_password_plaintext = NULL
+    WHERE delegate_password_plaintext IS NOT NULL
+      AND password_hash IS NOT NULL
+      AND TRIM(password_hash) <> ''
+  `)
+
+  await pool.query(`
     UPDATE users u
     SET ga_id = g.id
     FROM ga_companies g
@@ -2997,6 +3005,14 @@ export async function initDb() {
   `)
 
   await pool.query(`
+    UPDATE insurer_managers
+    SET password_plaintext = NULL
+    WHERE password_plaintext IS NOT NULL
+      AND password_hash IS NOT NULL
+      AND TRIM(password_hash) <> ''
+  `)
+
+  await pool.query(`
     ALTER TABLE insurer_managers
     ADD COLUMN IF NOT EXISTS company_id INTEGER REFERENCES insurance_company_master(id)
   `)
@@ -3035,6 +3051,13 @@ export async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
+  `)
+  await pool.query(`
+    UPDATE loss_adjusters
+    SET password_plaintext = NULL
+    WHERE password_plaintext IS NOT NULL
+      AND password_hash IS NOT NULL
+      AND TRIM(password_hash) <> ''
   `)
   await pool.query(`
     ALTER TABLE loss_adjusters

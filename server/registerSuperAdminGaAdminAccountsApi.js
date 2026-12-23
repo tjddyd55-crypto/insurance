@@ -1,4 +1,5 @@
 import { parseGaId } from './lib/parseGaId.js'
+import { validateDelegatePassword } from './lib/delegatePasswordRule.js'
 import { normalizeRbacRole } from './lib/rbacScope.js'
 import { safeQuery } from './utils/dbSafeQuery.js'
 
@@ -84,7 +85,6 @@ export function registerSuperAdminGaAdminAccountsApi(apiRouter, ctx) {
     handleDbError,
     systemQuery,
     bcrypt,
-    validateCredentials,
     isUsernameTakenGlobally,
     parseEntityStatus,
     tryCreateGaDelegateFromRequest,
@@ -253,9 +253,9 @@ export function registerSuperAdminGaAdminAccountsApi(apiRouter, ctx) {
       if (Object.prototype.hasOwnProperty.call(body, 'password')) {
         const p = body.password
         if (typeof p === 'string' && p.trim() !== '') {
-          const validationMessage = validateCredentials(cur.username, p)
-          if (validationMessage) {
-            res.status(400).json({ message: validationMessage })
+          const passwordMessage = validateDelegatePassword(p)
+          if (passwordMessage) {
+            res.status(400).json({ message: passwordMessage })
             return
           }
           passwordUpdate = p
