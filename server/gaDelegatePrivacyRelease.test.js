@@ -49,7 +49,19 @@ describe('gaDelegate password plaintext security (t1018)', () => {
     assert.match(indexSrc, /delegate_password_plaintext\s*=\s*NULL/)
   })
 
-  it('release does not bulk change existing records during startup', () => {
-    assert.doesNotMatch(readServer('initDb.js'), /UPDATE users SET delegate_password_plaintext = NULL WHERE delegate_password_plaintext IS NOT NULL/)
+  it('initDb contains hash-guarded plaintext cleanup UPDATEs for legacy columns', () => {
+    const initDb = readServer('initDb.js')
+    assert.match(
+      initDb,
+      /UPDATE users\s+SET delegate_password_plaintext = NULL\s+WHERE delegate_password_plaintext IS NOT NULL\s+AND password_hash IS NOT NULL/,
+    )
+    assert.match(
+      initDb,
+      /UPDATE insurer_managers\s+SET password_plaintext = NULL\s+WHERE password_plaintext IS NOT NULL\s+AND password_hash IS NOT NULL/,
+    )
+    assert.match(
+      initDb,
+      /UPDATE loss_adjusters\s+SET password_plaintext = NULL\s+WHERE password_plaintext IS NOT NULL\s+AND password_hash IS NOT NULL/,
+    )
   })
 })
