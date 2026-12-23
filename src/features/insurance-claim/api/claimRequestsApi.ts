@@ -39,6 +39,8 @@ export type ClaimRequestDraft = {
   insuranceCompanyId: number
   insuranceCompanyName?: string | null
   status: string
+  faxStatus?: string | null
+  caseEditable?: boolean
   insuredSnapshot: Record<string, string>
   contractorSnapshot: Record<string, string> | null
   contractorSameAsInsured: boolean

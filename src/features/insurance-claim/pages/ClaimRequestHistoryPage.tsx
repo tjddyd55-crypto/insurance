@@ -1,7 +1,6 @@
 import { FormDialog } from '../../../components/dialog'
-import FaxPanel from '../components/FaxPanel'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../../../lib/apiClient'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
@@ -11,9 +10,18 @@ import {
   listClaimRequests,
   type ClaimRequestDraft,
 } from '../api/claimRequestsApi'
-import { deleteClaimCase, reclaimClaimCase, reclaimLegacyRequestAsCase } from '../api/claimCasesApi'
+import { deleteClaimCase } from '../api/claimCasesApi'
 import ClaimPageShell from '../components/ClaimPageShell'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
+import {
+  CLAIM_HISTORY_STATE_LABELS,
+  claimHistoryAction,
+  claimHistoryHasFinalPdf,
+  claimHistoryPrimaryHref,
+  claimHistoryStateBadgeClass,
+  deriveClaimHistoryState,
+  type ClaimHistoryState,
+} from '../utils/claimHistoryStatus'
 import '../insurance-claim-form.css'
 
 type DeleteTarget = { id: number; caseId?: number | null; canDelete?: boolean }
@@ -30,22 +38,22 @@ type UnassignedCompanyDraft = {
   attachmentCount: number
 }
 
+type GroupedClaimCase = {
+  key: string
+  primary: ClaimRequestDraft
+  requestRows: ClaimRequestDraft[]
+  requestStatuses: string[]
+  requestFaxStatuses: (string | null | undefined)[]
+  companies: string[]
+  caseEditable?: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 const CLAIM_TYPE_LABELS: Record<string, string> = {
   disease: '질병',
   injury: '상해',
   traffic: '교통사고',
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  draft: '작성 중',
-  signature_pending: '서명 대기',
-  ready: '작성 완료',
-  generated: 'PDF 생성 완료',
-  completed: '완료',
-  failed: '실패',
-  downloaded: 'PDF 다운로드',
-  fax_ready: 'PDF 생성 완료',
-  fax_sent: 'PDF 생성 완료',
 }
 
 function formatClaimType(raw: string | undefined): string {
@@ -53,32 +61,52 @@ function formatClaimType(raw: string | undefined): string {
   return CLAIM_TYPE_LABELS[key] ?? (key || '—')
 }
 
-function formatStatus(status: string): string {
-  return STATUS_LABELS[status] ?? status
-}
-
-function statusBadgeClass(status: string): string {
-  if (status === 'draft') {
-    return 'insurance-claim-history__badge insurance-claim-history__badge--draft'
+function groupClaimRows(rows: ClaimRequestDraft[]): GroupedClaimCase[] {
+  const map = new Map<string, GroupedClaimCase>()
+  for (const row of rows) {
+    const key = row.caseId != null ? `case-${row.caseId}` : `request-${row.id}`
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        primary: row,
+        requestRows: [],
+        requestStatuses: [],
+        requestFaxStatuses: [],
+        companies: [],
+        caseEditable: row.caseEditable,
+        createdAt: row.createdAt ?? '',
+        updatedAt: row.updatedAt || row.createdAt || '',
+      })
+    }
+    const grouped = map.get(key)!
+    grouped.requestRows.push(row)
+    const companyLabel =
+      row.insuranceCompanyName?.trim() ||
+      (row.insuranceCompanyId != null ? String(row.insuranceCompanyId) : '')
+    if (companyLabel && !grouped.companies.includes(companyLabel)) {
+      grouped.companies.push(companyLabel)
+    }
+    grouped.requestStatuses.push(row.status)
+    grouped.requestFaxStatuses.push(row.faxStatus)
+    const updatedAt = row.updatedAt || row.createdAt || ''
+    if (updatedAt.localeCompare(grouped.updatedAt) > 0) {
+      grouped.updatedAt = updatedAt
+    }
+    const createdAt = row.createdAt ?? ''
+    if (createdAt && (!grouped.createdAt || createdAt.localeCompare(grouped.createdAt) < 0)) {
+      grouped.createdAt = createdAt
+    }
   }
-  if (status === 'generated' || status === 'completed') {
-    return 'insurance-claim-history__badge insurance-claim-history__badge--generated'
-  }
-  if (status === 'failed') {
-    return 'insurance-claim-history__badge insurance-claim-history__badge--failed'
-  }
-  return 'insurance-claim-history__badge'
+  return [...map.values()]
 }
 
 export default function ClaimRequestHistoryPage() {
   const { token } = useAuth()
-  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const draftOnly = searchParams.get('status') === 'draft'
   const [rows, setRows] = useState<ClaimRequestDraft[]>([])
   const [drafts, setDrafts] = useState<UnassignedCompanyDraft[]>([])
   const [message, setMessage] = useState('')
-  const [busyId, setBusyId] = useState<number | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
 
@@ -104,26 +132,6 @@ export default function ClaimRequestHistoryPage() {
   useEffect(() => {
     void load()
   }, [load])
-
-  const reclaim = async (row: ClaimRequestDraft) => {
-    if (!token) {
-      return
-    }
-    setBusyId(row.id)
-    try {
-      if (row.caseId != null) {
-        const { case: created } = await reclaimClaimCase(token, row.caseId)
-        navigate(`/insurance-claim/cases/${created.id}`)
-        return
-      }
-      const { case: created } = await reclaimLegacyRequestAsCase(token, row.id)
-      navigate(`/insurance-claim/cases/${created.id}`)
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : '다시 청구하기에 실패했습니다.')
-    } finally {
-      setBusyId(null)
-    }
-  }
 
   const download = async (id: number) => {
     if (!token) {
@@ -162,57 +170,74 @@ export default function ClaimRequestHistoryPage() {
     <FormButton variant="danger" size="sm" onClick={() => setTarget(row)}>삭제</FormButton>
   )
 
-  const renderRowActions = (row: ClaimRequestDraft, actionClassName: string) => {
-    const inProgress = ['draft', 'signature_pending', 'ready'].includes(row.status)
-    if (inProgress) {
-      return <div className={actionClassName}>
-        <Link className="button button--secondary" to={row.caseId != null
-          ? `/insurance-claim/cases/${row.caseId}` : `/insurance-claim/requests/${row.id}`}>
-          이어서 작성
-        </Link>
-        {deleteButton(row)}
-      </div>
+  const resolveHistoryState = (group: {
+    requestStatuses: string[]
+    requestFaxStatuses: (string | null | undefined)[]
+    caseEditable?: boolean
+    caseStatus?: string
+    caseId?: number | null
+  }): ClaimHistoryState => deriveClaimHistoryState({
+    statuses: group.requestStatuses,
+    faxStatuses: group.requestFaxStatuses,
+    caseEditable: group.caseId != null ? group.caseEditable : undefined,
+    caseStatus: group.caseStatus,
+  })
+
+  const renderGroupedActions = (group: GroupedClaimCase, actionClassName: string) => {
+    const row = group.primary
+    const state = resolveHistoryState({ ...group, caseId: row.caseId })
+    const hasFinalPdf = claimHistoryHasFinalPdf(group.requestStatuses)
+    const action = claimHistoryAction(state, { hasFinalPdf })
+    const primaryHref = claimHistoryPrimaryHref(action.target, row)
+    const downloadRow = group.requestRows.find((requestRow) =>
+      claimHistoryHasFinalPdf([requestRow.status]),
+    )
+    const downloadId = downloadRow?.id ?? row.id
+
+    if (state === 'writing') {
+      return (
+        <div className={actionClassName}>
+          <Link className="button button--secondary" to={primaryHref}>
+            {action.label}
+          </Link>
+          {deleteButton({ id: row.id, caseId: row.caseId, canDelete: row.canDelete })}
+        </div>
+      )
     }
+
     return (
-    <div className={actionClassName}>
-      {token && row.caseId && <FaxPanel summary key={row.caseId} token={token} id={row.caseId} />}
-      {row.customerId != null ? (
-        <Link className="button button--secondary" to={`/insurance-claim/customers/${row.customerId}`}>
-          고객 청구 관리
+      <div className={actionClassName}>
+        <Link className="button button--secondary" to={primaryHref}>
+          {action.label}
         </Link>
-      ) : null}
-      <Link
-        className="button button--secondary"
-        to={
-          row.caseId != null
-            ? `/insurance-claim/cases/${row.caseId}/detail`
-            : `/insurance-claim/requests/${row.id}`
-        }
-      >
-        상세
-      </Link>
-      <FormButton
-        htmlType="button"
-        variant="secondary"
-        size="sm"
-        disabled={busyId === row.id}
-        onClick={() => void reclaim(row)}
-      >
-        다시 청구하기
-      </FormButton>
-      {row.status !== 'draft' ? (
-        <FormButton
-          htmlType="button"
-          variant="secondary"
-          size="sm"
-          disabled={downloadingId === row.id}
-          onClick={() => void download(row.id)}
+        {row.customerId != null ? (
+          <Link className="button button--secondary" to={`/insurance-claim/customers/${row.customerId}`}>
+            고객 청구 관리
+          </Link>
+        ) : null}
+        <Link
+          className="button button--secondary"
+          to={
+            row.caseId != null
+              ? `/insurance-claim/cases/${row.caseId}/detail`
+              : `/insurance-claim/requests/${row.id}`
+          }
         >
-          {downloadingId === row.id ? '다운로드 중…' : '다운로드'}
-        </FormButton>
-      ) : null}
-      {deleteButton(row)}
-    </div>
+          상세
+        </Link>
+        {hasFinalPdf ? (
+          <FormButton
+            htmlType="button"
+            variant="secondary"
+            size="sm"
+            disabled={downloadingId === downloadId}
+            onClick={() => void download(downloadId)}
+          >
+            {downloadingId === downloadId ? '다운로드 중…' : '다운로드'}
+          </FormButton>
+        ) : null}
+        {deleteButton({ id: row.id, caseId: row.caseId, canDelete: row.canDelete })}
+      </div>
     )
   }
 
@@ -235,27 +260,79 @@ export default function ClaimRequestHistoryPage() {
     () => (draftOnly ? drafts.filter((draft) => draft.status === 'draft') : drafts),
     [draftOnly, drafts],
   )
+  const groupedCases = useMemo(
+    () => groupClaimRows(listRows),
+    [listRows],
+  )
   const assignedCases = new Set(listRows.map(row => row.caseId))
+
   const entries = [
-    ...listRows.map(row => ({
-      key: `request-${row.id}`, customer: renderInsuredName(row), company: row.insuranceCompanyName ?? row.insuranceCompanyId,
-      type: row.claimData?.claimType, summary: row.claimData?.claimDescription || row.claimData?.description,
-      count: (row.selectedCustomerAttachmentIds?.length ?? 0) + (row.additionalAttachmentMetadata?.length ?? 0),
-      status: row.status, createdAt: row.createdAt, updatedAt: row.updatedAt || row.createdAt,
-      actions: (className: string) => renderRowActions(row, className),
-    })),
-    ...listDrafts.filter(draft => !assignedCases.has(draft.id)).map(draft => ({
-      key: `case-${draft.id}`, customer: draft.customerName, company: '미선택', type: draft.claimType ?? undefined,
-      summary: draft.summary, count: draft.attachmentCount, status: draft.status,
-      createdAt: draft.createdAt, updatedAt: draft.updatedAt,
-      actions: (className: string) => <div className={className}><Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>이어서 작성</Link>{deleteButton({ ...draft, caseId: draft.id })}</div>,
-    })),
+    ...groupedCases.map((group) => {
+      const row = group.primary
+      const state = resolveHistoryState({
+        ...group,
+        caseId: row.caseId,
+      })
+      const attachmentCount = group.requestRows.reduce(
+        (sum, requestRow) =>
+          sum
+          + (requestRow.selectedCustomerAttachmentIds?.length ?? 0)
+          + (requestRow.additionalAttachmentMetadata?.length ?? 0),
+        0,
+      )
+      return {
+        key: group.key,
+        customer: renderInsuredName(row),
+        company: group.companies.join(' · ') || '—',
+        type: row.claimData?.claimType,
+        summary: row.claimData?.claimDescription || row.claimData?.description,
+        count: attachmentCount,
+        historyState: state,
+        createdAt: group.createdAt,
+        updatedAt: group.updatedAt,
+        actions: (className: string) => renderGroupedActions(group, className),
+      }
+    }),
+    ...listDrafts.filter(draft => !assignedCases.has(draft.id)).map(draft => {
+      const state = resolveHistoryState({
+        requestStatuses: [],
+        requestFaxStatuses: [],
+        caseStatus: draft.status,
+      })
+      return {
+        key: `case-${draft.id}`,
+        customer: draft.customerName,
+        company: '미선택',
+        type: draft.claimType ?? undefined,
+        summary: draft.summary,
+        count: draft.attachmentCount,
+        historyState: state,
+        createdAt: draft.createdAt,
+        updatedAt: draft.updatedAt,
+        actions: (className: string) => (
+          <div className={className}>
+            <Link className="button button--secondary" to={`/insurance-claim/cases/${draft.id}`}>
+              이어서 작성
+            </Link>
+            {deleteButton({ ...draft, caseId: draft.id })}
+          </div>
+        ),
+      }
+    }),
   ].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+
   const columns = ['고객명', '보험회사', '청구유형', '청구 요약', '첨부', '상태', '작성일', '최종 수정일']
   const values = (entry: typeof entries[number]) => [
-    entry.customer, entry.company, formatClaimType(entry.type), entry.summary || '—', `${entry.count}개`,
-    <span className={statusBadgeClass(entry.status)}>{formatStatus(entry.status)}</span>,
-    formatKstDateDisplay(entry.createdAt, '—'), formatKstDateDisplay(entry.updatedAt, '—'),
+    entry.customer,
+    entry.company,
+    formatClaimType(entry.type),
+    entry.summary || '—',
+    `${entry.count}개`,
+    <span key={entry.key} className={claimHistoryStateBadgeClass(entry.historyState)}>
+      {CLAIM_HISTORY_STATE_LABELS[entry.historyState]}
+    </span>,
+    formatKstDateDisplay(entry.createdAt, '—'),
+    formatKstDateDisplay(entry.updatedAt, '—'),
   ]
 
   return (
@@ -280,7 +357,7 @@ export default function ClaimRequestHistoryPage() {
                   {values(entry).map((value, index) => <td key={columns[index]}>
                     {index < 2 || index === 3 ? <div
                       className={index === 3 ? 'insurance-claim-history__summary-cell' : 'insurance-claim-history__single-line'}
-                      title={index === 3 ? entry.summary : index === 1 ? String(value) : undefined}>{value}</div> : value}
+                      title={index === 3 ? String(entry.summary ?? '') : index === 1 ? String(entry.company) : undefined}>{value}</div> : value}
                   </td>)}
                   <td>{entry.actions('insurance-claim-history__actions')}</td>
                 </tr>
