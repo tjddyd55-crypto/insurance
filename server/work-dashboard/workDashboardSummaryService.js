@@ -296,7 +296,8 @@ async function loadScheduleToday(pool, scope, req, today, listLimit) {
     gaId: scope.gaId,
     fromYmd: today,
     toYmd: today,
-    sources: ['google', 'onefc_todo', 'customer_alert', 'car_expiry', 'insurance_age'],
+    // 홈 오늘의 일정에서는 상령일 제외(자동차 만기·알림일은 유지)
+    sources: ['google', 'onefc_todo', 'customer_alert', 'car_expiry'],
     viewer: req.user ?? {},
     todayYmd: today,
   })
