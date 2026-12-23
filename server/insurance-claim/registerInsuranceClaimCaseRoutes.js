@@ -1,7 +1,7 @@
 import {registerFax} from '../fax/routes.js'
 import multer from 'multer'
 import { createHash, randomUUID } from 'node:crypto'
-import { normalizeUploadedFileName } from '../../shared/ai-assistant/customer-import/filenameEncoding.js'
+import { normalizeMultipartClaimAttachmentName } from './claimAttachmentFilename.js'
 import { buildClaimCaseScopeWhere } from './claimRequestAccessScope.js'
 import { validateClaimCaseAttachmentBytes, isHeicMime } from './claimCaseAttachmentValidation.js'
 import { resolveAttachmentPageCount } from './claimCaseAttachmentUtils.js'
@@ -592,6 +592,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         const userId = resolveClaimStorageUserId(req, current)
         if (!userId) return res.status(500).json({ message: '첨부 파일 저장 사용자 정보를 확인할 수 없습니다.' })
 
+        const filenameEncoding = req.get('X-ONEFC-Filename-Encoding')
         const duplicates = []
         const accepted = []
         for (const file of files) {
@@ -603,11 +604,12 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           if (!validated.ok) return res.status(400).json({ message: validated.message })
           const sha256 = createHash('sha256').update(buffer).digest('hex')
           const dup = findDuplicateAttachment(current.attachments, { sha256 })
+          const normalizedName = normalizeMultipartClaimAttachmentName(file.originalname, filenameEncoding)
           if (dup) {
-            duplicates.push(normalizeUploadedFileName(file.originalname) || 'file')
+            duplicates.push(normalizedName || 'file')
             continue
           }
-          const fileName = normalizeUploadedFileName(file.originalname) || 'attachment'
+          const fileName = normalizedName || 'attachment'
           const storageKey = buildInsuranceClaimCaseAttachmentKey({ userId, caseId, fileName })
           const pageCount = await resolveAttachmentPageCount(buffer, validated.contentType)
           await putClaimRequestAttachmentObject(storageKey, buffer, validated.contentType)
