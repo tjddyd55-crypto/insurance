@@ -1735,8 +1735,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 128.5,
-          "y": 524.5,
+          "x": 125,
+          "y": 522.79,
           "width": 8,
           "height": 8,
           "fontSize": 9,
@@ -1762,8 +1762,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 128.5,
-          "y": 509.5,
+          "x": 125,
+          "y": 506.79,
           "width": 8,
           "height": 8,
           "fontSize": 9,
@@ -1789,8 +1789,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 128.5,
-          "y": 494.5,
+          "x": 125,
+          "y": 490.79,
           "width": 8,
           "height": 8,
           "fontSize": 9,
@@ -1817,9 +1817,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 272,
+          "x": 274.65,
           "y": 526.5,
-          "width": 120,
+          "width": 114.7,
           "height": 12,
           "fontSize": 8.5,
           "align": "left"
@@ -1841,9 +1841,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 266,
+          "x": 268,
           "y": 511.5,
-          "width": 96,
+          "width": 92,
           "height": 12,
           "fontSize": 8,
           "align": "left"
@@ -1865,9 +1865,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 399.5,
+          "x": 401.65,
           "y": 511.5,
-          "width": 95,
+          "width": 90.7,
           "height": 12,
           "fontSize": 8,
           "align": "left"
@@ -1889,9 +1889,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 250.5,
+          "x": 252.5,
           "y": 496.5,
-          "width": 65,
+          "width": 61,
           "height": 12,
           "fontSize": 7.5,
           "align": "left"
@@ -1913,9 +1913,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 350.5,
+          "x": 352.6,
           "y": 496.5,
-          "width": 65,
+          "width": 60.8,
           "height": 12,
           "fontSize": 7.5,
           "align": "left"
@@ -1937,9 +1937,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 442,
+          "x": 444.25,
           "y": 496.5,
-          "width": 58,
+          "width": 53.5,
           "height": 12,
           "fontSize": 7.5,
           "align": "left"

@@ -1533,9 +1533,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 399,
+          "x": 399.75,
           "y": 433.5,
-          "width": 126,
+          "width": 124.5,
           "height": 11,
           "fontSize": 8.5,
           "align": "left"

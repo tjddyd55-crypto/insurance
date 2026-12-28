@@ -1645,9 +1645,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 497.5,
+          "x": 500.95,
           "y": 546,
-          "width": 95,
+          "width": 88.1,
           "height": 12,
           "fontSize": 8.5,
           "align": "left"
@@ -1669,9 +1669,9 @@
           "page": 0,
           "checkboxStyle": "check",
           "positionAnchor": "center",
-          "x": 500.5,
+          "x": 505.35,
           "y": 535,
-          "width": 85,
+          "width": 75.3,
           "height": 12,
           "fontSize": 8.5,
           "align": "left"
