@@ -559,9 +559,9 @@
       "placements": [
         {
           "page": 0,
-          "x": 398.6,
+          "x": 475,
           "y": 429.83,
-          "width": 25.8,
+          "width": 110,
           "height": 12.9,
           "fontSize": 8,
           "align": "left",
@@ -1366,7 +1366,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 80,
+          "x": 116,
           "y": 127.6,
           "width": 56,
           "height": 14,

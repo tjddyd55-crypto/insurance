@@ -604,9 +604,9 @@
       "placements": [
         {
           "page": 2,
-          "x": 150,
+          "x": 174,
           "y": 184,
-          "width": 78,
+          "width": 56,
           "height": 23,
           "fontSize": 9,
           "align": "left",
@@ -627,9 +627,9 @@
       "placements": [
         {
           "page": 2,
-          "x": 150,
+          "x": 174,
           "y": 87,
-          "width": 78,
+          "width": 56,
           "height": 23,
           "fontSize": 9,
           "align": "left",
