@@ -18,6 +18,7 @@ import {
 } from './checkboxStampLogic.js'
 import { resolvePlacementStampText } from './resolvePlacementStampText.js'
 import { computeSignatureDrawRect } from './signatureLayout.js'
+import { prepareSignaturePngForStamp } from './signatureImagePrep.js'
 
 /** @typedef {import('../schema/fieldSpec.js').FieldSpec} FieldSpec */
 /** @typedef {FieldSpec['placements'][number]} Placement */
@@ -205,9 +206,10 @@ function fieldNeedsEmbeddedFont(field, values) {
 }
 
 async function stampSignatureField(pdfDoc, pages, field, pngBytes) {
+  const preparedPng = await prepareSignaturePngForStamp(pngBytes)
   let image
   try {
-    image = await pdfDoc.embedPng(pngBytes)
+    image = await pdfDoc.embedPng(preparedPng)
   } catch {
     return
   }

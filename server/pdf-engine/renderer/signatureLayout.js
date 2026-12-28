@@ -1,6 +1,8 @@
 import { resolvePlacementBox } from './pdfTextLayout.js'
 
 const SIGNATURE_BOX_SCALE = 0.35
+/** 박스 대비 서명 이미지가 들어가는 안쪽 영역 비율(가로·세로 각 동일). */
+export const SIGNATURE_INNER_BOX_RATIO = 0.92
 
 /**
  * 서명 이미지가 그려질 사각형(박스 + 종횡비 유지 스케일)을 계산한다.
@@ -10,7 +12,7 @@ const SIGNATURE_BOX_SCALE = 0.35
  * `positionAnchor === 'center'` 이면 placement.x/y 는 그 박스의 중심이다.
  *
  * 박스 안 배치 규칙:
- * - 가로·세로 모두 박스 중앙(종횡비 유지, 박스 밖으로 나가지 않음).
+ * - 가로·세로 각 {@link SIGNATURE_INNER_BOX_RATIO}(기본 92%) 안쪽 영역에 맞추고, 배치는 전체 박스 기준 중앙(종횡비 유지).
  * - `placement.align` 은 무시한다. (서명 필드는 편집기 기본값 align='left' 가 저장되며,
  *   이를 적용하면 기존 서명 배치가 가로로 밀린다.)
  *
@@ -31,7 +33,9 @@ export function computeSignatureDrawRect(placement, iw, ih) {
     height: boxHeight,
   })
 
-  const scale = Math.min(boxWidth / iw, boxHeight / ih)
+  const innerWidth = boxWidth * SIGNATURE_INNER_BOX_RATIO
+  const innerHeight = boxHeight * SIGNATURE_INNER_BOX_RATIO
+  const scale = Math.min(innerWidth / iw, innerHeight / ih)
   const width = iw * scale
   const height = ih * scale
   const x = box.left + (boxWidth - width) / 2
