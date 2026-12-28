@@ -1044,7 +1044,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 164.0,
+          "x": 164,
           "y": 692.4,
           "width": 7,
           "height": 6.5,
@@ -1377,7 +1377,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 358,
+          "x": 346,
           "y": 154,
           "width": 44,
           "height": 14,
@@ -1427,7 +1427,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 542,
+          "x": 530,
           "y": 154,
           "width": 44,
           "height": 14,

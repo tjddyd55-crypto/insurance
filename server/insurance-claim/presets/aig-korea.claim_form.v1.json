@@ -834,9 +834,9 @@
         {
           "page": 0,
           "x": 108,
-          "y": 450,
+          "y": 469,
           "width": 186,
-          "height": 28,
+          "height": 15,
           "fontSize": 9,
           "align": "left",
           "checkboxStyle": "check",
