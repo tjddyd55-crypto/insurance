@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PDFDocument } from 'pdf-lib'
-import { computeSignatureDrawRect } from './signatureLayout.js'
+import { computeSignatureDrawRect, SIGNATURE_INNER_BOX_RATIO } from './signatureLayout.js'
 import { stampPdf } from './stampPdf.js'
 import { normalizeFieldSpecList } from '../schema/fieldSpec.js'
 
@@ -26,7 +26,9 @@ test('legacy anchor: x,y 는 박스 좌하단', () => {
   assert.equal(r.boxBottom, 200)
   assert.equal(r.boxWidth, 50)
   assert.equal(r.boxHeight, 40)
-  const scale = Math.min(50 / 100, 40 / 100)
+  const innerW = 50 * SIGNATURE_INNER_BOX_RATIO
+  const innerH = 40 * SIGNATURE_INNER_BOX_RATIO
+  const scale = Math.min(innerW / 100, innerH / 100)
   assert.equal(r.width, 100 * scale)
   assert.equal(r.height, 100 * scale)
   assert.equal(r.x, 100 + (50 - r.width) / 2)
@@ -55,8 +57,10 @@ test('wide image: 종횡비 유지, 박스 안에 맞춤(낮은 칸이 한계)',
     200,
     50,
   )
-  assert.equal(r.height, 20)
-  assert.equal(r.width, 80)
+  const innerH = 20 * SIGNATURE_INNER_BOX_RATIO
+  const scale = innerH / 50
+  assert.equal(r.height, 50 * scale)
+  assert.equal(r.width, 200 * scale)
   assert.ok(r.width <= 100)
   assert.ok(r.height <= 20)
 })
@@ -67,8 +71,11 @@ test('tall image: 종횡비 유지, 너비에 맞춤', () => {
     50,
     200,
   )
-  assert.equal(r.width, 25)
-  assert.equal(r.height, 100)
+  const innerW = 40 * SIGNATURE_INNER_BOX_RATIO
+  const innerH = 100 * SIGNATURE_INNER_BOX_RATIO
+  const scale = Math.min(innerW / 50, innerH / 200)
+  assert.equal(r.width, 50 * scale)
+  assert.equal(r.height, 200 * scale)
   assert.ok(r.width <= 40)
   assert.ok(r.height <= 100)
 })
@@ -135,14 +142,16 @@ test('integration: center-anchored stamp — helper 좌표와 pdf-lib embed 크�
       placements: [placement],
     },
   ])
-  const embedded = await (await PDFDocument.create()).embedPng(png)
+  const { prepareSignaturePngForStamp } = await import('./signatureImagePrep.js')
+  const prepared = await prepareSignaturePngForStamp(png)
+  const embedded = await (await PDFDocument.create()).embedPng(prepared)
   const expected = computeSignatureDrawRect(placement, embedded.width, embedded.height)
   const out = await stampPdf(template, fields, {}, { sig: png })
   assert.ok(out.byteLength > template.byteLength)
   const reloaded = await PDFDocument.load(out)
   assert.equal(reloaded.getPageCount(), 1)
-  assert.equal(expected.width, 40)
-  assert.equal(expected.height, 32)
+  assert.ok(expected.width <= 40 * SIGNATURE_INNER_BOX_RATIO + 1e-6)
+  assert.ok(expected.height <= 32 * SIGNATURE_INNER_BOX_RATIO + 1e-6)
   assert.ok(Math.abs(expected.x + expected.width / 2 - placement.x) < 1e-6)
   assert.ok(Math.abs(expected.y + expected.height / 2 - placement.y) < 1e-6)
 })
@@ -163,7 +172,9 @@ test('integration: legacy anchor stamp — 박스 좌하단 기준', async () =>
       placements: [placement],
     },
   ])
-  const embedded = await (await PDFDocument.create()).embedPng(png)
+  const { prepareSignaturePngForStamp } = await import('./signatureImagePrep.js')
+  const prepared = await prepareSignaturePngForStamp(png)
+  const embedded = await (await PDFDocument.create()).embedPng(prepared)
   const expected = computeSignatureDrawRect(placement, embedded.width, embedded.height)
   assert.equal(expected.boxLeft, 50)
   assert.equal(expected.boxBottom, 60)
