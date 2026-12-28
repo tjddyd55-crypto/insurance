@@ -1669,6 +1669,26 @@
   margin-top: 10px;
 }
 
+.claim-case-step--info .claim-case-info__subsection {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+}
+
+.claim-case-step--info .claim-case-info__subsection-title {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.claim-case-info__notify-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .claim-case-step--info .claim-case-info__claim-type-btn {
   flex: 1 1 0;
   min-width: 0;

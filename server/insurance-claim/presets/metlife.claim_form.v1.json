@@ -1439,6 +1439,132 @@
           "positionAnchor": "center"
         }
       ]
+    },
+    {
+      "fieldKey": "claim_resident_id_issue_date",
+      "label": "주민등록증 발급일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 32,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 305,
+          "y": 449,
+          "width": 55,
+          "height": 12,
+          "fontSize": 8.5,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 384,
+          "y": 449,
+          "width": 30,
+          "height": 12,
+          "fontSize": 8.5,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 458,
+          "y": 449,
+          "width": 30,
+          "height": 12,
+          "fontSize": 8.5,
+          "datePart": "day"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
+    },
+    {
+      "fieldKey": "claim_driver_license_issue_date",
+      "label": "운전면허증 발급일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 33,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 269.5,
+          "y": 433.5,
+          "width": 53,
+          "height": 11,
+          "fontSize": 7.5,
+          "align": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_driver_license_number",
+      "label": "운전면허번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 34,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 399.75,
+          "y": 433.5,
+          "width": 124.5,
+          "height": 11,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_driver_license_serial",
+      "label": "운전면허 일련번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 35,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 530,
+          "y": 433.5,
+          "width": 52,
+          "height": 11,
+          "fontSize": 8,
+          "align": "left"
+        }
+      ]
     }
   ]
 }

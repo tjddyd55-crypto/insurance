@@ -2262,6 +2262,944 @@
           "positionAnchor": "center"
         }
       ]
+    },
+    {
+      "fieldKey": "claim_identity_resident_id",
+      "label": "주민등록증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 57,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 148.85,
+          "y": 378.69,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_alien_card",
+      "label": "외국인등록증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 58,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 148.85,
+          "y": 358.79,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_domestic_residence",
+      "label": "국내거소신고증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 59,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 148.85,
+          "y": 338.89,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_driver_license",
+      "label": "운전면허증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 60,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 148.85,
+          "y": 319.04,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_resident_id_number",
+      "label": "주민등록증 실명번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 61,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 323,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 1,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 354.8,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 2,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 370.6,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 3,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 386.5,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 4,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 402.4,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 5,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 426.8,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 6,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 442.6,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 7,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 458.5,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 8,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 474.4,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 9,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 490.3,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 10,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 506.1,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 11,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 522,
+          "y": 382.9,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 12,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 13,
+        "gapAfterIndex": 5
+      }
+    },
+    {
+      "fieldKey": "claim_alien_card_number",
+      "label": "외국인등록증 실명번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 62,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 323,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 1,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 354.8,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 2,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 370.6,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 3,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 386.5,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 4,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 402.4,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 5,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 426.8,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 6,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 442.6,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 7,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 458.5,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 8,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 474.4,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 9,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 490.3,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 10,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 506.1,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 11,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 522,
+          "y": 363,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 12,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 13,
+        "gapAfterIndex": 5
+      }
+    },
+    {
+      "fieldKey": "claim_domestic_residence_number",
+      "label": "국내거소신고증 실명번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 63,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 323,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 1,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 354.8,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 2,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 370.6,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 3,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 386.5,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 4,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 402.4,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 5,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 426.8,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 6,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 442.6,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 7,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 458.5,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 8,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 474.4,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 9,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 490.3,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 10,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 506.1,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 11,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 522,
+          "y": 343.2,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 12,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 13,
+        "gapAfterIndex": 5
+      }
+    },
+    {
+      "fieldKey": "claim_driver_license_number",
+      "label": "운전면허번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 64,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 323,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 1,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 363.3,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 2,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 379.1,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 3,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 403.5,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 4,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 419.4,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 5,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 435.3,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 6,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 451.1,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 7,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 467,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 8,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 482.9,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 9,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 507.3,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 10,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 523.1,
+          "y": 323.4,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 11,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 12
+      }
+    },
+    {
+      "fieldKey": "claim_identity_issuer",
+      "label": "발급기관",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 65,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 217.15,
+          "y": 303.6,
+          "width": 73.7,
+          "height": 12,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_issue_date",
+      "label": "발급일자",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 66,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "x": 323,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 338.9,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 1,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 354.8,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 2,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 370.6,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 3,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 395,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 4,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 410.9,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 5,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 435.3,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 6,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 451.1,
+          "y": 303.6,
+          "width": 15,
+          "height": 14,
+          "fontSize": 9,
+          "align": "center",
+          "charIndex": 7,
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ],
+      "textOutput": {
+        "mode": "digits",
+        "valueKind": "digits_only",
+        "digitAlign": "left",
+        "digitCount": 8
+      }
     }
   ]
 }

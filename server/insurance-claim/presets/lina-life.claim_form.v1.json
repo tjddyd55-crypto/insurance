@@ -1784,6 +1784,138 @@
           "positionAnchor": "center"
         }
       ]
+    },
+    {
+      "fieldKey": "claim_identity_resident_id",
+      "label": "주민등록증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 46,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 210,
+          "y": 581.25,
+          "width": 6,
+          "height": 6,
+          "fontSize": 5.5,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_driver_license",
+      "label": "운전면허증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 47,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 210,
+          "y": 567.45,
+          "width": 6,
+          "height": 6,
+          "fontSize": 5.5,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_resident_id_issue_date",
+      "label": "주민등록증 발급일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 48,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 316,
+          "y": 584,
+          "width": 48,
+          "height": 11,
+          "fontSize": 8.5,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 380,
+          "y": 584,
+          "width": 30,
+          "height": 11,
+          "fontSize": 8.5,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 438,
+          "y": 584,
+          "width": 30,
+          "height": 11,
+          "fontSize": 8.5,
+          "datePart": "day"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
+    },
+    {
+      "fieldKey": "claim_driver_license_number",
+      "label": "운전면허번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 49,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 394.15,
+          "y": 569.5,
+          "width": 195.7,
+          "height": 11,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
     }
   ]
 }

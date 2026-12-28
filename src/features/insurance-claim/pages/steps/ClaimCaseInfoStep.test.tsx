@@ -296,3 +296,169 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
     act(() => root.unmount())
   })
 })
+
+describe('ClaimCaseInfoStep conditional multi-insurer UI', () => {
+  beforeEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    listCustomerRelationsMock.mockResolvedValue([])
+    listCustomerRelationGroupsMock.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const mixedSummaries = [
+    {
+      companyId: 1,
+      companyName: '삼성생명',
+      fieldKeys: ['claim_identity_resident_id', 'claim_identity_issuer'],
+    },
+    {
+      companyId: 2,
+      companyName: '라이나생명',
+      fieldKeys: ['claim_notify_channel_sms', 'claim_notify_mail_address'],
+    },
+  ]
+
+  it('renders conditional sections with 적용 보험사 hints', () => {
+    const { container, root } = renderStep({ claimType: 'disease' }, {}, {
+      selectedCompanyFieldSummaries: mixedSummaries,
+    })
+    expect(container.textContent).toContain('신분증(신원확인증) 정보')
+    expect(container.textContent).toContain('적용 보험사: 삼성생명')
+    expect(container.textContent).toContain('안내 방법 (복수 선택 가능)')
+    expect(container.textContent).toContain('적용 보험사: 라이나생명')
+    act(() => root.unmount())
+  })
+
+  it('shows union identity inputs after selecting 신분증 종류', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      { claimType: 'disease', identityType: 'resident_id' },
+      {},
+      { selectedCompanyFieldSummaries: mixedSummaries, onChange },
+    )
+    expect(container.textContent).toContain('발급일자')
+    expect(container.textContent).toContain('발급기관명')
+    expect(container.textContent?.includes('운전면허번호')).toBe(false)
+    act(() => root.unmount())
+  })
+
+  it('선택 안 함 시 신분증 상세 필드를 claimData에서 함께 제거한다', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      {
+        claimType: 'disease',
+        identityType: 'resident_id',
+        identity_type: 'resident_id',
+        identityIssueDate: '2020-01-15',
+        identity_issue_date: '2020-01-15',
+        identityIssuer: '서울시청',
+        identity_issuer: '서울시청',
+      },
+      {},
+      { selectedCompanyFieldSummaries: mixedSummaries, onChange },
+    )
+    const noneBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('선택 안 함'),
+    )
+    expect(noneBtn).toBeTruthy()
+    act(() => noneBtn!.click())
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.claimData.identityType).toBe('')
+    expect(last.claimData.identity_type).toBe('')
+    expect(last.claimData.identityIssuer).toBe('')
+    expect(last.claimData.identity_issuer).toBe('')
+    expect(last.claimData.identityIssueDate).toBe('')
+    act(() => root.unmount())
+  })
+
+  it('selecting identity type updates claimData via onChange', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      { selectedCompanyFieldSummaries: mixedSummaries, onChange },
+    )
+    const residentBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('주민등록증'),
+    )
+    expect(residentBtn).toBeTruthy()
+    act(() => residentBtn!.click())
+    expect(onChange).toHaveBeenCalled()
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.claimData.identityType).toBe('resident_id')
+    act(() => root.unmount())
+  })
+
+  it('shows mail/fax auxiliary inputs without email text field or excluded fields', () => {
+    const summaries = [
+      {
+        companyId: 1,
+        companyName: '라이나생명',
+        fieldKeys: [
+          'claim_notify_channel_mail',
+          'claim_notify_mail_address',
+          'claim_notify_channel_fax',
+          'claim_notify_fax',
+        ],
+      },
+    ]
+    const { container, root } = renderStep(
+      {
+        claimType: 'disease',
+        notifyChannels: JSON.stringify(['mail', 'fax']),
+      },
+      {},
+      { selectedCompanyFieldSummaries: summaries },
+    )
+    expect(container.textContent).toContain('우편 안내 주소')
+    expect(container.textContent).toContain('안내 팩스번호')
+    expect(container.textContent?.includes('claim_notify_email')).toBe(false)
+    expect(container.textContent?.includes('병원명')).toBe(false)
+    expect(container.textContent?.includes('진단명')).toBe(false)
+    expect(container.textContent?.includes('하시는 일')).toBe(false)
+    const emailInputs = [...container.querySelectorAll('input')].filter((el) =>
+      (el.getAttribute('placeholder') ?? '').includes('@'),
+    )
+    expect(emailInputs.length).toBe(0)
+    act(() => root.unmount())
+  })
+
+  it('minor with guardian2 insurer shows 법정대리인 2 and updates guardian2', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {
+        insured: { name: '미성년', ssn: '150101-3234567', phone: '', address: '', job: '' },
+        contractorMode: 'different',
+        contractor: { name: '부모', ssn: '800101-1234567', phone: '010-1111-2222' },
+      },
+      {
+        onChange,
+        selectedCompanyFieldSummaries: [
+          { companyId: 1, companyName: '한화생명', fieldKeys: ['signature_guardian_2'] },
+        ],
+      },
+    )
+    expect(container.textContent).toContain('법정대리인 2')
+    expect(container.textContent).toContain('적용 보험사: 한화생명')
+    const nameInputs = [...container.querySelectorAll('input')].filter(
+      (el) => (el as HTMLInputElement).value === '',
+    )
+    const g2Name = container.querySelector('.claim-case-info__subsection input') as HTMLInputElement
+    expect(g2Name).toBeTruthy()
+    act(() => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setValue?.call(g2Name, '공동친권자')
+      g2Name.dispatchEvent(new Event('input', { bubbles: true }))
+      g2Name.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(onChange).toHaveBeenCalled()
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.guardian2?.name).toBe('공동친권자')
+    expect(nameInputs.length).toBeGreaterThan(0)
+    act(() => root.unmount())
+  })
+})

@@ -1379,6 +1379,30 @@
           "checkboxStyle": "check"
         }
       ]
+    },
+    {
+      "fieldKey": "account_relation",
+      "label": "피보험자와의 관계",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 37,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 189,
+          "y": 675,
+          "width": 48,
+          "height": 12,
+          "fontSize": 8.5,
+          "align": "center"
+        }
+      ]
     }
   ]
 }

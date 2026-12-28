@@ -95,20 +95,45 @@ export function inferBirthDateFromYymmdd(yymmdd, now = new Date()) {
 }
 
 /**
+ * 주민번호 7번째 자리(세기 코드)로 출생일을 복원한다. 6자리만 있으면 inferBirthDateFromYymmdd에 위임.
+ *
+ * @param {string} ssn
+ * @param {string} [birthDate]
+ * @param {Date} [now]
+ * @returns {string} YYYY-MM-DD or ''
+ */
+export function birthIsoFromSsnAndBirthDate(ssn, birthDate, now = new Date()) {
+  const birthDigits = text(birthDate).replace(/\D/g, '')
+  if (birthDigits.length === 8) {
+    return `${birthDigits.slice(0, 4)}-${birthDigits.slice(4, 6)}-${birthDigits.slice(6, 8)}`
+  }
+  const ssnDigits = text(ssn).replace(/\D/g, '')
+  if (ssnDigits.length >= 7) {
+    const yymmdd = ssnDigits.slice(0, 6)
+    const yy = Number(yymmdd.slice(0, 2))
+    const mm = yymmdd.slice(2, 4)
+    const dd = yymmdd.slice(4, 6)
+    if (!mm || !dd || !Number.isFinite(yy)) return ''
+    const centuryCode = Number(ssnDigits[6])
+    let year
+    if ([3, 4, 7, 8].includes(centuryCode)) year = 2000 + yy
+    else if ([1, 2, 5, 6].includes(centuryCode)) year = 1900 + yy
+    else if ([9, 0].includes(centuryCode)) year = 1800 + yy
+    else return inferBirthDateFromYymmdd(yymmdd, now) ?? ''
+    return `${year}-${mm}-${dd}`
+  }
+  const yymmdd = birthYymmddFromPerson(ssn, birthDate)
+  if (yymmdd.length !== 6) return ''
+  return inferBirthDateFromYymmdd(yymmdd, now) ?? ''
+}
+
+/**
  * @param {string} ssn
  * @param {string} [birthDate]
  * @param {Date} [now]
  */
 export function isInsuredMinorAtKstToday(ssn, birthDate, now = new Date()) {
-  const digits = text(birthDate).replace(/\D/g, '')
-  let iso = ''
-  if (digits.length === 8) {
-    iso = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`
-  } else {
-    const yymmdd = birthYymmddFromPerson(ssn, birthDate)
-    if (yymmdd.length !== 6) return false
-    iso = inferBirthDateFromYymmdd(yymmdd, now) ?? ''
-  }
+  const iso = birthIsoFromSsnAndBirthDate(ssn, birthDate, now)
   if (!iso) return false
   const [y, m, d] = iso.split('-').map(Number)
   const today = formatKstDate(now)

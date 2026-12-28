@@ -115,6 +115,30 @@ test('isInsuredMinorAtKstToday uses KST age boundary', () => {
   assert.equal(isInsuredMinorAtKstToday('', '20000101', now), false)
   assert.equal(isInsuredMinorAtKstToday('', '20150101', now), true)
 })
+
+test('isInsuredMinorAtKstToday uses ssn century digit when birthDate absent', () => {
+  const now = new Date('2026-12-08T00:00:00+09:00')
+  assert.equal(isInsuredMinorAtKstToday('150101-3234567', '', now), true)
+})
+
+test('resolveEffectiveRequestData fills guardianSnapshot for minor when guardian is null', () => {
+  const now = new Date('2026-12-08T00:00:00+09:00')
+  assert.equal(isInsuredMinorAtKstToday('150101-3234567', '', now), true)
+  const common = {
+    insured: { name: '미성년', ssn: '150101-3234567', birthDate: '' },
+    contractorMode: 'different',
+    contractor: { name: '부모', ssn: '800101-1234567', phone: '010-1111-2222', relationToInsured: '부' },
+    beneficiaryMode: 'insured',
+    beneficiary: {},
+    guardian: null,
+    claimData: {},
+    paymentData: {},
+  }
+  const effective = resolveEffectiveRequestData(common, {})
+  assert.ok(effective.guardianSnapshot)
+  assert.equal(effective.guardianSnapshot.name, '부모')
+  assert.equal(effective.guardianSnapshot.relationToInsured, '부')
+})
 test('shared customer roles use a single signer and distinct consent copies require the appropriate signer', () => {
   const insured = { name: '테스트 피보험자', ssn: '8001011000000' }
   const contractor = { name: '테스트 계약자', ssn: '8001011000001' }

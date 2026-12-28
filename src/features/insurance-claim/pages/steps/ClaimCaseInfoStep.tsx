@@ -1,11 +1,18 @@
 import { useCallback, useMemo, useState } from 'react'
 import { FormButton, FormInput, FormTextarea } from '../../../../components/form'
-import type { ClaimCaseCommonData } from '../../api/claimCasesApi'
+import type { ClaimCaseCommonData, ClaimCasePerson } from '../../api/claimCasesApi'
 import ClaimRequestPersonCustomerSearch from '../../components/ClaimRequestPersonCustomerSearch'
 import ClaimCasePerCompanyOverridesSection from '../../components/ClaimCasePerCompanyOverridesSection'
 import {
+  type ClaimIdentityTypeKey,
+  type ClaimNotifyChannelKey,
+  claimIdentityDetailsClearPatch,
   defaultGuardianFromCommon,
+  getGuardian2SectionSpec,
+  getIdentitySectionSpec,
+  getNotifyChannelSectionSpec,
   isMinorInsuredFromSsn,
+  type SelectedCompanyFieldSummary,
   validateClaimInfoStepMinimal,
 } from '../../utils/claimCaseHelpers'
 import type { ClaimCaseRecord, ClaimCaseRequestSummary } from '../../api/claimCasesApi'
@@ -15,6 +22,7 @@ export type ClaimCaseInfoStepProps = {
   templateFields: unknown[]
   /** 선택 보험사 양식 전체 fieldKey — 별도 지정 입력란 표시 판단용 */
   templateFieldKeys?: string[]
+  selectedCompanyFieldSummaries?: SelectedCompanyFieldSummary[]
   templateLoading: boolean
   disabled: boolean
   saveState: 'idle' | 'saving' | 'saved' | 'error'
@@ -66,6 +74,21 @@ const INPUT_MODE_OPTIONS = [
   { value: 'attachment', label: '자료 첨부' },
 ] as const
 
+const IDENTITY_TYPE_LABELS: Record<ClaimIdentityTypeKey, string> = {
+  resident_id: '주민등록증',
+  driver_license: '운전면허증',
+  alien_card: '외국인등록증',
+  domestic_residence: '국내거소신고증',
+}
+
+const NOTIFY_CHANNEL_LABELS: Record<ClaimNotifyChannelKey, string> = {
+  sms: '문자(SMS)',
+  phone: '전화',
+  mail: '우편',
+  email: '이메일',
+  fax: '팩스',
+}
+
 function resolveClaimTypeValue(claimData: ClaimCaseCommonData['claimData']): string {
   return String(claimData?.claimType ?? claimData?.claim_type ?? '').trim()
 }
@@ -111,6 +134,50 @@ function readAccidentPlace(claimData: ClaimCaseCommonData['claimData']): string 
   return String(
     claimData?.accidentPlace ?? claimData?.accident_place ?? claimData?.claim_accident_place ?? '',
   )
+}
+
+function readClaimDataString(claimData: ClaimCaseCommonData['claimData'], ...keys: string[]): string {
+  for (const key of keys) {
+    const raw = String(claimData?.[key] ?? '').trim()
+    if (raw) return raw
+  }
+  return ''
+}
+
+function readIdentityType(claimData: ClaimCaseCommonData['claimData']): ClaimIdentityTypeKey | '' {
+  const raw = readClaimDataString(claimData, 'identityType', 'identity_type')
+  if (
+    raw === 'resident_id' ||
+    raw === 'driver_license' ||
+    raw === 'alien_card' ||
+    raw === 'domestic_residence'
+  ) {
+    return raw
+  }
+  return ''
+}
+
+function readNotifyChannels(claimData: ClaimCaseCommonData['claimData']): ClaimNotifyChannelKey[] {
+  const raw = readClaimDataString(claimData, 'notifyChannels', 'notify_channels')
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((item) => String(item).trim())
+        .filter((item): item is ClaimNotifyChannelKey =>
+          (['sms', 'phone', 'mail', 'email', 'fax'] as const).includes(item as ClaimNotifyChannelKey),
+        )
+    }
+  } catch {
+    /* comma-separated fallback */
+  }
+  return raw
+    .split(/[,;]+/)
+    .map((item) => item.trim())
+    .filter((item): item is ClaimNotifyChannelKey =>
+      (['sms', 'phone', 'mail', 'email', 'fax'] as const).includes(item as ClaimNotifyChannelKey),
+    )
 }
 
 function readInputMode(
@@ -183,6 +250,7 @@ export default function ClaimCaseInfoStep({
   overflowFieldKey,
   templateFields,
   templateFieldKeys,
+  selectedCompanyFieldSummaries,
   insuredCustomerId,
   onPickCustomerForRole,
   onChange,
@@ -207,6 +275,31 @@ export default function ClaimCaseInfoStep({
   const showGuardian = isMinorInsuredFromSsn(commonData.insured.ssn)
   const guardian = commonData.guardian ?? defaultGuardianFromCommon(commonData)
 
+  const effectiveFieldSummaries = useMemo((): SelectedCompanyFieldSummary[] => {
+    if (selectedCompanyFieldSummaries && selectedCompanyFieldSummaries.length > 0) {
+      return selectedCompanyFieldSummaries
+    }
+    const keys = (templateFieldKeys ?? []).filter(Boolean)
+    if (keys.length === 0) return []
+    return [{ companyId: 0, companyName: '', fieldKeys: keys }]
+  }, [selectedCompanyFieldSummaries, templateFieldKeys])
+
+  const identitySpec = useMemo(
+    () => getIdentitySectionSpec(effectiveFieldSummaries),
+    [effectiveFieldSummaries],
+  )
+  const guardian2Spec = useMemo(
+    () => getGuardian2SectionSpec(effectiveFieldSummaries),
+    [effectiveFieldSummaries],
+  )
+  const notifyChannelSpec = useMemo(
+    () => getNotifyChannelSectionSpec(effectiveFieldSummaries),
+    [effectiveFieldSummaries],
+  )
+
+  const identityType = readIdentityType(commonData.claimData)
+  const selectedNotifyChannels = readNotifyChannels(commonData.claimData)
+
   const patchCommon = useCallback(
     (patch: Partial<ClaimCaseCommonData>) => onChange({ ...commonData, ...patch }),
     [commonData, onChange],
@@ -217,6 +310,43 @@ export default function ClaimCaseInfoStep({
       patchCommon({ claimData: { ...commonData.claimData, ...patch } }),
     [commonData.claimData, patchCommon],
   )
+
+  const patchGuardian2 = useCallback(
+    (patch: Partial<ClaimCasePerson>) => {
+      const base = commonData.guardian2 ?? { name: '', ssn: '', phone: '' }
+      const next = { ...base, ...patch }
+      if (
+        !String(next.name ?? '').trim() &&
+        !String(next.ssn ?? '').trim() &&
+        !String(next.phone ?? '').trim()
+      ) {
+        patchCommon({ guardian2: null })
+        return
+      }
+      patchCommon({ guardian2: next })
+    },
+    [commonData.guardian2, patchCommon],
+  )
+
+  const setIdentityType = (next: ClaimIdentityTypeKey | '') => {
+    if (!next) {
+      patchClaimData(claimIdentityDetailsClearPatch())
+      return
+    }
+    patchClaimData({
+      identityType: next,
+      identity_type: next,
+    })
+  }
+
+  const toggleNotifyChannel = (channel: ClaimNotifyChannelKey) => {
+    const current = readNotifyChannels(commonData.claimData)
+    const next = current.includes(channel)
+      ? current.filter((c) => c !== channel)
+      : [...current, channel]
+    const serialized = JSON.stringify(next)
+    patchClaimData({ notifyChannels: serialized, notify_channels: serialized })
+  }
 
   const setClaimType = (nextType: string) => {
     patchClaimData({
@@ -525,6 +655,321 @@ export default function ClaimCaseInfoStep({
               />
             </label>
           </div>
+          {guardian2Spec.visible ? (
+            <div className="claim-case-info__subsection">
+              <h4 className="claim-case-info__subsection-title">법정대리인 2 (공동친권자/모, 선택)</h4>
+              {guardian2Spec.companyNames.length > 0 ? (
+                <p className="claim-case-step__hint">
+                  적용 보험사: {guardian2Spec.companyNames.join(', ')}
+                </p>
+              ) : null}
+              <div className="insurance-claim-form__grid">
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">이름</span>
+                  <FormInput
+                    value={commonData.guardian2?.name ?? ''}
+                    disabled={disabled}
+                    onChange={(e) => patchGuardian2({ name: e.target.value })}
+                  />
+                </label>
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">주민등록번호</span>
+                  <FormInput
+                    format="residentNumber"
+                    value={commonData.guardian2?.ssn ?? ''}
+                    disabled={disabled}
+                    onChange={(e) => patchGuardian2({ ssn: e.target.value })}
+                  />
+                </label>
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">연락처</span>
+                  <FormInput
+                    format="phone"
+                    value={commonData.guardian2?.phone ?? ''}
+                    disabled={disabled}
+                    onChange={(e) => patchGuardian2({ phone: e.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {identitySpec.visible ? (
+        <section className="insurance-claim-form__section">
+          <h3>신분증(신원확인증) 정보</h3>
+          {identitySpec.companyNames.length > 0 ? (
+            <p className="claim-case-step__hint">
+              적용 보험사: {identitySpec.companyNames.join(', ')} · 신분증 사본 첨부 시 생략 가능
+            </p>
+          ) : (
+            <p className="claim-case-step__hint">신분증 사본 첨부 시 생략 가능</p>
+          )}
+          <ClaimCaseHorizontalChoice
+            labelId="claim-case-identity-type"
+            label="신분증 종류"
+            value={(identityType || 'none') as 'none' | ClaimIdentityTypeKey}
+            options={[
+              { value: 'none' as const, label: '선택 안 함' },
+              ...identitySpec.supportedTypes.map((typeKey) => ({
+                value: typeKey,
+                label: IDENTITY_TYPE_LABELS[typeKey],
+              })),
+            ]}
+            disabled={disabled}
+            onChange={(value) => setIdentityType(value === 'none' ? '' : value)}
+          />
+          {identityType === 'resident_id' ? (
+            <div className="insurance-claim-form__grid">
+              <label className="insurance-claim-form__field">
+                <span className="insurance-claim-form__label">발급일자</span>
+                <FormInput
+                  placeholder="2020-01-15"
+                  value={readClaimDataString(
+                    commonData.claimData,
+                    'identityIssueDate',
+                    'identity_issue_date',
+                    'claim_resident_id_issue_date',
+                  )}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    patchClaimData({
+                      identityIssueDate: e.target.value,
+                      identity_issue_date: e.target.value,
+                    })
+                  }
+                />
+              </label>
+              {identitySpec.needsIssuer ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급기관명</span>
+                  <FormInput
+                    value={readClaimDataString(commonData.claimData, 'identityIssuer', 'identity_issuer')}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssuer: e.target.value,
+                        identity_issuer: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+          {identityType === 'driver_license' ? (
+            <div className="insurance-claim-form__grid">
+              <label className="insurance-claim-form__field">
+                <span className="insurance-claim-form__label">운전면허번호</span>
+                <FormInput
+                  value={readClaimDataString(
+                    commonData.claimData,
+                    'driverLicenseNumber',
+                    'driver_license_number',
+                  )}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    patchClaimData({
+                      driverLicenseNumber: e.target.value,
+                      driver_license_number: e.target.value,
+                    })
+                  }
+                />
+              </label>
+              {identitySpec.needsDriverSerial ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">암호일련번호</span>
+                  <FormInput
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'driverLicenseSerial',
+                      'driver_license_serial',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        driverLicenseSerial: e.target.value,
+                        driver_license_serial: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsDriverIssueDate ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급일자</span>
+                  <FormInput
+                    placeholder="2020-01-15"
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'identityIssueDate',
+                      'identity_issue_date',
+                      'claim_driver_license_issue_date',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssueDate: e.target.value,
+                        identity_issue_date: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsIssuer ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급기관명</span>
+                  <FormInput
+                    value={readClaimDataString(commonData.claimData, 'identityIssuer', 'identity_issuer')}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssuer: e.target.value,
+                        identity_issuer: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+          {identityType === 'alien_card' ? (
+            <div className="insurance-claim-form__grid">
+              {identitySpec.needsAlienNumber ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">외국인등록번호</span>
+                  <FormInput
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'alienCardNumber',
+                      'alien_card_number',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        alienCardNumber: e.target.value,
+                        alien_card_number: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsAlienSerial ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">일련번호</span>
+                  <FormInput
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'alienCardSerial',
+                      'alien_card_serial',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        alienCardSerial: e.target.value,
+                        alien_card_serial: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsAlienIssueDate ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급일자</span>
+                  <FormInput
+                    placeholder="2020-01-15"
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'identityIssueDate',
+                      'identity_issue_date',
+                      'claim_alien_card_issue_date',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssueDate: e.target.value,
+                        identity_issue_date: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsIssuer ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급기관명</span>
+                  <FormInput
+                    value={readClaimDataString(commonData.claimData, 'identityIssuer', 'identity_issuer')}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssuer: e.target.value,
+                        identity_issuer: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+          {identityType === 'domestic_residence' ? (
+            <div className="insurance-claim-form__grid">
+              {identitySpec.needsDomesticNumber ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">국내거소신고번호</span>
+                  <FormInput
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'domesticResidenceNumber',
+                      'domestic_residence_number',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        domesticResidenceNumber: e.target.value,
+                        domestic_residence_number: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsDomesticIssueDate ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급일자</span>
+                  <FormInput
+                    placeholder="2020-01-15"
+                    value={readClaimDataString(
+                      commonData.claimData,
+                      'identityIssueDate',
+                      'identity_issue_date',
+                    )}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssueDate: e.target.value,
+                        identity_issue_date: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+              {identitySpec.needsIssuer ? (
+                <label className="insurance-claim-form__field">
+                  <span className="insurance-claim-form__label">발급기관명</span>
+                  <FormInput
+                    value={readClaimDataString(commonData.claimData, 'identityIssuer', 'identity_issuer')}
+                    disabled={disabled}
+                    onChange={(e) =>
+                      patchClaimData({
+                        identityIssuer: e.target.value,
+                        identity_issuer: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -569,6 +1014,76 @@ export default function ClaimCaseInfoStep({
                       notifyPhone: e.target.value,
                       notify_phone: e.target.value,
                       notify_extra_phone: e.target.value,
+                    })
+                  }
+                />
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+        {notifyChannelSpec.visible ? (
+          <div className="claim-case-info__notify-channels">
+            <span className="insurance-claim-form__label">안내 방법 (복수 선택 가능)</span>
+            {notifyChannelSpec.companyNames.length > 0 ? (
+              <p className="claim-case-step__hint">
+                적용 보험사: {notifyChannelSpec.companyNames.join(', ')}
+              </p>
+            ) : null}
+            <div className="claim-case-info__claim-type-group" role="group" aria-label="안내 방법">
+              {notifyChannelSpec.channels.map((channel) => {
+                const selected = selectedNotifyChannels.includes(channel)
+                return (
+                  <button
+                    key={channel}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={disabled}
+                    className={
+                      selected
+                        ? 'claim-case-info__claim-type-btn claim-case-info__claim-type-btn--selected'
+                        : 'claim-case-info__claim-type-btn'
+                    }
+                    onClick={() => toggleNotifyChannel(channel)}
+                  >
+                    {NOTIFY_CHANNEL_LABELS[channel]}
+                  </button>
+                )
+              })}
+            </div>
+            {selectedNotifyChannels.includes('mail') &&
+            notifyChannelSpec.mailAddressCompanyNames.length > 0 ? (
+              <label className="insurance-claim-form__field insurance-claim-form__field--full">
+                <span className="insurance-claim-form__label">우편 안내 주소</span>
+                <p className="claim-case-step__hint">
+                  적용 보험사: {notifyChannelSpec.mailAddressCompanyNames.join(', ')}
+                </p>
+                <FormInput
+                  value={readClaimDataString(commonData.claimData, 'notifyMailAddress', 'notify_mail_address')}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    patchClaimData({
+                      notifyMailAddress: e.target.value,
+                      notify_mail_address: e.target.value,
+                    })
+                  }
+                />
+              </label>
+            ) : null}
+            {selectedNotifyChannels.includes('fax') &&
+            notifyChannelSpec.faxNumberCompanyNames.length > 0 ? (
+              <label className="insurance-claim-form__field">
+                <span className="insurance-claim-form__label">안내 팩스번호</span>
+                <p className="claim-case-step__hint">
+                  적용 보험사: {notifyChannelSpec.faxNumberCompanyNames.join(', ')}
+                </p>
+                <FormInput
+                  format="phone"
+                  value={readClaimDataString(commonData.claimData, 'notifyFax', 'notify_fax')}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    patchClaimData({
+                      notifyFax: e.target.value,
+                      notify_fax: e.target.value,
                     })
                   }
                 />
