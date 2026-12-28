@@ -879,7 +879,7 @@
       "placements": [
         {
           "page": 0,
-          "x": 143,
+          "x": 136,
           "y": 78.5,
           "width": 14,
           "height": 11,
@@ -892,7 +892,7 @@
         },
         {
           "page": 0,
-          "x": 159,
+          "x": 145,
           "y": 78.5,
           "width": 14,
           "height": 11,
@@ -905,7 +905,33 @@
         },
         {
           "page": 0,
-          "x": 181,
+          "x": 154,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "charIndex": 2,
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 163,
+          "y": 78.5,
+          "width": 14,
+          "height": 11,
+          "fontSize": 9,
+          "align": "center",
+          "checkboxStyle": "check",
+          "charIndex": 3,
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 0,
+          "x": 186,
           "y": 78.5,
           "width": 14,
           "height": 11,
@@ -959,7 +985,7 @@
       "textOutput": {
         "mode": "segments",
         "valueKind": "digits_only",
-        "yearDigits": 2
+        "yearDigits": 4
       }
     },
     {

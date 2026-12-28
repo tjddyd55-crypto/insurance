@@ -629,9 +629,45 @@
       },
       "placements": [
         {
+          "page": 1,
+          "x": 263,
+          "y": 103,
+          "width": 30,
+          "height": 8,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "year",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 1,
+          "x": 298,
+          "y": 103,
+          "width": 20,
+          "height": 8,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "month",
+          "positionAnchor": "center"
+        },
+        {
+          "page": 1,
+          "x": 334,
+          "y": 103,
+          "width": 20,
+          "height": 8,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "datePart": "day",
+          "positionAnchor": "center"
+        },
+        {
           "page": 2,
-          "x": 283,
-          "y": 97,
+          "x": 263,
+          "y": 103,
           "width": 30,
           "height": 8,
           "fontSize": 8,
@@ -642,8 +678,8 @@
         },
         {
           "page": 2,
-          "x": 338,
-          "y": 97,
+          "x": 298,
+          "y": 103,
           "width": 20,
           "height": 8,
           "fontSize": 8,
@@ -654,8 +690,8 @@
         },
         {
           "page": 2,
-          "x": 378,
-          "y": 97,
+          "x": 334,
+          "y": 103,
           "width": 20,
           "height": 8,
           "fontSize": 8,
@@ -668,7 +704,7 @@
       "textOutput": {
         "mode": "segments",
         "valueKind": "digits_only",
-        "yearDigits": 2
+        "yearDigits": 4
       }
     },
     {
@@ -682,6 +718,16 @@
         "dataSourceType": "manual"
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 120,
+          "y": 271,
+          "width": 110,
+          "height": 13,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check"
+        },
         {
           "page": 2,
           "x": 120,
@@ -706,6 +752,17 @@
       },
       "placements": [
         {
+          "page": 1,
+          "x": 278,
+          "y": 276,
+          "width": 36,
+          "height": 18,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        },
+        {
           "page": 2,
           "x": 278,
           "y": 292,
@@ -729,6 +786,19 @@
         "dataSourceType": "manual"
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 185,
+          "y": 246,
+          "width": 95,
+          "height": 14,
+          "fontSize": 8.5,
+          "align": "center",
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
+        },
         {
           "page": 2,
           "x": 185,
@@ -756,6 +826,19 @@
       },
       "placements": [
         {
+          "page": 1,
+          "x": 278,
+          "y": 246,
+          "width": 46,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        },
+        {
           "page": 2,
           "x": 278,
           "y": 262,
@@ -781,6 +864,19 @@
         "dataSourceType": "manual"
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 420,
+          "y": 274,
+          "width": 65,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
+        },
         {
           "page": 2,
           "x": 420,
@@ -808,6 +904,19 @@
       },
       "placements": [
         {
+          "page": 1,
+          "x": 540,
+          "y": 274,
+          "width": 44,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        },
+        {
           "page": 2,
           "x": 540,
           "y": 290,
@@ -834,6 +943,19 @@
       },
       "placements": [
         {
+          "page": 1,
+          "x": 420,
+          "y": 246,
+          "width": 65,
+          "height": 14,
+          "fontSize": 8,
+          "align": "center",
+          "checkboxStyle": "check",
+          "optionValue": null,
+          "checkedValue": null,
+          "positionAnchor": "center"
+        },
+        {
           "page": 2,
           "x": 420,
           "y": 262,
@@ -859,6 +981,19 @@
         "dataSourceType": "manual"
       },
       "placements": [
+        {
+          "page": 1,
+          "x": 540,
+          "y": 246,
+          "width": 44,
+          "height": 14,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "optionValue": null,
+          "checkedValue": null
+        },
         {
           "page": 2,
           "x": 540,

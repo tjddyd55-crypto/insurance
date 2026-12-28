@@ -1683,7 +1683,7 @@
       "textOutput": {
         "mode": "segments",
         "valueKind": "digits_only",
-        "yearDigits": 2
+        "yearDigits": 4
       }
     },
     {
