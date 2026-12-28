@@ -20,13 +20,13 @@ test('bnp-cardif-life.consent_form.v1 — manifest·로드·필드 31개', async
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('nh-life.claim_form.v1 — manifest·로드·필드 41개', async () => {
+test('nh-life.claim_form.v1 — manifest·로드·필드 50개', async () => {
   assert.equal(resolvePresetManifestForCompany('NH농협생명', 'claim_form')?.presetId, 'nh-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('NH농협손해보험', 'claim_form')?.presetId, 'nh-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('농협손해보험', 'claim_form')?.presetId, 'nh-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('nh-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 41)
+  assert.equal(preset.fields.length, 50)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -40,12 +40,12 @@ test('nh-life.consent_form.v1 — manifest·로드·필드 27개', async () => {
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('lina-life.claim_form.v1 — manifest·로드·필드 44개', async () => {
+test('lina-life.claim_form.v1 — manifest·로드·필드 48개', async () => {
   assert.equal(resolvePresetManifestForCompany('라이나생명', 'claim_form')?.presetId, 'lina-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('라이나손해보험', 'claim_form')?.presetId, 'lina-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('lina-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 44)
+  assert.equal(preset.fields.length, 48)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -58,12 +58,12 @@ test('lina-life.consent_form.v1 — manifest·로드·필드 29개', async () =>
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('samsung-life.claim_form.v1 — manifest·로드·필드 40개', async () => {
+test('samsung-life.claim_form.v1 — manifest·로드·필드 45개', async () => {
   assert.equal(resolvePresetManifestForCompany('삼성생명', 'claim_form')?.presetId, 'samsung-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('삼성화재', 'claim_form')?.presetId, 'samsung-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('samsung-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 40)
+  assert.equal(preset.fields.length, 45)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -76,12 +76,12 @@ test('samsung-life.consent_form.v1 — manifest·로드·필드 33개', async ()
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('chubb-life.claim_form.v1 — manifest·로드·필드 34개', async () => {
+test('chubb-life.claim_form.v1 — manifest·로드·필드 38개', async () => {
   assert.equal(resolvePresetManifestForCompany('처브라이프', 'claim_form')?.presetId, 'chubb-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('라이나손해보험', 'claim_form')?.presetId, 'chubb-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('chubb-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 34)
+  assert.equal(preset.fields.length, 38)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
@@ -94,12 +94,12 @@ test('chubb-life.consent_form.v1 — manifest·로드·필드 29개', async () =
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('shinhan-life.claim_form.v1 — manifest·로드·필드 44개', async () => {
+test('shinhan-life.claim_form.v1 — manifest·로드·필드 50개', async () => {
   assert.equal(resolvePresetManifestForCompany('신한라이프', 'claim_form')?.presetId, 'shinhan-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('신한카드', 'claim_form')?.presetId, 'shinhan-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('shinhan-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 44)
+  assert.equal(preset.fields.length, 50)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

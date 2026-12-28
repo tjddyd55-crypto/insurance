@@ -6,17 +6,23 @@ import {
   caseStatusLabel,
   clearClaimCompanySelection,
   computeAgeFromSsn,
+  defaultGuardianFromCommon,
   estimateMaxCharsForTemplateField,
   faxStatusLabel,
   formatClaimCaseNumber,
+  getGuardian2SectionSpec,
+  getIdentitySectionSpec,
+  getNotifyChannelSectionSpec,
   isMinorInsuredFromSsn,
   isTemplateFieldHiddenForClaimType,
   longTextOverflowWarning,
   maskResidentNumber,
   resolvePaymentHolderFromCommonData,
+  serializeCommonDataForSave,
   toggleClaimCompanySelection,
   unionTemplateFieldsAcrossCompanies,
   validateClaimInfoStepMinimal,
+  type SelectedCompanyFieldSummary,
 } from './claimCaseHelpers'
 
 describe('maskResidentNumber', () => {
@@ -158,4 +164,105 @@ describe('faxStatusLabel', () => {
     expect(faxStatusLabel('pending')).toBe('발송 대기 준비')
     expect(faxStatusLabel('sent')).toBe('발송 완료')
   })
+})
+
+describe('serializeCommonDataForSave guardian default', () => {
+  const minorCommon = (): ClaimCaseCommonData => ({
+    insured: { name: '미성년', ssn: '150101-3234567', phone: '' },
+    contractorMode: 'different',
+    contractor: { name: '계약부모', ssn: '800101-1234567', phone: '010-1111-2222', relationToInsured: '부' },
+    beneficiaryMode: 'insured',
+    beneficiary: { name: '', ssn: '', phone: '' },
+    guardian: null,
+    claimData: {},
+    paymentData: {},
+  })
+
+  it('persists default guardian 1 when minor and guardian is null', () => {
+    const saved = serializeCommonDataForSave(minorCommon())
+    expect(saved.guardian?.name).toBe('계약부모')
+    expect(saved.guardian?.relationToInsured).toBe('부')
+  })
+
+  it('keeps user-customized guardian name on save', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      guardian: { name: '직접입력', ssn: '700101-1234567', phone: '010-9999-8888' },
+    })
+    expect(saved.guardian?.name).toBe('직접입력')
+    expect(saved.guardian?.name).not.toBe(defaultGuardianFromCommon(minorCommon()).name)
+  })
+})
+
+describe('multi-insurer conditional section union', () => {
+  const samsungLife: SelectedCompanyFieldSummary = {
+    companyId: 1,
+    companyName: '삼성생명',
+    fieldKeys: ['claim_identity_resident_id', 'claim_resident_id_issue_date'],
+  }
+  const samsungFire: SelectedCompanyFieldSummary = {
+    companyId: 2,
+    companyName: '삼성화재',
+    fieldKeys: ['claim_accident_date'],
+  }
+
+  it('getIdentitySectionSpec unions identity insurers only', () => {
+    const spec = getIdentitySectionSpec([samsungLife, samsungFire])
+    expect(spec.visible).toBe(true)
+    expect(spec.companyNames).toEqual(['삼성생명'])
+    expect(spec.supportedTypes).toContain('resident_id')
+  })
+
+  it('getIdentitySectionSpec unions detail flags across insurers', () => {
+    const lina: SelectedCompanyFieldSummary = {
+      companyId: 3,
+      companyName: '라이나생명',
+      fieldKeys: ['claim_identity_issuer', 'claim_identity_resident_id'],
+    }
+    const shinhan: SelectedCompanyFieldSummary = {
+      companyId: 4,
+      companyName: '신한라이프',
+      fieldKeys: ['claim_driver_license_serial', 'claim_identity_driver_license'],
+    }
+    const spec = getIdentitySectionSpec([lina, shinhan])
+    expect(spec.needsIssuer).toBe(true)
+    expect(spec.needsDriverSerial).toBe(true)
+    expect(spec.supportedTypes).toEqual(['resident_id', 'driver_license'])
+  })
+
+  it('getGuardian2SectionSpec matches guardian2 field keys', () => {
+    const spec = getGuardian2SectionSpec([
+      { companyId: 1, companyName: '메트라이프', fieldKeys: ['consent_signature_guardian_2'] },
+      { companyId: 2, companyName: 'DB손보', fieldKeys: ['claim_accident_date'] },
+    ])
+    expect(spec.visible).toBe(true)
+    expect(spec.companyNames).toEqual(['메트라이프'])
+  })
+
+  it('getNotifyChannelSectionSpec unions channels and auxiliary company names', () => {
+    const spec = getNotifyChannelSectionSpec([
+      {
+        companyId: 1,
+        companyName: 'NH농협생명',
+        fieldKeys: ['claim_notify_channel_sms', 'claim_notify_mail_address'],
+      },
+      {
+        companyId: 2,
+        companyName: '푸본현대생명',
+        fieldKeys: ['claim_notify_channel_fax', 'claim_notify_fax'],
+      },
+    ])
+    expect(spec.channels).toEqual(expect.arrayContaining(['sms', 'fax']))
+    expect(spec.mailAddressCompanyNames).toEqual(['NH농협생명'])
+    expect(spec.faxNumberCompanyNames).toEqual(['푸본현대생명'])
+  })
+
+  it('getNotifyChannelSectionSpec — 통합 claim_notify_channel만 있으면 fax 채널 미노출', () => {
+    const spec = getNotifyChannelSectionSpec([
+      { companyId: 1, companyName: '현대해상', fieldKeys: ['claim_notify_channel'] },
+    ])
+    expect(spec.channels).toEqual(['sms', 'phone', 'mail', 'email'])
+    expect(spec.channels).not.toContain('fax')
+  })
+
 })

@@ -1551,6 +1551,132 @@
         "valueKind": "digits_only",
         "yearDigits": 2
       }
+    },
+    {
+      "fieldKey": "claim_resident_id_issue_date",
+      "label": "주민등록증 발급일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 33,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 214,
+          "y": 566,
+          "width": 36,
+          "height": 12,
+          "fontSize": 9,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 259,
+          "y": 566,
+          "width": 24,
+          "height": 12,
+          "fontSize": 9,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 301,
+          "y": 566,
+          "width": 24,
+          "height": 12,
+          "fontSize": 9,
+          "datePart": "day"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
+    },
+    {
+      "fieldKey": "claim_driver_license_number",
+      "label": "운전면허번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 34,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 266,
+          "y": 546,
+          "width": 180,
+          "height": 12,
+          "fontSize": 9,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_issuer",
+      "label": "발급기관명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 35,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 497.5,
+          "y": 546,
+          "width": 95,
+          "height": 12,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_driver_license_serial",
+      "label": "암호일련번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 36,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 500.5,
+          "y": 535,
+          "width": 85,
+          "height": 12,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
     }
   ]
 }

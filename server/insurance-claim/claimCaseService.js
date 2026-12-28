@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { isInsuredMinorAtKstToday } from './claimSignerRoles.js'
 
 /**
  * @typedef {object} ClaimCaseCommonData
@@ -206,7 +207,17 @@ export function resolveEffectiveRequestData(caseCommon, companyOverrides = {}) {
       { ...common.paymentData, ...overrides?.paymentData }.accountType,
     ),
   }
-  const guardianSnapshot = common.guardian ? personSnapshot(common.guardian) : null
+  let guardianSnapshot = common.guardian ? personSnapshot(common.guardian) : null
+  if (
+    isInsuredMinorAtKstToday(common.insured?.ssn, common.insured?.birthDate) &&
+    !text(common.guardian?.name)
+  ) {
+    const fallback = personSnapshot(contractorForBeneficiary)
+    guardianSnapshot = {
+      ...fallback,
+      relationToInsured: text(fallback.relationToInsured) || '법정대리인',
+    }
+  }
   const guardian2Snapshot = common.guardian2 ? personSnapshot(common.guardian2) : null
 
   return {

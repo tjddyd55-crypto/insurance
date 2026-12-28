@@ -23,7 +23,12 @@ import {
   type ClaimCompanyAvailability,
 } from '../api/claimCasesApi'
 import ClaimPageShell from '../components/ClaimPageShell'
-import { isClaimRequestLocked, serializeCommonDataForSave, unionTemplateFieldsAcrossCompanies } from '../utils/claimCaseHelpers'
+import {
+  isClaimRequestLocked,
+  type SelectedCompanyFieldSummary,
+  serializeCommonDataForSave,
+  unionTemplateFieldsAcrossCompanies,
+} from '../utils/claimCaseHelpers'
 import type { ClaimTemplateFieldSpec } from '../utils/claimTemplateFormFields'
 import { ClaimCaseCompaniesStep } from './steps/ClaimCaseCompaniesStep'
 import ClaimCaseInfoStep from './steps/ClaimCaseInfoStep'
@@ -83,6 +88,9 @@ export default function ClaimCaseWizardPage() {
   const [selectedCompanyIds, setSelectedCompanyIds] = useState<number[]>([])
   const [templateFields, setTemplateFields] = useState<ClaimTemplateFieldSpec[]>([])
   const [templateFieldKeys, setTemplateFieldKeys] = useState<string[]>([])
+  const [selectedCompanyFieldSummaries, setSelectedCompanyFieldSummaries] = useState<
+    SelectedCompanyFieldSummary[]
+  >([])
   const [templateLoading, setTemplateLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [companiesBusy, setCompaniesBusy] = useState(false)
@@ -196,6 +204,7 @@ export default function ClaimCaseWizardPage() {
     if (!token || selectedCompanyIds.length === 0) {
       setTemplateFields([])
       setTemplateFieldKeys([])
+      setSelectedCompanyFieldSummaries([])
       return
     }
     let cancelled = false
@@ -203,15 +212,24 @@ export default function ClaimCaseWizardPage() {
     void (async () => {
       try {
         const perCompany: ClaimTemplateFieldSpec[][] = []
+        const summaries: SelectedCompanyFieldSummary[] = []
         for (const companyId of selectedCompanyIds) {
           const fields = await listClaimCompanyFormFields(token, companyId)
           perCompany.push(fields)
+          const company = companies.find((item) => item.id === companyId)
+          const companyName = String(company?.companyName ?? '').trim() || `보험사 #${companyId}`
+          summaries.push({
+            companyId,
+            companyName,
+            fieldKeys: fields.map((f) => String(f.fieldKey ?? '').trim()).filter(Boolean),
+          })
         }
         if (!cancelled) {
           setTemplateFields(unionTemplateFieldsAcrossCompanies(perCompany))
           setTemplateFieldKeys([
             ...new Set(perCompany.flat().map((f) => String(f.fieldKey ?? '').trim()).filter(Boolean)),
           ])
+          setSelectedCompanyFieldSummaries(summaries)
         }
       } finally {
         if (!cancelled) setTemplateLoading(false)
@@ -220,7 +238,7 @@ export default function ClaimCaseWizardPage() {
     return () => {
       cancelled = true
     }
-  }, [token, selectedCompanyIds])
+  }, [token, selectedCompanyIds, companies])
 
   const persistCommonData = useCallback(
     async (data: ClaimCaseCommonData, options?: { silent?: boolean }) => {
@@ -679,6 +697,7 @@ export default function ClaimCaseWizardPage() {
                   commonData={commonData}
                   templateFields={templateFields}
                   templateFieldKeys={templateFieldKeys}
+                  selectedCompanyFieldSummaries={selectedCompanyFieldSummaries}
                   templateLoading={templateLoading}
                   disabled={caseRecord.editable === false || finalSaving || (caseId == null && saveState === 'saving')}
                   saveState={saveState}

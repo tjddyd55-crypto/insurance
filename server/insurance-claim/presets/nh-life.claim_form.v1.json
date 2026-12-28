@@ -1720,6 +1720,231 @@
           "positionAnchor": "center"
         }
       ]
+    },
+    {
+      "fieldKey": "claim_identity_resident_id",
+      "label": "주민등록증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 41,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 128.5,
+          "y": 524.5,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_driver_license",
+      "label": "운전면허증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 42,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 128.5,
+          "y": 509.5,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_identity_alien_card",
+      "label": "외국인등록증",
+      "fieldType": "checkbox",
+      "required": false,
+      "orderIndex": 43,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "options": [],
+      "placements": [
+        {
+          "page": 0,
+          "x": 128.5,
+          "y": 494.5,
+          "width": 8,
+          "height": 8,
+          "fontSize": 9,
+          "align": "center",
+          "optionValue": "yes",
+          "checkedValue": "yes",
+          "checkboxStyle": "check",
+          "positionAnchor": "center"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_resident_id_issue_date",
+      "label": "주민등록증 발급일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 44,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 272,
+          "y": 526.5,
+          "width": 120,
+          "height": 12,
+          "fontSize": 8.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_driver_license_number",
+      "label": "운전면허번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 45,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 266,
+          "y": 511.5,
+          "width": 96,
+          "height": 12,
+          "fontSize": 8,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_driver_license_serial",
+      "label": "운전면허 일련번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 46,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 399.5,
+          "y": 511.5,
+          "width": 95,
+          "height": 12,
+          "fontSize": 8,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_alien_card_number",
+      "label": "외국인등록증 등록번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 47,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 250.5,
+          "y": 496.5,
+          "width": 65,
+          "height": 12,
+          "fontSize": 7.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_alien_card_serial",
+      "label": "외국인등록증 일련번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 48,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 350.5,
+          "y": 496.5,
+          "width": 65,
+          "height": 12,
+          "fontSize": 7.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_alien_card_issue_date",
+      "label": "외국인등록증 발급일",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 49,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 442,
+          "y": 496.5,
+          "width": 58,
+          "height": 12,
+          "fontSize": 7.5,
+          "align": "left"
+        }
+      ]
     }
   ]
 }

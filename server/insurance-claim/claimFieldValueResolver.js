@@ -918,6 +918,522 @@ function resolveAutoDebitCheckboxValue(fieldKey, field, paymentData) {
   return ''
 }
 
+const IDENTITY_TYPE_CHECKBOX_KEYS = new Set([
+  'claim_identity_resident_id',
+  'claim_identity_driver_license',
+  'claim_identity_alien_card',
+  'claim_identity_domestic_residence',
+])
+
+const IDENTITY_TYPE_BY_CHECKBOX_KEY = {
+  claim_identity_resident_id: 'resident_id',
+  claim_identity_driver_license: 'driver_license',
+  claim_identity_alien_card: 'alien_card',
+  claim_identity_domestic_residence: 'domestic_residence',
+}
+
+const ACCOUNT_RELATION_CHECKBOX_SUFFIX_TO_CATEGORY = {
+  account_relation_self: 'self',
+  account_relation_spouse: 'spouse',
+  account_relation_parent: 'parent',
+  account_relation_child: 'child',
+  account_relation_sibling: 'sibling',
+  account_relation_other: 'other',
+}
+
+const NOTIFY_CHANNEL_SUFFIX_TOKENS = new Map([
+  ['claim_notify_channel_sms', 'sms'],
+  ['claim_notify_progress_sms', 'sms'],
+  ['claim_notify_channel_phone', 'phone'],
+  ['claim_notify_progress_phone', 'phone'],
+  ['claim_notify_channel_mail', 'mail'],
+  ['claim_notify_progress_mail', 'mail'],
+  ['claim_notify_channel_email', 'email'],
+  ['claim_notify_progress_email', 'email'],
+  ['claim_notify_channel_fax', 'fax'],
+])
+
+const MULTI_NOTIFY_CHANNEL_FIELD_KEYS = new Set(['claim_notify_channel', 'claim_notify_extra'])
+
+/** 현대해상 등 통합 claim_notify_channel 5번째 칸은 PDF상 거부(fax 토큰과 좌표만 공유) */
+const UNIFIED_CLAIM_NOTIFY_CHANNEL_TOKENS = new Set(['sms', 'phone', 'mail', 'email'])
+
+function mergedClaimFieldsRecord(input) {
+  const claimData = input.claimData ?? {}
+  const specific =
+    claimData.companySpecificFields && typeof claimData.companySpecificFields === 'object'
+      ? claimData.companySpecificFields
+      : {}
+  const merged = { ...claimData, ...specific }
+  delete merged.companySpecificFields
+  return merged
+}
+
+function resolvedIdentityType(merged) {
+  return text(valueByKey(merged, 'identityType') || valueByKey(merged, 'identity_type'))
+}
+
+function resolvedIdentityIssueDate(merged) {
+  return text(
+    valueByKey(merged, 'identityIssueDate') ||
+      valueByKey(merged, 'identity_issue_date') ||
+      valueByKey(merged, 'resident_id_issue_date') ||
+      valueByKey(merged, 'driver_license_issue_date') ||
+      valueByKey(merged, 'alien_card_issue_date'),
+  )
+}
+
+function normalizeSsnDigits(ssn) {
+  return String(ssn ?? '').replace(/\D/g, '')
+}
+
+function personsSameNameAndSsn(a, b) {
+  const an = text(a?.name)
+  const bn = text(b?.name)
+  const as = normalizeSsnDigits(a?.ssn)
+  const bs = normalizeSsnDigits(b?.ssn)
+  if (!an && !as) {
+    return false
+  }
+  return an === bn && as === bs && as.length > 0
+}
+
+function beneficiaryMatchesInsured(input) {
+  const beneficiary = input.beneficiarySnapshot
+  if (!snapshotHasPerson(beneficiary)) {
+    return true
+  }
+  return personsSameNameAndSsn(beneficiary, input.insuredSnapshot ?? {})
+}
+
+function beneficiaryMatchesContractor(input) {
+  if (input.contractorSameAsInsured !== false || !input.contractorSnapshot) {
+    return false
+  }
+  const beneficiary = input.beneficiarySnapshot
+  if (!snapshotHasPerson(beneficiary)) {
+    return false
+  }
+  return personsSameNameAndSsn(beneficiary, input.contractorSnapshot)
+}
+
+/**
+ * @param {string} relationText
+ * @returns {'' | 'self' | 'spouse' | 'parent' | 'child' | 'sibling' | 'other'}
+ */
+export function categorizeRelationToInsured(relationText) {
+  const t = text(relationText)
+  if (!t) {
+    return ''
+  }
+  if (t === '본인') {
+    return 'self'
+  }
+  if (/배우자|남편|아내|처/.test(t)) {
+    return 'spouse'
+  }
+  if (/부모|부$|모$|아버지|어머니/.test(t)) {
+    return 'parent'
+  }
+  if (/자녀|아들|딸/.test(t)) {
+    return 'child'
+  }
+  if (/형제|자매|남매|오빠|언니|형$|누나|동생/.test(t)) {
+    return 'sibling'
+  }
+  return 'other'
+}
+
+function resolvePaymentRelationText(input) {
+  const payment = input.paymentData ?? {}
+  const holderRelation = text(valueByKey(payment, 'holderRelation'))
+  if (holderRelation) {
+    return holderRelation
+  }
+  const beneficiary = input.beneficiarySnapshot ?? {}
+  const beneficiaryRelation = text(valueByKey(beneficiary, 'relationToInsured'))
+  if (beneficiaryRelation) {
+    return beneficiaryRelation
+  }
+  if (beneficiaryMatchesInsured(input)) {
+    return '본인'
+  }
+  if (input.contractorSameAsInsured === false && input.contractorSnapshot) {
+    const contractorRelation = text(valueByKey(input.contractorSnapshot, 'relationToInsured'))
+    if (contractorRelation && beneficiaryMatchesContractor(input)) {
+      return contractorRelation
+    }
+  }
+  return ''
+}
+
+function formHasAccountRelationOtherOnSameRow(fields, accountRelationField) {
+  const otherField = fields.find((f) => f.fieldKey === 'account_relation_other')
+  if (!otherField || !accountRelationField) {
+    return false
+  }
+  const y0 = accountRelationField.placements?.[0]?.y
+  const y1 = otherField.placements?.[0]?.y
+  if (y0 == null || y1 == null) {
+    return false
+  }
+  return Math.abs(Number(y0) - Number(y1)) <= 15
+}
+
+function explicitMergedFieldValue(merged, fieldKey) {
+  return text(valueByKey(merged, fieldKey))
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} input
+ * @returns {string | null}
+ */
+function resolveIdentityFieldValue(fieldKey, field, input) {
+  const key = String(fieldKey ?? '')
+  const merged = mergedClaimFieldsRecord(input)
+  const identityType = resolvedIdentityType(merged)
+  const issueDate = resolvedIdentityIssueDate(merged)
+  const issuer = text(valueByKey(merged, 'identityIssuer') || valueByKey(merged, 'identity_issuer'))
+  const driverNumber = text(
+    valueByKey(merged, 'driverLicenseNumber') || valueByKey(merged, 'driver_license_number'),
+  )
+  const driverSerial = text(
+    valueByKey(merged, 'driverLicenseSerial') || valueByKey(merged, 'driver_license_serial'),
+  )
+  const alienNumber = text(
+    valueByKey(merged, 'alienCardNumber') || valueByKey(merged, 'alien_card_number'),
+  )
+  const alienSerial = text(
+    valueByKey(merged, 'alienCardSerial') || valueByKey(merged, 'alien_card_serial'),
+  )
+  const domesticNumber = text(
+    valueByKey(merged, 'domesticResidenceNumber') ||
+      valueByKey(merged, 'domestic_residence_number'),
+  )
+  const residentNumber = text(
+    valueByKey(merged, 'residentIdNumber') || valueByKey(merged, 'resident_id_number'),
+  )
+  const ssnFallback =
+    valueByKey(input.beneficiarySnapshot ?? {}, 'ssn') ||
+    valueByKey(input.insuredSnapshot ?? {}, 'ssn')
+
+  if (IDENTITY_TYPE_CHECKBOX_KEYS.has(key)) {
+    const want = IDENTITY_TYPE_BY_CHECKBOX_KEY[key]
+    if (identityType === want) {
+      return defaultCheckedValueForField(field)
+    }
+    return ''
+  }
+
+  const allowExplicit = !identityType
+
+  if (key === 'claim_resident_id_issue_date') {
+    if (identityType === 'resident_id') {
+      return issueDate || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_driver_license_issue_date') {
+    if (identityType === 'driver_license') {
+      return issueDate || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_alien_card_issue_date') {
+    if (identityType === 'alien_card') {
+      return issueDate || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_identity_issue_date' || key === 'claim_identity_issuer') {
+    if (!identityType) {
+      if (key === 'claim_identity_issue_date') {
+        return allowExplicit ? explicitMergedFieldValue(merged, key) || issueDate : ''
+      }
+      return allowExplicit ? explicitMergedFieldValue(merged, key) || issuer : ''
+    }
+    if (key === 'claim_identity_issue_date') {
+      return issueDate || explicitMergedFieldValue(merged, key)
+    }
+    return issuer || explicitMergedFieldValue(merged, key)
+  }
+  if (key === 'claim_driver_license_number') {
+    if (identityType === 'driver_license') {
+      return driverNumber || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_driver_license_serial') {
+    if (identityType === 'driver_license') {
+      return driverSerial || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_alien_card_number') {
+    if (identityType === 'alien_card') {
+      return alienNumber || ssnFallback || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_alien_card_serial') {
+    if (identityType === 'alien_card') {
+      return alienSerial || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_resident_id_number') {
+    if (identityType === 'resident_id') {
+      return residentNumber || ssnFallback || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+  if (key === 'claim_domestic_residence_number') {
+    if (identityType === 'domestic_residence') {
+      return domesticNumber || ssnFallback || explicitMergedFieldValue(merged, key)
+    }
+    if (allowExplicit) {
+      return explicitMergedFieldValue(merged, key)
+    }
+    return ''
+  }
+
+  return null
+}
+
+function isIdentityFieldKey(fieldKey) {
+  const key = String(fieldKey ?? '')
+  if (IDENTITY_TYPE_CHECKBOX_KEYS.has(key)) {
+    return true
+  }
+  return (
+    key === 'claim_resident_id_issue_date' ||
+    key === 'claim_driver_license_issue_date' ||
+    key === 'claim_alien_card_issue_date' ||
+    key === 'claim_identity_issue_date' ||
+    key === 'claim_identity_issuer' ||
+    key === 'claim_driver_license_number' ||
+    key === 'claim_driver_license_serial' ||
+    key === 'claim_alien_card_number' ||
+    key === 'claim_alien_card_serial' ||
+    key === 'claim_resident_id_number' ||
+    key === 'claim_domestic_residence_number'
+  )
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} input
+ * @param {Array<{ fieldKey?: string, placements?: Array<object> }>} fields
+ * @returns {string | null}
+ */
+function resolveAccountRelationFieldValue(fieldKey, field, input, fields) {
+  const key = String(fieldKey ?? '')
+  const categoryKey = ACCOUNT_RELATION_CHECKBOX_SUFFIX_TO_CATEGORY[key]
+  const relationText = resolvePaymentRelationText(input)
+  if (!relationText) {
+    return null
+  }
+  const category = categorizeRelationToInsured(relationText)
+
+  if (categoryKey) {
+    if (String(field.fieldType ?? '') !== 'checkbox') {
+      return null
+    }
+    if (category && category === categoryKey) {
+      return defaultCheckedValueForField(field)
+    }
+    return ''
+  }
+
+  if (key !== 'account_relation' && key !== 'payment_account_relation') {
+    return null
+  }
+
+  if (formHasAccountRelationOtherOnSameRow(fields, field)) {
+    return category === 'other' ? relationText : ''
+  }
+  return relationText
+}
+
+function isAccountRelationFieldKey(fieldKey) {
+  const key = String(fieldKey ?? '')
+  if (ACCOUNT_RELATION_CHECKBOX_SUFFIX_TO_CATEGORY[key]) {
+    return true
+  }
+  return key === 'account_relation' || key === 'payment_account_relation'
+}
+
+/**
+ * @param {object} merged
+ * @returns {string[] | null} null = notify channels not set in intake
+ */
+function parseNotifyChannels(merged) {
+  const raw = merged.notifyChannels ?? merged.notify_channels
+  if (raw == null) {
+    return null
+  }
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item).trim().toLowerCase()).filter(Boolean)
+  }
+  const str = String(raw).trim()
+  if (!str) {
+    return []
+  }
+  try {
+    const parsed = JSON.parse(str)
+    if (Array.isArray(parsed)) {
+      return parsed.map((item) => String(item).trim().toLowerCase()).filter(Boolean)
+    }
+  } catch {
+    /* plain */
+  }
+  return str
+    .split(/[,;]+/)
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+function notifyChannelTokenSelected(channels, token) {
+  if (!channels || !token) {
+    return false
+  }
+  return channels.includes(token)
+}
+
+function resolveMultiNotifyChannelValue(field, channels) {
+  if (!channels || channels.length === 0) {
+    return ''
+  }
+  const placements = Array.isArray(field.placements) ? field.placements : []
+  const selected = []
+  for (const placement of placements) {
+    const option = placementCheckedValue(placement)
+    if (option && notifyChannelTokenSelected(channels, option)) {
+      selected.push(option)
+    }
+  }
+  if (selected.length === 0) {
+    return ''
+  }
+  if (selected.length === 1) {
+    return selected[0]
+  }
+  return JSON.stringify(selected)
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {{ placements?: Array<object> }} field
+ * @param {object} input
+ * @returns {string | null}
+ */
+function resolveNotifyChannelFieldValue(fieldKey, field, input) {
+  const key = String(fieldKey ?? '')
+  if (key === 'claim_notify_email') {
+    return null
+  }
+
+  const merged = mergedClaimFieldsRecord(input)
+  const channels = parseNotifyChannels(merged)
+  const channelsUnset = channels == null
+
+  if (MULTI_NOTIFY_CHANNEL_FIELD_KEYS.has(key)) {
+    if (channelsUnset) {
+      return explicitMergedFieldValue(merged, key) || null
+    }
+    let effectiveChannels = channels
+    if (key === 'claim_notify_channel') {
+      effectiveChannels = channels.filter((token) => UNIFIED_CLAIM_NOTIFY_CHANNEL_TOKENS.has(token))
+    }
+    const resolved = resolveMultiNotifyChannelValue(field, effectiveChannels)
+    return resolved
+  }
+
+  const suffixToken = NOTIFY_CHANNEL_SUFFIX_TOKENS.get(key)
+  if (suffixToken) {
+    if (channelsUnset) {
+      return null
+    }
+    return notifyChannelTokenSelected(channels, suffixToken) ? defaultCheckedValueForField(field) : ''
+  }
+
+  if (key === 'claim_notify_fax' || key === 'claim_notify_extra_fax') {
+    const explicit = text(
+      valueByKey(merged, 'notifyFax') ||
+        valueByKey(merged, 'claim_notify_fax') ||
+        valueByKey(merged, 'notify_fax'),
+    )
+    if (channelsUnset) {
+      return explicit || null
+    }
+    if (notifyChannelTokenSelected(channels, 'fax')) {
+      return explicit
+    }
+    return ''
+  }
+
+  if (key === 'claim_notify_mail_address') {
+    const explicit = text(
+      valueByKey(merged, 'notifyMailAddress') ||
+        valueByKey(merged, 'claim_notify_mail_address') ||
+        valueByKey(merged, 'notify_mail_address'),
+    )
+    if (channelsUnset) {
+      return explicit || null
+    }
+    if (notifyChannelTokenSelected(channels, 'mail')) {
+      return explicit
+    }
+    return ''
+  }
+
+  return null
+}
+
+function isNotifyChannelFieldKey(fieldKey) {
+  const key = String(fieldKey ?? '')
+  if (key === 'claim_notify_email') {
+    return false
+  }
+  if (MULTI_NOTIFY_CHANNEL_FIELD_KEYS.has(key)) {
+    return true
+  }
+  if (NOTIFY_CHANNEL_SUFFIX_TOKENS.has(key)) {
+    return true
+  }
+  if (key === 'claim_notify_fax' || key === 'claim_notify_extra_fax' || key === 'claim_notify_mail_address') {
+    return true
+  }
+  return false
+}
+
 function shouldBlankForAttachmentInputMode(fieldKey, claimData) {
   const data = claimData && typeof claimData === 'object' ? claimData : {}
   const key = String(fieldKey ?? '')
@@ -1446,6 +1962,33 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     if (notifyContact !== null) {
       out[key] = notifyContact
       continue
+    }
+
+    if (isIdentityFieldKey(key)) {
+      const identityValue = resolveIdentityFieldValue(key, field, input)
+      if (identityValue !== null) {
+        out[key] = identityValue
+        continue
+      }
+    }
+
+    if (
+      isAccountRelationFieldKey(key) &&
+      !isNotifyCompensationRelationField(key, field, fields)
+    ) {
+      const relationValue = resolveAccountRelationFieldValue(key, field, input, fields)
+      if (relationValue !== null) {
+        out[key] = relationValue
+        continue
+      }
+    }
+
+    if (isNotifyChannelFieldKey(key)) {
+      const notifyChannelValue = resolveNotifyChannelFieldValue(key, field, input)
+      if (notifyChannelValue !== null) {
+        out[key] = notifyChannelValue
+        continue
+      }
     }
 
     const autoDebitCheckbox = resolveAutoDebitCheckboxValue(key, field, input.paymentData ?? {})

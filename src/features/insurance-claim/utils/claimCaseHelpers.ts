@@ -343,8 +343,208 @@ export function defaultGuardianFromCommon(common: ClaimCaseCommonData): ClaimCas
   }
 }
 
+export type SelectedCompanyFieldSummary = {
+  companyId: number
+  companyName: string
+  fieldKeys: string[]
+}
+
+export type ClaimIdentityTypeKey =
+  | 'resident_id'
+  | 'driver_license'
+  | 'alien_card'
+  | 'domestic_residence'
+
+export type ClaimNotifyChannelKey = 'sms' | 'phone' | 'mail' | 'email' | 'fax'
+
+const IDENTITY_SECTION_FIELD_KEYS = [
+  'claim_identity_resident_id',
+  'claim_identity_driver_license',
+  'claim_identity_alien_card',
+  'claim_identity_domestic_residence',
+  'claim_resident_id_issue_date',
+  'claim_driver_license_number',
+  'claim_driver_license_serial',
+  'claim_driver_license_issue_date',
+  'claim_identity_issuer',
+  'claim_identity_issue_date',
+  'claim_alien_card_number',
+  'claim_alien_card_serial',
+  'claim_alien_card_issue_date',
+  'claim_resident_id_number',
+  'claim_domestic_residence_number',
+] as const
+
+const IDENTITY_TYPE_ORDER: ClaimIdentityTypeKey[] = [
+  'resident_id',
+  'driver_license',
+  'alien_card',
+  'domestic_residence',
+]
+
+const RESIDENT_ID_TYPE_KEYS = [
+  'claim_identity_resident_id',
+  'claim_resident_id_issue_date',
+  'claim_resident_id_number',
+] as const
+
+const DRIVER_LICENSE_TYPE_KEYS = [
+  'claim_identity_driver_license',
+  'claim_driver_license_number',
+  'claim_driver_license_serial',
+  'claim_driver_license_issue_date',
+] as const
+
+const ALIEN_CARD_TYPE_KEYS = [
+  'claim_identity_alien_card',
+  'claim_alien_card_number',
+  'claim_alien_card_serial',
+  'claim_alien_card_issue_date',
+] as const
+
+const DOMESTIC_RESIDENCE_TYPE_KEYS = [
+  'claim_identity_domestic_residence',
+  'claim_domestic_residence_number',
+] as const
+
+const NOTIFY_CHANNEL_ORDER: ClaimNotifyChannelKey[] = ['sms', 'phone', 'mail', 'email', 'fax']
+
+const NOTIFY_SECTION_FIELD_KEYS = [
+  'claim_notify_channel_sms',
+  'claim_notify_progress_sms',
+  'claim_notify_channel_phone',
+  'claim_notify_progress_phone',
+  'claim_notify_channel_mail',
+  'claim_notify_progress_mail',
+  'claim_notify_channel_email',
+  'claim_notify_progress_email',
+  'claim_notify_channel_fax',
+  'claim_notify_channel',
+  'claim_notify_extra',
+  'claim_notify_mail_address',
+  'claim_notify_fax',
+  'claim_notify_extra_fax',
+] as const
+
+function summaryHasAnyKey(summary: SelectedCompanyFieldSummary, keys: readonly string[]): boolean {
+  return keys.some((key) => summary.fieldKeys.includes(key))
+}
+
+function supportedIdentityTypesForCompany(fieldKeys: string[]): ClaimIdentityTypeKey[] {
+  const types: ClaimIdentityTypeKey[] = []
+  if (RESIDENT_ID_TYPE_KEYS.some((k) => fieldKeys.includes(k))) types.push('resident_id')
+  if (DRIVER_LICENSE_TYPE_KEYS.some((k) => fieldKeys.includes(k))) types.push('driver_license')
+  if (ALIEN_CARD_TYPE_KEYS.some((k) => fieldKeys.includes(k))) types.push('alien_card')
+  if (DOMESTIC_RESIDENCE_TYPE_KEYS.some((k) => fieldKeys.includes(k))) types.push('domestic_residence')
+  return types
+}
+
+function notifyChannelsForCompany(fieldKeys: string[]): ClaimNotifyChannelKey[] {
+  const has = (key: string) => fieldKeys.includes(key)
+  const channels: ClaimNotifyChannelKey[] = []
+  if (has('claim_notify_channel_sms') || has('claim_notify_progress_sms') || has('claim_notify_channel')) {
+    channels.push('sms')
+  }
+  if (
+    has('claim_notify_channel_phone') ||
+    has('claim_notify_progress_phone') ||
+    has('claim_notify_channel') ||
+    has('claim_notify_extra')
+  ) {
+    channels.push('phone')
+  }
+  if (has('claim_notify_channel_mail') || has('claim_notify_progress_mail') || has('claim_notify_channel')) {
+    channels.push('mail')
+  }
+  if (
+    has('claim_notify_channel_email') ||
+    has('claim_notify_progress_email') ||
+    has('claim_notify_channel') ||
+    has('claim_notify_extra')
+  ) {
+    channels.push('email')
+  }
+  if (has('claim_notify_channel_fax') || has('claim_notify_extra')) {
+    channels.push('fax')
+  }
+  return channels
+}
+
+export function getIdentitySectionSpec(summaries: SelectedCompanyFieldSummary[]) {
+  const matchingCompanies = summaries.filter((summary) =>
+    summaryHasAnyKey(summary, IDENTITY_SECTION_FIELD_KEYS),
+  )
+  const allKeys = matchingCompanies.flatMap((c) => c.fieldKeys)
+  const hasKey = (keys: string[]) => keys.some((k) => allKeys.includes(k))
+
+  const supportedTypes: ClaimIdentityTypeKey[] = []
+  for (const typeKey of IDENTITY_TYPE_ORDER) {
+    if (matchingCompanies.some((c) => supportedIdentityTypesForCompany(c.fieldKeys).includes(typeKey))) {
+      supportedTypes.push(typeKey)
+    }
+  }
+
+  return {
+    visible: matchingCompanies.length > 0,
+    companyNames: matchingCompanies.map((c) => c.companyName),
+    supportedTypes,
+    needsIssuer: hasKey(['claim_identity_issuer']),
+    needsResidentIssueDate: hasKey(['claim_resident_id_issue_date', 'claim_identity_issue_date']),
+    needsDriverIssueDate: hasKey(['claim_driver_license_issue_date', 'claim_identity_issue_date']),
+    needsDriverSerial: hasKey(['claim_driver_license_serial']),
+    needsAlienNumber: hasKey(['claim_alien_card_number']),
+    needsAlienSerial: hasKey(['claim_alien_card_serial']),
+    needsAlienIssueDate: hasKey(['claim_alien_card_issue_date', 'claim_identity_issue_date']),
+    needsDomesticNumber: hasKey(['claim_domestic_residence_number']),
+    needsDomesticIssueDate: hasKey(['claim_identity_issue_date']),
+  }
+}
+
+export function getGuardian2SectionSpec(summaries: SelectedCompanyFieldSummary[]) {
+  const matchingCompanies = summaries.filter((summary) =>
+    summary.fieldKeys.some((key) => /guardian_2|guardian2/i.test(key)),
+  )
+  return {
+    visible: matchingCompanies.length > 0,
+    companyNames: matchingCompanies.map((c) => c.companyName),
+  }
+}
+
+export function getNotifyChannelSectionSpec(summaries: SelectedCompanyFieldSummary[]) {
+  const matchingCompanies = summaries.filter((summary) =>
+    summaryHasAnyKey(summary, NOTIFY_SECTION_FIELD_KEYS),
+  )
+  const channels: ClaimNotifyChannelKey[] = []
+  for (const channel of NOTIFY_CHANNEL_ORDER) {
+    if (matchingCompanies.some((c) => notifyChannelsForCompany(c.fieldKeys).includes(channel))) {
+      channels.push(channel)
+    }
+  }
+  const mailAddressCompanyNames = matchingCompanies
+    .filter((c) => c.fieldKeys.includes('claim_notify_mail_address'))
+    .map((c) => c.companyName)
+  const faxNumberCompanyNames = matchingCompanies
+    .filter((c) => c.fieldKeys.includes('claim_notify_fax') || c.fieldKeys.includes('claim_notify_extra_fax'))
+    .map((c) => c.companyName)
+
+  return {
+    visible: matchingCompanies.length > 0,
+    companyNames: matchingCompanies.map((c) => c.companyName),
+    channels,
+    mailAddressCompanyNames,
+    faxNumberCompanyNames,
+  }
+}
+
 export function serializeCommonDataForSave(common: ClaimCaseCommonData): ClaimCaseCommonData {
-  return JSON.parse(JSON.stringify(common)) as ClaimCaseCommonData
+  const serialized = JSON.parse(JSON.stringify(common)) as ClaimCaseCommonData
+  if (
+    isMinorInsuredFromSsn(String(common.insured?.ssn ?? '')) &&
+    !String(common.guardian?.name ?? '').trim()
+  ) {
+    serialized.guardian = defaultGuardianFromCommon(common)
+  }
+  return serialized
 }
 
 export function toggleClaimCompanySelection(

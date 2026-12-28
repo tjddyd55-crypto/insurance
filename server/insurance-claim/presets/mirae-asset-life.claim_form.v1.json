@@ -1043,6 +1043,186 @@
           "checkboxStyle": "check"
         }
       ]
+    },
+    {
+      "fieldKey": "claim_resident_id_issue_date",
+      "label": "주민등록증 발급일자",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 36,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 154,
+          "y": 630.5,
+          "width": 32,
+          "height": 12,
+          "fontSize": 8,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 192,
+          "y": 630.5,
+          "width": 18,
+          "height": 12,
+          "fontSize": 8,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 222,
+          "y": 630.5,
+          "width": 18,
+          "height": 12,
+          "fontSize": 8,
+          "datePart": "day"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
+    },
+    {
+      "fieldKey": "claim_driver_license_number",
+      "label": "운전면허번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 37,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 354.5,
+          "y": 648,
+          "width": 63,
+          "height": 12,
+          "fontSize": 7.5,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_driver_license_serial",
+      "label": "운전면허증 일련번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 38,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 354.5,
+          "y": 630.5,
+          "width": 63,
+          "height": 12,
+          "fontSize": 8,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "fieldKey": "claim_alien_card_issue_date",
+      "label": "외국인등록증 발급일자",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 39,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 496,
+          "y": 648,
+          "width": 28,
+          "height": 12,
+          "fontSize": 8,
+          "datePart": "year"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 526,
+          "y": 648,
+          "width": 16,
+          "height": 12,
+          "fontSize": 8,
+          "datePart": "month"
+        },
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "align": "center",
+          "x": 550,
+          "y": 648,
+          "width": 16,
+          "height": 12,
+          "fontSize": 8,
+          "datePart": "day"
+        }
+      ],
+      "textOutput": {
+        "mode": "segments",
+        "valueKind": "digits_only",
+        "yearDigits": 4
+      }
+    },
+    {
+      "fieldKey": "claim_alien_card_serial",
+      "label": "외국인등록증 일련번호",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 40,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 0,
+          "checkboxStyle": "check",
+          "positionAnchor": "center",
+          "x": 524,
+          "y": 630.5,
+          "width": 80,
+          "height": 12,
+          "fontSize": 8,
+          "align": "left"
+        }
+      ]
     }
   ]
 }
