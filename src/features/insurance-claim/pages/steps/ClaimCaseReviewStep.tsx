@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormButton } from '../../../../components/form'
 import ClaimDocumentViewer, { type ClaimDocumentViewerSource } from '../../components/ClaimDocumentViewer'
-import FaxPanel from '../../components/FaxPanel'
+import {
+  ClaimReviewFaxSendButton,
+  ClaimReviewFaxStatusBadge,
+  FaxPanelReviewProvider,
+} from '../../components/FaxPanelReviewParts'
 import {
   fetchClaimCaseLayoutCheck,
   generateClaimCaseDocuments,
@@ -297,83 +301,126 @@ export default function ClaimCaseReviewStep({
         <GenerateErrorPanel errorView={generateError} onGoInfo={onGoInfo} onGoSignature={onGoSignature} />
       ) : null}
 
-      <div className="claim-case-review__cards">
-        {displayRequests.map((req) => {
-          const meta = req.generatedDocumentMetadata
-          const generated = isRequestGenerated(req)
-          const stale = Boolean(req.pdfStale)
-          const allowPreviewDownload = generated && !stale && !generateDisabled && !busy
-          const status = resolvePdfStatusLabel(req, busy, generateError)
-          const claimPages = pageCountForGeneratedKind(meta, 'claim')
-          const consentPages = pageCountForGeneratedKind(meta, 'consent')
-          const attachPages = attachmentPagesFromGenerated(meta)
-          const fullPages = pageCountForGeneratedKind(meta, 'full')
-          const statusDetail =
-            !busy && !generated && generateError?.type === 'generic'
-              ? generateError.message
-              : null
+      {(() => {
+        const faxVersion = JSON.stringify(
+          displayRequests.map((r) => [r.generatedDocumentMetadata?.generatedAt, r.pdfStale]),
+        )
+        const cards = (
+          <div className="claim-case-review__cards">
+            {displayRequests.map((req) => {
+              const meta = req.generatedDocumentMetadata
+              const generated = isRequestGenerated(req)
+              const stale = Boolean(req.pdfStale)
+              const allowPreviewDownload = generated && !stale && !generateDisabled && !busy
+              const pdfStatus = resolvePdfStatusLabel(req, busy, generateError)
+              const claimPages = pageCountForGeneratedKind(meta, 'claim')
+              const consentPages = pageCountForGeneratedKind(meta, 'consent')
+              const attachPages = attachmentPagesFromGenerated(meta)
+              const fullPages = pageCountForGeneratedKind(meta, 'full')
+              const statusDetail =
+                !busy && !generated && generateError?.type === 'generic'
+                  ? generateError.message
+                  : null
+              const showDocActions = !generateDisabled && !busy
 
-          return (
-            <article key={req.id} className="claim-case-review__card">
-              <div className="claim-case-review__card-head">
-                <h3 className="claim-case-review__company-name">
-                  {req.companyName ?? `회사 #${req.insuranceCompanyId}`} 청구서
-                </h3>
-                <span className={`claim-case-review__status claim-case-review__status--${status.mod}`}>
-                  {status.label}
-                </span>
-              </div>
-              {statusDetail ? <p className="claim-case-step__error">{statusDetail}</p> : null}
-              {stale ? (
-                <p className="claim-case-step__hint">
-                  청구 내용 또는 첨부가 변경되었습니다. PDF를 다시 생성해 주세요.
-                </p>
-              ) : null}
-              {!generated ? (
-                <p className="claim-case-review__pending">PDF 생성 후 다운로드·미리보기를 사용할 수 있습니다.</p>
-              ) : allowPreviewDownload ? (
-                <>
-                  <p className="claim-case-review__doc-summary">보험회사별 실제 발송 문서</p>
-                  <ul className="claim-case-review__page-list">
-                    <li>보험금 청구서 {claimPages ?? '—'}페이지</li>
-                    <li>개인정보 동의서 {consentPages ?? '—'}페이지</li>
-                    <li>첨부 {attachPages}페이지</li>
-                    <li>전체 {fullPages ?? '—'}페이지</li>
-                  </ul>
-                  <div className="claim-case-review__doc-actions">
-                    <FormButton
-                      htmlType="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => openPreview(req.id, ['full'], `${req.companyName ?? '보험회사'} 청구서`)}
-                    >
-                      미리보기
-                    </FormButton>
-                    <FormButton htmlType="button" variant="secondary" size="sm"
-                      loading={downloadBusy === `${req.id}-full`}
-                      onClick={() => void handleDownload(req.id, 'full')}>
-                      다운로드
-                    </FormButton>
-                    <FormButton
-                      htmlType="button"
-                      variant="secondary"
-                      size="sm"
-                      loading={downloadBusy === `share-${req.id}-full`}
-                      onClick={() => void handleShare(req.id, 'full')}
-                    >
-                      공유
-                    </FormButton>
+              return (
+                <article key={req.id} className="claim-case-review__card">
+                  <div className="claim-case-review__card-head">
+                    <h3 className="claim-case-review__company-name">
+                      {req.companyName ?? `회사 #${req.insuranceCompanyId}`} 청구서
+                    </h3>
+                    <div className="claim-case-review__badge-row">
+                      <span
+                        className={`claim-case-review__status claim-case-review__status--${pdfStatus.mod}`}
+                      >
+                        {pdfStatus.label}
+                      </span>
+                      <ClaimReviewFaxStatusBadge requestId={req.id} />
+                    </div>
                   </div>
-                </>
-              ) : (
-                <p className="claim-case-review__pending">다시 생성 후 미리보기·다운로드를 사용할 수 있습니다.</p>
-              )}
-            </article>
-          )
-        })}
-      </div>
+                  {statusDetail ? <p className="claim-case-step__error">{statusDetail}</p> : null}
+                  {stale ? (
+                    <p className="claim-case-step__hint">
+                      청구 내용 또는 첨부가 변경되었습니다. PDF를 다시 생성해 주세요.
+                    </p>
+                  ) : null}
+                  {!generated ? (
+                    <p className="claim-case-review__pending">
+                      PDF 생성 후 다운로드·미리보기를 사용할 수 있습니다.
+                    </p>
+                  ) : allowPreviewDownload ? (
+                    <>
+                      <p className="claim-case-review__doc-summary">보험회사별 실제 발송 문서</p>
+                      <div className="claim-case-review__meta-chips" aria-label="문서 페이지 구성">
+                        <span className="claim-case-review__meta-chip">
+                          청구서 {claimPages ?? '—'}p
+                        </span>
+                        <span className="claim-case-review__meta-chip">
+                          동의서 {consentPages ?? '—'}p
+                        </span>
+                        <span className="claim-case-review__meta-chip">첨부 {attachPages}p</span>
+                        <span className="claim-case-review__meta-chip">
+                          전체 {fullPages ?? '—'}p
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="claim-case-review__pending">
+                      다시 생성 후 미리보기·다운로드를 사용할 수 있습니다.
+                    </p>
+                  )}
+                  {showDocActions ? (
+                    <div className="claim-case-review__doc-actions">
+                      {allowPreviewDownload ? (
+                        <>
+                          <FormButton
+                            htmlType="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              openPreview(req.id, ['full'], `${req.companyName ?? '보험회사'} 청구서`)
+                            }
+                          >
+                            미리보기
+                          </FormButton>
+                          <FormButton
+                            htmlType="button"
+                            variant="secondary"
+                            size="sm"
+                            loading={downloadBusy === `${req.id}-full`}
+                            onClick={() => void handleDownload(req.id, 'full')}
+                          >
+                            다운로드
+                          </FormButton>
+                          <FormButton
+                            htmlType="button"
+                            variant="secondary"
+                            size="sm"
+                            loading={downloadBusy === `share-${req.id}-full`}
+                            onClick={() => void handleShare(req.id, 'full')}
+                          >
+                            공유
+                          </FormButton>
+                        </>
+                      ) : null}
+                      <ClaimReviewFaxSendButton requestId={req.id} />
+                    </div>
+                  ) : null}
+                </article>
+              )
+            })}
+          </div>
+        )
 
-      {!generateDisabled && !busy && <FaxPanel key={caseId} id={caseId} token={token} version={JSON.stringify(displayRequests.map(r=>[r.generatedDocumentMetadata?.generatedAt,r.pdfStale]))} />}
+        if (!generateDisabled && !busy) {
+          return (
+            <FaxPanelReviewProvider key={caseId} token={token} id={caseId} version={faxVersion}>
+              {cards}
+            </FaxPanelReviewProvider>
+          )
+        }
+        return cards
+      })()}
       <ClaimDocumentViewer open={viewerOpen} onClose={() => setViewerOpen(false)} sources={viewerSources} />
     </section>
   )

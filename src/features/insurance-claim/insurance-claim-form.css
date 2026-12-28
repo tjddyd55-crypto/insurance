@@ -2459,9 +2459,17 @@ button.claim-attach-item__thumb-wrap {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 8px;
+}
+
+.claim-case-review__badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .claim-case-review__company-name {
@@ -2504,6 +2512,118 @@ button.claim-attach-item__thumb-wrap {
 
 .claim-case-review__doc-actions .form-button {
   min-height: 40px;
+}
+
+.claim-case-review__doc-actions:empty {
+  display: none;
+  margin: 0;
+}
+
+.claim-case-review__doc-summary {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary, var(--claim-subtext));
+}
+
+.claim-case-review__meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.claim-case-review__meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary, var(--claim-subtext));
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 999px;
+  background: var(--bg-soft, var(--claim-soft));
+}
+
+.claim-case-review__fax-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  max-width: min(100%, 320px);
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-secondary, var(--claim-subtext));
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 999px;
+  background: var(--bg-base, var(--claim-bg));
+}
+
+.claim-case-review__fax-status-label {
+  color: var(--text-primary, var(--claim-text));
+  font-weight: 700;
+}
+
+.claim-case-review__fax-status-value {
+  color: var(--text-primary, var(--claim-text));
+}
+
+.claim-case-review__fax-status-reason,
+.claim-case-review__fax-status-retry {
+  font-weight: 500;
+  color: var(--hint-text, var(--text-secondary));
+}
+
+.claim-case-review__fax-status-mock {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--hint-text, var(--text-secondary));
+  background: var(--hint-bg, var(--claim-soft));
+}
+
+.claim-case-review__fax-send-btn {
+  border-color: var(--btn-primary-bg, #2563eb);
+  color: var(--btn-primary-bg, #2563eb);
+}
+
+.claim-case-review__fax-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.claim-case-review__fax-history {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default, var(--claim-border));
+  border-radius: 10px;
+  background: var(--bg-soft, var(--claim-soft));
+}
+
+.claim-case-review__fax-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-default, var(--claim-border));
+}
+
+.claim-case-review__fax-history-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.claim-case-review__fax-history-line {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-primary, var(--claim-text));
 }
 
 .claim-case-review__error-panel {

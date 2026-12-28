@@ -1,18 +1,19 @@
-import { useState } from 'react'
-import { Modal } from '../../../components/ui'
-import { FormButton, FormInput } from '../../../components/form'
+import { FormButton } from '../../../components/form'
 import {
-  useFax,
-  labels,
   status,
-  locked,
   scheduledRetryLabel,
-  attemptBadge,
-  estimateCostLabel,
-  formatRecipient,
+  locked,
   hasScheduledAutoRetry,
-  needsConfirmDuplicateForLast,
+  labels,
+  attemptBadge,
+  formatRecipient,
 } from './useFax'
+import {
+  faxSendButtonLabel,
+  shouldShowFaxSendButton,
+  useFaxPanelInteraction,
+} from './useFaxPanelInteraction'
+import FaxSendModal from './FaxSendModal'
 
 export default function FaxPanel({
   token,
@@ -25,38 +26,10 @@ export default function FaxPanel({
   version?: string
   summary?: boolean
 }) {
-  const f = useFax(token, id, version)
-  const [mode, open] = useState<number | null>(null)
-  const [confirm, ask] = useState(false)
-  const [duplicateAsk, askDuplicate] = useState(false)
-  const [resendNow, setResendNow] = useState(false)
+  const interaction = useFaxPanelInteraction(token, id, version, summary)
+  const { f, start } = interaction
   if (!f.enabled) return f.error ? <small role="alert">{f.error}</small> : null
-  const items = f.docs.filter((d) => !mode || mode === d.request)
-  const start = (request: number, prefill?: string, nowScheduled = false) => {
-    open(request)
-    ask(false)
-    askDuplicate(false)
-    setResendNow(nowScheduled)
-    const pool = f.docs.filter((d) =>
-      request
-        ? d.request === request
-        : !d.last ||
-          d.last.status === 'FAILED' ||
-          d.last.status === 'UNKNOWN' ||
-          d.last.status === 'CANCELED' ||
-          d.last.status === 'PARTIAL_SUCCESS',
-    )
-    f.begin(
-      pool.map((d) =>
-        prefill && d.request === request ? { ...d, recipient: prefill } : d,
-      ),
-    )
-  }
-  const totalPages = f.ready.reduce((a, d) => a + d.pages, 0)
-  const totalCost =
-    f.costConfirmed && f.unit != null && f.unit > 0
-      ? String(f.ready.reduce((a, d) => a + d.pages, 0) * f.unit)
-      : null
+
   return (
     <div className="grid gap-2">
       {f.docs.map((d) => (
@@ -65,7 +38,8 @@ export default function FaxPanel({
             {d.company} ·{' '}
             <span className="inline-flex items-center gap-1">
               <span>{status(d)}</span>
-              {d.last?.reason && ['FAILED', 'UNKNOWN', 'CANCELED', 'PARTIAL_SUCCESS'].includes(d.last.status) ? (
+              {d.last?.reason &&
+              ['FAILED', 'UNKNOWN', 'CANCELED', 'PARTIAL_SUCCESS'].includes(d.last.status) ? (
                 <span className="text-[var(--text-secondary)]">({d.last.reason})</span>
               ) : null}
               {scheduledRetryLabel(d.last) ? (
@@ -74,7 +48,7 @@ export default function FaxPanel({
             </span>
             {f.mockMode ? ' · 모의' : ''}
           </small>
-          {!summary && (!locked(d) || hasScheduledAutoRetry(d.last)) && (
+          {shouldShowFaxSendButton(d, summary, locked, hasScheduledAutoRetry) ? (
             <FormButton
               size="sm"
               variant="secondary"
@@ -82,25 +56,16 @@ export default function FaxPanel({
                 start(d.request, undefined, hasScheduledAutoRetry(d.last))
               }
             >
-              {hasScheduledAutoRetry(d.last)
-                ? '지금 재전송'
-                : d.last &&
-                    ['FAILED', 'CANCELED', 'UNKNOWN', 'PARTIAL_SUCCESS'].includes(
-                      d.last.status,
-                    )
-                  ? '재발송'
-                  : d.last
-                    ? '재발송'
-                    : '팩스 발송'}
+              {faxSendButtonLabel(d, hasScheduledAutoRetry)}
             </FormButton>
-          )}
+          ) : null}
         </div>
       ))}
-      {!summary && f.docs.length > 1 && (
+      {!summary && f.docs.length > 1 ? (
         <FormButton variant="secondary" onClick={() => start(0)}>
           팩스 일괄 발송
         </FormButton>
-      )}
+      ) : null}
       {!!f.history.length && (
         <details>
           <summary>발송내역 {f.history.length}건</summary>
@@ -142,138 +107,7 @@ export default function FaxPanel({
           })}
         </details>
       )}
-      <Modal
-        open={mode !== null}
-        onClose={() => !f.busy && open(null)}
-        ariaLabel="팩스 발송"
-      >
-        <div className="grid gap-3 max-h-[70vh] overflow-y-auto">
-          <strong>
-            팩스 {mode === 0 ? '일괄 ' : ''}발송
-            {f.mockMode ? ' · 모의 테스트' : ''}
-          </strong>
-          {f.disclaimer ? (
-            <p className="text-sm text-[var(--text-secondary)]">{f.disclaimer}</p>
-          ) : null}
-          {items.map((d) => {
-            const value = f.selected.find((x) => x.request === d.request)
-            if (confirm && !value?.recipient.trim()) return null
-            return (
-              <div key={d.request}>
-                <label>
-                  <input
-                    type="checkbox"
-                    disabled={confirm || locked(d) || f.busy}
-                    checked={!!value}
-                    onChange={() =>
-                      f.set(
-                        value
-                          ? f.selected.filter((x) => x !== value)
-                          : [...f.selected, d],
-                      )
-                    }
-                  />{' '}
-                  {d.company} 청구서 · {d.pages}페이지 · {status(d)}
-                </label>
-                <FormInput
-                  aria-label={d.company + ' 수신 팩스번호'}
-                  placeholder="수신 팩스번호"
-                  disabled={!value || confirm || f.busy}
-                  value={value?.recipient ?? d.recipient}
-                  onChange={(e) =>
-                    f.set(
-                      f.selected.map((x) =>
-                        x === value ? { ...x, recipient: e.target.value } : x,
-                      ),
-                    )
-                  }
-                />
-              </div>
-            )
-          })}
-          {confirm &&
-          f.ready.some((d) => d.last?.status === 'UNKNOWN') ? (
-            <p className="text-sm text-[var(--hint-text)]" role="status">
-              {f.unknownResendWarning}
-            </p>
-          ) : null}
-          {confirm &&
-          f.ready.some(
-            (d) =>
-              needsConfirmDuplicateForLast(d.last) &&
-              d.last?.status !== 'SUCCESS',
-          ) ? (
-            <p className="text-sm text-[var(--hint-text)]" role="status">
-              {f.riskyDuplicateConfirm}
-            </p>
-          ) : null}
-          {duplicateAsk ? (
-            <p className="text-sm text-[var(--hint-text)]" role="status">
-              {f.ready.some((d) => d.last?.status === 'SUCCESS')
-                ? f.duplicateSuccessConfirm
-                : f.riskyDuplicateConfirm}
-            </p>
-          ) : null}
-          {confirm ? (
-            <ul className="text-sm grid gap-1">
-              {f.ready.map((d) => (
-                <li key={d.request}>
-                  {d.company} · {formatRecipient(d.recipient)} ·{' '}
-                  {d.fileName ?? '청구서.pdf'} · {d.pages}쪽 ·{' '}
-                  {estimateCostLabel(d.pages, f.unit, f.costConfirmed)}
-                </li>
-              ))}
-              <li>
-                합계 {totalPages}쪽 ·{' '}
-                {totalCost != null ? `예상 ${totalCost}원` : '요금 확인 필요'}
-              </li>
-              {f.excluded.map((d) => (
-                <li key={'x' + d.request}>
-                  {d.company} · 제외 (팩스번호 입력 필요)
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>{f.invalid ? '팩스번호를 확인해 주세요.' : f.message}</p>
-          )}
-          {f.error && <p role="alert">{f.error}</p>}
-          <div className="flex gap-2">
-            <FormButton
-              variant="secondary"
-              disabled={f.busy}
-              onClick={() => {
-                if (duplicateAsk) askDuplicate(false)
-                else if (confirm) ask(false)
-                else open(null)
-              }}
-            >
-              취소
-            </FormButton>
-            <FormButton
-              disabled={!f.ready.length || f.invalid || f.busy}
-              onClick={async () => {
-                if (!confirm) {
-                  ask(true)
-                  return
-                }
-                if (f.needsDuplicateConfirm && !duplicateAsk) {
-                  askDuplicate(true)
-                  return
-                }
-                if (await f.send(f.needsDuplicateConfirm, resendNow)) open(null)
-              }}
-            >
-              {duplicateAsk
-                ? '다시 보내기'
-                : confirm
-                  ? f.ready.length +
-                    '개 보험회사 ' +
-                    (f.mockMode ? '모의 발송' : '발송')
-                  : '발송 확인'}
-            </FormButton>
-          </div>
-        </div>
-      </Modal>
+      <FaxSendModal interaction={interaction} />
     </div>
   )
 }

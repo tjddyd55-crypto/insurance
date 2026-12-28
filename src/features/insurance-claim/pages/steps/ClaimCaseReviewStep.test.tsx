@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -10,8 +10,10 @@ vi.mock('../../components/ClaimDocumentViewer', () => ({
   default: () => null,
 }))
 
-vi.mock('../../components/ClaimCaseFaxSection', () => ({
-  default: () => null,
+vi.mock('../../components/FaxPanelReviewParts', () => ({
+  FaxPanelReviewProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  ClaimReviewFaxStatusBadge: () => null,
+  ClaimReviewFaxSendButton: () => null,
 }))
 
 const mockLayoutCheck = vi.fn().mockResolvedValue({ ok: true, problems: [] })
@@ -122,7 +124,12 @@ describe('ClaimCaseReviewStep (t964)', () => {
       )
     })
     expect(container.textContent).toContain('생성 완료')
-    expect(container.querySelector('.claim-case-review__doc-actions')?.textContent?.trim()).toBe('미리보기다운로드공유')
+    const actions = container.querySelector('.claim-case-review__doc-actions')
+    expect(actions?.textContent).toContain('미리보기')
+    expect(actions?.textContent).toContain('다운로드')
+    expect(actions?.textContent).toContain('공유')
+    expect(container.querySelector('.claim-case-review__meta-chips')).toBeTruthy()
+    expect(container.querySelector('.claim-case-review__meta-chip')?.textContent).toContain('청구서')
     act(() => root.unmount())
   })
 
