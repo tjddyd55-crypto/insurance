@@ -3,6 +3,7 @@
  * 일반 PDF 엔진의 customer mapping 스키마는 변경하지 않고, 청구 생성 경로에서만 호출한다.
  */
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
+import { seoulYmd } from '../lib/seoulCalendarDate.js'
 
 const GROUP_KEY_ALIASES = {
   insured: ['insured_', 'policyholder_', 'customer_', '피보험'],
@@ -1195,6 +1196,79 @@ function applyConsentFormTextBlanking(fieldKey, fieldType, mapping, resolvedValu
  * 동의서 3페이지 «대리인(위임수익자) 성명» — 서명 역할(delegate)과 동일 출처.
  * @param {object} input
  */
+/**
+ * 롯데손보 등 단일 텍스트 칸( datePart 없음, segments 아님 ) 작성일 포맷.
+ * @param {{ placements?: unknown[], textOutput?: { mode?: string } } | null | undefined} field
+ */
+function usesSlashWrittenDateFormat(field) {
+  const placements = field?.placements
+  if (!Array.isArray(placements) || placements.length === 0) {
+    return false
+  }
+  if (placements.some((placement) => placement?.datePart != null)) {
+    return false
+  }
+  const mode = field?.textOutput?.mode ?? 'text'
+  return mode !== 'segments'
+}
+
+/**
+ * @param {string} ymd ISO 달력일 YYYY-MM-DD
+ * @param {{ placements?: unknown[], textOutput?: { mode?: string } } | null | undefined} field
+ */
+function formatAutoWrittenDateValue(ymd, field) {
+  if (usesSlashWrittenDateFormat(field)) {
+    return ymd.replace(/-/g, '/')
+  }
+  return ymd
+}
+
+/**
+ * @param {string} explicitRaw
+ * @param {{ placements?: unknown[], textOutput?: { mode?: string } } | null | undefined} field
+ * @param {Date} [now]
+ */
+function resolveWrittenDateWithDefault(explicitRaw, field, now) {
+  const explicit = text(explicitRaw)
+  if (explicit.trim()) {
+    return explicit
+  }
+  const ymd = seoulYmd(now ?? new Date())
+  return formatAutoWrittenDateValue(ymd, field)
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {object} claimData
+ */
+function readExplicitConsentWrittenDate(fieldKey, claimData) {
+  const data = claimData && typeof claimData === 'object' ? claimData : {}
+  return (
+    valueByKey(data, fieldKey) ||
+    valueByKey(data, 'consentP4WrittenDate') ||
+    valueByKey(data, 'writtenDate')
+  )
+}
+
+/**
+ * @param {string} fieldKey
+ * @param {object} input
+ */
+function readExplicitClaimWrittenDate(fieldKey, input) {
+  const claimData = input.claimData ?? {}
+  const specific =
+    claimData.companySpecificFields && typeof claimData.companySpecificFields === 'object'
+      ? claimData.companySpecificFields
+      : {}
+  const source = { ...claimData, ...specific }
+  delete source.companySpecificFields
+  const { group, field: fieldName } = resolveFieldGroup(fieldKey)
+  if (group === 'claim') {
+    return valueByKey(source, fieldName) || valueByKey(claimData, 'writtenDate')
+  }
+  return valueByKey(source, fieldKey) || valueByKey(claimData, 'writtenDate')
+}
+
 function resolveConsentSignatoryName3(input) {
   const caseCommon = input._caseCommon
   if (caseCommon != null && typeof caseCommon === 'object') {
@@ -1212,7 +1286,7 @@ function resolveConsentSignatoryName3(input) {
   return valueByKey(input.claimantSnapshot ?? {}, 'name')
 }
 
-function resolveConsentFormFieldValues(fields, input, consentTarget) {
+function resolveConsentFormFieldValues(fields, input, consentTarget, options = {}) {
   const insured = input.insuredSnapshot ?? {}
   const contractor =
     input.contractorSameAsInsured === false && input.contractorSnapshot
@@ -1293,13 +1367,8 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
     }
 
     if (/written_date/i.test(key)) {
-      const claimData = input.claimData ?? {}
-      const fromClaim =
-        valueByKey(claimData, key) ||
-        valueByKey(claimData, snakeToCamel(key)) ||
-        valueByKey(claimData, 'consentP4WrittenDate') ||
-        valueByKey(claimData, 'writtenDate')
-      out[key] = fromClaim
+      const explicit = readExplicitConsentWrittenDate(key, input.claimData ?? {})
+      out[key] = resolveWrittenDateWithDefault(explicit, field, options.now)
       continue
     }
 
@@ -1312,14 +1381,14 @@ function resolveConsentFormFieldValues(fields, input, consentTarget) {
 /**
  * @param {Array<{ fieldKey?: string, fieldType?: string, dataMapping?: object }>} fields
  * @param {object} input
- * @param {{ documentType?: 'claim_form' | 'consent_form' | null, consentTarget?: 'insured' | 'contractor' | null }} [options]
+ * @param {{ documentType?: 'claim_form' | 'consent_form' | null, consentTarget?: 'insured' | 'contractor' | null, now?: Date }} [options]
  */
 export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
   const documentType = options.documentType ?? null
   const consentTarget = options.consentTarget ?? null
 
   if (documentType === 'consent_form' && consentTarget) {
-    return resolveConsentFormFieldValues(fields, input, consentTarget)
+    return resolveConsentFormFieldValues(fields, input, consentTarget, options)
   }
 
   const insured = input.insuredSnapshot ?? {}
@@ -1341,6 +1410,12 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     const mapping = field.dataMapping ?? {}
 
     if (fieldType === 'signature') {
+      continue
+    }
+
+    if (/written_date/i.test(key)) {
+      const explicit = readExplicitClaimWrittenDate(key, input)
+      out[key] = resolveWrittenDateWithDefault(explicit, field, options.now)
       continue
     }
 
