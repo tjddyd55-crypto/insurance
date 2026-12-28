@@ -1,6 +1,6 @@
 import { apiRequest } from '../../../lib/apiClient'
 import { useState, useEffect, useCallback } from 'react'
-type Job = {
+export type Job = {
   id: string
   company: string
   request_id: number
@@ -20,7 +20,7 @@ type Job = {
   actor?: string
   actor_name?: string | null
 }
-type Doc = {
+export type Doc = {
   company: string
   request: number
   pages: number
