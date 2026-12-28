@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDraftDepartureGuard } from '../../../navigation/draftDepartureGuard'
 import { useConfirmDialog } from '../../../components/dialog'
@@ -8,13 +8,16 @@ import { formatBirthYmdDotFromSsn } from '../../customers/components/CustomerRel
 import { formatCustomerPhoneUi } from '../../customers/utils/customerDisplayFormat'
 import { getCustomerById } from '../../customers/api/customersApi'
 import { listClaimCompanyFormFields } from '../api/claimRequestsApi'
+import { fetchActiveInsurerSites, type InsurerSite } from '../../insurer-sites/api/insurerSitesApi'
 import {
+  generateClaimCaseDocuments,
   getClaimCase,
   createClaimCase,
   getNewClaimDraft,
   listClaimCompaniesAvailability,
   patchClaimCase,
   putClaimCaseCompanies,
+  uploadClaimCaseAttachments,
   type ClaimCaseCommonData,
   type ClaimCaseRecord,
   type ClaimCompanyAvailability,
@@ -72,7 +75,7 @@ export default function ClaimCaseWizardPage() {
   const signature = useRef<ClaimCaseSignatureHandle>(null)
   const [signaturePending, setSignaturePending] = useState(false)
   const [finalSaving, setFinalSaving] = useState(false)
-  const { confirm, confirmDialog } = useConfirmDialog()
+  const { confirmDialog } = useConfirmDialog()
 
   const [caseRecord, setCaseRecord] = useState<ClaimCaseRecord | null>(null)
   const [commonData, setCommonData] = useState<ClaimCaseCommonData | null>(null)
@@ -87,6 +90,10 @@ export default function ClaimCaseWizardPage() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [saveError, setSaveError] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [persistedCaseId, setPersistedCaseId] = useState<number | null>(null)
+  const [pendingAttachmentFiles, setPendingAttachmentFiles] = useState<File[]>([])
+  const [insurerSites, setInsurerSites] = useState<InsurerSite[]>([])
+  const effectiveCaseId = caseId ?? persistedCaseId ?? newCaseIdRef.current
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const companiesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const skipCompaniesPersistRef = useRef(true)
@@ -151,10 +158,25 @@ export default function ClaimCaseWizardPage() {
     setSelectedCompanyIds([])
     setTemplateFields([])
     setDirty(false)
+    setPersistedCaseId(null)
+    setPendingAttachmentFiles([])
     newCaseIdRef.current = null
     if (caseId == null && newCustomerId == null) return
     void loadCase()
   }, [caseId, loadCase, newCustomerId])
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    void fetchActiveInsurerSites(token)
+      .then((response) => {
+        if (active) setInsurerSites(response.items ?? [])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [token])
 
   useEffect(() => {
     if (!anchorStep || loading) return
@@ -240,34 +262,111 @@ export default function ClaimCaseWizardPage() {
     else setDirty(true)
   }
 
+  const clearPendingTimers = () => {
+    if (companiesTimerRef.current) clearTimeout(companiesTimerRef.current)
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    companiesTimerRef.current = null
+    saveTimerRef.current = null
+  }
+
+  const ensureCasePersisted = useCallback(
+    async (options?: { navigateAfter?: boolean; data?: ClaimCaseCommonData }) => {
+      const data = options?.data ?? commonData
+      if (!token || !data) {
+        throw new Error('청구 정보를 불러오지 못했습니다.')
+      }
+      if (selectedCompanyIds.length === 0) {
+        throw new Error('보험회사를 하나 이상 선택해 주세요.')
+      }
+      if (creatingRef.current) {
+        throw new Error('저장이 진행 중입니다. 잠시 후 다시 시도해 주세요.')
+      }
+      creatingRef.current = true
+      clearPendingTimers()
+      try {
+        let id = caseId ?? newCaseIdRef.current ?? persistedCaseId
+        if (id == null) {
+          const customerIdForCreate = caseRecord?.customerId ?? newCustomerId
+          if (customerIdForCreate == null) {
+            throw new Error('고객 정보가 없어 청구를 저장할 수 없습니다.')
+          }
+          const entryType =
+            caseRecord?.entryType === 'customer_app' ? 'customer_app' : 'new'
+          const { case: created } = await createClaimCase(token, {
+            customerId: customerIdForCreate,
+            entryType,
+          })
+          id = created.id
+          newCaseIdRef.current = id
+          setPersistedCaseId(id)
+        }
+
+        const { case: patched } = await patchClaimCase(token, id, {
+          commonData: serializeCommonDataForSave(data),
+        })
+        let row = patched
+        const { case: withCompanies } = await putClaimCaseCompanies(token, id, selectedCompanyIds)
+        row = withCompanies
+
+        if (pendingAttachmentFiles.length > 0) {
+          const upload = await uploadClaimCaseAttachments(token, id, pendingAttachmentFiles)
+          row = upload.case ?? row
+          setPendingAttachmentFiles([])
+        }
+
+        setCaseRecord(row)
+        setCommonData(row.commonData)
+        lastSavedJsonRef.current = JSON.stringify(row.commonData ?? {})
+        lastPersistedCompaniesRef.current = JSON.stringify([...selectedCompanyIds].sort((a, b) => a - b))
+        skipCompaniesPersistRef.current = true
+        setSelectedCompanyIds((row.requests ?? []).map((request) => request.insuranceCompanyId))
+        setDirty(false)
+
+        if (signaturePending && signature.current) {
+          await signature.current.save(id)
+        }
+
+        if (options?.navigateAfter && caseId == null) {
+          allowDepartureRef.current = true
+          navigate(`/insurance-claim/cases/${id}`, { replace: true })
+          allowDepartureRef.current = false
+        }
+
+        return { id, row }
+      } finally {
+        creatingRef.current = false
+      }
+    },
+    [
+      token,
+      commonData,
+      selectedCompanyIds,
+      caseId,
+      persistedCaseId,
+      caseRecord?.customerId,
+      caseRecord?.entryType,
+      newCustomerId,
+      pendingAttachmentFiles,
+      signaturePending,
+      navigate,
+    ],
+  )
+
   const saveNewDraft = async (data: ClaimCaseCommonData, stay = false) => {
     if (!token || newCustomerId == null || creatingRef.current) return false
-    creatingRef.current = true
     setSaveState('saving')
     setSaveError('')
     try {
-      let id = newCaseIdRef.current
-      if (id == null) {
-        const { case: created } = await createClaimCase(token, { customerId: newCustomerId, entryType: 'new' })
-        id = created.id
-        newCaseIdRef.current = id
-      }
-      await patchClaimCase(token, id, { commonData: serializeCommonDataForSave(data) })
-      if (selectedCompanyIds.length) await putClaimCaseCompanies(token, id, selectedCompanyIds)
+      const { id } = await ensureCasePersisted({ navigateAfter: !stay, data })
       setSaveState('saved')
-      setDirty(false)
-      if (!stay) {
-        allowDepartureRef.current = true
-        navigate(`/insurance-claim/cases/${id}`, { replace: true })
-        allowDepartureRef.current = false
+      if (stay) {
+        setPersistedCaseId(id)
       }
       return true
     } catch (error) {
       setSaveState('error')
       setSaveError(error instanceof Error ? error.message : '임시 저장 실패')
       return false
-    } finally {
-      creatingRef.current = false
     }
   }
 
@@ -410,21 +509,62 @@ export default function ClaimCaseWizardPage() {
   const customer = registeredCustomer?.id === customerId && registeredCustomer ? registeredCustomer : caseRecord?.commonData?.insured
   const birth = customer?.birthDate?.match(/^(\d{4})[-./]?(\d{2})[-./]?(\d{2})/)?.slice(1).join('.') || formatBirthYmdDotFromSsn(customer?.ssn)
   const customerInfo = [birth === '-' ? '' : birth, customer?.phone ? formatCustomerPhoneUi(customer.phone) : ''].filter(Boolean).join(' · ')
-  const clearPendingTimers = () => {
-    if (companiesTimerRef.current) clearTimeout(companiesTimerRef.current)
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
-    companiesTimerRef.current = null
-    saveTimerRef.current = null
-  }
+
+  const signatureStepDisabled = caseRecord?.editable === false || finalSaving
+
+  const reviewCaseRecord = useMemo(() => {
+    if (!caseRecord) return null
+    if ((caseRecord.requests?.length ?? 0) > 0) return caseRecord
+    if (selectedCompanyIds.length === 0) return caseRecord
+    return {
+      ...caseRecord,
+      requests: selectedCompanyIds.map((companyId, index) => {
+        const company = companies.find((item) => item.id === companyId)
+        return {
+          id: -(index + 1),
+          insuranceCompanyId: companyId,
+          companyName: company?.companyName ?? `회사 #${companyId}`,
+          companyType: company?.companyType === 'life' ? 'life' : 'non_life',
+          status: 'draft' as const,
+          faxStatus: 'none' as const,
+          downloadCount: 0,
+          generated: false,
+          companyOverrides: {},
+        }
+      }),
+    }
+  }, [caseRecord, companies, selectedCompanyIds])
+
+  const handleGenerateDocuments = useCallback(async () => {
+    if (!token) throw new Error('로그인이 필요합니다.')
+    const { id, row } = await ensureCasePersisted({ navigateAfter: false })
+    setPersistedCaseId(id)
+    const result = await generateClaimCaseDocuments(token, id)
+    setCaseRecord(result.case)
+    setCommonData(result.case.commonData)
+    if (caseId == null) {
+      allowDepartureRef.current = true
+      navigate(`/insurance-claim/cases/${id}`, { replace: true })
+      allowDepartureRef.current = false
+    } else if (result.case.id === row.id) {
+      lastSavedJsonRef.current = JSON.stringify(result.case.commonData ?? {})
+    }
+  }, [caseId, ensureCasePersisted, navigate, token])
+
+  const handleEnsureCaseForRemoteSign = useCallback(async () => {
+    try {
+      const { id } = await ensureCasePersisted({ navigateAfter: false })
+      setPersistedCaseId(id)
+      return id
+    } catch (remoteError) {
+      setSaveError(remoteError instanceof Error ? remoteError.message : '청구 저장에 실패했습니다.')
+      return null
+    }
+  }, [ensureCasePersisted])
 
   const saveClaim = async (departure = false) => {
     if (!commonData || finalSaving || companiesBusy || saveState === 'saving') return false
     if (caseId == null) return saveNewDraft(commonData, departure)
-    if (signaturePending && !departure && !await confirm({
-      title: '청구 정보 및 서명 저장',
-      message: '서명자가 청구서와 개인정보 동의서를 확인하고 동의한 경우에만 저장해 주세요.',
-      confirmLabel: '동의 및 저장', cancelLabel: '취소',
-    })) return false
     clearPendingTimers()
     setFinalSaving(true)
     try {
@@ -455,7 +595,8 @@ export default function ClaimCaseWizardPage() {
 
   useDraftDepartureGuard({
     shouldBlock: () => !allowDepartureRef.current && Boolean(caseRecord) &&
-      (signaturePending || dirty || companiesChanged || finalSaving || companiesBusy || saveState === 'saving'),
+      (signaturePending || dirty || companiesChanged || pendingAttachmentFiles.length > 0 ||
+        finalSaving || companiesBusy || saveState === 'saving'),
     hasPendingSignature: signaturePending,
     save: () => saveClaim(true),
     discard: () => {
@@ -510,6 +651,8 @@ export default function ClaimCaseWizardPage() {
                 error={error}
                 onToggle={toggleCompany}
                 onClearAll={clearCompanies}
+                insurerSites={insurerSites}
+                authToken={token ?? undefined}
               />
             </aside>
 
@@ -524,6 +667,8 @@ export default function ClaimCaseWizardPage() {
                   error={error}
                   onToggle={toggleCompany}
                   onClearAll={clearCompanies}
+                  insurerSites={insurerSites}
+                  authToken={token ?? undefined}
                 />
               </div>
 
@@ -555,30 +700,33 @@ export default function ClaimCaseWizardPage() {
               </div>
 
               <div className="claim-single-page-section">
-                {caseId == null ? <p>서명과 첨부자료를 추가하려면 먼저 임시 저장해 주세요.</p> : null}
+                <h2 className="claim-single-page-section__title">서명</h2>
                 {!hasSelectedInsurers ? insurerHint : null}
                 {token ? (
                   <ClaimCaseSignatureStep
                     ref={signature}
                     onPendingChange={setSignaturePending}
                     token={token}
-                    caseId={caseId}
+                    caseId={caseId ?? persistedCaseId}
                     caseRecord={caseRecord}
                     commonData={commonData}
-                    disabled={dirty || finalSaving || companiesBusy || caseRecord.editable === false || (caseRecord.requests?.length ?? 0) !== selectedCompanyIds.length ||
-                      selectedCompanyIds.some(id => !caseRecord.requests?.some(request => request.insuranceCompanyId === id))}
+                    disabled={signatureStepDisabled}
+                    onEnsureCaseForRemoteSign={handleEnsureCaseForRemoteSign}
                   />
                 ) : null}
               </div>
 
               <div className="claim-single-page-section">
                 <h2 className="claim-single-page-section__title">첨부자료</h2>
-                {caseId != null && token ? (
+                {!hasSelectedInsurers ? insurerHint : null}
+                {token ? (
                   <ClaimCaseAttachmentsStep
                     variant="embedded"
                     token={token}
-                    caseId={caseId}
+                    caseId={caseId ?? persistedCaseId}
                     caseRecord={caseRecord}
+                    pendingFiles={pendingAttachmentFiles}
+                    onPendingFilesChange={setPendingAttachmentFiles}
                     onCaseUpdated={(row) => {
                       setCaseRecord(row)
                       setCommonData(row.commonData)
@@ -591,14 +739,16 @@ export default function ClaimCaseWizardPage() {
               <div className="claim-single-page-section">
                 <h2 className="claim-single-page-section__title">최종 확인·PDF</h2>
                 {!hasSelectedInsurers ? insurerHint : null}
-                {caseId != null && hasSelectedInsurers && token ? (
+                {hasSelectedInsurers && token && reviewCaseRecord ? (
                   <ClaimCaseReviewStep
                     variant="embedded"
                     token={token}
-                    caseId={caseId}
-                    caseRecord={caseRecord}
+                    caseId={effectiveCaseId ?? 0}
+                    caseRecord={reviewCaseRecord}
                     saveState={saveState}
-                    generateDisabled={signaturePending || dirty || finalSaving}
+                    generateDisabled={finalSaving || companiesBusy}
+                    layoutCheckEnabled={(effectiveCaseId ?? 0) > 0}
+                    onGenerateDocuments={handleGenerateDocuments}
                     onCaseUpdated={(row) => {
                       setCaseRecord(row)
                       setCommonData(row.commonData)

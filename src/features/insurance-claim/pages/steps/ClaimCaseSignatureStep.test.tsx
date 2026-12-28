@@ -5,24 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaimCaseRecord } from '../../api/claimCasesApi'
 import ClaimCaseSignatureStep, { type ClaimCaseSignatureHandle } from './ClaimCaseSignatureStep'
 
-const { getStatusMock, unsignedPreviewFetcherMock, postSignatureMock } = vi.hoisted(() => ({
+const { getStatusMock, postSignatureMock } = vi.hoisted(() => ({
   getStatusMock: vi.fn(),
   postSignatureMock: vi.fn(),
-  unsignedPreviewFetcherMock: vi.fn<(token: string, caseId: number, requestId: number, kind: string) => () => Promise<Blob>>(
-    () => async () => new Blob(),
-  ),
 }))
 
 vi.mock('../../api/claimCasesApi', () => ({
   getClaimCaseSignatureStatus: (...args: unknown[]) => getStatusMock(...args),
   createClaimCaseSignLink: vi.fn(),
   postClaimCaseInPersonSignature: postSignatureMock,
-  buildClaimCaseUnsignedPreviewFetcher: unsignedPreviewFetcherMock,
-}))
-
-vi.mock('../../components/ClaimDocumentViewer', () => ({
-  default: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="claim-doc-viewer" className="claim-doc-viewer" /> : null,
 }))
 
 vi.mock('../../../consent/components/SignaturePad', async () => {
@@ -83,7 +74,6 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     getStatusMock.mockReset()
-    unsignedPreviewFetcherMock.mockClear()
     getStatusMock.mockResolvedValue({
       requests: [
         {
@@ -125,9 +115,11 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     expect(container.querySelector('input[type="checkbox"]')).toBeNull()
     await act(async () => pad.click())
     expect(postSignatureMock).not.toHaveBeenCalled()
-    const review = [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === '청구서·동의서 열람')!
-    await act(async () => review.click())
-    expect(unsignedPreviewFetcherMock).toHaveBeenCalledWith('tok', 1, 100, 'consent')
+    expect(
+      [...container.querySelectorAll<HTMLButtonElement>('button')].some(
+        (button) => button.textContent === '청구서·동의서 열람',
+      ),
+    ).toBe(false)
     await act(async () => signature.current!.save())
     expect(postSignatureMock.mock.calls.map(call => [call[2], call[5]])).toEqual([
       [100, { documentRevision: 'v1', personKey: 'person1', consentConfirmed: true }],
@@ -152,6 +144,61 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     expect(await render('different', 'custom')).toBe(3)
     expect(await render('different', 'contractor')).toBe(2)
     expect(await render('same', 'contractor')).toBe(1)
+    act(() => root.unmount())
+  })
+
+  it('uploads after person.key changes from draft JSON to server personKey', async () => {
+    const record = minimalCase()
+    record.commonData.insured.name = '홍길동'
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const signature = createRef<ClaimCaseSignatureHandle>()
+    await act(async () =>
+      root.render(
+        <ClaimCaseSignatureStep
+          ref={signature}
+          token="tok"
+          caseId={null}
+          caseRecord={record}
+          commonData={record.commonData}
+        />,
+      ),
+    )
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="signature-pad"]')!.click())
+    await act(async () =>
+      root.render(
+        <ClaimCaseSignatureStep
+          ref={signature}
+          token="tok"
+          caseId={1}
+          caseRecord={record}
+          commonData={record.commonData}
+        />,
+      ),
+    )
+    postSignatureMock.mockClear()
+    await act(async () => signature.current!.save(1))
+    expect(postSignatureMock).toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('keeps signature pad active before case is saved', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () =>
+      root.render(
+        <ClaimCaseSignatureStep
+          token="tok"
+          caseId={null}
+          caseRecord={minimalCase()}
+          disabled={false}
+        />,
+      ),
+    )
+  const padHost = container.querySelector('.claim-person-signature [aria-disabled]')
+  expect(padHost?.getAttribute('aria-disabled')).not.toBe('true')
     act(() => root.unmount())
   })
 })

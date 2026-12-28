@@ -23,12 +23,15 @@ import {
 
 type Props = {
   token: string
-  caseId: number
+  caseId: number | null
   caseRecord: ClaimCaseRecord
   onCaseUpdated: (record: ClaimCaseRecord) => void
   onBack?: () => void
   onNext?: () => void
   variant?: 'wizard' | 'embedded'
+  /** 미저장 청구 — 선택 파일은 저장 시 업로드 */
+  pendingFiles?: File[]
+  onPendingFilesChange?: (files: File[]) => void
   /** 고객 앱 접수 건 — import 모달에서 해당 요청 그룹 강조 */
 }
 
@@ -51,6 +54,8 @@ export default function ClaimCaseAttachmentsStep({
   onBack,
   onNext,
   variant = 'wizard',
+  pendingFiles = [],
+  onPendingFilesChange,
 }: Props) {
   const isEmbedded = variant === 'embedded'
   const [attachments, setAttachments] = useState<ClaimCaseAttachment[]>(caseRecord.attachments ?? [])
@@ -73,6 +78,7 @@ export default function ClaimCaseAttachmentsStep({
 
   const persist = useCallback(
     async (next: ClaimCaseAttachment[]) => {
+      if (caseId == null) return
       setBusy(true)
       setError('')
       try {
@@ -91,6 +97,21 @@ export default function ClaimCaseAttachmentsStep({
   const handleUpload = async (files: File[] | FileList | null) => {
     const list = files == null ? [] : Array.isArray(files) ? files : [...files]
     if (!list.length) return
+    if (caseId == null) {
+      const next = [...pendingFiles]
+      const names = new Set(next.map((file) => file.name))
+      for (const file of list) {
+        if (names.has(file.name)) {
+          setError(`이미 선택된 파일입니다: ${file.name}`)
+          continue
+        }
+        next.push(file)
+        names.add(file.name)
+      }
+      onPendingFilesChange?.(next)
+      setAttachMenuOpen(false)
+      return
+    }
     setUploading('upload')
     setError('')
     try {
@@ -109,6 +130,7 @@ export default function ClaimCaseAttachmentsStep({
   }
 
   const handleImportApp = async (fileIds: number[]) => {
+    if (caseId == null) return
     setBusy(true)
     setError('')
     try {
@@ -126,12 +148,14 @@ export default function ClaimCaseAttachmentsStep({
   }
 
   const viewerSources: ClaimDocumentViewerSource[] = useMemo(
-    () =>
-      attachments.map((item) => ({
+    () => {
+      if (caseId == null) return []
+      return attachments.map((item) => ({
         kind: isPdfAttachment(item) ? 'pdf' : 'image',
         title: item.fileName,
         fetchBlob: () => fetchClaimCaseAttachmentBlob(token, caseId, item.id),
-      })),
+      }))
+    },
     [attachments, token, caseId],
   )
 
@@ -189,7 +213,7 @@ export default function ClaimCaseAttachmentsStep({
             <FormButton
               htmlType="button"
               variant="secondary"
-              disabled={customerId == null}
+              disabled={customerId == null || caseId == null}
               onClick={() => setImportOpen(true)}
             >
               고객 첨부자료 불러오기
@@ -257,6 +281,28 @@ export default function ClaimCaseAttachmentsStep({
         ) : null}
       </div>
 
+      {pendingFiles.length > 0 ? (
+        <ul className="claim-attach-list claim-attach-list--pending">
+          {pendingFiles.map((file, index) => (
+            <li key={`${file.name}-${index}`} className="claim-attach-item claim-attach-item--pending">
+              <div className="claim-attach-item__meta">
+                <strong className="claim-attach-item__name">{file.name}</strong>
+                <span className="claim-attach-item__detail">{formatBytes(file.size)} · 저장 시 업로드</span>
+              </div>
+              <FormButton
+                htmlType="button"
+                variant="secondary"
+                onClick={() =>
+                  onPendingFilesChange?.(pendingFiles.filter((_, itemIndex) => itemIndex !== index))
+                }
+              >
+                선택 해제
+              </FormButton>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <ul className="claim-attach-list">
         {attachments.map((item, index) => (
           <li key={item.id} className="claim-attach-item">
@@ -267,11 +313,11 @@ export default function ClaimCaseAttachmentsStep({
               style={{ transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined }}
               onClick={() => setViewer({ index, page: 1 })}
             >
-              {isPdfAttachment(item) ? (
+              {caseId != null && isPdfAttachment(item) ? (
                 <PdfThumb token={token} caseId={caseId} item={item} />
-              ) : (
+              ) : caseId != null ? (
                 <ImageThumb token={token} caseId={caseId} item={item} />
-              )}
+              ) : null}
             </button>
             <div className="claim-attach-item__meta">
               <strong className="claim-attach-item__name">{item.fileName}</strong>
@@ -321,7 +367,9 @@ export default function ClaimCaseAttachmentsStep({
         ))}
       </ul>
 
-      {attachments.length === 0 ? <p className="claim-case-step__hint">첨부된 파일이 없습니다.</p> : null}
+      {attachments.length === 0 && pendingFiles.length === 0 ? (
+        <p className="claim-case-step__hint">첨부된 파일이 없습니다.</p>
+      ) : null}
 
       {!isEmbedded && onBack && onNext ? (
         <footer className="claim-case-step__footer">
@@ -334,7 +382,7 @@ export default function ClaimCaseAttachmentsStep({
         </footer>
       ) : null}
 
-      {customerId != null ? (
+      {customerId != null && caseId != null ? (
         <ClaimCaseAppFilesImportModal
           open={importOpen}
           token={token}

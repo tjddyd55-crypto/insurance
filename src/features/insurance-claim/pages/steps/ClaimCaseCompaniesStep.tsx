@@ -1,7 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FormButton } from '../../../../components/form'
+import { fetchActiveInsurerSites, type InsurerSite } from '../../../insurer-sites/api/insurerSitesApi'
 import type { ClaimCompanyAvailability, ClaimCaseRecord } from '../../api/claimCasesApi'
 import { isClaimRequestLocked } from '../../utils/claimCaseHelpers'
+import { resolveClaimCompanyLogoPath } from '../../utils/claimCompanyInsurerLogo'
 
 export type ClaimCaseCompaniesStepProps = {
   companies: ClaimCompanyAvailability[]
@@ -14,6 +16,32 @@ export type ClaimCaseCompaniesStepProps = {
   onNext?: () => void
   /** wizard: 단계 이동 UI · panel: 좌측 고정 선택 패널 */
   variant?: 'wizard' | 'panel'
+  /** 로고 매핑용 활성 설계사이트 목록(없으면 내부 fetch 시도) */
+  insurerSites?: readonly InsurerSite[]
+  authToken?: string
+}
+
+function ClaimCompanyLogo({ companyName, companyType, sites }: {
+  companyName: string
+  companyType: string
+  sites: readonly InsurerSite[]
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const src = useMemo(
+    () => resolveClaimCompanyLogoPath(companyName, companyType, sites),
+    [companyName, companyType, sites],
+  )
+  const hidden = !src || failedSrc === src
+  if (hidden) return null
+  return (
+    <img
+      className="claim-company-option__logo"
+      src={src}
+      alt=""
+      decoding="async"
+      onError={() => setFailedSrc(src)}
+    />
+  )
 }
 
 function lockedCompanyIds(caseRecord: ClaimCaseRecord): Set<number> {
@@ -36,10 +64,27 @@ export function ClaimCaseCompaniesStep({
   onClearAll,
   onNext,
   variant = 'wizard',
+  insurerSites: insurerSitesProp,
+  authToken,
 }: ClaimCaseCompaniesStepProps) {
   const isPanel = variant === 'panel'
   const locked = useMemo(() => lockedCompanyIds(caseRecord), [caseRecord])
   const isReclaim = caseRecord.entryType === 'reclaim'
+  const [fetchedSites, setFetchedSites] = useState<InsurerSite[]>([])
+  const insurerSites = insurerSitesProp ?? fetchedSites
+
+  useEffect(() => {
+    if (insurerSitesProp || !authToken) return
+    let active = true
+    void fetchActiveInsurerSites(authToken)
+      .then((res) => {
+        if (active) setFetchedSites(res.items ?? [])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [authToken, insurerSitesProp])
 
   const renderGroup = (title: string, modifier: 'life' | 'non-life', items: ClaimCompanyAvailability[]) => (
     <section className={`claim-company-group claim-company-group--${modifier}`} aria-label={title}>
@@ -63,6 +108,11 @@ export function ClaimCaseCompaniesStep({
                 disabled={disabled}
                 onClick={() => onToggle(company.id)}
               >
+                <ClaimCompanyLogo
+                  companyName={company.companyName}
+                  companyType={company.companyType}
+                  sites={insurerSites}
+                />
                 <span className="claim-company-option__name">{company.companyName}</span>
                 {!company.ready ? <span className="claim-company-option__badge">준비 중</span> : null}
                 {isLocked ? <span className="claim-company-option__badge">생성됨(잠금)</span> : null}
