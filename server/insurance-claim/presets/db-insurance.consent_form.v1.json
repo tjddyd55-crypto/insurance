@@ -712,8 +712,8 @@
       "placements": [
         {
           "page": 3,
-          "x": 555,
-          "y": 162,
+          "x": 516,
+          "y": 169,
           "width": 42,
           "height": 14,
           "fontSize": 9,
@@ -764,8 +764,8 @@
       "placements": [
         {
           "page": 3,
-          "x": 555,
-          "y": 144,
+          "x": 516,
+          "y": 151,
           "width": 42,
           "height": 14,
           "fontSize": 9,
@@ -791,7 +791,7 @@
         {
           "page": 3,
           "x": 465,
-          "y": 126,
+          "y": 133,
           "width": 80,
           "height": 14,
           "fontSize": 8.5,
@@ -816,8 +816,8 @@
       "placements": [
         {
           "page": 3,
-          "x": 555,
-          "y": 126,
+          "x": 516,
+          "y": 133,
           "width": 42,
           "height": 14,
           "fontSize": 9,
