@@ -1264,13 +1264,31 @@
   min-width: 0;
   min-height: 38px;
   padding: 6px 8px;
-  gap: 2px 4px;
+  gap: 4px 6px;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
   border-radius: 8px;
   font-size: 0.8125rem;
   font-weight: 600;
+  text-align: left;
+}
+
+.claim-company-option--multi .claim-company-option__logo {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 22px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.claim-company-group__list--multi .claim-company-option--multi:not(:has(.claim-company-option__logo)) {
+  justify-content: center;
+  text-align: center;
+}
+
+.claim-company-group__list--multi .claim-company-option--multi:not(:has(.claim-company-option__logo)) .claim-company-option__name {
+  flex: 1 1 auto;
   text-align: center;
 }
 
@@ -1283,9 +1301,10 @@
 
 .claim-company-group__list--multi .claim-company-option__name {
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   white-space: normal;
   overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .claim-company-option__badge {

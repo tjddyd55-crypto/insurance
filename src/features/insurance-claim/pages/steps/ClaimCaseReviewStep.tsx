@@ -34,6 +34,9 @@ type Props = {
   generateDisabled?: boolean
   saveState?: 'idle' | 'saving' | 'saved' | 'error'
   variant?: 'wizard' | 'embedded'
+  /** 저장·서명 업로드 등 선행 처리 후 PDF 생성(원스톱 흐름) */
+  onGenerateDocuments?: () => Promise<void>
+  layoutCheckEnabled?: boolean
 }
 
 function isRequestGenerated(req: ClaimCaseRequestSummary): boolean {
@@ -128,6 +131,8 @@ export default function ClaimCaseReviewStep({
   generateDisabled = false,
   saveState = 'idle',
   variant = 'wizard',
+  onGenerateDocuments,
+  layoutCheckEnabled = true,
 }: Props) {
   const isEmbedded = variant === 'embedded'
   const [busy, setBusy] = useState(false)
@@ -142,6 +147,11 @@ export default function ClaimCaseReviewStep({
   const layoutFingerprint = `${caseRecord.updatedAt ?? ''}:${displayRequests.map((r) => r.id).join(',')}`
 
   useEffect(() => {
+    if (!layoutCheckEnabled || caseId <= 0) {
+      setLayoutProblems([])
+      setLayoutCheckBusy(false)
+      return
+    }
     let cancelled = false
     setLayoutCheckBusy(true)
     void fetchClaimCaseLayoutCheck(token, caseId)
@@ -159,7 +169,7 @@ export default function ClaimCaseReviewStep({
     return () => {
       cancelled = true
     }
-  }, [token, caseId, layoutFingerprint])
+  }, [token, caseId, layoutFingerprint, layoutCheckEnabled])
 
   const generateBlockedByLayout = layoutProblems.length > 0
 
@@ -180,8 +190,12 @@ export default function ClaimCaseReviewStep({
     setBusy(true)
     setGenerateError(null)
     try {
-      const result = await generateClaimCaseDocuments(token, caseId)
-      onCaseUpdated(result.case)
+      if (onGenerateDocuments) {
+        await onGenerateDocuments()
+      } else {
+        const result = await generateClaimCaseDocuments(token, caseId)
+        onCaseUpdated(result.case)
+      }
     } catch (e) {
       setGenerateError(mapClaimGenerateError(e))
     } finally {
@@ -262,9 +276,11 @@ export default function ClaimCaseReviewStep({
         >
           PDF 생성
         </FormButton>
-        <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}/detail`}>
-          청구 상세 보기
-        </Link>
+        {caseId > 0 ? (
+          <Link className="button button--secondary" to={`/insurance-claim/cases/${caseId}/detail`}>
+            청구 상세 보기
+          </Link>
+        ) : null}
       </div>
 
       {generateBlockedByLayout ? (
