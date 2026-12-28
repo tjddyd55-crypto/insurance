@@ -892,9 +892,9 @@
       "placements": [
         {
           "page": 2,
-          "x": 220,
+          "x": 190,
           "y": 165,
-          "width": 55,
+          "width": 40,
           "height": 16,
           "fontSize": 9,
           "align": "left",

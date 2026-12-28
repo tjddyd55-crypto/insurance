@@ -1027,8 +1027,8 @@
       "placements": [
         {
           "page": 0,
-          "x": 548,
-          "y": 67,
+          "x": 514,
+          "y": 78,
           "width": 48,
           "height": 20,
           "align": "center",
@@ -1985,9 +1985,9 @@
         {
           "page": 0,
           "x": 64.5,
-          "y": 368,
+          "y": 383,
           "width": 241,
-          "height": 44,
+          "height": 27,
           "align": "center",
           "checkboxStyle": "check",
           "maskBackground": true
