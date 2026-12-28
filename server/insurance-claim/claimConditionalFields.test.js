@@ -178,6 +178,173 @@ test('관계 — categorizeRelationToInsured', () => {
   assert.equal(categorizeRelationToInsured('친구'), 'other')
 })
 
+test('관계 — holderMode insured 시 수익자 관계로 account_relation 이 덮이지 않음', async () => {
+  const hanwhaFields = presetFieldsSubset(
+    normalizePresetFields((await loadClaimFieldPresetById('hanwha-life.claim_form.v1')).fields),
+    ['account_relation'],
+  )
+  const values = resolveInsuranceClaimFieldValues(
+    hanwhaFields,
+    baseInput({
+      beneficiarySnapshot: {
+        name: '수익자',
+        ssn: '800101-2000002',
+        relationToInsured: '배우자',
+      },
+      paymentData: {
+        holderMode: 'insured',
+        accountHolder: '',
+        holderRelation: '',
+        accountType: 'normal',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.account_relation, '본인')
+})
+
+test('관계 — holder SSN 없을 때 예금주 이름으로 피보험자·수익자 관계 추론', async () => {
+  const hanwhaFields = presetFieldsSubset(
+    normalizePresetFields((await loadClaimFieldPresetById('hanwha-life.claim_form.v1')).fields),
+    ['account_relation'],
+  )
+  const insuredName = '피보험자'
+  const insuredSsn = '100101-3000001'
+
+  const insuredHolderValues = resolveInsuranceClaimFieldValues(
+    hanwhaFields,
+    baseInput({
+      insuredSnapshot: { name: insuredName, ssn: insuredSsn, phone: '' },
+      beneficiarySnapshot: {
+        name: '수익자',
+        ssn: '800101-2000002',
+        relationToInsured: '배우자',
+      },
+      paymentData: {
+        holderMode: 'insured',
+        accountHolder: insuredName,
+        holderSsn: '',
+        holderRelation: '',
+        accountType: 'normal',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(insuredHolderValues.account_relation, '본인')
+
+  const customBeneficiaryValues = resolveInsuranceClaimFieldValues(
+    hanwhaFields,
+    baseInput({
+      insuredSnapshot: { name: insuredName, ssn: insuredSsn, phone: '' },
+      beneficiarySnapshot: {
+        name: '수익자',
+        ssn: '800101-2000002',
+        relationToInsured: '배우자',
+      },
+      paymentData: {
+        holderMode: 'custom',
+        accountHolder: '수익자',
+        holderSsn: '',
+        holderRelation: '',
+        accountType: 'normal',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(customBeneficiaryValues.account_relation, '배우자')
+
+  const customInsuredNameValues = resolveInsuranceClaimFieldValues(
+    hanwhaFields,
+    baseInput({
+      insuredSnapshot: { name: insuredName, ssn: insuredSsn, phone: '' },
+      beneficiarySnapshot: {
+        name: '수익자',
+        ssn: '800101-2000002',
+        relationToInsured: '배우자',
+      },
+      paymentData: {
+        holderMode: 'custom',
+        accountHolder: insuredName,
+        holderSsn: '',
+        holderRelation: '',
+        accountType: 'normal',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(customInsuredNameValues.account_relation, '본인')
+})
+
+test('관계 — 계약자·수익자 이름 일치·관계 공란이면 본인으로 추측하지 않음', async () => {
+  const hanwhaFields = presetFieldsSubset(
+    normalizePresetFields((await loadClaimFieldPresetById('hanwha-life.claim_form.v1')).fields),
+    ['account_relation'],
+  )
+  const values = resolveInsuranceClaimFieldValues(
+    hanwhaFields,
+    baseInput({
+      insuredSnapshot: { name: '피보', ssn: '100101-3000001', phone: '' },
+      contractorSameAsInsured: false,
+      contractorSnapshot: {
+        name: '동명이인',
+        ssn: '800101-2000001',
+        relationToInsured: '',
+      },
+      beneficiarySnapshot: {
+        name: '수익',
+        ssn: '800101-2000002',
+        relationToInsured: '배우자',
+      },
+      paymentData: {
+        holderMode: 'custom',
+        accountHolder: '동명이인',
+        holderSsn: '',
+        holderRelation: '',
+        accountType: 'normal',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(values.account_relation, '')
+})
+
+test('신원확인 — identityType 공란(명시 해제) 시 발급일·기관 PDF 미출력, 레거시 무타입 상세는 유지', async () => {
+  const fields = presetFieldsSubset(
+    normalizePresetFields((await loadClaimFieldPresetById('hana-life.claim_form.v1')).fields),
+    ['claim_identity_issue_date', 'claim_identity_issuer'],
+  )
+  if (fields.length < 2) {
+    return
+  }
+  const cleared = resolveInsuranceClaimFieldValues(
+    fields,
+    baseInput({
+      claimData: {
+        identityType: '',
+        identity_type: '',
+        identityIssueDate: '20200315',
+        identityIssuer: '하나생명테스트',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(cleared.claim_identity_issue_date ?? '', '')
+  assert.equal(cleared.claim_identity_issuer ?? '', '')
+
+  const legacy = resolveInsuranceClaimFieldValues(
+    fields,
+    baseInput({
+      claimData: {
+        identityIssueDate: '20200315',
+        identityIssuer: '레거시기관',
+      },
+    }),
+    { documentType: 'claim_form' },
+  )
+  assert.equal(legacy.claim_identity_issue_date, '20200315')
+  assert.equal(legacy.claim_identity_issuer, '레거시기관')
+})
+
 test('관계 — holderRelation·체크박스·기타 텍스트·보상안내 관계 유지', async () => {
   const fubonAll = normalizePresetFields(
     (await loadClaimFieldPresetById('fubon-hyundai-life.claim_form.v1')).fields,

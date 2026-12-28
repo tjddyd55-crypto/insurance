@@ -17,6 +17,7 @@ import {
   isTemplateFieldHiddenForClaimType,
   longTextOverflowWarning,
   maskResidentNumber,
+  claimIdentityDetailsClearPatch,
   resolvePaymentHolderFromCommonData,
   serializeCommonDataForSave,
   toggleClaimCompanySelection,
@@ -65,7 +66,29 @@ describe('estimateMaxCharsForTemplateField', () => {
   })
 })
 
+describe('claimIdentityDetailsClearPatch', () => {
+  it('clears identity type and detail aliases', () => {
+    const patch = claimIdentityDetailsClearPatch()
+    expect(patch.identityType).toBe('')
+    expect(patch.identityIssuer).toBe('')
+    expect(patch.driver_license_number).toBe('')
+  })
+})
+
 describe('resolvePaymentHolderFromCommonData', () => {
+  it('holder mode insured does not use beneficiary relation', () => {
+    const common: ClaimCaseCommonData = {
+      insured: { name: '피보', ssn: '100101-3000001', phone: '' },
+      contractorMode: 'same',
+      contractor: { name: '', ssn: '', phone: '' },
+      beneficiaryMode: 'custom',
+      beneficiary: { name: '수익자', ssn: '800101-2000002', phone: '', relationToInsured: '배우자' },
+      claimData: {},
+      paymentData: { holderMode: 'insured', accountType: 'manual', holderRelation: '' },
+    }
+    expect(resolvePaymentHolderFromCommonData(common).relation).toBe('')
+  })
+
   it('uses contractor when holder mode is contractor', () => {
     const common: ClaimCaseCommonData = {
       insured: { name: '피보', ssn: '', phone: '' },

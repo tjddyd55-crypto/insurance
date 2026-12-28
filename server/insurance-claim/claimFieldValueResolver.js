@@ -998,6 +998,33 @@ function personsSameNameAndSsn(a, b) {
   return an === bn && as === bs && as.length > 0
 }
 
+/** 수취계좌 예금주 ↔ 스냅샷 인물: holder SSN 없으면 이름만, 양쪽 SSN 있으면 불일치 시 비매칭 */
+function paymentHolderMatchesPerson(holder, person) {
+  const hn = text(holder?.name).trim()
+  const pn = text(person?.name).trim()
+  const hs = normalizeSsnDigits(holder?.ssn)
+  const ps = normalizeSsnDigits(person?.ssn)
+  if (!hn && !hs) {
+    return false
+  }
+  if (!pn && !ps) {
+    return false
+  }
+  if (hs.length > 0 && ps.length > 0) {
+    if (hs !== ps) {
+      return false
+    }
+    if (hn && pn && hn !== pn) {
+      return false
+    }
+    return true
+  }
+  if (!hn || !pn) {
+    return false
+  }
+  return hn === pn
+}
+
 function beneficiaryMatchesInsured(input) {
   const beneficiary = input.beneficiarySnapshot
   if (!snapshotHasPerson(beneficiary)) {
@@ -1044,11 +1071,93 @@ export function categorizeRelationToInsured(relationText) {
   return 'other'
 }
 
+function paymentHolderModeIsSet(payment) {
+  const raw = payment?.holderMode
+  return raw != null && String(raw).trim() !== ''
+}
+
+function inferRelationToInsuredForPaymentHolder(holder, input) {
+  if (!holder) {
+    return ''
+  }
+  const insured = input.insuredSnapshot ?? {}
+  if (paymentHolderMatchesPerson(holder, insured)) {
+    return '본인'
+  }
+  const matchedRelations = []
+  if (input.contractorSameAsInsured === false && input.contractorSnapshot) {
+    const contractor = input.contractorSnapshot
+    if (paymentHolderMatchesPerson(holder, contractor)) {
+      matchedRelations.push(text(valueByKey(contractor, 'relationToInsured')))
+    }
+  }
+  const beneficiary = input.beneficiarySnapshot
+  if (snapshotHasPerson(beneficiary) && paymentHolderMatchesPerson(holder, beneficiary)) {
+    matchedRelations.push(text(valueByKey(beneficiary, 'relationToInsured')))
+  }
+  if (matchedRelations.length === 0) {
+    return text(holder.relationToInsured) || ''
+  }
+  const unique = [...new Set(matchedRelations)]
+  if (unique.length > 1) {
+    return ''
+  }
+  return unique[0]
+}
+
+function resolvePaymentRelationFromHolderMode(input) {
+  const payment = input.paymentData ?? {}
+  const mode = String(payment.holderMode).trim()
+  const insured = input.insuredSnapshot ?? {}
+  const contractor =
+    input.contractorSameAsInsured === false && input.contractorSnapshot
+      ? input.contractorSnapshot
+      : insured
+  const beneficiary = snapshotHasPerson(input.beneficiarySnapshot)
+    ? input.beneficiarySnapshot
+    : insured
+
+  if (mode === 'insured') {
+    const holder = paymentAccountHolderPerson(payment)
+    if (holder && text(payment.accountHolder) && !paymentHolderMatchesPerson(holder, insured)) {
+      return inferRelationToInsuredForPaymentHolder(holder, input)
+    }
+    return '본인'
+  }
+  if (mode === 'contractor') {
+    if (personsSameNameAndSsn(contractor, insured)) {
+      return '본인'
+    }
+    const contractorRelation = text(valueByKey(contractor, 'relationToInsured'))
+    if (contractorRelation) {
+      return contractorRelation
+    }
+    return inferRelationToInsuredForPaymentHolder(paymentAccountHolderPerson(payment), input)
+  }
+  if (mode === 'beneficiary') {
+    if (personsSameNameAndSsn(beneficiary, insured)) {
+      return '본인'
+    }
+    const beneficiaryRelation = text(valueByKey(beneficiary, 'relationToInsured'))
+    if (beneficiaryRelation) {
+      return beneficiaryRelation
+    }
+    return inferRelationToInsuredForPaymentHolder(paymentAccountHolderPerson(payment), input)
+  }
+  if (mode === 'custom') {
+    return inferRelationToInsuredForPaymentHolder(paymentAccountHolderPerson(payment), input)
+  }
+  return ''
+}
+
 function resolvePaymentRelationText(input) {
   const payment = input.paymentData ?? {}
   const holderRelation = text(valueByKey(payment, 'holderRelation'))
   if (holderRelation) {
     return holderRelation
+  }
+  if (paymentHolderModeIsSet(payment)) {
+    return resolvePaymentRelationFromHolderMode(input)
   }
   const beneficiary = input.beneficiarySnapshot ?? {}
   const beneficiaryRelation = text(valueByKey(beneficiary, 'relationToInsured'))
@@ -1065,6 +1174,19 @@ function resolvePaymentRelationText(input) {
     }
   }
   return ''
+}
+
+function identitySelectionExplicitlyEmpty(merged) {
+  if (!merged || typeof merged !== 'object') {
+    return false
+  }
+  if ('identityType' in merged && !text(merged.identityType)) {
+    return true
+  }
+  if ('identity_type' in merged && !text(merged.identity_type)) {
+    return true
+  }
+  return false
 }
 
 function formHasAccountRelationOtherOnSameRow(fields, accountRelationField) {
@@ -1127,7 +1249,7 @@ function resolveIdentityFieldValue(fieldKey, field, input) {
     return ''
   }
 
-  const allowExplicit = !identityType
+  const allowExplicit = !identityType && !identitySelectionExplicitlyEmpty(merged)
 
   if (key === 'claim_resident_id_issue_date') {
     if (identityType === 'resident_id') {

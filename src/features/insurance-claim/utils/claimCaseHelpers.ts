@@ -355,6 +355,33 @@ export type ClaimIdentityTypeKey =
   | 'alien_card'
   | 'domestic_residence'
 
+/** 신분증 종류를 「선택 안 함」으로 되돌릴 때 claimData 에서 함께 비울 필드(camel·snake 별칭). */
+export function claimIdentityDetailsClearPatch(): Record<string, string> {
+  return {
+    identityType: '',
+    identity_type: '',
+    identityIssueDate: '',
+    identity_issue_date: '',
+    identityIssuer: '',
+    identity_issuer: '',
+    driverLicenseNumber: '',
+    driver_license_number: '',
+    driverLicenseSerial: '',
+    driver_license_serial: '',
+    alienCardNumber: '',
+    alien_card_number: '',
+    alienCardSerial: '',
+    alien_card_serial: '',
+    domesticResidenceNumber: '',
+    domestic_residence_number: '',
+    residentIdNumber: '',
+    resident_id_number: '',
+    resident_id_issue_date: '',
+    driver_license_issue_date: '',
+    alien_card_issue_date: '',
+  }
+}
+
 export type ClaimNotifyChannelKey = 'sms' | 'phone' | 'mail' | 'email' | 'fax'
 
 const IDENTITY_SECTION_FIELD_KEYS = [

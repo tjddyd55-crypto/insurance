@@ -6,6 +6,7 @@ import ClaimCasePerCompanyOverridesSection from '../../components/ClaimCasePerCo
 import {
   type ClaimIdentityTypeKey,
   type ClaimNotifyChannelKey,
+  claimIdentityDetailsClearPatch,
   defaultGuardianFromCommon,
   getGuardian2SectionSpec,
   getIdentitySectionSpec,
@@ -328,6 +329,10 @@ export default function ClaimCaseInfoStep({
   )
 
   const setIdentityType = (next: ClaimIdentityTypeKey | '') => {
+    if (!next) {
+      patchClaimData(claimIdentityDetailsClearPatch())
+      return
+    }
     patchClaimData({
       identityType: next,
       identity_type: next,

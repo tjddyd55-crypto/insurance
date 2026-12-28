@@ -345,6 +345,35 @@ describe('ClaimCaseInfoStep conditional multi-insurer UI', () => {
     act(() => root.unmount())
   })
 
+  it('선택 안 함 시 신분증 상세 필드를 claimData에서 함께 제거한다', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      {
+        claimType: 'disease',
+        identityType: 'resident_id',
+        identity_type: 'resident_id',
+        identityIssueDate: '2020-01-15',
+        identity_issue_date: '2020-01-15',
+        identityIssuer: '서울시청',
+        identity_issuer: '서울시청',
+      },
+      {},
+      { selectedCompanyFieldSummaries: mixedSummaries, onChange },
+    )
+    const noneBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('선택 안 함'),
+    )
+    expect(noneBtn).toBeTruthy()
+    act(() => noneBtn!.click())
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.claimData.identityType).toBe('')
+    expect(last.claimData.identity_type).toBe('')
+    expect(last.claimData.identityIssuer).toBe('')
+    expect(last.claimData.identity_issuer).toBe('')
+    expect(last.claimData.identityIssueDate).toBe('')
+    act(() => root.unmount())
+  })
+
   it('selecting identity type updates claimData via onChange', () => {
     const onChange = vi.fn()
     const { container, root } = renderStep(
