@@ -5,6 +5,12 @@
  */
 
 :root {
+  --onefc-font: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --onefc-label: 400;
+  --onefc-value: 500;
+  --onefc-strong: 600;
+  --onefc-inset: 12px;
+  --onefc-icon-gap: 8px;
   /* ── Surface ── */
   --bg-base: #f8fafc;
   --bg-main: #f8fafc;
