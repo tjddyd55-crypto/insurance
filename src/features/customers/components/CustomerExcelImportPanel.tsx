@@ -12,8 +12,15 @@ import {
   prepareCustomerExcelImport,
   uploadCustomers,
 } from '../utils/customerExcelUpload'
+import { CustomerExcelAiConvertPreviewModal } from './CustomerExcelAiConvertPreviewModal'
 import { CustomerExcelGptGuideModal } from './CustomerExcelGptGuideModal'
+import {
+  convertCustomerExcelWithAiApi,
+  customerExcelAiConvertBase64ToFile,
+  type CustomerExcelAiConvertResult,
+} from '../utils/customerExcelAiConvertApi'
 import './customer-excel-gpt-guide.css'
+import './customer-excel-ai-convert.css'
 
 export type CustomerExcelImportPanelProps = {
   token: string
@@ -23,6 +30,7 @@ export type CustomerExcelImportPanelProps = {
 export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerExcelImportPanelProps) {
   const { confirm, confirmDialog } = useConfirmDialog()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const aiFileInputRef = useRef<HTMLInputElement>(null)
   const gptGuideTriggerRef = useRef<HTMLSpanElement>(null)
   const [gptGuideOpen, setGptGuideOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -33,6 +41,9 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
   const [previewOpen, setPreviewOpen] = useState(false)
   const [result, setResult] = useState<CustomerUploadBatchResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [aiConvertBusy, setAiConvertBusy] = useState(false)
+  const [aiConvertResult, setAiConvertResult] = useState<CustomerExcelAiConvertResult | null>(null)
+  const [aiPreviewOpen, setAiPreviewOpen] = useState(false)
 
   function resetStatus() {
     setResult(null)
@@ -42,9 +53,10 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
     setPreviewOpen(false)
   }
 
-  function runPreview() {
+  function runPreview(overrideFile?: File | null) {
     void (async () => {
-      if (!file || !token) {
+      const targetFile = overrideFile ?? file
+      if (!targetFile || !token) {
         return
       }
       setBusy(true)
@@ -53,8 +65,11 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
       setPrepare(null)
       setPreviewOpen(false)
       setParsePhase(true)
+      if (overrideFile) {
+        setFile(overrideFile)
+      }
       try {
-        const prep = await prepareCustomerExcelImport(file)
+        const prep = await prepareCustomerExcelImport(targetFile)
         setPrepare(prep)
         setPreviewOpen(true)
         if (prep.payloads.length === 0) {
@@ -175,12 +190,54 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
           htmlType="button"
           variant="action"
           className="filter-button customers-excel-import-panel__upload-btn"
-          disabled={!file || busy}
-          onClick={runPreview}
+          disabled={!file || busy || aiConvertBusy}
+          onClick={() => runPreview()}
         >
           미리보기
         </FormButton>
+        <HiddenFileInput
+          ref={aiFileInputRef}
+          className="customers-excel-import-panel__file-input"
+          accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+          onChange={(e) => {
+            const picked = e.target.files?.[0] ?? null
+            e.target.value = ''
+            if (!picked || !token) {
+              return
+            }
+            void (async () => {
+              setAiConvertBusy(true)
+              setError(null)
+              setAiConvertResult(null)
+              setAiPreviewOpen(false)
+              try {
+                const converted = await convertCustomerExcelWithAiApi(token, picked)
+                setAiConvertResult(converted)
+                setAiPreviewOpen(true)
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'AI 자동 정리에 실패했습니다.')
+              } finally {
+                setAiConvertBusy(false)
+              }
+            })()
+          }}
+        />
+        <FormButton
+          htmlType="button"
+          variant="action"
+          className="cta-button customers-excel-import-panel__ai-btn"
+          disabled={busy || aiConvertBusy}
+          onClick={() => aiFileInputRef.current?.click()}
+        >
+          AI 자동 정리 업로드
+        </FormButton>
       </div>
+
+      {aiConvertBusy ? (
+        <p className="customers-excel-import-panel__ai-status" aria-busy="true">
+          AI가 ONE FC 표준 양식으로 정리하고 있습니다...
+        </p>
+      ) : null}
 
       {busy && parsePhase ? (
         <p className="customers-excel-import-panel__status" aria-busy="true">
@@ -377,6 +434,27 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
         open={gptGuideOpen}
         onClose={() => setGptGuideOpen(false)}
         triggerRef={gptGuideTriggerRef}
+      />
+      <CustomerExcelAiConvertPreviewModal
+        open={aiPreviewOpen}
+        variant="pc"
+        result={aiConvertResult}
+        busy={busy}
+        usePortal
+        onClose={() => {
+          setAiPreviewOpen(false)
+        }}
+        onConfirmUpload={() => {
+          if (!aiConvertResult) {
+            return
+          }
+          const convertedFile = customerExcelAiConvertBase64ToFile(
+            aiConvertResult.fileName,
+            aiConvertResult.fileBase64,
+          )
+          setAiPreviewOpen(false)
+          runPreview(convertedFile)
+        }}
       />
     </div>
   )
