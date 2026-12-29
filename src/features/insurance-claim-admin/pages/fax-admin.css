@@ -1,0 +1,644 @@
+.fax-admin-page.fax-admin-page--pc,
+.fax-admin-page.fax-admin-page--mobile {
+  min-height: 100%;
+  color: var(--text-primary);
+  background: var(--bg-base);
+}
+
+.fax-admin-page--pc .fax-admin-shell,
+.fax-admin-page--mobile .fax-admin-shell {
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 28px) 0 40px;
+}
+
+.fax-admin-page--pc .fax-admin-stack,
+.fax-admin-page--mobile .fax-admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fax-admin-page--pc .fax-admin-loading,
+.fax-admin-page--mobile .fax-admin-loading {
+  padding: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-page-header__title,
+.fax-admin-page--mobile .fax-admin-page-header__title {
+  margin: 0 0 12px;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.fax-admin-page--pc .fax-admin-page-header__badges,
+.fax-admin-page--mobile .fax-admin-page-header__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fax-admin-page--pc .fax-admin-page-header__status,
+.fax-admin-page--mobile .fax-admin-page-header__status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+}
+
+.fax-admin-page--pc .fax-admin-card,
+.fax-admin-page--mobile .fax-admin-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.fax-admin-page--pc .fax-admin-card__header,
+.fax-admin-page--mobile .fax-admin-card__header {
+  padding: 16px 20px 0;
+}
+
+.fax-admin-page--pc .fax-admin-card__title,
+.fax-admin-page--mobile .fax-admin-card__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.fax-admin-page--pc .fax-admin-card__desc,
+.fax-admin-page--mobile .fax-admin-card__desc {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-card__body,
+.fax-admin-page--mobile .fax-admin-card__body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fax-admin-page--pc .fax-admin-subtitle,
+.fax-admin-page--mobile .fax-admin-subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-dl,
+.fax-admin-page--mobile .fax-admin-dl {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.fax-admin-page--pc .fax-admin-dl__row,
+.fax-admin-page--mobile .fax-admin-dl__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) 1fr;
+  gap: 8px 16px;
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+
+.fax-admin-page--mobile .fax-admin-dl__row {
+  grid-template-columns: minmax(7rem, 38%) 1fr;
+  gap: 6px 12px;
+  align-items: center;
+}
+
+.fax-admin-page--pc .fax-admin-dl dt,
+.fax-admin-page--mobile .fax-admin-dl dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.fax-admin-page--pc .fax-admin-dl dd,
+.fax-admin-page--mobile .fax-admin-dl dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fax-admin-page--pc .fax-admin-badge,
+.fax-admin-page--mobile .fax-admin-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border-default);
+  background: var(--bg-soft);
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-badge--success,
+.fax-admin-page--mobile .fax-admin-badge--success {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border-default));
+  background: color-mix(in srgb, var(--success) 12%, var(--bg-surface));
+  color: var(--success);
+}
+
+.fax-admin-page--pc .fax-admin-badge--danger,
+.fax-admin-page--mobile .fax-admin-badge--danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border-default));
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg-surface));
+  color: var(--danger);
+}
+
+.fax-admin-page--pc .fax-admin-badge--progress,
+.fax-admin-page--mobile .fax-admin-badge--progress {
+  border-color: color-mix(in srgb, var(--link) 35%, var(--border-default));
+  background: color-mix(in srgb, var(--link) 10%, var(--bg-surface));
+  color: var(--link);
+}
+
+.fax-admin-page--pc .fax-admin-filters,
+.fax-admin-page--mobile .fax-admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 14px;
+}
+
+.fax-admin-page--pc .fax-admin-filters__range,
+.fax-admin-page--mobile .fax-admin-filters__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.fax-admin-page--pc .fax-admin-filters__date,
+.fax-admin-page--mobile .fax-admin-filters__date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fax-admin-page--pc .fax-admin-filters__date-label,
+.fax-admin-page--mobile .fax-admin-filters__date-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-filters__date input,
+.fax-admin-page--mobile .fax-admin-filters__date input {
+  width: 10.5rem;
+  max-width: 100%;
+}
+
+.fax-admin-page--pc .fax-admin-filters__actions,
+.fax-admin-page--mobile .fax-admin-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.fax-admin-page--pc .fax-admin-filters__ga-field,
+.fax-admin-page--mobile .fax-admin-filters__ga-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fax-admin-page--mobile .fax-admin-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__preset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  width: 100%;
+  gap: 6px;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__range .fax-admin-filters__date input {
+  width: 100%;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__sep {
+  align-self: center;
+  padding-bottom: 0.5rem;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  width: 100%;
+  gap: 4px 10px;
+  align-items: end;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__ga-field {
+  display: contents;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__ga-label {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__ga {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  max-width: none;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__refresh {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+}
+
+.fax-admin-page--mobile .fax-admin-filters__ga {
+  width: 100%;
+  max-width: none;
+}
+
+.fax-admin-page--pc .fax-admin-filters__preset,
+.fax-admin-page--mobile .fax-admin-filters__preset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fax-admin-page--pc .fax-admin-filters__sep,
+.fax-admin-page--mobile .fax-admin-filters__sep {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.fax-admin-page--pc .fax-admin-filters__ga,
+.fax-admin-page--mobile .fax-admin-filters__ga {
+  min-width: 10rem;
+  max-width: 12rem;
+}
+
+.fax-admin-page--pc .fax-admin-chip-row,
+.fax-admin-page--mobile .fax-admin-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fax-admin-page--pc .fax-admin-chip-row--compact,
+.fax-admin-page--mobile .fax-admin-chip-row--compact {
+  margin-bottom: 12px;
+}
+
+.fax-admin-page--pc .fax-admin-chip,
+.fax-admin-page--mobile .fax-admin-chip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fax-admin-page--pc .fax-admin-table-wrap,
+.fax-admin-page--mobile .fax-admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fax-admin-page--mobile .fax-admin-table-wrap {
+  margin: 0 -4px;
+  padding: 0 4px 4px;
+  scrollbar-width: thin;
+}
+
+.fax-admin-page--mobile .fax-admin-table {
+  min-width: 36rem;
+}
+
+.fax-admin-page--pc .fax-admin-table,
+.fax-admin-page--mobile .fax-admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fax-admin-page--pc .fax-admin-table th,
+.fax-admin-page--mobile .fax-admin-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border-default);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fax-admin-page--pc .fax-admin-table th.fax-admin-table__num,
+.fax-admin-page--mobile .fax-admin-table th.fax-admin-table__num {
+  text-align: right;
+}
+
+.fax-admin-page--pc .fax-admin-table td,
+.fax-admin-page--mobile .fax-admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-default);
+  vertical-align: top;
+}
+
+.fax-admin-page--pc .fax-admin-table__num,
+.fax-admin-page--mobile .fax-admin-table__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fax-admin-page--pc .fax-admin-table__nowrap,
+.fax-admin-page--mobile .fax-admin-table__nowrap {
+  white-space: nowrap;
+}
+
+.fax-admin-page--mobile .fax-admin-scroll-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fax-admin-page--mobile .fax-admin-scroll-table__hint {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.fax-admin-page--mobile .fax-admin-table-wrap--edge-fade {
+  position: relative;
+}
+
+.fax-admin-page--mobile .fax-admin-table-wrap--edge-fade::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--bg-surface));
+}
+
+.fax-admin-page--mobile .fax-admin-details .fax-admin-table-wrap--edge-fade::after {
+  background: linear-gradient(to right, transparent, var(--bg-base));
+}
+
+.fax-admin-page--pc .fax-admin-details,
+.fax-admin-page--mobile .fax-admin-details {
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 0 12px 12px;
+  background: var(--bg-base);
+}
+
+.fax-admin-page--pc .fax-admin-details__summary,
+.fax-admin-page--mobile .fax-admin-details__summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fax-admin-page--pc .fax-admin-details__summary::-webkit-details-marker,
+.fax-admin-page--mobile .fax-admin-details__summary::-webkit-details-marker {
+  display: none;
+}
+
+.fax-admin-page--pc .fax-admin-details__summary::before,
+.fax-admin-page--mobile .fax-admin-details__summary::before {
+  content: '▸';
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.fax-admin-page--pc .fax-admin-details[open] .fax-admin-details__summary::before,
+.fax-admin-page--mobile .fax-admin-details[open] .fax-admin-details__summary::before {
+  transform: rotate(90deg);
+}
+
+.fax-admin-page--pc .fax-admin-field,
+.fax-admin-page--mobile .fax-admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fax-admin-page--pc .fax-admin-field__label,
+.fax-admin-page--mobile .fax-admin-field__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.fax-admin-page--pc .fax-admin-field__hint,
+.fax-admin-page--mobile .fax-admin-field__hint {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-settings,
+.fax-admin-page--mobile .fax-admin-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fax-admin-page--pc .fax-admin-settings__group,
+.fax-admin-page--mobile .fax-admin-settings__group {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fax-admin-page--pc .fax-admin-settings__legend,
+.fax-admin-page--mobile .fax-admin-settings__legend {
+  padding: 0;
+  margin: 0 0 2px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fax-admin-page--pc .fax-admin-settings__grid,
+.fax-admin-page--mobile .fax-admin-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.fax-admin-page--mobile .fax-admin-settings__grid {
+  grid-template-columns: 1fr;
+}
+
+.fax-admin-page--pc .fax-admin-check,
+.fax-admin-page--mobile .fax-admin-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.fax-admin-page--pc .fax-admin-grant-row,
+.fax-admin-page--mobile .fax-admin-grant-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.fax-admin-page--pc .fax-admin-grant-row--header {
+  margin-bottom: 4px;
+  align-items: center;
+}
+
+.fax-admin-page--pc .fax-admin-grant-row__heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--pc .fax-admin-grant-row__heading--action {
+  text-align: center;
+}
+
+.fax-admin-page--pc .fax-admin-grant-row__action {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+
+.fax-admin-page--pc .fax-admin-grants .fax-admin-grant-row .fax-admin-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fax-admin-page--mobile .fax-admin-grant-row {
+  grid-template-columns: 1fr;
+}
+
+.fax-admin-page--pc .fax-admin-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+
+.fax-admin-page--mobile .fax-admin-ops-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fax-admin-page--pc .fax-admin-settings__footer,
+.fax-admin-page--mobile .fax-admin-settings__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-default);
+}
+
+.fax-admin-page--pc .fax-admin-settings__status,
+.fax-admin-page--mobile .fax-admin-settings__status {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 12rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--mobile .fax-admin-settings__footer {
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+
+.fax-admin-page--mobile .fax-admin-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fax-admin-page--mobile .fax-admin-history-card {
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--bg-surface);
+}
+
+.fax-admin-page--mobile .fax-admin-history-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fax-admin-page--mobile .fax-admin-history-card__dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+.fax-admin-page--mobile .fax-admin-history-card__dl dt {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.fax-admin-page--mobile .fax-admin-history-card__dl dd {
+  margin: 0;
+}
