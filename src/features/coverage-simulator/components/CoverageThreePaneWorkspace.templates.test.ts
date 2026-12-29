@@ -18,9 +18,11 @@ describe('CoverageThreePaneWorkspace template actions', () => {
     expect(workspaceSource).not.toContain('window.prompt')
     expect(workspaceSource).toContain('기본값 편집')
     expect(workspaceSource).toContain('시나리오 이름 변경')
-    expect(workspaceSource).toContain('listSavedScenarios(userKey)')
-    expect(workspaceSource).toContain('listConsultationsByCustomerId')
-    expect(workspaceSource).not.toContain('listConsultationsByTemplateId')
+    expect(workspaceSource).toContain('listConsultationsByTemplateId')
+    expect(workspaceSource).toMatch(
+      /listConsultationsByTemplateId\([\s\S]*selectedTemplateId/,
+    )
+    expect(workspaceSource).toContain('customerFilter?.customerId ?? null')
     expect(workspaceSource).toContain('simulationTemplateMetadataLabel')
     expect(workspaceSource).toContain('simulationListPrimaryLabel(row.title)')
     expect(workspaceSource).toContain('onConfirmWithoutTemplate')
