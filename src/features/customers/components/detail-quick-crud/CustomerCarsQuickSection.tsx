@@ -17,6 +17,10 @@ import { resolveCustomerCarsForPicker } from '../../utils/resolveCustomerCarsFor
 import { CustomerQuickFormDialog } from './CustomerQuickFormDialog'
 import { getCustomerCarQuickCrudValidationError } from './customerQuickCrudValidation'
 import { CustomerCarAttachmentsSection } from '../CustomerCarAttachmentsSection'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 
 function normalizeCarYearInput(value: string): string {
   return value.replace(/\D/g, '').slice(0, 4)
@@ -37,6 +41,7 @@ export type CustomerCarsQuickSectionProps = {
   token: string | null
   enabled: boolean
   embedded?: boolean
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export function CustomerCarsQuickSection({
@@ -44,6 +49,7 @@ export function CustomerCarsQuickSection({
   token,
   enabled,
   embedded = false,
+  surfaceVariant = 'pc',
 }: CustomerCarsQuickSectionProps) {
   const shouldFetch = Boolean(enabled && token?.trim())
   const { cars, isLoading, errorMessage, reload } = useCustomerCars({
@@ -268,9 +274,12 @@ export function CustomerCarsQuickSection({
         errorMessage={formError}
         onClose={closeModal}
         onSave={handleSave}
+        surfaceVariant={surfaceVariant}
       >
         {activeDraft ? (
-          <div className="customer-quick-form-dialog__fields">
+          <div
+            className={`customer-quick-form-dialog__fields ${customerFormEditSurfaceClass(surfaceVariant)}`}
+          >
             <label className="field">
               <span className="field__label">차량 번호</span>
               <FormInput

@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react'
 import { BaseDialog } from '../../../../components/dialog/BaseDialog'
 import { FormButton } from '../../../../components/form'
+import '../customer-form-spacing.css'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 
 export type CustomerQuickFormDialogProps = {
   open: boolean
@@ -10,6 +15,7 @@ export type CustomerQuickFormDialogProps = {
   onClose: () => void
   onSave: () => void | Promise<void>
   children: ReactNode
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export function CustomerQuickFormDialog({
@@ -20,6 +26,7 @@ export function CustomerQuickFormDialog({
   onClose,
   onSave,
   children,
+  surfaceVariant = 'pc',
 }: CustomerQuickFormDialogProps) {
   return (
     <BaseDialog
@@ -32,7 +39,9 @@ export function CustomerQuickFormDialog({
       onEscapeRequest={saving ? undefined : onClose}
       usePortal
     >
-      <div className="customer-quick-form-dialog flex flex-col flex-1 min-h-0 text-[var(--text-primary)]">
+      <div
+        className={`customer-quick-form-dialog flex flex-col flex-1 min-h-0 text-[var(--text-primary)] ${customerFormEditSurfaceClass(surfaceVariant)}`}
+      >
         <header className="customer-quick-form-dialog__header flex-shrink-0 border-b border-[var(--border-default)] px-4 py-3">
           <h2 className="customer-quick-form-dialog__title text-lg font-semibold m-0">{title}</h2>
         </header>

@@ -19,6 +19,10 @@ import {
 } from '../../domain/customerBusinessInfo'
 import type { CustomerRecord } from '../../domain/types'
 import { CustomerQuickFormDialog } from './CustomerQuickFormDialog'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 import { getCustomerBusinessQuickCrudValidationError } from './customerQuickCrudValidation'
 
 type ModalState =
@@ -30,6 +34,7 @@ export type CustomerBusinessQuickSectionProps = {
   token: string | null
   onCustomerUpdated?: (customer: CustomerRecord) => void
   embedded?: boolean
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 function ReadRow({ label, value }: { label: string; value: string }) {
@@ -49,6 +54,7 @@ export function CustomerBusinessQuickSection({
   token,
   onCustomerUpdated,
   embedded = false,
+  surfaceVariant = 'pc',
 }: CustomerBusinessQuickSectionProps) {
   const businessInfo = customer.businessInfo
   const [modal, setModal] = useState<ModalState>({ mode: 'closed' })
@@ -177,9 +183,12 @@ export function CustomerBusinessQuickSection({
         errorMessage={formError}
         onClose={closeModal}
         onSave={handleSave}
+        surfaceVariant={surfaceVariant}
       >
         {modalOpen ? (
-          <div className="customer-quick-form-dialog__fields">
+          <div
+            className={`customer-quick-form-dialog__fields ${customerFormEditSurfaceClass(surfaceVariant)}`}
+          >
             <label className="field">
               <span className="field__label">대표자명</span>
               <FormInput

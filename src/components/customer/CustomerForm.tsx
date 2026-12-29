@@ -55,6 +55,11 @@ import { CustomerFormSection } from '../../features/customers/components/Custome
 import { CustomerAccountSectionFields } from '../../features/customers/components/CustomerAccountSectionFields'
 import { buildCustomerNotesPayloadForSave } from '../../features/customers/utils/customerAutoDebitDay'
 import { CustomerSmsOptOutField } from '../../features/customers/components/CustomerSmsOptOutField'
+import '../../features/customers/components/customer-form-spacing.css'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../../features/customers/components/customerFormEditSurface'
 import { useCustomerCrmIndustryContext } from '../../features/customers/hooks/useCustomerCrmIndustryContext'
 import { getCustomerIndustryTemplateFormValidationError } from '../../features/customers/utils/customerIndustryTemplateFormValidation'
 import type { CustomerCarFormItem } from '../../features/customers/types/customerCarForm'
@@ -941,11 +946,17 @@ export type CustomerFormProps = {
 
   onInternalSaveSuccess?: () => void
 
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 
 
-export function CustomerForm({ onStatusMessage, onInternalSaveSuccess, initialContractStatus = 'CONTRACTED' }: CustomerFormProps) {
+export function CustomerForm({
+  onStatusMessage,
+  onInternalSaveSuccess,
+  initialContractStatus = 'CONTRACTED',
+  surfaceVariant = 'pc',
+}: CustomerFormProps) {
 
   const { token } = useAuth()
   const industryCtx = useCustomerCrmIndustryContext()
@@ -1064,7 +1075,7 @@ export function CustomerForm({ onStatusMessage, onInternalSaveSuccess, initialCo
 
   return (
     <form
-      className="customer-form-internal"
+      className={`customer-form-internal ${customerFormEditSurfaceClass(surfaceVariant)}`}
       noValidate
       onSubmit={(e) => {
         e.preventDefault()

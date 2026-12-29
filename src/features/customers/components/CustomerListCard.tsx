@@ -633,6 +633,7 @@ const CustomerListCard = memo(function CustomerListCard({
                     onCancelEdit={onCancelEdit}
                     isInsuranceLayout={crmIsInsuranceLayout}
                     crmIndustryTemplate={crmIndustryTemplate}
+                    surfaceVariant={variant}
                   />
                 ) : (
                   <CustomerDetailReadView
@@ -645,6 +646,7 @@ const CustomerListCard = memo(function CustomerListCard({
                     onCustomerUpdated={onCustomerUpdated}
                     crmIsInsuranceLayout={crmIsInsuranceLayout}
                     crmIndustryTemplate={crmIndustryTemplate}
+                    surfaceVariant={variant}
                   />
                 )}
                 {showPcDeleteFooter ? (
