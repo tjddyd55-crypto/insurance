@@ -329,7 +329,7 @@ export default forwardRef<
         throw new Error('서명을 업로드할 내용이 없습니다. 서명란에 다시 서명해 주세요.')
       }
 
-      for (const { padKey, personKey, role, png, targets } of uploads) {
+      for (const { pad, padKey, personKey, role, png, targets } of uploads) {
         for (const target of targets) {
           await postClaimCaseInPersonSignature(token, activeCaseId, target.id, role, png, {
             documentRevision: target.revision,
@@ -338,6 +338,7 @@ export default forwardRef<
           })
         }
         updatePending(padKey, false)
+        pad.markSaved()
       }
       setRewrites({})
       await refresh()

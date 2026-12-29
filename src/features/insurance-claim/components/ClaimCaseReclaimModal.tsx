@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import useIsMobile from '../../../hooks/useIsMobile'
 import { FormButton } from '../../../components/form'
 import { BaseDialog } from '../../../components/dialog/BaseDialog'
 import '../claim-case-reclaim-modal.css'
@@ -17,7 +18,7 @@ type Props = {
   token: string
   source: ClaimCaseRecord | null
   isLegacy?: boolean
-  variant: 'pc' | 'mobile'
+  variant?: 'pc' | 'mobile'
 }
 
 function companyList(row: ClaimCaseRecord | null): string {
@@ -34,10 +35,12 @@ export default function ClaimCaseReclaimModal({
   variant,
 }: Props) {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const resolvedVariant = variant ?? (isMobile ? 'mobile' : 'pc')
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const [error, setError] = useState('')
-  const pageModifier = `insurance-claim-page--${variant}`
+  const pageModifier = `insurance-claim-page--${resolvedVariant}`
 
   const attachmentCount = source?.attachmentsCount ?? source?.attachments?.length ?? 0
   const generatedRequests =

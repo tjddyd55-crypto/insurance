@@ -123,6 +123,96 @@ describe('SignaturePad restored image', () => {
     act(() => root.unmount())
   })
 
+  it('markSaved 후 dirty 가 해제되고 리사이즈해도 dirty 로 보고하지 않는다', async () => {
+    const onDirtyChange = vi.fn()
+    const padRef = createRef<SignaturePadHandle>()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    const toDataUrlSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,mock')
+
+    const OriginalImage = globalThis.Image
+    class MockImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.())
+      }
+    }
+    // @ts-expect-error test mock
+    globalThis.Image = MockImage
+
+    await act(async () => {
+      root.render(<SignaturePad ref={padRef} className="test-pad" onDirtyChange={onDirtyChange} />)
+    })
+    await flushPaintFrames()
+
+    const canvas = container.querySelector('canvas')!
+    await act(async () => {
+      canvas.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerId: 1, clientX: 10, clientY: 10, bubbles: true }),
+      )
+      canvas.dispatchEvent(
+        new PointerEvent('pointerup', { pointerId: 1, clientX: 10, clientY: 10, bubbles: true }),
+      )
+    })
+    expect(onDirtyChange).toHaveBeenCalledWith(true)
+    onDirtyChange.mockClear()
+
+    await act(async () => {
+      padRef.current?.markSaved()
+    })
+    expect(onDirtyChange).toHaveBeenCalledWith(false)
+    onDirtyChange.mockClear()
+
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    await flushPaintFrames()
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    expect(padRef.current?.isEmpty()).toBe(false)
+
+    toDataUrlSpy.mockRestore()
+    globalThis.Image = OriginalImage
+    act(() => root.unmount())
+  })
+
+  it('clear 하면 markSaved 스냅샷도 비운다', async () => {
+    const padRef = createRef<SignaturePadHandle>()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,mock')
+
+    await act(async () => {
+      root.render(<SignaturePad ref={padRef} className="test-pad" />)
+    })
+    await flushPaintFrames()
+
+    const canvas = container.querySelector('canvas')!
+    await act(async () => {
+      canvas.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerId: 1, clientX: 10, clientY: 10, bubbles: true }),
+      )
+      canvas.dispatchEvent(
+        new PointerEvent('pointerup', { pointerId: 1, clientX: 10, clientY: 10, bubbles: true }),
+      )
+    })
+    await act(async () => {
+      padRef.current?.markSaved()
+    })
+    await act(async () => {
+      padRef.current?.clear()
+    })
+    expect(padRef.current?.isEmpty()).toBe(true)
+
+    act(() => root.unmount())
+  })
+
   it('restoredImageUrl 이 사라지면 사용자가 그리지 않았을 때 캔버스를 비운다', async () => {
     const padRef = createRef<SignaturePadHandle>()
     const container = document.createElement('div')

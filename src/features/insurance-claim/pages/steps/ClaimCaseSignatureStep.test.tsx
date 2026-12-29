@@ -19,19 +19,26 @@ vi.mock('../../api/claimCasesApi', () => ({
 }))
 
 const padPropsRef = vi.hoisted(() => ({ current: [] as Array<{ restoredImageUrl?: string | null }> }))
+const markSavedMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../../../consent/components/SignaturePad', async () => {
   const React = await import('react')
   return {
     SignaturePad: React.forwardRef(function MockPad(
       props: { onDirtyChange?: (dirty: boolean) => void; restoredImageUrl?: string | null },
-      ref: React.Ref<{ clear: () => void; isEmpty: () => boolean; exportPng: () => Promise<Blob> }>,
+      ref: React.Ref<{
+        clear: () => void
+        isEmpty: () => boolean
+        exportPng: () => Promise<Blob>
+        markSaved: () => void
+      }>,
     ) {
       padPropsRef.current.push(props)
       React.useImperativeHandle(ref, () => ({
         clear: vi.fn(),
         isEmpty: () => false,
         exportPng: async () => new Blob(),
+        markSaved: markSavedMock,
       }))
       return (
         <div
@@ -94,6 +101,7 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
       revokeObjectURL: vi.fn(),
     })
     padPropsRef.current = []
+    markSavedMock.mockReset()
     getStatusMock.mockReset()
     fetchImageMock.mockReset()
     fetchImageMock.mockResolvedValue(new Blob())
@@ -145,6 +153,7 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
       ),
     ).toBe(false)
     await act(async () => signature.current!.save())
+    expect(markSavedMock).toHaveBeenCalled()
     expect(postSignatureMock.mock.calls.map(call => [call[2], call[5]])).toEqual([
       [100, { documentRevision: 'v1', personKey: 'person1', consentConfirmed: true }],
       [101, { documentRevision: 'v2', personKey: 'person1', consentConfirmed: true }],

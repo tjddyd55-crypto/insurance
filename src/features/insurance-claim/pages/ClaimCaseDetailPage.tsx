@@ -22,7 +22,6 @@ import {
   downloadClaimCaseStoredDocument,
 } from '../utils/claimCaseDocumentDownload'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
-import useIsMobile from '../../../hooks/useIsMobile'
 import '../insurance-claim-form.css'
 
 function parseCaseId(raw: string | undefined): number | null {
@@ -39,7 +38,6 @@ const KIND_LABELS: Record<ClaimDocumentKind, string> = {
 
 export default function ClaimCaseDetailPage() {
   const { token } = useAuth()
-  const reclaimModalVariant = useIsMobile() ? 'mobile' : 'pc'
   const { caseId: caseIdParam } = useParams()
   const caseId = parseCaseId(caseIdParam)
 
@@ -256,7 +254,6 @@ export default function ClaimCaseDetailPage() {
             onClose={() => setReclaimOpen(false)}
             token={token}
             source={caseRecord}
-            variant={reclaimModalVariant}
           />
           <ClaimDocumentViewer open={viewerOpen} onClose={() => setViewerOpen(false)} sources={viewerSources} />
         </>

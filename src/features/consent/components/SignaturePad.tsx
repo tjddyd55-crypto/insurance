@@ -16,6 +16,8 @@ export interface SignaturePadHandle {
   clear: () => void
   isEmpty: () => boolean
   exportPng: () => Promise<Blob>
+  /** 캔버스를 지우지 않고 저장 완료(clean) 상태로 전환한다. 리사이즈 시 스냅샷을 다시 그린다. */
+  markSaved: () => void
 }
 
 interface SignaturePadProps {
@@ -36,6 +38,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
   const onDirtyChangeRef = useRef<SignaturePadProps['onDirtyChange']>(onDirtyChange)
   const isDirtyRef = useRef(false)
   const hasContentRef = useRef(false)
+  const savedSnapshotRef = useRef<string | null>(null)
   const restoredImageUrlRef = useRef<string | null | undefined>(restoredImageUrl)
   const [, setIsDirty] = useState(false)
 
@@ -94,9 +97,25 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     prevPointRef.current = null
     hasContentRef.current = false
     isDirtyRef.current = false
+    savedSnapshotRef.current = null
     setIsDirty(false)
     onDirtyChangeRef.current?.(false)
   }, [applyBlankCanvas])
+
+  const markSaved = useCallback(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !hasContentRef.current) {
+      return
+    }
+    try {
+      savedSnapshotRef.current = canvas.toDataURL('image/png')
+    } catch {
+      savedSnapshotRef.current = null
+    }
+    isDirtyRef.current = false
+    setIsDirty(false)
+    onDirtyChangeRef.current?.(false)
+  }, [])
 
   const resizeCanvasPreservingStroke = useCallback(() => {
     const canvas = canvasRef.current
@@ -106,13 +125,16 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     const rect = canvas.getBoundingClientRect()
     const cssW = Math.max(1, rect.width)
     const cssH = Math.max(1, rect.height)
+    const wasDirty = isDirtyRef.current
     let backup: string | null = null
-    if (isDirtyRef.current) {
+    if (wasDirty) {
       try {
         backup = canvas.toDataURL('image/png')
       } catch {
         backup = null
       }
+    } else if (savedSnapshotRef.current) {
+      backup = savedSnapshotRef.current
     }
     const drawKit = applyBlankCanvas(canvas, cssW, cssH)
     drawingRef.current = false
@@ -137,9 +159,9 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
       hasContentRef.current = true
-      isDirtyRef.current = true
-      setIsDirty(true)
-      onDirtyChangeRef.current?.(true)
+      isDirtyRef.current = wasDirty
+      setIsDirty(wasDirty)
+      onDirtyChangeRef.current?.(wasDirty)
     }
     img.onerror = () => {
       hasContentRef.current = false
@@ -276,6 +298,9 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
       return
     }
     if (!restoredImageUrl) {
+      if (savedSnapshotRef.current) {
+        return
+      }
       const t = window.requestAnimationFrame(() => setupCanvas())
       return () => window.cancelAnimationFrame(t)
     }
@@ -287,6 +312,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     ref,
     () => ({
       clear: setupCanvas,
+      markSaved,
       isEmpty: () => !hasContentRef.current,
       exportPng: async () => {
         const canvas = canvasRef.current
@@ -299,7 +325,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
         return exportSignatureCanvasToPngBlob(canvas)
       },
     }),
-    [setupCanvas],
+    [markSaved, setupCanvas],
   )
 
   return (

@@ -13,7 +13,6 @@ import {
 } from '../api/claimRequestsApi'
 import { deleteClaimCase, getClaimCase, type ClaimCaseRecord } from '../api/claimCasesApi'
 import ClaimPageShell from '../components/ClaimPageShell'
-import useIsMobile from '../../../hooks/useIsMobile'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import {
   CLAIM_HISTORY_STATE_LABELS,
@@ -104,7 +103,6 @@ function groupClaimRows(rows: ClaimRequestDraft[]): GroupedClaimCase[] {
 
 export default function ClaimRequestHistoryPage() {
   const { token } = useAuth()
-  const reclaimModalVariant = useIsMobile() ? 'mobile' : 'pc'
   const [searchParams] = useSearchParams()
   const draftOnly = searchParams.get('status') === 'draft'
   const [rows, setRows] = useState<ClaimRequestDraft[]>([])
@@ -437,7 +435,6 @@ export default function ClaimRequestHistoryPage() {
           token={token}
           source={reclaimSource}
           isLegacy={reclaimLegacy}
-          variant={reclaimModalVariant}
         />
       ) : null}
       {target && <FormDialog open closeOnEsc title="청구내역을 삭제하시겠습니까?"
