@@ -24,8 +24,16 @@ export default function ClaimPageShell({
   const { user } = useAuth()
   const variant = useIsMobile() ? 'mobile' : 'pc'
   const tabbed = user?.role === 'USER'
-  const rootClass = ['page', 'insurance-claim-page', 'insurance-claim-shell', className,
-    tabbed && 'page--with-back', tabbed && 'sms-module-page', tabbed && `sms-module-page--${variant}`]
+  const rootClass = [
+    'page',
+    'insurance-claim-page',
+    `insurance-claim-page--${variant}`,
+    'insurance-claim-shell',
+    className,
+    tabbed && 'page--with-back',
+    tabbed && 'sms-module-page',
+    tabbed && `sms-module-page--${variant}`,
+  ]
     .filter(Boolean)
     .join(' ')
 

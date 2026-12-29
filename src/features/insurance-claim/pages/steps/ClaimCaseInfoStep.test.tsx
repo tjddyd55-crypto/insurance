@@ -332,6 +332,42 @@ describe('ClaimCaseInfoStep conditional multi-insurer UI', () => {
     act(() => root.unmount())
   })
 
+  it.each(['pc', 'mobile'] as const)(
+    'places notify channel UI inside insurance-claim-page--%s ancestor',
+    (platform) => {
+      const shell = document.createElement('main')
+      shell.className = `page insurance-claim-page insurance-claim-page--${platform}`
+      document.body.appendChild(shell)
+      const root = createRoot(shell)
+      act(() => {
+        root.render(
+          <ClaimCaseInfoStep
+            commonData={minimalCommon({ claimType: 'disease' })}
+            templateFields={[]}
+            templateLoading={false}
+            disabled={false}
+            saveState="idle"
+            saveError=""
+            overflowFieldKey={null}
+            token="test-token"
+            insuredCustomerId={99}
+            selectedCompanyFieldSummaries={mixedSummaries}
+            onPickCustomerForRole={vi.fn()}
+            onChange={vi.fn()}
+            onSaveNow={vi.fn()}
+            onNext={vi.fn()}
+          />,
+        )
+      })
+      expect(shell.classList.contains(`insurance-claim-page--${platform}`)).toBe(true)
+      const notifyChannels = shell.querySelector('.claim-case-info__notify-channels')
+      expect(notifyChannels).toBeTruthy()
+      expect(shell.contains(notifyChannels)).toBe(true)
+      act(() => root.unmount())
+      shell.remove()
+    },
+  )
+
   it('shows union identity inputs after selecting 신분증 종류', () => {
     const onChange = vi.fn()
     const { container, root } = renderStep(
