@@ -1,5 +1,6 @@
 import multer from 'multer'
 
+import { normalizeUploadedFileName } from '../../../shared/ai-assistant/customer-import/filenameEncoding.js'
 import {
   convertCustomerExcelWithAi,
   EXCEL_AI_CONVERT_MAX_BYTES,
@@ -21,6 +22,8 @@ const CLIENT_ERROR_CODES = new Set([
   'UNREADABLE_FILE',
   'ROW_LIMIT',
   'NO_DATA',
+  'UNSTRUCTURED_ROW_LIMIT',
+  'UNSTRUCTURED_TIME_LIMIT',
 ])
 
 export function mapExcelAiConvertHttpError(error) {
@@ -98,7 +101,8 @@ export function registerExcelAiConvertApiPost(apiRouter, requireAuth, uploadMidd
           res.status(400).json({ message: '파일을 선택해 주세요.' })
           return
         }
-        const ext = String(file.originalname ?? '').toLowerCase()
+        const originalFileName = normalizeUploadedFileName(file.originalname)
+        const ext = String(originalFileName ?? '').toLowerCase()
         const allowed = ext.endsWith('.xlsx') || ext.endsWith('.xls') || ext.endsWith('.csv')
         if (!allowed) {
           res.status(400).json({ message: 'xlsx, xls, csv 파일만 업로드할 수 있습니다.' })
@@ -106,7 +110,7 @@ export function registerExcelAiConvertApiPost(apiRouter, requireAuth, uploadMidd
         }
 
         const result = await convertCustomerExcelWithAi(file.buffer, {
-          originalFileName: file.originalname,
+          originalFileName,
           mimeType: file.mimetype,
         })
         console.log(

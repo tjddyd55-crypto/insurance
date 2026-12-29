@@ -12,6 +12,7 @@ import {
   CUSTOMER_EXCEL_SHEET_SPECIAL_DATES,
 } from './columnSsot.js'
 import { cellToString } from './normalizeValues.js'
+import { recordHasCarDetails } from './tabularTransform.js'
 
 const TEXT_COL_KEYS = new Set(['importKey', 'phone', 'ssn', 'businessNumber', 'accountNumber'])
 
@@ -72,6 +73,16 @@ export function assignImportKeys(basicRows, cars) {
   const usedKeys = new Set()
   let seq = 1
 
+  const originals = basicRows.map((row) => cellToString(row.importKey).trim())
+  /** @type {Record<string, number>} */
+  const keyOccurrences = {}
+  for (const raw of originals) {
+    if (!raw) {
+      continue
+    }
+    keyOccurrences[raw] = (keyOccurrences[raw] ?? 0) + 1
+  }
+
   const nextGeneratedKey = () => {
     for (;;) {
       const candidate = `C${String(seq).padStart(3, '0')}`
@@ -83,24 +94,53 @@ export function assignImportKeys(basicRows, cars) {
     }
   }
 
-  for (const row of basicRows) {
-    const raw = cellToString(row.importKey).trim()
+  const seenDuplicateKey = new Set()
+  for (let i = 0; i < basicRows.length; i += 1) {
+    const raw = originals[i]
     if (!raw) {
+      continue
+    }
+    if (keyOccurrences[raw] > 1) {
+      if (seenDuplicateKey.has(raw)) {
+        warnings.push(
+          `중복된 고객번호(${raw})가 있어 두 번째 이후 행에 새 번호를 부여했습니다. 연관 시트의 ${raw} 행은 첫 번째 고객에 유지됩니다.`,
+        )
+        basicRows[i].importKey = nextGeneratedKey()
+        continue
+      }
+      seenDuplicateKey.add(raw)
+      usedKeys.add(raw)
       continue
     }
     if (usedKeys.has(raw)) {
       warnings.push(`중복된 고객번호(${raw})가 있어 새 번호를 부여했습니다.`)
-      row.importKey = nextGeneratedKey()
+      basicRows[i].importKey = nextGeneratedKey()
       continue
     }
     usedKeys.add(raw)
   }
 
-  for (const row of basicRows) {
-    if (cellToString(row.importKey).trim()) {
+  const blankCount = originals.filter((k) => !k).length
+  for (let i = 0; i < basicRows.length; i += 1) {
+    if (cellToString(basicRows[i].importKey).trim()) {
       continue
     }
-    row.importKey = nextGeneratedKey()
+    basicRows[i].importKey = nextGeneratedKey()
+    if (blankCount === 1) {
+      keyRemap[''] = basicRows[i].importKey
+    }
+  }
+
+  for (let i = 0; i < basicRows.length; i += 1) {
+    const before = originals[i]
+    const after = cellToString(basicRows[i].importKey).trim()
+    if (!before || before === after) {
+      continue
+    }
+    if (keyOccurrences[before] > 1) {
+      continue
+    }
+    keyRemap[before] = after
   }
 
   const keyByRowIndex = basicRows.map((r) => r.importKey)
@@ -120,17 +160,20 @@ export function assignImportKeys(basicRows, cars) {
 
   for (let i = 0; i < basicRows.length; i += 1) {
     const row = basicRows[i]
-    if (!row.carNumber?.trim()) {
+    if (!recordHasCarDetails(row)) {
       continue
     }
     const importKey = row.importKey
+    const plate = row.carNumber?.trim() ?? ''
     const alreadyOnSheet = cars.some(
-      (c) => c.importKey === importKey && c.carNumber === row.carNumber,
+      (c) =>
+        c.importKey === importKey &&
+        (plate ? c.carNumber === plate : c.carModel === row.carModel && c.carYear === row.carYear),
     )
     if (!alreadyOnSheet) {
       cars.push({
         importKey,
-        carNumber: row.carNumber,
+        carNumber: row.carNumber ?? '',
         carModel: row.carModel ?? '',
         carYear: row.carYear ?? '',
         renewalDate: row.renewalDate ?? '',

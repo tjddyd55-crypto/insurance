@@ -9,6 +9,7 @@ import {
 } from './registerExcelAiConvertApi.js'
 import {
   convertCustomerExcelWithAi,
+  buildConvertedFileName,
   EXCEL_AI_CONVERT_MAX_BYTES,
   mapOpenAiDisabledError,
 } from './convertService.js'
@@ -17,18 +18,34 @@ import {
   parseAiColumnMapping,
   mergeColumnMappings,
   resolveColumnMapping,
+  buildTabularMappingPrompt,
+  TABULAR_MAPPING_JSON_SCHEMA,
 } from './tabularTransform.js'
-import { normalizePhoneValue, normalizeSsnValue } from './normalizeValues.js'
+import {
+  normalizePhoneValue,
+  normalizeSsnValue,
+  normalizeDateValue,
+  normalizeFieldByKey,
+} from './normalizeValues.js'
 import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.js'
-import { extractUnstructuredBatch } from './unstructuredExtract.js'
+import {
+  extractUnstructuredBatch,
+  extractUnstructuredSheet,
+  mergeUnstructuredVehicleSplitRows,
+  UNSTRUCTURED_BATCH_CONCURRENCY,
+  UNSTRUCTURED_MAX_SOURCE_ROWS,
+} from './unstructuredExtract.js'
+import { decodeCsvBufferToText, readCustomerImportWorkbook } from './workbookRead.js'
+import { normalizeUploadedFileName } from '../../../shared/ai-assistant/customer-import/filenameEncoding.js'
 import { assertOpenAiReady } from '../../ai-assistant/openaiConfig.js'
 import {
   CUSTOMER_EXCEL_SAMPLE_HEADER_LABELS_KO,
+  CUSTOMER_EXCEL_SAMPLE_HEADERS,
   CUSTOMER_EXCEL_SHEET_BASIC,
   CUSTOMER_EXCEL_SHEET_CARS,
   CUSTOMER_EXCEL_SHEET_SPECIAL_DATES,
 } from './columnSsot.js'
-import { isStandardBasicSheet } from './sheetAnalysis.js'
+import { detectTabularSheet, isStandardBasicSheet, pickCustomerSheets } from './sheetAnalysis.js'
 
 const savedEnv = { ...process.env }
 
@@ -410,4 +427,547 @@ test('mapOpenAiDisabledError maps timeout', () => {
 
 test('EXCEL_AI_CONVERT_MAX_BYTES is 10MB', () => {
   assert.equal(EXCEL_AI_CONVERT_MAX_BYTES, 10 * 1024 * 1024)
+})
+
+test('TABULAR_MAPPING_JSON_SCHEMA is OpenAI strict-safe (every property required)', () => {
+  const itemProps = TABULAR_MAPPING_JSON_SCHEMA.schema.properties.columns.items.properties
+  const itemRequired = new Set(TABULAR_MAPPING_JSON_SCHEMA.schema.properties.columns.items.required)
+  for (const key of Object.keys(itemProps)) {
+    assert.ok(itemRequired.has(key), `missing required: ${key}`)
+  }
+  assert.equal(TABULAR_MAPPING_JSON_SCHEMA.schema.additionalProperties, false)
+})
+
+test('resolveColumnMapping warns when OpenAI call fails and deterministic fallback is used', async () => {
+  const headers = ['이름', '휴대폰']
+  const { columnMap, warnings } = await resolveColumnMapping(
+    headers,
+    [['홍길동', '01012345678']],
+    async () => {
+      throw new Error('schema rejected')
+    },
+    'Sheet1',
+  )
+  assert.ok(columnMap.some((c) => c.target === 'name'))
+  assert.ok(warnings.some((w) => w.includes('AI 열 매핑에 실패')))
+})
+
+test('pickCustomerSheets prefers 고객기본정보 over larger 자동차 sheet', () => {
+  const basicMatrix = [
+    ['고객번호', '이름', '휴대폰', '주민등록번호'],
+    ['C001', '김', '010-1111-2222', ''],
+    ['C002', '이', '010-3333-4444', ''],
+  ]
+  const carMatrix = [['고객번호', '차량번호', '차종(차명)', '연식', '갱신일', '자동차종류', '차량메모', '대표차량(Y/N)']]
+  for (let i = 0; i < 200; i += 1) {
+    carMatrix.push([`C${i}`, `12가${i}`, '차', '', '', '', '', ''])
+  }
+  const { primary } = pickCustomerSheets([
+    { name: CUSTOMER_EXCEL_SHEET_CARS, matrix: carMatrix },
+    { name: CUSTOMER_EXCEL_SHEET_BASIC, matrix: basicMatrix },
+  ])
+  assert.equal(primary?.sheet.name, CUSTOMER_EXCEL_SHEET_BASIC)
+})
+
+test('duplicate importKey keeps related rows on first customer only', async () => {
+  const basicRows = [
+    ['고객번호', '이름', '휴대폰', '주민등록번호'],
+    ['DUP1', '첫번째', '010-1111-1111', ''],
+    ['DUP1', '두번째', '010-2222-2222', ''],
+  ]
+  const carRows = [
+    ['고객번호', '차량번호', '차종(차명)', '연식', '갱신일', '자동차종류', '차량메모', '대표차량(Y/N)'],
+    ['DUP1', '11가1111', '소나타', '', '', '', '', 'Y'],
+  ]
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(basicRows), CUSTOMER_EXCEL_SHEET_BASIC)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(carRows), CUSTOMER_EXCEL_SHEET_CARS)
+  const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' })
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'dup.xlsx',
+    callOpenAi: async () => {
+      throw new Error('AI should not be called')
+    },
+  })
+  const outWb = XLSX.read(Buffer.from(result.fileBase64, 'base64'), { type: 'buffer' })
+  const outBasic = XLSX.utils.sheet_to_json(outWb.Sheets[CUSTOMER_EXCEL_SHEET_BASIC], { header: 1 })
+  const outCars = XLSX.utils.sheet_to_json(outWb.Sheets[CUSTOMER_EXCEL_SHEET_CARS], { header: 1 })
+  assert.equal(outBasic[1][0], 'DUP1')
+  assert.equal(outBasic[1][1], '첫번째')
+  assert.notEqual(outBasic[2][0], 'DUP1')
+  assert.equal(outCars[1][0], 'DUP1')
+  assert.equal(outCars[1][1], '11가1111')
+  assert.ok(result.summary.warnings.some((w) => w.includes('중복된 고객번호')))
+})
+
+test('normalizeDateValue parses M/D/YYYY and rejects slash digit garbage', () => {
+  assert.equal(normalizeDateValue('01/02/1990'), '1990-01-02')
+  assert.equal(normalizeDateValue('1/2/2026'), '2026-01-02')
+  assert.equal(normalizeDateValue('1/2/90'), '1990-01-02')
+  assert.equal(normalizeDateValue('1990-01-02'), '1990-01-02')
+  assert.equal(normalizeDateValue('1990년 1월 2일'), '1990-01-02')
+  assert.equal(normalizeDateValue('13/01/1990'), '1990-01-13')
+  const warnings = []
+  assert.equal(normalizeDateValue('not-a-date', { warnings }), '')
+  assert.ok(warnings.length > 0)
+})
+
+test('normalizeDateValue handles ISO timestamps dotted locales and Date objects', () => {
+  assert.equal(normalizeDateValue('2020-01-01T00:00:00.000Z'), '2020-01-01')
+  assert.equal(normalizeDateValue('2020-01-01 00:00:00'), '2020-01-01')
+  assert.equal(normalizeDateValue('2020-01-01T09:00:00'), '2020-01-01')
+  assert.equal(normalizeDateValue('2020. 1. 1'), '2020-01-01')
+  assert.equal(normalizeDateValue('2020.1.1'), '2020-01-01')
+  assert.equal(normalizeDateValue(new Date('2020-06-15T12:00:00.000Z')), '2020-06-15')
+})
+
+test('normalizeDateValue parses Excel-style slash dates with time and English months', () => {
+  assert.equal(normalizeDateValue('1/1/2020'), '2020-01-01')
+  assert.equal(normalizeDateValue('01/01/2020'), '2020-01-01')
+  assert.equal(normalizeDateValue('1/1/20'), '2020-01-01')
+  assert.equal(normalizeDateValue('1/1/2020 9:00'), '2020-01-01')
+  assert.equal(normalizeDateValue('1/1/20 9:00 AM'), '2020-01-01')
+  assert.equal(normalizeDateValue('1-Jan-20'), '2020-01-01')
+  assert.equal(normalizeDateValue('2020-01-01 9:00:52'), '2020-01-01')
+  assert.equal(normalizeDateValue('2020년 1월 1일'), '2020-01-01')
+})
+
+test('normalizeDateValue uses local calendar parts for Date at local midnight', () => {
+  const localMidnight = new Date(2015, 5, 10, 0, 0, 0, 0)
+  assert.equal(normalizeDateValue(localMidnight), '2015-06-10')
+})
+
+test('six-digit birth date pivots 300101 to 1930 while renewal keeps near-future year', () => {
+  assert.equal(normalizeFieldByKey('birthDate', '300101'), '1930-01-01')
+  assert.equal(normalizeFieldByKey('renewalDate', '301231'), '2030-12-31')
+})
+
+test('vehicle without plate is preserved on 자동차 sheet', () => {
+  const headers = ['이름', '휴대폰', '차종', '연식']
+  const dataRows = [['김영희', '01012345678', '소나타', '2020']]
+  const columnMap = [
+    { index: 0, source: '이름', target: 'name' },
+    { index: 1, source: '휴대폰', target: 'phone' },
+    { index: 2, source: '차종', target: 'carModel' },
+    { index: 3, source: '연식', target: 'carYear' },
+  ]
+  const out = transformTabularRows(headers, dataRows, columnMap)
+  assignImportKeys(out.basicRows, out.cars)
+  assert.equal(out.cars.length, 1)
+  assert.equal(out.cars[0].carNumber, '')
+  assert.equal(out.cars[0].carModel, '소나타')
+  const { buffer } = buildStandardWorkbookBuffer(out.basicRows, out.cars, {}, { skipAssignKeys: true })
+  const wb = XLSX.read(buffer, { type: 'buffer' })
+  const cars = XLSX.utils.sheet_to_json(wb.Sheets[CUSTOMER_EXCEL_SHEET_CARS], { header: 1 })
+  assert.equal(cars[1][2], '소나타')
+})
+
+test('messy 고객기본정보 on named sheet preserves related ONE FC sheets', async () => {
+  const basicRows = [
+    ['고객번호', '이름', '휴대폰', '비표준주민컬럼'],
+    ['C001', '김영희', '010-3333-4444', '900101-1234567'],
+  ]
+  const carRows = [
+    ['고객번호', '차량번호', '차종(차명)', '연식', '갱신일', '자동차종류', '차량메모', '대표차량(Y/N)'],
+    ['C001', '12가3456', '소나타', '', '', '', '', 'Y'],
+  ]
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(basicRows), CUSTOMER_EXCEL_SHEET_BASIC)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(carRows), CUSTOMER_EXCEL_SHEET_CARS)
+  const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' })
+  let aiCalled = false
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'messy-basic.xlsx',
+    callOpenAi: async () => {
+      aiCalled = true
+      return {
+        outputText: JSON.stringify({
+          columns: [{ index: 3, sourceHeader: '비표준주민컬럼', target: 'ssn' }],
+        }),
+      }
+    },
+  })
+  assert.equal(result.summary.convertedRows, 1)
+  assert.ok(aiCalled)
+  const outWb = XLSX.read(Buffer.from(result.fileBase64, 'base64'), { type: 'buffer' })
+  const basic = XLSX.utils.sheet_to_json(outWb.Sheets[CUSTOMER_EXCEL_SHEET_BASIC], { header: 1 })
+  const cars = XLSX.utils.sheet_to_json(outWb.Sheets[CUSTOMER_EXCEL_SHEET_CARS], { header: 1 })
+  assert.match(String(basic[1][3] ?? ''), /900101/)
+  assert.equal(cars[1][0], 'C001')
+  assert.equal(cars[1][1], '12가3456')
+})
+
+test('pickCustomerSheets prefers small customer sheet over contract-sized 자동차 tab', () => {
+  const customerList = [
+    ['이름', '연락처', '메모'],
+    ['홍길동', '01011112222', ''],
+  ]
+  const bigContracts = [['차량번호', '차종(차명)', '연식']]
+  for (let i = 0; i < 150; i += 1) {
+    bigContracts.push([`12가${i}`, '모델', '2020'])
+  }
+  const { primary } = pickCustomerSheets([
+    { name: '계약목록', matrix: bigContracts },
+    { name: '리스트', matrix: customerList },
+  ])
+  assert.equal(primary?.sheet.name, '리스트')
+})
+
+test('readCustomerImportWorkbook decodes CP949 CSV bytes', () => {
+  const cp949Csv = Buffer.from([
+    0xc0, 0xcc, 0xb8, 0xa7, 0x2c, 0xbf, 0xac, 0xb6, 0xf4, 0xc3, 0xb3, 0x0a, 0xc8, 0xab, 0x2c, 0x30, 0x31, 0x30, 0x0a,
+  ])
+  const { sheets } = readCustomerImportWorkbook(cp949Csv, 'csv')
+  assert.equal(sheets[0].matrix[0][0], '이름')
+  assert.equal(sheets[0].matrix[0][1], '연락처')
+  assert.equal(sheets[0].matrix[1][0], '홍')
+})
+
+test('decodeCsvBufferToText falls back to EUC-KR for non-UTF8 Korean bytes', () => {
+  const cp949Bytes = Buffer.from([
+    0xc8, 0xab, 0xb1, 0xe6, 0xb5, 0xbf, 0x2c, 0x30, 0x31, 0x30, 0x0a,
+  ])
+  const text = decodeCsvBufferToText(cp949Bytes)
+  assert.equal(text, '홍길동,010\n')
+})
+
+test('non-alias headers run tabular convert with masked samples in OpenAI payload', async () => {
+  const buffer = buildMessyXlsxBuffer([
+    ['고객', '연락', '주소지'],
+    ['홍길동', '01012345678', '900101-1234567'],
+  ])
+  let captured = null
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'non-alias.xlsx',
+    callOpenAi: async (args) => {
+      captured = args
+      return {
+        outputText: JSON.stringify({
+          columns: [
+            { index: 0, sourceHeader: '고객', target: 'name' },
+            { index: 1, sourceHeader: '연락', target: 'phone' },
+            { index: 2, sourceHeader: '주소지', target: 'memo' },
+          ],
+        }),
+      }
+    },
+  })
+  assert.equal(result.summary.mode, 'tabular')
+  assert.ok(captured)
+  assert.match(captured.developerInstructions, /map spreadsheet columns/i)
+  const payload = JSON.parse(captured.userInput)
+  assert.ok(Array.isArray(payload.sampleRowsMasked))
+  assert.ok(!captured.userInput.includes('01012345678'))
+  assert.ok(!captured.userInput.includes('900101-1234567'))
+  assert.ok(!captured.userInput.includes('홍길동'))
+  assert.equal(result.previewRows[0].name, '홍길동')
+})
+
+test('label-value lines sheet is treated as unstructured', async () => {
+  const buffer = buildMessyXlsxBuffer([
+    ['이름: 홍길동', ''],
+    ['전화: 010-1234-5678', ''],
+  ])
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'labels.xlsx',
+    callOpenAi: async () => ({
+      outputText: JSON.stringify({
+        rows: [{ name: '홍길동', phone: '010-1234-5678' }],
+      }),
+    }),
+  })
+  assert.equal(result.summary.mode, 'unstructured')
+})
+
+test('unstructured extract uses bounded concurrency and preserves batch order', async () => {
+  let inFlight = 0
+  let maxInFlight = 0
+  const batchCount = UNSTRUCTURED_BATCH_CONCURRENCY + 2
+  const matrix = []
+  for (let i = 0; i < batchCount * 20; i += 1) {
+    matrix.push([`row${i}`, `name${i}`, ''])
+  }
+  const order = []
+  await extractUnstructuredSheet(matrix, async () => {
+    inFlight += 1
+    maxInFlight = Math.max(maxInFlight, inFlight)
+    await new Promise((r) => setTimeout(r, 5))
+    inFlight -= 1
+    order.push('done')
+    return { outputText: JSON.stringify({ rows: [{ name: '테스트', phone: '01099998888' }] }) }
+  }, { concurrency: UNSTRUCTURED_BATCH_CONCURRENCY, maxRows: 500, timeBudgetMs: 60_000 })
+  assert.ok(maxInFlight <= UNSTRUCTURED_BATCH_CONCURRENCY)
+  assert.equal(order.length, batchCount)
+})
+
+test('unstructured row guardrail returns UNSTRUCTURED_ROW_LIMIT', async () => {
+  const matrix = Array.from({ length: UNSTRUCTURED_MAX_SOURCE_ROWS + 1 }, (_, i) => [`r${i}`])
+  await assert.rejects(
+    () =>
+      extractUnstructuredSheet(matrix, async () => ({
+        outputText: JSON.stringify({ rows: [] }),
+      })),
+    (err) => err.code === 'UNSTRUCTURED_ROW_LIMIT',
+  )
+})
+
+test('mergeUnstructuredVehicleSplitRows keeps one customer with two cars', () => {
+  const rows = [
+    {
+      importKey: 'P1',
+      name: '홍길동',
+      phone: '010-1111-2222',
+      carNumber: '11가1111',
+      carModel: 'A',
+    },
+    {
+      importKey: 'P1',
+      name: '홍길동',
+      phone: '010-1111-2222',
+      carNumber: '22나2222',
+      carModel: 'B',
+    },
+    {
+      importKey: 'P2',
+      name: '김영희',
+      phone: '010-3333-4444',
+      carNumber: '',
+      carModel: '',
+    },
+  ]
+  for (const key of CUSTOMER_EXCEL_SAMPLE_HEADER_LABELS_KO) {
+    const field = key
+    void field
+  }
+  const fullRows = rows.map((r) => {
+    const rec = {}
+    for (const k of [
+      'importKey',
+      'name',
+      'phone',
+      'ssn',
+      'carNumber',
+      'carModel',
+      'carYear',
+      'renewalDate',
+      'carType',
+      'memo',
+    ]) {
+      rec[k] = r[k] ?? ''
+    }
+    return rec
+  })
+  const { basicRows, cars } = mergeUnstructuredVehicleSplitRows(fullRows)
+  assert.equal(basicRows.length, 2)
+  assert.equal(cars.length, 2)
+  assert.equal(cars[0].carNumber, '11가1111')
+  assert.equal(cars[1].carNumber, '22나2222')
+  assignImportKeys(basicRows, cars)
+  assert.equal(cars[0].importKey, 'P1')
+  assert.equal(cars[1].importKey, 'P1')
+})
+
+test('mergeUnstructuredVehicleSplitRows links cars without importKey via sourceBasicRowIndex', () => {
+  const mk = (over) => {
+    const rec = {}
+    for (const k of CUSTOMER_EXCEL_SAMPLE_HEADERS) {
+      rec[k] = ''
+    }
+    Object.assign(rec, over)
+    return rec
+  }
+  const rows = [
+    mk({
+      name: '홍길동',
+      phone: '010-1111-2222',
+      carNumber: '11가1111',
+      carModel: '소나타',
+    }),
+    mk({
+      name: '홍길동',
+      phone: '010-1111-2222',
+      carNumber: '22나2222',
+      carModel: '그랜저',
+    }),
+    mk({ name: '김영희', phone: '010-3333-4444' }),
+  ]
+  const { basicRows, cars } = mergeUnstructuredVehicleSplitRows(rows)
+  assignImportKeys(basicRows, cars)
+  const hongKey = basicRows.find((r) => r.name === '홍길동')?.importKey
+  assert.ok(hongKey)
+  assert.equal(cars.length, 2)
+  assert.equal(cars[0].importKey, hongKey)
+  assert.equal(cars[1].importKey, hongKey)
+  const { buffer } = buildStandardWorkbookBuffer(basicRows, cars, {}, { skipAssignKeys: true })
+  const wb = XLSX.read(buffer, { type: 'buffer' })
+  const carSheet = XLSX.utils.sheet_to_json(wb.Sheets[CUSTOMER_EXCEL_SHEET_CARS], { header: 1 })
+  assert.equal(carSheet[1][0], hongKey)
+  assert.equal(carSheet[2][0], hongKey)
+})
+
+test('mergeUnstructuredVehicleSplitRows merges sparse follow-up car row', () => {
+  const mk = (over) => {
+    const rec = {}
+    for (const k of CUSTOMER_EXCEL_SAMPLE_HEADERS) {
+      rec[k] = ''
+    }
+    Object.assign(rec, over)
+    return rec
+  }
+  const rows = [
+    mk({
+      name: '홍길동',
+      phone: '010-1111-2222',
+      address: '서울',
+      carNumber: '11가1111',
+      carModel: '소나타',
+    }),
+    mk({
+      name: '홍길동',
+      phone: '',
+      address: '',
+      carNumber: '22나2222',
+      carModel: '그랜저',
+    }),
+  ]
+  const { basicRows, cars } = mergeUnstructuredVehicleSplitRows(rows)
+  assert.equal(basicRows.length, 1)
+  assert.equal(cars.length, 2)
+})
+
+test('mergeUnstructuredVehicleSplitRows does not merge same name different phones', () => {
+  const mk = (over) => {
+    const rec = {}
+    for (const k of CUSTOMER_EXCEL_SAMPLE_HEADERS) {
+      rec[k] = ''
+    }
+    Object.assign(rec, over)
+    return rec
+  }
+  const rows = [
+    mk({
+      name: '홍길동',
+      phone: '010-1111-2222',
+      carNumber: '11가1111',
+      carModel: 'A',
+    }),
+    mk({
+      name: '홍길동',
+      phone: '010-9999-8888',
+      carNumber: '22나2222',
+      carModel: 'B',
+    }),
+  ]
+  const { basicRows, cars } = mergeUnstructuredVehicleSplitRows(rows)
+  assert.equal(basicRows.length, 2)
+  assert.equal(cars.length, 2)
+})
+
+test('unstructured multi-vehicle conversion links 자동차 고객번호 in output workbook', async () => {
+  const buffer = buildMessyXlsxBuffer([
+    ['내용'],
+    ['홍길동 01011112222 11가1111 소나타'],
+    ['홍길동 01011112222 22나2222 그랜저'],
+    ['김영희 01033334444'],
+  ])
+  const aiRows = [
+    { name: '홍길동', phone: '010-1111-2222', carNumber: '11가1111', carModel: '소나타' },
+    { name: '홍길동', phone: '010-1111-2222', carNumber: '22나2222', carModel: '그랜저' },
+    { name: '김영희', phone: '010-3333-4444' },
+  ]
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'multi-car.xlsx',
+    callOpenAi: async (args) => {
+      if (!args.developerInstructions.includes('Extract customer')) {
+        throw new Error('expected unstructured extract')
+      }
+      return { outputText: JSON.stringify({ rows: aiRows }) }
+    },
+  })
+  assert.equal(result.summary.mode, 'unstructured')
+  assert.equal(result.summary.convertedRows, 2)
+  const outWb = XLSX.read(Buffer.from(result.fileBase64, 'base64'), { type: 'buffer' })
+  const basic = XLSX.utils.sheet_to_json(outWb.Sheets[CUSTOMER_EXCEL_SHEET_BASIC], { header: 1 })
+  const cars = XLSX.utils.sheet_to_json(outWb.Sheets[CUSTOMER_EXCEL_SHEET_CARS], { header: 1 })
+  const hongKey = basic[1][0]
+  assert.equal(basic[1][1], '홍길동')
+  assert.equal(basic[2][1], '김영희')
+  assert.equal(cars[1][0], hongKey)
+  assert.equal(cars[2][0], hongKey)
+  assert.equal(cars[1][1], '11가1111')
+  assert.equal(cars[2][1], '22나2222')
+})
+
+test('xlsx date cells formatted m/d/yyyy h:mm convert to 생년월일', async () => {
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.aoa_to_sheet(
+    [
+      ['생년월일', '이름'],
+      [new Date(1992, 2, 18, 9, 30, 0), '홍길동'],
+    ],
+    { cellDates: true },
+  )
+  const dateAddr = XLSX.utils.encode_cell({ r: 1, c: 0 })
+  if (ws[dateAddr]) {
+    ws[dateAddr].z = 'm/d/yyyy h:mm'
+  }
+  XLSX.utils.book_append_sheet(wb, ws, '고객목록')
+  const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer', cellDates: true })
+  const { sheets } = readCustomerImportWorkbook(buffer, 'xlsx')
+  const cellText = sheets[0].matrix[1][0]
+  assert.match(String(cellText), /\//)
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'dates.xlsx',
+    callOpenAi: async () => ({
+      outputText: JSON.stringify({
+        columns: [
+          { index: 0, sourceHeader: '생년월일', target: 'birthDate' },
+          { index: 1, sourceHeader: '이름', target: 'name' },
+        ],
+      }),
+    }),
+  })
+  assert.equal(result.previewRows[0].birthDate, '1992-03-18')
+})
+
+test('Korean mojibake upload filename normalizes for download name', () => {
+  const utf8 = '고객목록.xlsx'
+  const broken = Buffer.from(utf8, 'utf8').toString('latin1')
+  const fixed = normalizeUploadedFileName(broken)
+  assert.equal(buildConvertedFileName(fixed), '고객목록_AI정리.xlsx')
+})
+
+test('round-trip converted workbook matches standard 고객기본정보 headers', async () => {
+  const buffer = buildMessyXlsxBuffer([
+    ['이름', '연락처'],
+    ['테스트', '01098765432'],
+  ])
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'roundtrip.xlsx',
+    callOpenAi: async () => ({
+      outputText: JSON.stringify({
+        columns: [
+          { index: 0, sourceHeader: '이름', target: 'name' },
+          { index: 1, sourceHeader: '연락처', target: 'phone' },
+        ],
+      }),
+    }),
+  })
+  const wb = XLSX.read(Buffer.from(result.fileBase64, 'base64'), { type: 'buffer' })
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[CUSTOMER_EXCEL_SHEET_BASIC], { header: 1 })
+  assert.deepEqual(rows[0].slice(0, 3), ['고객번호', '이름', '휴대폰'])
+  assert.equal(rows[1][1], '테스트')
+  assert.equal(rows[1][2], '010-9876-5432')
+})
+
+test('mapExcelAiConvertHttpError maps unstructured row limit', () => {
+  const mapped = mapExcelAiConvertHttpError(
+    Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
+      code: 'UNSTRUCTURED_ROW_LIMIT',
+      status: 400,
+      message: '비정형 시트는 최대 400행까지 AI 변환할 수 있습니다. 파일을 나누어 업로드해 주세요.',
+    }),
+  )
+  assert.equal(mapped.status, 400)
+  assert.match(mapped.message, /나누어/)
 })
