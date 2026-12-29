@@ -95,7 +95,7 @@ body{
   overflow-x: hidden;
   background: var(--bg-main);
   color: var(--text-main);
-  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: var(--onefc-font);
   /*
    * color 전환은 자손 input 의 caret-color:auto 를 합성 레이어에 가둔다.
    * Electron/Chromium 은 그 캐럿을 창 최소화·복원 전 다시 그리지 않는다.
@@ -9651,7 +9651,8 @@ div.cta-button.customers-page__action-btn[role='button']{
   align-items: center;
   gap: 4px;
   font-size: 14px;
-  color: var(--text);
+  font-weight: var(--onefc-label);
+  color: var(--text-secondary);
 }
 
 .field__required{
@@ -9665,6 +9666,7 @@ div.cta-button.customers-page__action-btn[role='button']{
 }
 
 .field__control{
+  font-weight: var(--onefc-value);
   width: 100%;
   box-sizing: border-box;
   min-height: var(--control-height-md, 40px);
@@ -9672,7 +9674,7 @@ div.cta-button.customers-page__action-btn[role='button']{
   border-radius: 10px;
   border: 1px solid var(--border-default);
   font-size: 16px;
-  padding: 0 12px;
+  padding: 0 var(--onefc-inset);
   background-color: var(--input-bg);
   color: var(--text-primary);
 }
@@ -9718,6 +9720,7 @@ div.cta-button.customers-page__action-btn[role='button']{
   box-sizing: border-box;
   width: 100%;
   font: inherit;
+  font-weight: var(--onefc-value);
   font-size: 15px;
   line-height: 1.45;
   color: var(--text-primary);
@@ -9737,7 +9740,7 @@ div.cta-button.customers-page__action-btn[role='button']{
 .form-select{
   min-height: var(--control-height-md, 40px);
   height: var(--control-height-md, 40px);
-  padding: 0 12px;
+  padding: 0 var(--onefc-inset);
 }
 
 .form-textarea{
@@ -10011,12 +10014,18 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'], 
  *   - user-select 를 none 으로 두어 텍스트 드래그 선택이 탭을 가로채지 않게 한다.
  */
 .button{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--onefc-icon-gap);
+  line-height: 1.35;
   min-height: 48px;
   border: 1px solid var(--btn-border);
   border-radius: 10px;
-  padding: 12px;
+  padding: 8px var(--onefc-inset);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--onefc-strong);
   background: var(--btn-surface);
   color: var(--btn-text);
   cursor: pointer;
@@ -10182,12 +10191,18 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'], 
 }
 
 .btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--onefc-icon-gap);
+  line-height: 1.35;
   min-height: 48px;
   border: 1px solid var(--btn-border);
   border-radius: 10px;
-  padding: 12px;
+  padding: 8px var(--onefc-inset);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--onefc-strong);
   background: var(--btn-surface);
   color: var(--btn-text);
   cursor: pointer;
