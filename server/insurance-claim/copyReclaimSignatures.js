@@ -185,8 +185,6 @@ export async function refreshReclaimSignatureMetadataForRequest({
     const meta = base[key]
     if (!meta) continue
     if (meta.signatureClearedAt) {
-      delete next[key]
-      changed = true
       continue
     }
     const hasImage = Boolean(meta.storageKey || meta.inlinePngBase64)
@@ -222,28 +220,28 @@ export async function refreshReclaimSignatureMetadataForRequest({
   await reclaimSignatureRuntime.updateRequestSignatureData(pool, caseRow.gaId, request.id, next, ctx.contentHash, scope)
 }
 
-async function loadReclaimExternalSignatureSources(pool, caseRow, scope) {
+async function loadReclaimExternalSignatureSources(pool, caseRow, requestScope, caseScope) {
   const sources = []
   const gaId = caseRow.gaId
 
   if (caseRow.sourceCaseId) {
-    const sourceCase = await reclaimSignatureRuntime.getCaseById(pool, gaId, caseRow.sourceCaseId, scope)
+    const sourceCase = await reclaimSignatureRuntime.getCaseById(pool, gaId, caseRow.sourceCaseId, caseScope)
     if (sourceCase) {
       if (caseRow.sourceRequestId) {
-        const request = await reclaimSignatureRuntime.getById(pool, gaId, caseRow.sourceRequestId, scope)
+        const request = await reclaimSignatureRuntime.getById(pool, gaId, caseRow.sourceRequestId, requestScope)
         if (request) sources.push({ sourceCase, sourceRequest: request })
       } else {
-        const requests = await reclaimSignatureRuntime.listByCaseId(pool, gaId, caseRow.sourceCaseId, scope)
+        const requests = await reclaimSignatureRuntime.listByCaseId(pool, gaId, caseRow.sourceCaseId, requestScope)
         for (const sourceRequest of requests) {
           sources.push({ sourceCase, sourceRequest })
         }
       }
     }
   } else if (caseRow.sourceRequestId) {
-    const sourceRequest = await reclaimSignatureRuntime.getById(pool, gaId, caseRow.sourceRequestId, scope)
+    const sourceRequest = await reclaimSignatureRuntime.getById(pool, gaId, caseRow.sourceRequestId, requestScope)
     if (sourceRequest) {
       const sourceCase = sourceRequest.caseId
-        ? await reclaimSignatureRuntime.getCaseById(pool, gaId, sourceRequest.caseId, scope)
+        ? await reclaimSignatureRuntime.getCaseById(pool, gaId, sourceRequest.caseId, caseScope)
         : null
       sources.push({
         sourceCase: sourceCase ?? { ...caseRow, commonData: caseRow.commonData },
@@ -260,6 +258,7 @@ export async function copyReclaimSignaturesFromCaseSiblings({
   caseRow,
   targetRequest,
   scope,
+  caseScope,
   jwtSecret,
   allRequests,
   softDeletedRequests,
@@ -267,12 +266,15 @@ export async function copyReclaimSignaturesFromCaseSiblings({
 }) {
   if (caseRow.entryType !== 'reclaim') return
   if (!isClaimRequestEditable(targetRequest)) return
-  const siblings = allRequests ?? (await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, scope))
+  const requestScope = scope
+  const resolvedCaseScope = caseScope ?? scope
+  const siblings = allRequests ?? (await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, requestScope))
   const deleted =
     softDeletedRequests ??
-    (await reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId(pool, caseRow.gaId, caseRow.id, scope))
+    (await reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId(pool, caseRow.gaId, caseRow.id, requestScope))
   const externals =
-    externalSources ?? (await loadReclaimExternalSignatureSources(pool, caseRow, scope))
+    externalSources ??
+    (await loadReclaimExternalSignatureSources(pool, caseRow, requestScope, resolvedCaseScope))
 
   const targetCtx = await reclaimSignatureRuntime.loadRequestSignatureContext(pool, caseRow, targetRequest, jwtSecret)
   if (!targetCtx.documentsReady) return
@@ -312,31 +314,37 @@ export async function copyReclaimSignaturesFromCaseSiblings({
   }
 }
 
-export async function syncReclaimCaseSignatures(pool, caseRow, scope, jwtSecret) {
+export async function syncReclaimCaseSignatures(pool, caseRow, requestScope, jwtSecret, caseScope = requestScope) {
   if (caseRow.entryType !== 'reclaim') return
-  const softDeleted = await reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId(pool, caseRow.gaId, caseRow.id, scope)
-  const externalSources = await loadReclaimExternalSignatureSources(pool, caseRow, scope)
-  let requests = await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, scope)
+  const softDeleted = await reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId(
+    pool,
+    caseRow.gaId,
+    caseRow.id,
+    requestScope,
+  )
+  const externalSources = await loadReclaimExternalSignatureSources(pool, caseRow, requestScope, caseScope)
+  let requests = await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, requestScope)
   for (const request of requests) {
     await copyReclaimSignaturesFromCaseSiblings({
       pool,
       caseRow,
       targetRequest: request,
-      scope,
+      scope: requestScope,
+      caseScope,
       jwtSecret,
       allRequests: requests,
       softDeletedRequests: softDeleted,
       externalSources,
     })
   }
-  requests = await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, scope)
+  requests = await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, requestScope)
   for (const request of requests) {
     try {
       await refreshReclaimSignatureMetadataForRequest({
         pool,
         caseRow,
         request,
-        scope,
+        scope: requestScope,
         jwtSecret,
       })
     } catch (error) {

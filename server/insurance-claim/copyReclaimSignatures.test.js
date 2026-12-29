@@ -5,9 +5,12 @@ import {
   reclaimSignatureCopyBlocked,
   reclaimSignatureRoles,
   reclaimSignatureRuntime,
+  refreshReclaimSignatureMetadataForRequest,
   signerMetaMatchesRequired,
   syncReclaimCaseSignatures,
 } from './copyReclaimSignatures.js'
+import { getCaseById } from './repository/insuranceClaimCaseRepo.js'
+import { buildClaimCaseScopeWhere, buildClaimRequestScopeWhere } from './claimRequestAccessScope.js'
 import { loadSignaturePngForRequest } from './claimSignatureUtils.js'
 import {
   buildClaimRequestSignatureStorageKey,
@@ -254,6 +257,87 @@ test('syncReclaimCaseSignatures does not copy mismatched signer from source case
     scope,
     'secret',
   )
+  assert.equal(updates.length, 0)
+})
+
+test('syncReclaimCaseSignatures loadReclaim source case query uses case scope alias k', async () => {
+  const req = { user: { id: 'user-uuid', gaId: 9, customerAccess: 'own' } }
+  const requestScope = buildClaimRequestScopeWhere(req)
+  const caseScope = buildClaimCaseScopeWhere(req)
+  const queries = []
+  const pool = {
+    query: async (sql) => {
+      queries.push(sql)
+      if (sql.includes('insurance_claim_cases')) {
+        return {
+          rows: [
+            {
+              id: 5,
+              ga_id: 9,
+              customer_id: 1,
+              created_by: 'user-uuid',
+              entry_type: 'claim',
+              source_case_id: null,
+              source_request_id: null,
+              customer_claim_request_id: null,
+              status: 'draft',
+              common_data: {},
+              attachments: [],
+              created_at: '2026-01-01',
+              updated_at: '2026-01-01',
+              app_submitted_at: null,
+            },
+          ],
+        }
+      }
+      return { rows: [] }
+    },
+  }
+
+  reclaimSignatureRuntime.getCaseById = getCaseById
+  reclaimSignatureRuntime.getById = async () => null
+  reclaimSignatureRuntime.listByCaseId = async () => []
+  reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId = async () => []
+  reclaimSignatureRuntime.loadRequestSignatureContext = async () => signatureContext([insuredSigner])
+
+  await syncReclaimCaseSignatures(
+    pool,
+    { id: 2, gaId: 9, entryType: 'reclaim', sourceCaseId: 5, commonData: {} },
+    requestScope,
+    'secret',
+    caseScope,
+  )
+
+  const caseQuery = queries.find((sql) => sql.includes('insurance_claim_cases') && sql.includes('k.'))
+  assert.ok(caseQuery, 'expected case lookup query')
+  assert.match(caseQuery, /k\.customer_id/)
+  assert.doesNotMatch(caseQuery, /\br\.customer_id/)
+})
+
+test('refreshReclaimSignatureMetadataForRequest preserves signatureClearedAt tombstone', async () => {
+  const updates = []
+  const scope = { clause: '(TRUE)', params: [] }
+  const tombstone = '2026-01-01T00:00:00.000Z'
+
+  reclaimSignatureRuntime.loadRequestSignatureContext = async () => signatureContext([insuredSigner])
+  reclaimSignatureRuntime.updateRequestSignatureData = async (...args) => {
+    updates.push(args)
+    return {}
+  }
+
+  await refreshReclaimSignatureMetadataForRequest({
+    pool: {},
+    caseRow: { id: 2, gaId: 1, entryType: 'reclaim', commonData: {} },
+    request: {
+      id: 60,
+      status: 'draft',
+      faxStatus: 'none',
+      signatureData: { insuredSignature: { signatureClearedAt: tombstone } },
+    },
+    scope,
+    jwtSecret: 's',
+  })
+
   assert.equal(updates.length, 0)
 })
 

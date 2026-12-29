@@ -306,7 +306,13 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const updated = await updateCaseDraft(pool, req.insuranceClaimGaId, caseId, patch, parseCaseScope(req), current)
       if (updated.entryType === 'reclaim' && patch.commonData !== undefined) {
         const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
-        await syncReclaimCaseSignatures(pool, updated, buildClaimRequestScopeWhere(req), jwtSecret)
+        await syncReclaimCaseSignatures(
+          pool,
+          updated,
+          buildClaimRequestScopeWhere(req),
+          jwtSecret,
+          parseCaseScope(req),
+        )
       }
       const full = await getCaseScoped(pool, req, caseId)
       res.json({ case: await enrichCaseRequestsWithPdfStale(pool, full ?? updated) })
@@ -450,7 +456,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       }
       let full = await getCaseScoped(pool, req, caseId)
       if (full?.entryType === 'reclaim') {
-        await syncReclaimCaseSignatures(pool, full, scope, jwtSecret)
+        await syncReclaimCaseSignatures(pool, full, scope, jwtSecret, parseCaseScope(req))
         full = await getCaseScoped(pool, req, caseId)
       }
       res.json({ case: full })
@@ -485,7 +491,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const updated = await updateRequestOverrides(pool, req.insuranceClaimGaId, requestId, overrides, scope)
       let full = await getCaseScoped(pool, req, caseId)
       if (full?.entryType === 'reclaim') {
-        await syncReclaimCaseSignatures(pool, full, scope, jwtSecret)
+        await syncReclaimCaseSignatures(pool, full, scope, jwtSecret, parseCaseScope(req))
         full = await getCaseScoped(pool, req, caseId)
       }
       res.json({ case: full, request: updated })
