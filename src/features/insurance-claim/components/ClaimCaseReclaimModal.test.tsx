@@ -26,6 +26,12 @@ vi.mock('react-router-dom', async (importOriginal) => {
   }
 })
 
+let isMobileLayout = false
+
+vi.mock('../../../hooks/useIsMobile', () => ({
+  default: () => isMobileLayout,
+}))
+
 function sampleCase(overrides: Partial<ClaimCaseRecord> = {}): ClaimCaseRecord {
   return {
     id: 3,
@@ -62,6 +68,7 @@ function sampleCase(overrides: Partial<ClaimCaseRecord> = {}): ClaimCaseRecord {
 describe('ClaimCaseReclaimModal', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    isMobileLayout = false
     reclaimMock.mockReset()
     resendMock.mockReset()
     navigateMock.mockReset()
@@ -69,6 +76,7 @@ describe('ClaimCaseReclaimModal', () => {
   })
 
   afterEach(() => {
+    isMobileLayout = false
     document.body.innerHTML = ''
   })
 
@@ -79,14 +87,7 @@ describe('ClaimCaseReclaimModal', () => {
     await act(async () =>
       root.render(
         <MemoryRouter>
-          <ClaimCaseReclaimModal
-            open
-            onClose={() => {}}
-            token="tok"
-            source={sampleCase()}
-            variant="pc"
-            {...props}
-          />
+          <ClaimCaseReclaimModal open onClose={() => {}} token="tok" source={sampleCase()} {...props} />
         </MemoryRouter>,
       ),
     )
@@ -102,6 +103,36 @@ describe('ClaimCaseReclaimModal', () => {
   it('applies insurance-claim-page mobile modifier on root', async () => {
     const { container, root } = await renderModal({ variant: 'mobile' })
     expect(container.querySelector('.insurance-claim-page.insurance-claim-page--mobile')).toBeTruthy()
+    act(() => root.unmount())
+  })
+
+  it('derives pc modifiers from useIsMobile when variant is omitted', async () => {
+    isMobileLayout = false
+    const { container, root } = await renderModal()
+    const modalRoot = container.querySelector('.claim-case-reclaim-modal')
+    expect(modalRoot?.className).toContain('insurance-claim-page--pc')
+    expect(modalRoot?.className).toContain('claim-case-reclaim-modal--pc')
+    expect(modalRoot?.className).not.toContain('undefined')
+    const primary = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('새 청구로 이어 작성'),
+    )
+    expect(primary?.classList.contains('button--full')).toBe(false)
+    act(() => root.unmount())
+  })
+
+  it('derives mobile modifiers and fullWidth buttons from useIsMobile when variant is omitted', async () => {
+    isMobileLayout = true
+    const { container, root } = await renderModal()
+    const modalRoot = container.querySelector('.claim-case-reclaim-modal')
+    expect(modalRoot?.className).toContain('insurance-claim-page--mobile')
+    expect(modalRoot?.className).toContain('claim-case-reclaim-modal--mobile')
+    expect(modalRoot?.className).not.toContain('undefined')
+    const primary = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('새 청구로 이어 작성'),
+    )
+    expect(primary?.classList.contains('button--full')).toBe(true)
+    const resend = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('동일 PDF 재사용'))
+    expect(resend?.classList.contains('button--full')).toBe(true)
     act(() => root.unmount())
   })
 

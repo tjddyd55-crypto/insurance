@@ -91,7 +91,7 @@ export default function ClaimCaseReclaimModal({
   return (
     <BaseDialog open={open} onClose={onClose} panelPreset="largeForm" closeOnBackdrop={false} ariaLabel="재청구">
       <div
-        className={`insurance-claim-page ${pageModifier} claim-case-reclaim-modal claim-case-reclaim-modal--${variant}`}
+        className={`insurance-claim-page ${pageModifier} claim-case-reclaim-modal claim-case-reclaim-modal--${resolvedVariant}`}
       >
         <h3 className="claim-case-reclaim-modal__title">재청구</h3>
         {source ? (
@@ -116,7 +116,7 @@ export default function ClaimCaseReclaimModal({
                     htmlType="button"
                     variant="primary"
                     loading={busy}
-                    fullWidth={variant === 'mobile'}
+                    fullWidth={resolvedVariant === 'mobile'}
                     onClick={() => void runReclaim()}
                   >
                     새 청구로 이어 작성
@@ -137,7 +137,7 @@ export default function ClaimCaseReclaimModal({
                             variant="secondary"
                             size="sm"
                             loading={busy}
-                            fullWidth={variant === 'mobile'}
+                            fullWidth={resolvedVariant === 'mobile'}
                             onClick={() => void runResendSame(req.id)}
                           >
                             동일 PDF 재사용
