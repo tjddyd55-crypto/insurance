@@ -28,6 +28,11 @@ import { CustomerDrivingRadioGroup } from './CustomerDrivingRadioGroup'
 import CustomerIndustryTemplateFields from './CustomerIndustryTemplateFields'
 import { CustomerFormSection } from './CustomerFormSection'
 import { CustomerSmsOptOutField } from './CustomerSmsOptOutField'
+import './customer-form-spacing.css'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from './customerFormEditSurface'
 
 type CustomerEditFormProps = {
   customerId: number
@@ -42,6 +47,7 @@ type CustomerEditFormProps = {
   onCancelEdit: () => void
   isInsuranceLayout: boolean
   crmIndustryTemplate: CustomerIndustryTemplate
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export default function CustomerEditForm({
@@ -54,6 +60,7 @@ export default function CustomerEditForm({
   onCancelEdit,
   isInsuranceLayout,
   crmIndustryTemplate,
+  surfaceVariant = 'pc',
 }: CustomerEditFormProps) {
   return (
     <>
@@ -61,7 +68,7 @@ export default function CustomerEditForm({
         ✏ 고객 정보 수정 중
       </div>
       <form
-        className="customer-edit-form"
+        className={`customer-edit-form ${customerFormEditSurfaceClass(surfaceVariant)}`}
         noValidate
         onSubmit={(e) => {
           e.preventDefault()

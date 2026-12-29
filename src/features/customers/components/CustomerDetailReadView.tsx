@@ -56,6 +56,7 @@ type CustomerDetailReadViewProps = {
   onCustomerUpdated?: (customer: CustomerRecord) => void
   crmIsInsuranceLayout: boolean
   crmIndustryTemplate: CustomerIndustryTemplate
+  surfaceVariant?: 'pc' | 'mobile'
 }
 
 export default function CustomerDetailReadView({
@@ -68,6 +69,7 @@ export default function CustomerDetailReadView({
   onCustomerUpdated,
   crmIsInsuranceLayout,
   crmIndustryTemplate,
+  surfaceVariant = 'pc',
 }: CustomerDetailReadViewProps) {
   const [openSections, setOpenSections] = useState(createDefaultCustomerDetailOpenSections)
   const [basicEditing, setBasicEditing] = useState(false)
@@ -213,6 +215,7 @@ export default function CustomerDetailReadView({
         fetchCarsEnabled={fetchCarsEnabled}
         onCustomerUpdated={onCustomerUpdated}
         onEditingChange={setBasicEditing}
+        surfaceVariant={surfaceVariant}
       />
     ),
     vehicle: (
@@ -221,6 +224,7 @@ export default function CustomerDetailReadView({
         token={token}
         enabled={fetchCarsEnabled}
         embedded
+        surfaceVariant={surfaceVariant}
       />
     ),
     linked: token?.trim() ? (
@@ -241,6 +245,7 @@ export default function CustomerDetailReadView({
         token={token}
         enabled={fetchCarsEnabled}
         embedded
+        surfaceVariant={surfaceVariant}
       />
     ),
     business: (
@@ -249,6 +254,7 @@ export default function CustomerDetailReadView({
         token={token}
         onCustomerUpdated={onCustomerUpdated}
         embedded
+        surfaceVariant={surfaceVariant}
       />
     ),
     alertDates: (
@@ -257,6 +263,7 @@ export default function CustomerDetailReadView({
         token={token}
         enabled={fetchCarsEnabled}
         embedded
+        surfaceVariant={surfaceVariant}
       />
     ),
   } satisfies Record<CustomerDetailCoreSectionId, ReactNode>

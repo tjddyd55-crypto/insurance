@@ -20,6 +20,10 @@ import type { CustomerFireInsuranceLocationFormItem } from '../../types/customer
 import { createEmptyCustomerFireInsuranceLocation } from '../../utils/customerFireInsuranceLocationFormUtils'
 import { customerFireInsuranceLocationRecordToFormItem } from '../../utils/customerFireInsuranceLocationsSaveUtils'
 import { CustomerQuickFormDialog } from './CustomerQuickFormDialog'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 import { getCustomerFireInsuranceQuickCrudValidationError } from './customerQuickCrudValidation'
 
 type ModalState =
@@ -32,6 +36,7 @@ export type CustomerFireInsuranceQuickSectionProps = {
   token: string | null
   enabled: boolean
   embedded?: boolean
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 function toFormDraft(address: AddressSearchValue, memo: string): CustomerFireInsuranceLocationFormItem {
@@ -46,6 +51,7 @@ export function CustomerFireInsuranceQuickSection({
   token,
   enabled,
   embedded = false,
+  surfaceVariant = 'pc',
 }: CustomerFireInsuranceQuickSectionProps) {
   const shouldFetch = Boolean(enabled && token?.trim())
   const { locations, isLoading, errorMessage, reload } = useCustomerFireInsuranceLocations({
@@ -267,9 +273,12 @@ export function CustomerFireInsuranceQuickSection({
         errorMessage={formError}
         onClose={closeModal}
         onSave={handleSave}
+        surfaceVariant={surfaceVariant}
       >
         {modalOpen ? (
-          <div className="customer-quick-form-dialog__fields">
+          <div
+            className={`customer-quick-form-dialog__fields ${customerFormEditSurfaceClass(surfaceVariant)}`}
+          >
             <div className="field field--wide">
               <span id={addressLabelId} className="field__label">주소 검색</span>
               <AddressSearchField

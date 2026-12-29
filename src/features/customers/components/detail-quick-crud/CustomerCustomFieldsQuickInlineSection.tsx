@@ -17,6 +17,10 @@ import {
 } from '../../utils/customerCustomFieldFormUtils'
 import { customerCustomFieldRecordToFormItem } from '../../utils/customerCustomFieldsSaveUtils'
 import { CustomerQuickFormDialog } from './CustomerQuickFormDialog'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 
 type ModalState =
   | { mode: 'closed' }
@@ -27,12 +31,14 @@ export type CustomerCustomFieldsQuickInlineSectionProps = {
   customer: CustomerRecord
   token: string | null
   enabled: boolean
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export function CustomerCustomFieldsQuickInlineSection({
   customer,
   token,
   enabled,
+  surfaceVariant = 'pc',
 }: CustomerCustomFieldsQuickInlineSectionProps) {
   const shouldFetch = Boolean(enabled && token?.trim())
   const { customFields, isLoading, errorMessage, reload } = useCustomerCustomFields({
@@ -220,9 +226,12 @@ export function CustomerCustomFieldsQuickInlineSection({
         errorMessage={formError}
         onClose={closeModal}
         onSave={handleSave}
+        surfaceVariant={surfaceVariant}
       >
         {modalOpen ? (
-          <div className="customer-quick-form-dialog__fields">
+          <div
+            className={`customer-quick-form-dialog__fields ${customerFormEditSurfaceClass(surfaceVariant)}`}
+          >
             <label className="field field--wide">
               <span className="field__label">라벨</span>
               <FormInput

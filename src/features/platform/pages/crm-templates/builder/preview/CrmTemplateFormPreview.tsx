@@ -3,6 +3,8 @@ import CustomerIndustryTemplateFields from '../../../../../customers/components/
 import type { CustomerEditFormState } from '../../../../../customers/types/customerEditForm'
 import { buildPreviewBinderWithSamples } from './crmTemplatePreviewSampleValues'
 import type { CrmTemplateDraft } from '../crmTemplateBuilder.types'
+import { customerFormEditSurfaceClass } from '../../../../../customers/components/customerFormEditSurface'
+import '../../../../../customers/components/customer-form-spacing.css'
 
 type Props = {
   template: CustomerIndustryTemplate | null
@@ -24,7 +26,10 @@ export default function CrmTemplateFormPreview({ template, draft }: Props) {
 
   return (
     <div className="crm-template-builder__preview-pane crm-template-builder__preview-pane--form">
-      <fieldset disabled className="crm-template-builder__preview-fieldset">
+      <fieldset
+        disabled
+        className={`crm-template-builder__preview-fieldset ${customerFormEditSurfaceClass('pc')}`}
+      >
         <CustomerIndustryTemplateFields
           template={template}
           value={binder}

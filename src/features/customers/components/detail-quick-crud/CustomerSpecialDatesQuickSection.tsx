@@ -15,6 +15,10 @@ import type { CustomerSpecialDateFormItem } from '../../types/customerSpecialDat
 import { createEmptyCustomerSpecialDate } from '../../utils/customerSpecialDateFormUtils'
 import { customerSpecialDateRecordToFormItem } from '../../utils/customerSpecialDatesSaveUtils'
 import { CustomerQuickFormDialog } from './CustomerQuickFormDialog'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 import { getCustomerSpecialDateQuickCrudValidationError } from './customerQuickCrudValidation'
 
 type ModalState =
@@ -27,6 +31,7 @@ export type CustomerSpecialDatesQuickSectionProps = {
   token: string | null
   enabled: boolean
   embedded?: boolean
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export function CustomerSpecialDatesQuickSection({
@@ -34,6 +39,7 @@ export function CustomerSpecialDatesQuickSection({
   token,
   enabled,
   embedded = false,
+  surfaceVariant = 'pc',
 }: CustomerSpecialDatesQuickSectionProps) {
   const shouldFetch = Boolean(enabled && token?.trim())
   const { specialDates, isLoading, errorMessage, reload } = useCustomerSpecialDates({
@@ -219,9 +225,12 @@ export function CustomerSpecialDatesQuickSection({
         errorMessage={formError}
         onClose={closeModal}
         onSave={handleSave}
+        surfaceVariant={surfaceVariant}
       >
         {activeDraft ? (
-          <div className="customer-quick-form-dialog__fields">
+          <div
+            className={`customer-quick-form-dialog__fields ${customerFormEditSurfaceClass(surfaceVariant)}`}
+          >
             <label className="field">
               <span className="field__label">이름</span>
               <FormInput
