@@ -405,3 +405,163 @@
     line-height: 1;
   }
 }
+
+/*
+ * PC 좁은 창 compact 모드 — ResizeObserver 측정 기반 (.pc-root 전용).
+ * viewport 미디어쿼리가 아니라 overflow 시에만 pc-top-navigation--compact 가 붙는다.
+ */
+.pc-root .pc-top-navigation--compact .pc-top-navigation__bar {
+  gap: 8px;
+}
+
+.pc-root .pc-top-navigation__menu-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-default, #2a2a2a);
+  border-radius: 10px;
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #111827);
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pc-root .pc-top-navigation__menu-btn:hover {
+  background: var(--bg-soft, #f1f5f9);
+}
+
+.pc-root .pc-top-navigation__menu-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary, #60a5fa) 42%, transparent);
+}
+
+.pc-root .pc-top-navigation--compact .pc-top-navigation__groups {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  flex: none;
+  width: max-content;
+  max-width: none;
+  min-width: max-content;
+  overflow: visible;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pc-root .pc-top-navigation--compact .pc-top-navigation__actions {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.pc-root .pc-top-navigation--compact .pc-top-navigation__actions .button,
+.pc-root .pc-top-navigation--compact .pc-top-navigation__actions .notification-icon {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.pc-root .pc-top-navigation-drawer-backdrop {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 900;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.pc-root .pc-top-navigation-drawer--overlay {
+  position: fixed;
+  left: 0;
+  right: auto;
+  width: min(320px, 88vw);
+  bottom: 0;
+  z-index: 901;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--border-default, #2a2a2a);
+  background: var(--bg-card, #10141d);
+  box-shadow: 8px 0 24px -8px rgba(0, 0, 0, 0.45);
+}
+
+.pc-root .pc-top-navigation-drawer__nav {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 16px;
+}
+
+.pc-root .pc-top-navigation-drawer__section {
+  padding: 14px 4px 6px 10px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sub);
+  letter-spacing: 0.04em;
+  user-select: none;
+  border-top: 1px solid color-mix(in srgb, var(--text-sub) 14%, transparent);
+}
+
+.pc-root .pc-top-navigation-drawer__section-block:first-child .pc-top-navigation-drawer__section {
+  padding-top: 4px;
+  border-top: none;
+}
+
+.pc-root .pc-top-navigation-drawer__item {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 40px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+@media (max-width: 1023px) {
+  .pc-root .pc-top-navigation-drawer__item.button,
+  .pc-root button.pc-top-navigation-drawer__item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+.pc-root .pc-top-navigation-drawer__item--active,
+.pc-root .pc-top-navigation-drawer__item[aria-current='page'] {
+  border-color: var(--primary-border, #bbf7d0);
+  background: var(--primary-soft, #dcfce7);
+  color: var(--primary-active, #166534);
+}
+
+.pc-root .pc-top-navigation-drawer__item-label {
+  white-space: normal;
+  text-align: left;
+}
+
+.pc-root .pc-top-navigation-drawer__item-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.pc-root .pc-top-navigation-drawer__item-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning, #f59e0b) 18%, transparent);
+  color: color-mix(in srgb, var(--warning, #f59e0b) 78%, #fff 22%);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+}
