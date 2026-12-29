@@ -80,7 +80,7 @@
     margin: 0 !important;
     text-align: center !important;
     font-size: var(--customer-mobile-font-title, 18px) !important;
-    font-weight: 900 !important;
+    font-weight: 700 !important;
     line-height: var(--customer-mobile-line-tight, 1.32) !important;
     letter-spacing: var(--customer-mobile-letter-readable, 0.01em) !important;
     color: var(--m-text) !important;
@@ -187,7 +187,7 @@
     button:not(.workspace-mobile-outlet-modal__close):not(.customer-workspace-action-button) {
     min-height: var(--m-control-h);
     border-radius: var(--m-radius-md);
-    font-weight: 800;
+    font-weight: var(--onefc-strong);
     touch-action: manipulation;
   }
 
@@ -233,7 +233,7 @@
     gap: 0 !important;
     color: #fff !important;
     font-size: var(--customer-mobile-font-button-strong, 15px) !important;
-    font-weight: 800 !important;
+    font-weight: var(--onefc-strong) !important;
     line-height: var(--customer-mobile-line-button, 1.22) !important;
     letter-spacing: var(--customer-mobile-letter-button, 0.012em) !important;
     text-align: center !important;
