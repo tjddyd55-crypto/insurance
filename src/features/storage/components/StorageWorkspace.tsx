@@ -92,6 +92,8 @@ type StorageWorkspaceProps = {
   /** 제목·용량 줄 우측 compact 액션(내 저장공간 사용처 보기 등) */
   headerActionsSlot?: ReactNode
   variant: 'pc' | 'mobile'
+  /** 파일 패널 layout modifier. 미지정 시 variant 와 동일(모달은 variant=pc + 이 prop 으로 portal 스타일 분리). */
+  filePanelLayoutPlatform?: 'pc' | 'mobile'
   /**
    * 행/툴바 액션 버튼 스타일. 기본 'storage'(내 저장공간).
    * 고객 작업영역 모달에서만 'workspace'(메모·상담과 동일 SSOT 버튼)로 넘긴다.
@@ -190,6 +192,7 @@ export default function StorageWorkspace({
   headerSlot,
   headerActionsSlot,
   variant,
+  filePanelLayoutPlatform,
   actionVariant = 'storage',
   layout = 'legacy',
   binderPickMode = false,
@@ -1112,6 +1115,7 @@ export default function StorageWorkspace({
             {driveSection}
             </div>
             <StorageExplorerFilePanel
+              layoutPlatform={filePanelLayoutPlatform ?? variant}
               breadcrumb={explorerBreadcrumb}
               selectionToolbar={selectionToolbar}
               folders={folders}

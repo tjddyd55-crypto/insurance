@@ -5,6 +5,7 @@ import FormButton from '../../../components/form/FormButton'
 import FormInput from '../../../components/form/FormInput'
 import { StatusMessage } from '../../../components/feedback'
 import StorageWorkspace from '../../storage/components/StorageWorkspace'
+import '../../storage/storage-explorer-file-panel-layout.css'
 import { type StorageFileRow } from '../../storage/api/storageApi'
 import { fetchTeamFiles, type TeamFileRow } from '../../team/api/teamApi'
 import {
@@ -35,6 +36,7 @@ export function MaterialAddSourceDialog({
   token,
   folderId = null,
   mode,
+  layoutPlatform,
   onClose,
   onMaterialReady,
   onUploaded,
@@ -43,6 +45,7 @@ export function MaterialAddSourceDialog({
   onNewslettersImported,
 }: {
   open: boolean
+  layoutPlatform: 'pc' | 'mobile'
   token: string | null
   materials?: PersonalBinderMaterial[]
   folderId?: string | null
@@ -197,7 +200,7 @@ export function MaterialAddSourceDialog({
       closeOnBackdrop={false}
       usePortal
       panelPreset="largeForm"
-      panelClassName="personal-binder-material-picker-dialog personal-binder-material-picker-dialog--storage"
+      panelClassName={`personal-binder-material-picker-dialog personal-binder-material-picker-dialog--storage personal-binder-material-picker-dialog--${layoutPlatform}`}
       ariaLabel="자료 추가"
     >
       <div className="personal-binder-material-add-modal__shell">
@@ -250,6 +253,7 @@ export function MaterialAddSourceDialog({
               customerId={null}
               title="내 저장 공간"
               variant="pc"
+              filePanelLayoutPlatform={layoutPlatform}
               layout="explorer"
               embedMode
               binderPickMode

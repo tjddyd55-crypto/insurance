@@ -13,10 +13,15 @@ const readBlockSource = readFileSync(
   'utf8',
 )
 const basicSectionSource = readFileSync(
-  join(root, 'features/customers/components/detail-quick-crud/CustomerBasicInfoQuickSection.tsx'),
+  join(root, 'features/customers/components/detail-quick-crud/CustomerBasicInfoQuickSection.tsx',
+  ),
   'utf8',
 )
 const indexCss = readFileSync(join(root, 'index.css'), 'utf8')
+const spacingCss = readFileSync(
+  join(root, 'features/customers/components/customer-form-spacing.css'),
+  'utf8',
+)
 
 describe('customer account layout / bankName', () => {
   it('form uses two-row account section structure', () => {
@@ -37,5 +42,11 @@ describe('customer account layout / bankName', () => {
     expect(indexCss).toMatch(
       /\.customer-basic-core-edit-fields[\s\S]*--customer-profile-label-gap:[\s\S]*--customer-profile-item-gap/,
     )
+  })
+
+  it('defines edit-surface spacing modifiers for forms', () => {
+    expect(spacingCss).toContain('.customer-form-edit-surface--pc')
+    expect(spacingCss).toContain('.customer-form-edit-surface--mobile')
+    expect(spacingCss).toMatch(/gap:\s*6px/)
   })
 })

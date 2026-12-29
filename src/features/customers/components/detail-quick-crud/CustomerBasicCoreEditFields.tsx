@@ -18,6 +18,11 @@ import CustomerMobileCarrierSelect from '../CustomerMobileCarrierSelect'
 import { CustomerDrivingRadioGroup } from '../CustomerDrivingRadioGroup'
 import { CustomerFormSection } from '../CustomerFormSection'
 import { CustomerSmsOptOutField } from '../CustomerSmsOptOutField'
+import '../customer-form-spacing.css'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 
 export type CustomerBasicCoreEditFieldsProps = {
   customerId: number
@@ -27,6 +32,7 @@ export type CustomerBasicCoreEditFieldsProps = {
   onAddressChange: (next: AddressSearchValue) => void
   disabled?: boolean
   inline?: boolean
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export function CustomerBasicCoreEditFields({
@@ -37,6 +43,7 @@ export function CustomerBasicCoreEditFields({
   onAddressChange,
   disabled = false,
   inline = false,
+  surfaceVariant = 'pc',
 }: CustomerBasicCoreEditFieldsProps) {
   const addressLabelId = useId()
   const patch = (next: Partial<CustomerBasicCoreFormDraft>) => {
@@ -45,7 +52,7 @@ export function CustomerBasicCoreEditFields({
 
   return (
     <div
-      className={`customer-basic-core-edit-fields${
+      className={`customer-basic-core-edit-fields ${customerFormEditSurfaceClass(surfaceVariant)}${
         inline ? ' customer-basic-core-edit-fields--inline' : ' customer-quick-form-dialog__fields'
       }`}
     >

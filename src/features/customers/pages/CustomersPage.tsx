@@ -2018,6 +2018,7 @@ export default function CustomersPage({ openRelatedCustomerRef }: CustomersPageP
     <section className="card" style={{ marginTop: 0 }}>
       <CustomerForm
         initialContractStatus={contractStatus === 'UNCONTRACTED' ? 'UNCONTRACTED' : 'CONTRACTED'}
+        surfaceVariant={isMobile ? 'mobile' : 'pc'}
         onStatusMessage={setStatusText}
         onInternalSaveSuccess={() => {
           void loadCustomers()

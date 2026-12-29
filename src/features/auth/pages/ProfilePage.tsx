@@ -896,6 +896,7 @@ export function ProfilePage() {
           <h2 className="profile-page__section-title">고객 데이터 업로드</h2>
           <div className="profile-page__excel-toolbar">
             <CustomerExcelImportPanel
+              variant="pc"
               token={token}
               onUploadsFinished={async () => {
                 setInfoMessage('고객 데이터 업로드가 완료되었습니다.')

@@ -99,6 +99,7 @@ import { registerEducationScheduleApi } from './apis/registerEducationScheduleAp
 import { registerOnefcScheduleApi } from './apis/registerOnefcScheduleApi.js'
 import { registerAdminAiToolsApi } from './apis/adminAiToolsApi.js'
 import { registerCustomerImportApi } from './ai-assistant/customer-import/registerCustomerImportApi.js'
+import { registerExcelAiConvertApi } from './customers/excelAiConvert/registerExcelAiConvertApi.js'
 import { extractInsurerContacts } from './ai-assistant/insurerContactImport.js'
 import { registerAiAssistantApi } from './apis/aiAssistantApi.js'
 import { runSemanticCatalogStartupAudit } from './ai-assistant/data-catalog/semanticCatalogStartupAudit.js'
@@ -1831,6 +1832,11 @@ registerCustomerImportApi(apiRouter, {
   requireInsuranceFormUserId,
   parseGaId,
   handleDbError,
+})
+registerExcelAiConvertApi(apiRouter, {
+  requireAuth,
+  requireInsuranceFormUserId,
+  parseGaId,
 })
 registerAiAssistantApi(apiRouter, {
   pool,

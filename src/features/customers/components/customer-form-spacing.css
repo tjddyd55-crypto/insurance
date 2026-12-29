@@ -1,0 +1,346 @@
+/**
+ * 고객 등록·수정·인라인 편집·퀵 다이얼로그 폼 전용 세로 간격.
+ * 루트에 customer-form-edit-surface--pc | --mobile 을 부착한다 (읽기 전용 상세 제외).
+ */
+
+.customer-form-edit-surface--pc {
+  --customer-form-field-gap: 15px;
+  --customer-form-major-gap: 28px;
+  --customer-form-major-padding: 12px;
+}
+
+.customer-form-edit-surface--mobile {
+  --customer-form-field-gap: 15px;
+  --customer-form-major-gap: 24px;
+  --customer-form-major-padding: 12px;
+}
+
+/* ── PC ── */
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields .customer-form-compact-grid,
+.customer-form-edit-surface--pc.customer-edit-form .customer-form-compact-grid,
+.customer-form-edit-surface--pc.customer-form-internal .customer-form-compact-grid {
+  gap: var(--customer-form-field-gap) var(--space-4);
+}
+
+.customer-form-edit-surface--pc.customer-edit-form .field-grid-customers,
+.customer-form-edit-surface--pc.customer-form-internal .field-grid-customers {
+  gap: var(--customer-form-field-gap);
+  margin-bottom: 0;
+}
+
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields > .field.field--wide,
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields > .customer-form-section {
+  margin-top: var(--customer-form-major-gap);
+  padding-top: var(--customer-form-major-padding);
+  border-top: 1px solid var(--border-default);
+}
+
+.customer-form-edit-surface--pc.customer-edit-form .field-grid-customers:not(.customer-industry-template-fields) > :not(.customer-form-compact-grid),
+.customer-form-edit-surface--pc.customer-form-internal .field-grid-customers:not(.customer-industry-template-fields) > :not(.customer-form-compact-grid) {
+  margin-top: calc(var(--customer-form-major-gap) - var(--customer-form-field-gap));
+  padding-top: var(--customer-form-major-padding);
+  border-top: 1px solid var(--border-default);
+}
+
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields > .customer-form-section .customer-form-section,
+.customer-form-edit-surface--pc.customer-edit-form .customer-form-section .customer-form-section,
+.customer-form-edit-surface--pc.customer-form-internal .customer-form-section .customer-form-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.customer-form-edit-surface--pc .customer-form-section > .customer-form-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-form-field-gap);
+  min-width: 0;
+}
+
+.customer-form-edit-surface--pc .customer-form-section.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.customer-form-edit-surface--pc .customer-form-section.field > .customer-form-section__header {
+  margin-bottom: 6px;
+}
+
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields :is(
+    .field,
+    .customer-medical-history-fields__block,
+    .customer-bank-name-field,
+    .customer-auto-debit-day,
+    .customer-account-section-fields__row--account
+  ),
+.customer-form-edit-surface--pc.customer-edit-form :is(
+    .customer-form-compact-grid .field,
+    .field-grid-customers:not(.customer-industry-template-fields) > .field.field--wide,
+    .customer-medical-history-fields__block,
+    .customer-bank-name-field,
+    .customer-auto-debit-day,
+    .customer-account-section-fields__row--account
+  ),
+.customer-form-edit-surface--pc.customer-form-internal :is(
+    .customer-form-compact-grid .field,
+    .field-grid-customers:not(.customer-industry-template-fields) > .field.field--wide,
+    .customer-medical-history-fields__block,
+    .customer-bank-name-field,
+    .customer-auto-debit-day,
+    .customer-account-section-fields__row--account
+  ),
+.customer-form-edit-surface--pc.customer-quick-form-dialog__fields .field,
+.customer-form-edit-surface--pc.customer-quick-form-dialog__fields .customer-custom-fields-editor__field {
+  gap: 6px;
+}
+
+.customer-form-edit-surface--pc .customer-form-gender-options,
+.customer-form-edit-surface--pc .customer-driving-radio-group,
+.customer-form-edit-surface--pc .customer-form-field--driving .customer-driving-radio-group {
+  margin-top: 0;
+}
+
+.customer-form-edit-surface--pc .customer-insurance-hint {
+  margin: 0;
+}
+
+.customer-form-edit-surface--pc.customer-basic-core-edit-fields .customer-medical-history-fields,
+.customer-form-edit-surface--pc.customer-edit-form .customer-medical-history-fields,
+.customer-form-edit-surface--pc.customer-form-internal .customer-medical-history-fields {
+  gap: 15px;
+}
+
+.customer-form-edit-surface--pc .customer-medical-history-fields--with-divider .customer-medical-history-fields__block + .customer-medical-history-fields__block {
+  margin-top: 0;
+  padding-top: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--pc .customer-account-section-fields,
+.customer-form-edit-surface--pc .customer-account-section-fields__row--split {
+  gap: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--pc .customer-address-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 0;
+}
+
+.customer-form-edit-surface--pc.customer-quick-form-dialog__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-form-field-gap);
+  min-width: 0;
+}
+
+.customer-form-edit-surface--pc.customer-detail-read__field-list--editing .customer-detail-read__inline-edit-actions {
+  margin-top: var(--customer-form-major-gap);
+  padding-top: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--pc.customer-edit-form .customer-edit-actions {
+  margin-top: var(--customer-form-major-gap);
+}
+
+.customer-form-edit-surface--pc.customer-form-internal > .button {
+  margin-top: var(--customer-form-major-gap);
+}
+
+.customer-form-edit-surface--pc .customer-custom-fields-editor__list {
+  gap: var(--customer-form-field-gap);
+}
+
+/* 레거시 index.css 4px — 그리드 직계 섹션은 > :not(.customer-form-compact-grid) 규칙이 우선 */
+.customer-form-edit-surface--pc.customer-edit-form .customer-form-compact-grid .customer-cars-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-form-compact-grid .customer-special-dates-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-form-compact-grid .customer-custom-fields-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-form-compact-grid .customer-fire-locations-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-form-compact-grid .customer-cars-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-form-compact-grid .customer-special-dates-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-form-compact-grid .customer-custom-fields-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-form-compact-grid .customer-fire-locations-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-industry-template-fields .customer-cars-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-industry-template-fields .customer-special-dates-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-industry-template-fields .customer-custom-fields-editor,
+.customer-form-edit-surface--pc.customer-edit-form .customer-industry-template-fields .customer-fire-locations-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-industry-template-fields .customer-cars-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-industry-template-fields .customer-special-dates-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-industry-template-fields .customer-custom-fields-editor,
+.customer-form-edit-surface--pc.customer-form-internal .customer-industry-template-fields .customer-fire-locations-editor {
+  margin-top: 0;
+}
+
+/* ── Mobile (동일 규칙, major gap 토큰만 다름) ── */
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields .customer-form-compact-grid,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-form-compact-grid,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-form-compact-grid {
+  gap: var(--customer-form-field-gap) var(--space-4);
+}
+
+.customer-form-edit-surface--mobile.customer-edit-form .field-grid-customers,
+.customer-form-edit-surface--mobile.customer-form-internal .field-grid-customers {
+  gap: var(--customer-form-field-gap);
+  margin-bottom: 0;
+}
+
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields > .field.field--wide,
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields > .customer-form-section {
+  margin-top: var(--customer-form-major-gap);
+  padding-top: var(--customer-form-major-padding);
+  border-top: 1px solid var(--border-default);
+}
+
+.customer-form-edit-surface--mobile.customer-edit-form .field-grid-customers:not(.customer-industry-template-fields) > :not(.customer-form-compact-grid),
+.customer-form-edit-surface--mobile.customer-form-internal .field-grid-customers:not(.customer-industry-template-fields) > :not(.customer-form-compact-grid) {
+  margin-top: calc(var(--customer-form-major-gap) - var(--customer-form-field-gap));
+  padding-top: var(--customer-form-major-padding);
+  border-top: 1px solid var(--border-default);
+}
+
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields > .customer-form-section .customer-form-section,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-form-section .customer-form-section,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-form-section .customer-form-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.customer-form-edit-surface--mobile .customer-form-section > .customer-form-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-form-field-gap);
+  min-width: 0;
+}
+
+.customer-form-edit-surface--mobile .customer-form-section.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.customer-form-edit-surface--mobile .customer-form-section.field > .customer-form-section__header {
+  margin-bottom: 6px;
+}
+
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields :is(
+    .field,
+    .customer-medical-history-fields__block,
+    .customer-bank-name-field,
+    .customer-auto-debit-day,
+    .customer-account-section-fields__row--account
+  ),
+.customer-form-edit-surface--mobile.customer-edit-form :is(
+    .customer-form-compact-grid .field,
+    .field-grid-customers:not(.customer-industry-template-fields) > .field.field--wide,
+    .customer-medical-history-fields__block,
+    .customer-bank-name-field,
+    .customer-auto-debit-day,
+    .customer-account-section-fields__row--account
+  ),
+.customer-form-edit-surface--mobile.customer-form-internal :is(
+    .customer-form-compact-grid .field,
+    .field-grid-customers:not(.customer-industry-template-fields) > .field.field--wide,
+    .customer-medical-history-fields__block,
+    .customer-bank-name-field,
+    .customer-auto-debit-day,
+    .customer-account-section-fields__row--account
+  ),
+.customer-form-edit-surface--mobile.customer-quick-form-dialog__fields .field,
+.customer-form-edit-surface--mobile.customer-quick-form-dialog__fields .customer-custom-fields-editor__field {
+  gap: 6px;
+}
+
+.customer-form-edit-surface--mobile .customer-form-gender-options,
+.customer-form-edit-surface--mobile .customer-driving-radio-group,
+.customer-form-edit-surface--mobile .customer-form-field--driving .customer-driving-radio-group {
+  margin-top: 0;
+}
+
+.customer-form-edit-surface--mobile .customer-insurance-hint {
+  margin: 0;
+}
+
+.customer-form-edit-surface--mobile.customer-basic-core-edit-fields .customer-medical-history-fields,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-medical-history-fields,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-medical-history-fields {
+  gap: 15px;
+}
+
+.customer-form-edit-surface--mobile .customer-medical-history-fields--with-divider .customer-medical-history-fields__block + .customer-medical-history-fields__block {
+  margin-top: 0;
+  padding-top: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--mobile .customer-account-section-fields,
+.customer-form-edit-surface--mobile .customer-account-section-fields__row--split {
+  gap: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--mobile .customer-address-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 0;
+}
+
+.customer-form-edit-surface--mobile.customer-quick-form-dialog__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--customer-form-field-gap);
+  min-width: 0;
+}
+
+.customer-form-edit-surface--mobile.customer-detail-read__field-list--editing .customer-detail-read__inline-edit-actions {
+  margin-top: var(--customer-form-major-gap);
+  padding-top: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--mobile.customer-edit-form .customer-edit-actions {
+  margin-top: var(--customer-form-major-gap);
+}
+
+.customer-form-edit-surface--mobile.customer-form-internal > .button {
+  margin-top: var(--customer-form-major-gap);
+}
+
+.customer-form-edit-surface--mobile .customer-custom-fields-editor__list {
+  gap: var(--customer-form-field-gap);
+}
+
+.customer-form-edit-surface--mobile.customer-edit-form .customer-form-compact-grid .customer-cars-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-form-compact-grid .customer-special-dates-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-form-compact-grid .customer-custom-fields-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-form-compact-grid .customer-fire-locations-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-form-compact-grid .customer-cars-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-form-compact-grid .customer-special-dates-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-form-compact-grid .customer-custom-fields-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-form-compact-grid .customer-fire-locations-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-industry-template-fields .customer-cars-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-industry-template-fields .customer-special-dates-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-industry-template-fields .customer-custom-fields-editor,
+.customer-form-edit-surface--mobile.customer-edit-form .customer-industry-template-fields .customer-fire-locations-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-industry-template-fields .customer-cars-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-industry-template-fields .customer-special-dates-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-industry-template-fields .customer-custom-fields-editor,
+.customer-form-edit-surface--mobile.customer-form-internal .customer-industry-template-fields .customer-fire-locations-editor {
+  margin-top: 0;
+}
+
+/* CRM 템플릿 빌더 미리보기(포털 외 admin) */
+.customer-form-edit-surface--pc.crm-template-builder__preview-fieldset .field-grid-customers {
+  gap: var(--customer-form-field-gap);
+}

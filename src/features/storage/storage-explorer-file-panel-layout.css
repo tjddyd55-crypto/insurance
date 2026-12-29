@@ -1,0 +1,242 @@
+/**
+ * 파일 패널 head/row 정렬 — modifier 와 .storage-explorer-files 가 동일 section 에 붙는다.
+ */
+
+:is(.storage-explorer-file-panel-layout--pc, .storage-explorer-file-panel-layout--mobile).storage-explorer-files
+  .storage-explorer-files__list {
+  display: grid;
+  grid-template-columns: var(--storage-explorer-file-grid-columns);
+  grid-auto-rows: minmax(max-content, auto);
+  column-gap: 8px;
+  align-content: start;
+}
+
+:is(.storage-explorer-file-panel-layout--pc, .storage-explorer-file-panel-layout--mobile).storage-explorer-files
+  .storage-explorer-files__head,
+:is(.storage-explorer-file-panel-layout--pc, .storage-explorer-file-panel-layout--mobile).storage-explorer-files
+  .storage-explorer-files__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+:is(.storage-explorer-file-panel-layout--pc, .storage-explorer-file-panel-layout--mobile).storage-explorer-files
+  .storage-explorer-files__list
+  > .storage-explorer-files__empty {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 769px) {
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files:not(.storage-explorer-files--binder-pick)
+    .storage-explorer-files__list {
+    grid-template-columns: minmax(0, 1fr) 56px 72px 140px minmax(0, max-content);
+  }
+
+  @container storage-explorer-files (max-width: 899px) {
+    .storage-explorer-file-panel-layout--pc.storage-explorer-files:not(.storage-explorer-files--binder-pick)
+      .storage-explorer-files__list {
+      grid-template-columns: minmax(0, 1fr) 44px 56px 136px minmax(0, max-content);
+    }
+
+    .storage-explorer-file-panel-layout--pc.storage-explorer-files:not(.storage-explorer-files--binder-pick)
+      .storage-explorer-files__name-cell {
+      min-width: 0;
+    }
+  }
+
+  @container storage-explorer-files (max-width: 680px) {
+    .storage-explorer-file-panel-layout--pc.storage-explorer-files:not(.storage-explorer-files--binder-pick)
+      .storage-explorer-files__list {
+      grid-template-columns: minmax(0, 1fr) 40px 52px 132px minmax(0, max-content);
+    }
+  }
+}
+
+:is(.storage-explorer-file-panel-layout--pc, .storage-explorer-file-panel-layout--mobile).storage-explorer-files--binder-pick
+  .storage-explorer-files__name-cell {
+  min-width: 0;
+}
+
+/* Mobile 바인더 피커 (portal) — 2열 + 액션 2행, 바인더에 추가 + 더보기 메뉴(나머지 액션) */
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__list {
+  grid-template-columns: minmax(0, 1fr) 52px;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__head,
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__row {
+  grid-template-rows: auto auto;
+  align-items: center;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__head
+  > :nth-child(3),
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__size,
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__date,
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__head
+  > :nth-child(5) {
+  display: none;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__name-cell {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__head
+  > :nth-child(1) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__head
+  > :nth-child(2),
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__type {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: start;
+  justify-self: start;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__actions {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__row {
+  min-height: max(var(--storage-explorer-row-min-height, 40px), max-content);
+  padding-top: 8px;
+  padding-bottom: 8px;
+  align-self: stretch;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__actions-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__actions-inline
+  > :not(.storage-explorer-file-action-button--primary) {
+  display: none;
+}
+
+.personal-binder-material-picker-dialog--mobile
+  .storage-explorer-file-panel-layout--mobile.storage-explorer-files--binder-pick
+  .storage-explorer-files__actions-menu {
+  display: block !important;
+}
+
+/* PC 바인더 피커 — 좁은 파일 패널(container ≤680px): 2열 + 액션 2행(인라인 전체, wrap) */
+@container storage-explorer-files (max-width: 680px) {
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__list {
+    grid-template-columns: minmax(0, 1fr) 52px;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__head,
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__row {
+    grid-template-rows: auto auto;
+    align-items: center;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__head
+    > :nth-child(3),
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__size,
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__date,
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__head
+    > :nth-child(5) {
+    display: none;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__head
+    > :nth-child(1),
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__name-cell {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__head
+    > :nth-child(2),
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__type {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: start;
+    justify-self: start;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    padding-top: 6px;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__row {
+    min-height: max(var(--storage-explorer-row-min-height, 40px), max-content);
+    padding-top: 8px;
+    padding-bottom: 8px;
+    align-self: stretch;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__actions-inline {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+
+  .storage-explorer-file-panel-layout--pc.storage-explorer-files--binder-pick
+    .storage-explorer-files__actions-menu {
+    display: none !important;
+  }
+}

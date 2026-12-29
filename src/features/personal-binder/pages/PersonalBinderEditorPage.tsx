@@ -490,10 +490,11 @@ export default function PersonalBinderEditorPage({
     await refresh()
   }
 
+  const platformModifier = isMobile ? 'mobile' : 'pc'
   const rootClass =
     layout === 'embedded'
-      ? 'personal-binder-editor personal-binder-editor--embedded personal-binder-editor--toc'
-      : 'page personal-binder-page personal-binder-page--editor personal-binder-editor'
+      ? `personal-binder-editor personal-binder-editor--embedded personal-binder-editor--toc personal-binder-editor--${platformModifier}`
+      : `page personal-binder-page personal-binder-page--editor personal-binder-editor personal-binder-editor--${platformModifier}`
 
   return (
     <main className={rootClass}>
@@ -835,6 +836,7 @@ export default function PersonalBinderEditorPage({
       <MaterialAddSourceDialog
         open={materialSectionId != null}
         token={token}
+        layoutPlatform={platformModifier}
         materials={materials}
         mode="binder"
         onClose={() => setMaterialSectionId(null)}

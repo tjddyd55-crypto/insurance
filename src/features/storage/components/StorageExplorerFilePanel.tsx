@@ -12,11 +12,14 @@ import {
   CustomerWorkspaceSecondaryActionButton,
 } from '../../customers/components/CustomerWorkspaceActionButtons'
 
+import '../storage-explorer-file-panel-layout.css'
+
 const EXPLORER_FILE_ACTION_BUTTON_CLASS = 'storage-explorer-file-action-button'
 const EXPLORER_FILE_ACTION_DANGER_CLASS =
   'storage-explorer-file-action-button storage-explorer-file-action-button--danger'
 
 type StorageExplorerFilePanelProps = {
+  layoutPlatform: 'pc' | 'mobile'
   selectionToolbar?: ReactNode
   breadcrumb: string[]
   folders: StorageFolderRow[]
@@ -94,6 +97,7 @@ function inferFileExtension(file: StorageFileRow): string {
 }
 
 export default function StorageExplorerFilePanel({
+  layoutPlatform,
   breadcrumb,
   selectionToolbar,
   folders,
@@ -122,6 +126,8 @@ export default function StorageExplorerFilePanel({
   return (
     <section
       className={[
+        'storage-explorer-file-panel-layout',
+        `storage-explorer-file-panel-layout--${layoutPlatform}`,
         'storage-explorer-files',
         binderPickMode ? 'storage-explorer-files--binder-pick' : '',
       ]
