@@ -1,0 +1,111 @@
+/*
+ * BaseDialog `panelPreset="cardPayment"` 가 flex 셸·뷰포트 여백을 담당한다.
+ * PC 는 미리보기 폭만 720px 로 살짝 넓힌다. 카드 배경·테두리·그림자는 패널 1곳만.
+ */
+.customer-ui-modal-panel.customer-excel-ai-convert-modal--pc {
+  width: min(720px, calc(100vw - 32px)) !important;
+}
+
+.customer-excel-ai-convert-modal__header {
+  flex-shrink: 0;
+  padding: 16px 20px 8px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.customer-excel-ai-convert-modal__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.customer-excel-ai-convert-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 12px 20px;
+  overflow-y: auto;
+}
+
+.customer-excel-ai-convert-modal__stats {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--hint-bg);
+  border: 1px solid var(--hint-border);
+  border-radius: 8px;
+  color: var(--hint-text);
+  font-size: 0.9rem;
+}
+
+.customer-excel-ai-convert-modal__stats ul {
+  margin: 8px 0 0;
+  padding-left: 1.1rem;
+}
+
+.customer-excel-ai-convert-modal__warn {
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+.customer-excel-ai-convert-modal__table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.customer-excel-ai-convert-modal__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.customer-excel-ai-convert-modal__table th,
+.customer-excel-ai-convert-modal__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.customer-excel-ai-convert-modal__table th {
+  background: var(--bg-soft);
+  font-weight: 600;
+}
+
+.customer-excel-ai-convert-modal__footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border-default);
+}
+
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__footer {
+  flex-direction: row;
+  justify-content: stretch;
+}
+
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__footer .cta-button,
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__footer .filter-button {
+  flex: 1 1 calc(50% - 4px);
+  min-width: min(100%, 140px);
+}
+
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__footer .link-btn {
+  flex: 1 1 100%;
+  justify-content: center;
+}
+
+.customers-excel-import-panel__ai-status {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.customers-excel-import-panel__ai-btn {
+  margin-left: 4px;
+}
