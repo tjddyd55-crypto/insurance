@@ -192,20 +192,6 @@
   background: var(--bg-surface);
 }
 
-.customers-excel-import-panel__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.customers-excel-import-panel__hint {
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
 @media (max-width: 900px) {
   .customer-excel-gpt-guide__steps {
     grid-template-columns: 1fr 1fr;
