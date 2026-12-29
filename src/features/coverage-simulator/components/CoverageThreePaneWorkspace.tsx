@@ -31,13 +31,15 @@ import {
   listScenarioTemplates,
   persistScenarioTemplate,
   removeScenarioTemplate,
+  resolveTemplateMatchIdentity,
 } from '../storage/templateRepository'
 import {
   deleteScenarioAsync,
-  listConsultationsByCustomerId,
-  listSavedScenarios,
+  getScenarioById,
+  listConsultationsByTemplateId,
   renameConsultationAsync,
 } from '../storage/scenarioRepository'
+import { simulationBelongsToTemplate } from '../storage/coverageSimulatorTemplateSync'
 
 import { CoverageEmbeddedPdfPreview } from './CoverageEmbeddedPdfPreview'
 
@@ -199,11 +201,44 @@ export function CoverageThreePaneWorkspace({
   const simulationRows = useMemo(() => {
     void listVersion
     void storageVersion
-    if (customerFilter?.customerId) {
-      return listConsultationsByCustomerId(userKey, customerFilter.customerId)
-    }
-    return listSavedScenarios(userKey)
-  }, [customerFilter?.customerId, listVersion, storageVersion, userKey])
+    if (!selectedTemplateId) return []
+    return listConsultationsByTemplateId(
+      userKey,
+      selectedTemplateId,
+      customerFilter?.customerId ?? null,
+    )
+  }, [customerFilter?.customerId, listVersion, selectedTemplateId, storageVersion, userKey])
+
+  useEffect(() => {
+    if (contentMode.type !== 'simulation' && contentMode.type !== 'pdf') return
+
+    const openedId =
+      contentMode.type === 'simulation' ? contentMode.simulationId : contentMode.scenarioId
+    const opened = getScenarioById(userKey, openedId)
+    if (!opened) return
+
+    const openedTemplateId = opened.templateId ?? null
+    if (openedTemplateId == null) return
+
+    const belongsToSelected = selectedTemplateId
+      ? simulationBelongsToTemplate(
+          resolveTemplateMatchIdentity(userKey, selectedTemplateId),
+          openedTemplateId,
+        )
+      : false
+
+    if (belongsToSelected) return
+
+    setContentMode({ type: 'empty' })
+    notifySelection(selectedTemplateId, null)
+  }, [
+    contentMode,
+    listVersion,
+    notifySelection,
+    selectedTemplateId,
+    storageVersion,
+    userKey,
+  ])
 
   const refreshLists = useCallback(() => setListVersion((v) => v + 1), [])
 
