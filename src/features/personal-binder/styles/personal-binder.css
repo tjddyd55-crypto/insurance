@@ -768,10 +768,12 @@
   width: 100%;
 }
 
-.personal-binder-editor--toc .personal-binder-section-card__add-material {
+.personal-binder-editor--toc.personal-binder-editor--pc .personal-binder-section-card__add-material,
+.personal-binder-editor--toc.personal-binder-editor--mobile .personal-binder-section-card__add-material {
   margin: 8px 0 0 1.75rem;
-  padding: 0;
-  min-height: 32px;
+  padding: 10px 14px;
+  min-height: 0;
+  height: auto;
   font-size: 0.8125rem;
   font-weight: 500;
   justify-content: flex-start;
@@ -1673,10 +1675,15 @@
   padding: var(--space-3, 12px) var(--space-4, 16px) var(--space-4, 16px);
 }
 
-.personal-binder-section-card__add-material {
+.personal-binder-editor--pc .personal-binder-section-card__add-material,
+.personal-binder-editor--mobile .personal-binder-section-card__add-material {
   margin-top: var(--space-1, 4px);
   margin-bottom: var(--space-2, 8px);
+  padding: 10px 14px;
+  min-height: 0;
+  height: auto;
   align-self: flex-start;
+  justify-content: flex-start;
 }
 
 .personal-binder-item-row {

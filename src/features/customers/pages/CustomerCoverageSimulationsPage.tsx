@@ -13,6 +13,7 @@ import {
   CoverageSimulatorCrmStorageProvider,
 } from '../../coverage-simulator/context/CoverageSimulatorCrmStorageContext'
 import { CoverageSimulatorCustomerProvider } from '../../coverage-simulator/context/CoverageSimulatorCustomerContext'
+import ResponsiveLayout from '../../../components/ResponsiveLayout'
 
 import '../../coverage-simulator/styles/tokens.css'
 import '../../coverage-simulator/styles/coverage-three-pane.css'
@@ -56,7 +57,7 @@ export function CustomerCoverageSimulatorScopeLayout() {
   )
 }
 
-function CustomerCoverageSimulationsWorkspace() {
+function CustomerCoverageSimulationsWorkspace({ layoutPlatform }: { layoutPlatform: 'pc' | 'mobile' }) {
   const { customerId } = useParams()
   const { token } = useAuth()
   const resolved = Number(customerId)
@@ -106,14 +107,20 @@ function CustomerCoverageSimulationsWorkspace() {
 
   return (
     <div
-      className="coverage-simulator-root coverage-simulator-root--crm customer-coverage-simulations customer-coverage-simulations--workspace"
+      className={[
+        'coverage-simulator-root',
+        'coverage-simulator-root--crm',
+        'customer-coverage-simulations',
+        `customer-coverage-simulations--${layoutPlatform}`,
+        'customer-coverage-simulations--workspace',
+      ].join(' ')}
       data-customer-coverage-base={basePath}
     >
       <CoverageThreePaneWorkspace
         density="compact"
         customerFilter={customerFilter}
         showAppBar={false}
-        paneClassName="cs-three-pane--customer-embedded"
+        paneClassName={`cs-three-pane--customer-embedded cs-three-pane--customer-embedded--${layoutPlatform}`}
         simulationMenuMode="popover"
         initialTemplateId={templateId}
         initialSimulationId={simulationId}
@@ -123,6 +130,19 @@ function CustomerCoverageSimulationsWorkspace() {
   )
 }
 
+function CustomerCoverageSimulationsPCView() {
+  return <CustomerCoverageSimulationsWorkspace layoutPlatform="pc" />
+}
+
+function CustomerCoverageSimulationsMobileView() {
+  return <CustomerCoverageSimulationsWorkspace layoutPlatform="mobile" />
+}
+
 export default function CustomerCoverageSimulationsPage() {
-  return <CustomerCoverageSimulationsWorkspace />
+  return (
+    <ResponsiveLayout
+      PC={CustomerCoverageSimulationsPCView}
+      Mobile={CustomerCoverageSimulationsMobileView}
+    />
+  )
 }
