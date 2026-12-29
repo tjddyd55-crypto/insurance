@@ -13,6 +13,7 @@ import {
 } from '../api/claimRequestsApi'
 import { deleteClaimCase, getClaimCase, type ClaimCaseRecord } from '../api/claimCasesApi'
 import ClaimPageShell from '../components/ClaimPageShell'
+import useIsMobile from '../../../hooks/useIsMobile'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import {
   CLAIM_HISTORY_STATE_LABELS,
@@ -29,6 +30,7 @@ type DeleteTarget = { id: number; caseId?: number | null; canDelete?: boolean }
 type UnassignedCompanyDraft = {
   canDelete?: boolean
   id: number
+  customerId: number
   customerName: string
   status: string
   createdAt: string
@@ -102,6 +104,7 @@ function groupClaimRows(rows: ClaimRequestDraft[]): GroupedClaimCase[] {
 
 export default function ClaimRequestHistoryPage() {
   const { token } = useAuth()
+  const reclaimModalVariant = useIsMobile() ? 'mobile' : 'pc'
   const [searchParams] = useSearchParams()
   const draftOnly = searchParams.get('status') === 'draft'
   const [rows, setRows] = useState<ClaimRequestDraft[]>([])
@@ -381,7 +384,17 @@ export default function ClaimRequestHistoryPage() {
       })
       return {
         key: `case-${draft.id}`,
-        customer: draft.customerName,
+        customer:
+          draft.customerId != null ? (
+            <Link
+              className="insurance-claim-history__customer-link"
+              to={`/insurance-claim/customers/${draft.customerId}`}
+            >
+              {draft.customerName}
+            </Link>
+          ) : (
+            draft.customerName
+          ),
         company: '미선택',
         type: draft.claimType ?? undefined,
         summary: draft.summary,
@@ -424,6 +437,7 @@ export default function ClaimRequestHistoryPage() {
           token={token}
           source={reclaimSource}
           isLegacy={reclaimLegacy}
+          variant={reclaimModalVariant}
         />
       ) : null}
       {target && <FormDialog open closeOnEsc title="청구내역을 삭제하시겠습니까?"

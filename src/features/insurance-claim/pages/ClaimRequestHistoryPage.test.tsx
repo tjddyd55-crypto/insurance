@@ -28,13 +28,15 @@ vi.mock('../components/ClaimCaseReclaimModal', () => ({
   },
 }))
 
+const apiRequestMock = vi.fn<(path: string) => Promise<{ drafts: unknown[] }>>(async (path) => {
+  if (path === '/api/insurance-claim/drafts-without-companies') {
+    return { drafts: [] }
+  }
+  throw new Error(`unexpected path ${path}`)
+})
+
 vi.mock('../../../lib/apiClient', () => ({
-  apiRequest: vi.fn(async (path: string) => {
-    if (path === '/api/insurance-claim/drafts-without-companies') {
-      return { drafts: [] }
-    }
-    throw new Error(`unexpected path ${path}`)
-  }),
+  apiRequest: (path: string) => apiRequestMock(path),
 }))
 
 vi.mock('../../auth/AuthProvider', () => ({
@@ -92,6 +94,13 @@ describe('ClaimRequestHistoryPage', () => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     listClaimRequests.mockReset()
     getClaimCase.mockReset()
+    apiRequestMock.mockReset()
+    apiRequestMock.mockImplementation(async (path: string) => {
+      if (path === '/api/insurance-claim/drafts-without-companies') {
+        return { drafts: [] }
+      }
+      throw new Error(`unexpected path ${path}`)
+    })
   })
 
   afterEach(() => {
@@ -202,6 +211,42 @@ describe('ClaimRequestHistoryPage', () => {
     act(() => {
       root.unmount()
     })
+  })
+
+  it('보험회사 미선택 초안도 고객명 링크로 청구 관리에 연결한다', async () => {
+    listClaimRequests.mockResolvedValue({ requests: [] })
+    apiRequestMock.mockImplementation(async (path: string) => {
+      if (path === '/api/insurance-claim/drafts-without-companies') {
+        return {
+          drafts: [
+            {
+              id: 901,
+              customerId: 55,
+              customerName: '초안고객',
+              status: 'draft',
+              createdAt: '2026-01-02T00:00:00Z',
+              updatedAt: '2026-01-02T00:00:00Z',
+              claimType: 'disease',
+              summary: '요약',
+              attachmentCount: 0,
+              canDelete: true,
+            },
+          ],
+        }
+      }
+      throw new Error(`unexpected path ${path}`)
+    })
+
+    const { container, root } = renderPage()
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const link = container.querySelector('a.insurance-claim-history__customer-link')
+    expect(link?.getAttribute('href')).toBe('/insurance-claim/customers/55')
+    expect(link?.textContent).toContain('초안고객')
+
+    act(() => root.unmount())
   })
 
   it('caseId 없는 레거시 draft 는 caseEditable=false 여도 작성중으로 표시한다', async () => {

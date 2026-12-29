@@ -274,7 +274,18 @@ export default forwardRef<
         if (!pad) {
           throw new Error('서명 입력란을 찾지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.')
         }
+        if (
+          !pad.isEmpty() &&
+          !pending[padStableKey] &&
+          !restoredUrls[padStableKey] &&
+          !rewrites[padStableKey]
+        ) {
+          throw new Error('서명이 반영되지 않았습니다. 서명란을 다시 터치한 뒤 저장해 주세요.')
+        }
         if (pad.isEmpty()) continue
+        if (!pending[padStableKey] && restoredUrls[padStableKey] && !rewrites[padStableKey]) {
+          continue
+        }
 
         let personKey = person.key
         let targets = person.targets.filter((target) => rewrites[padStableKey] || target.state !== 'signed')

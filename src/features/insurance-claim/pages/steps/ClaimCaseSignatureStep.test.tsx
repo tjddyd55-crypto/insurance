@@ -5,15 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaimCaseRecord } from '../../api/claimCasesApi'
 import ClaimCaseSignatureStep, { type ClaimCaseSignatureHandle } from './ClaimCaseSignatureStep'
 
-const { getStatusMock, postSignatureMock } = vi.hoisted(() => ({
+const { getStatusMock, postSignatureMock, fetchImageMock } = vi.hoisted(() => ({
   getStatusMock: vi.fn(),
   postSignatureMock: vi.fn(),
+  fetchImageMock: vi.fn(),
 }))
 
 vi.mock('../../api/claimCasesApi', () => ({
   getClaimCaseSignatureStatus: (...args: unknown[]) => getStatusMock(...args),
   createClaimCaseSignLink: vi.fn(),
   postClaimCaseInPersonSignature: postSignatureMock,
+  fetchClaimCaseSignatureImageBlob: (...args: unknown[]) => fetchImageMock(...args),
 }))
 
 vi.mock('../../../consent/components/SignaturePad', async () => {
@@ -74,6 +76,8 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     getStatusMock.mockReset()
+    fetchImageMock.mockReset()
+    fetchImageMock.mockResolvedValue(new Blob())
     getStatusMock.mockResolvedValue({
       requests: [
         {
@@ -180,6 +184,44 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     postSignatureMock.mockClear()
     await act(async () => signature.current!.save(1))
     expect(postSignatureMock).toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('복원된 서명만 있는 상태에서 저장하면 재업로드하지 않는다', async () => {
+    getStatusMock.mockResolvedValue({
+      requests: [
+        {
+          requestId: 100,
+          documentRevision: 'v1',
+          documentsReady: true,
+          requiredSigners: [
+            {
+              role: 'insured',
+              label: '피보험자',
+              personName: 'A',
+              personKey: 'person1',
+              state: 'signed',
+              method: 'in_person',
+            },
+          ],
+        },
+      ],
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const signature = createRef<ClaimCaseSignatureHandle>()
+    await act(async () =>
+      root.render(
+        <ClaimCaseSignatureStep ref={signature} token="tok" caseId={1} caseRecord={minimalCase()} />,
+      ),
+    )
+    await act(async () => {
+      await Promise.resolve()
+    })
+    postSignatureMock.mockClear()
+    await act(async () => signature.current!.save())
+    expect(postSignatureMock).not.toHaveBeenCalled()
     act(() => root.unmount())
   })
 

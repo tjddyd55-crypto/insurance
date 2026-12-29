@@ -24,6 +24,7 @@ import { getClaimDocumentObject } from './storage/claimDocumentStorage.js'
 import {
   assertPngSignatureBytes,
   assertSignatureStorageKeyForRequest,
+  loadSignaturePngForRequest,
 } from './claimSignatureUtils.js'
 import {
   signatureDataKeyForRole,
@@ -254,24 +255,16 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const original = request.signatureData?.[dataKey]
         if (!original) return res.status(404).json({ message: '저장된 서명이 없습니다.' })
 
-        let png
-        const userId = resolveClaimStorageUserId(req, request)
-        const sourceKey = original.storageKey
-        if (sourceKey && userId && assertSignatureStorageKeyForRequest(sourceKey, userId, requestId).ok) {
-          try {
-            png = await getClaimRequestAttachmentObject(sourceKey)
-          } catch (error) {
-            if (!['NoSuchKey', 'NotFound'].includes(error?.name) && error?.$metadata?.httpStatusCode !== 404) {
-              throw error
-            }
-          }
-        }
-        if (!png?.length && original.inlinePngBase64) {
-          png = Buffer.from(String(original.inlinePngBase64), 'base64')
-        }
+        const png = await loadSignaturePngForRequest({
+          original,
+          request,
+          getObject: getClaimRequestAttachmentObject,
+          extraUserIds: [resolveClaimStorageUserId(req, request)],
+        })
         const validated = assertPngSignatureBytes(png)
         if (!validated.ok) return res.status(404).json({ message: '저장된 서명을 불러올 수 없습니다.' })
         res.setHeader('Content-Type', 'image/png')
+        res.setHeader('X-Content-Type-Options', 'nosniff')
         res.setHeader('Cache-Control', 'private, no-store')
         res.send(png)
       } catch (error) {

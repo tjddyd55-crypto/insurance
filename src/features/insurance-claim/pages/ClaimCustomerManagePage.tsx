@@ -17,6 +17,7 @@ import {
   claimTypeLabel,
 } from '../utils/claimCaseHelpers'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
+import useIsMobile from '../../../hooks/useIsMobile'
 import '../insurance-claim-form.css'
 
 function parseId(raw: string | undefined): number | null {
@@ -32,6 +33,7 @@ function companyNames(caseRow: ClaimCaseRecord): string {
 
 export default function ClaimCustomerManagePage() {
   const { token } = useAuth()
+  const reclaimModalVariant = useIsMobile() ? 'mobile' : 'pc'
   const navigate = useNavigate()
   const { customerId: customerIdParam } = useParams()
   const customerId = parseId(customerIdParam)
@@ -256,6 +258,7 @@ export default function ClaimCustomerManagePage() {
           token={token}
           source={reclaimTarget}
           isLegacy={reclaimLegacy}
+          variant={reclaimModalVariant}
         />
       ) : null}
     </ClaimPageShell>

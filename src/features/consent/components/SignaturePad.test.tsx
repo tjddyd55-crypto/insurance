@@ -73,4 +73,5 @@ describe('SignaturePad restored image', () => {
     globalThis.Image = OriginalImage
     act(() => root.unmount())
   })
+
 })

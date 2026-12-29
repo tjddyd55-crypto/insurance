@@ -261,10 +261,12 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
       window.removeEventListener('resize', onResize)
       window.removeEventListener('orientationchange', onResize)
     }
-  }, [setupCanvas, resizeCanvasPreservingStroke, restoredImageUrl, paintRestoredImage])
+    // restoredImageUrl 은 아래 전용 effect — 마운트 시에만 초기값을 쓴다(늦게 도착해도 dirty면 덮지 않음).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
+  }, [setupCanvas, resizeCanvasPreservingStroke, paintRestoredImage])
 
   useEffect(() => {
-    if (!restoredImageUrl) {
+    if (!restoredImageUrl || isDirtyRef.current) {
       return
     }
     const t = window.requestAnimationFrame(() => paintRestoredImage(restoredImageUrl))

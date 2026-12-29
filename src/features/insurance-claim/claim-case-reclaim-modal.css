@@ -1,23 +1,45 @@
-/* Portal 모달 — 페이지 modifier 밖이므로 루트에 PC/모바일 modifier 부착 */
-.claim-case-reclaim-modal--pc,
-.claim-case-reclaim-modal--mobile {
+/* Portal 모달 — 페이지 modifier를 루트에 부착 (AGENTS §8-2) */
+.insurance-claim-page--pc.claim-case-reclaim-modal,
+.insurance-claim-page--mobile.claim-case-reclaim-modal {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0;
   min-height: 0;
+  max-height: min(78vh, 100%);
+  overflow: hidden;
   color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__title,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__title {
+.insurance-claim-page--pc.claim-case-reclaim-modal {
+  padding: 24px;
+}
+
+.insurance-claim-page--mobile.claim-case-reclaim-modal {
+  padding: 16px;
+}
+
+.insurance-claim-page--pc .claim-case-reclaim-modal__body,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.insurance-claim-page--pc .claim-case-reclaim-modal__title,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__title {
   margin: 0 0 12px;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__intro,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__intro {
+.insurance-claim-page--pc .claim-case-reclaim-modal__intro,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__intro {
   margin: 0 0 20px;
   padding: 12px 14px;
   border-radius: 8px;
@@ -28,75 +50,68 @@
   color: var(--hint-text, var(--text-secondary));
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__origin,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__origin {
+.insurance-claim-page--pc .claim-case-reclaim-modal__origin,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__origin {
   margin: 0 0 6px;
   font-size: 0.9375rem;
   color: var(--text-primary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__note,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__note {
+.insurance-claim-page--pc .claim-case-reclaim-modal__note,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__note {
   margin: 0;
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__sections,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__sections {
+.insurance-claim-page--pc .claim-case-reclaim-modal__sections,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__sections {
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin-bottom: 8px;
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__section,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__section {
+.insurance-claim-page--pc .claim-case-reclaim-modal__section,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__section {
   padding: 16px;
   border: 1px solid var(--border-default);
   border-radius: 10px;
   background: var(--bg-surface);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__section--primary,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__section--primary {
+.insurance-claim-page--pc .claim-case-reclaim-modal__section--primary,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__section--primary {
   border-color: var(--input-focus-border, #1f7a4d);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--input-focus-border, #1f7a4d) 25%, transparent);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__section-title,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__section-title {
+.insurance-claim-page--pc .claim-case-reclaim-modal__section-title,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__section-title {
   margin: 0 0 8px;
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__section-desc,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__section-desc {
+.insurance-claim-page--pc .claim-case-reclaim-modal__section-desc,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__section-desc {
   margin: 0 0 14px;
   font-size: 0.875rem;
   line-height: 1.55;
   color: var(--text-secondary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__warn,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__warn {
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__hint,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__hint {
+.insurance-claim-page--pc .claim-case-reclaim-modal__hint,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__hint {
   margin: 0 0 12px;
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--text-secondary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__resend-list,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__resend-list {
+.insurance-claim-page--pc .claim-case-reclaim-modal__resend-list,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__resend-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -105,8 +120,8 @@
   gap: 10px;
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__resend-row,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__resend-row {
+.insurance-claim-page--pc .claim-case-reclaim-modal__resend-row,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__resend-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -114,14 +129,15 @@
   flex-wrap: wrap;
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__resend-row span,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__resend-row span {
+.insurance-claim-page--pc .claim-case-reclaim-modal__resend-row span,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__resend-row span {
   font-weight: 500;
   color: var(--text-primary);
 }
 
-.claim-case-reclaim-modal--pc .claim-case-reclaim-modal__footer,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__footer {
+.insurance-claim-page--pc .claim-case-reclaim-modal__footer,
+.insurance-claim-page--mobile .claim-case-reclaim-modal__footer {
+  flex-shrink: 0;
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--border-default);
@@ -130,17 +146,16 @@
   gap: 8px;
 }
 
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__section .form-button,
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__resend-row .form-button {
-  width: 100%;
-}
-
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__resend-row {
+.insurance-claim-page--mobile .claim-case-reclaim-modal__resend-row {
   flex-direction: column;
   align-items: stretch;
 }
 
-.claim-case-reclaim-modal--mobile .claim-case-reclaim-modal__footer .form-button {
+.insurance-claim-page--mobile .claim-case-reclaim-modal__footer {
+  justify-content: stretch;
+}
+
+.insurance-claim-page--mobile .claim-case-reclaim-modal__footer .button {
   flex: 1 1 auto;
   min-width: 0;
 }
