@@ -39,9 +39,8 @@
     align-items: center;
     gap: 4px;
     min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
+    flex: 1 1 auto;
+    overflow: hidden;
   }
 
   .pc-top-navigation__group {
@@ -240,15 +239,8 @@
     gap: 4px;
     min-width: 0;
     flex: 1 1 auto;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .pc-root .pc-top-navigation__groups::-webkit-scrollbar {
-    display: none;
-    height: 0;
+    position: relative;
+    overflow: hidden;
   }
 
   .pc-top-navigation__group {
@@ -404,4 +396,129 @@
     font-weight: 800;
     line-height: 1;
   }
+}
+
+/*
+ * PC 좁은 창 — Priority+ overflow (.pc-root 전용).
+ * 보이지 않는 그룹은 측정용으로만 DOM 에 두고 더보기 드롭다운에 노출한다.
+ */
+.pc-root .pc-top-navigation__group--overflow-hidden {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pc-root .pc-top-navigation__more-measure {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  border: 0;
+  padding: 0 14px;
+}
+
+.pc-root .pc-top-navigation__more.button {
+  border: 0;
+  min-height: 36px;
+  height: auto;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text-primary, #fff) 84%, transparent);
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: none;
+}
+
+.pc-root .pc-top-navigation__overflow-menu {
+  z-index: 120;
+  box-sizing: border-box;
+  min-width: 200px;
+  width: min(320px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--border-default, #2a2a2a) 82%, transparent);
+  border-radius: 12px;
+  background: var(--bg-card, #10141d);
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.28);
+}
+
+.pc-root .pc-top-navigation__overflow-section-title {
+  padding: 10px 10px 4px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary, #94a3b8);
+  user-select: none;
+}
+
+.pc-root .pc-top-navigation__overflow-section-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+}
+
+.pc-root .pc-top-navigation__overflow-section:not(:first-child) .pc-top-navigation__overflow-section-title {
+  margin-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--text-sub, #94a3b8) 14%, transparent);
+  padding-top: 12px;
+}
+
+.pc-root .pc-top-navigation__overflow-item {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 36px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+@media (max-width: 1023px) {
+  .pc-root .pc-top-navigation__overflow-item.button,
+  .pc-root button.pc-top-navigation__overflow-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+.pc-root .pc-top-navigation__overflow-item--active,
+.pc-root .pc-top-navigation__overflow-item[aria-current='page'] {
+  border-color: var(--primary-border, #bbf7d0);
+  background: var(--primary-soft, #dcfce7);
+  color: var(--primary-active, #166534);
+}
+
+.pc-root .pc-top-navigation__overflow-item-label {
+  white-space: normal;
+  text-align: left;
+}
+
+.pc-root .pc-top-navigation__overflow-item-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.pc-root .pc-top-navigation__overflow-item-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning, #f59e0b) 18%, transparent);
+  color: color-mix(in srgb, var(--warning, #f59e0b) 78%, #fff 22%);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
 }
