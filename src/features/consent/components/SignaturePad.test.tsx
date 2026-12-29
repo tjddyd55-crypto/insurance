@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, createRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SignaturePad } from './SignaturePad'
+import { SignaturePad, type SignaturePadHandle } from './SignaturePad'
+
+async function flushPaintFrames() {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve())
+      })
+    })
+  })
+}
 
 describe('SignaturePad restored image', () => {
   beforeEach(() => {
@@ -74,4 +84,73 @@ describe('SignaturePad restored image', () => {
     act(() => root.unmount())
   })
 
+  it('늦게 도착한 restoredImageUrl 도 리사이즈 후 유지한다', async () => {
+    const onDirtyChange = vi.fn()
+    const padRef = createRef<SignaturePadHandle>()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    const OriginalImage = globalThis.Image
+    class MockImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.())
+      }
+    }
+    // @ts-expect-error test mock
+    globalThis.Image = MockImage
+
+    await act(async () => {
+      root.render(<SignaturePad ref={padRef} className="test-pad" onDirtyChange={onDirtyChange} restoredImageUrl={null} />)
+    })
+    const blobUrl = 'blob:late-restore'
+    await act(async () => {
+      root.render(
+        <SignaturePad ref={padRef} className="test-pad" onDirtyChange={onDirtyChange} restoredImageUrl={blobUrl} />,
+      )
+    })
+    await flushPaintFrames()
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    await flushPaintFrames()
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true)
+    expect(padRef.current?.isEmpty()).toBe(false)
+
+    globalThis.Image = OriginalImage
+    act(() => root.unmount())
+  })
+
+  it('restoredImageUrl 이 사라지면 사용자가 그리지 않았을 때 캔버스를 비운다', async () => {
+    const padRef = createRef<SignaturePadHandle>()
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+
+    const OriginalImage = globalThis.Image
+    class MockImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.())
+      }
+    }
+    // @ts-expect-error test mock
+    globalThis.Image = MockImage
+
+    await act(async () => {
+      root.render(<SignaturePad ref={padRef} className="test-pad" restoredImageUrl="blob:a" />)
+    })
+    await flushPaintFrames()
+    expect(padRef.current?.isEmpty()).toBe(false)
+    await act(async () => {
+      root.render(<SignaturePad ref={padRef} className="test-pad" restoredImageUrl={null} />)
+    })
+    await flushPaintFrames()
+    expect(padRef.current?.isEmpty()).toBe(true)
+    globalThis.Image = OriginalImage
+    act(() => root.unmount())
+  })
 })

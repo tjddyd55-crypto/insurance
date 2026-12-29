@@ -237,9 +237,9 @@ export default forwardRef<
             },
           ]
     }),
-    ...(!disabled
-      ? [...groups.values()].filter((person) => !['insured', 'contractor', 'beneficiary'].includes(person.role))
-      : []),
+    ...[...groups.values()].filter(
+      (person) => !['insured', 'contractor', 'beneficiary'].includes(person.role),
+    ),
   ]
 
   const pendingPeople = ordered.filter((person) => pending[signaturePadKey(person)])

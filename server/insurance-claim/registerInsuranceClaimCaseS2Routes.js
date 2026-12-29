@@ -215,7 +215,9 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
 
         if (!caseRow.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
         const signatureData = { ...(request.signatureData ?? {}) }
-        delete signatureData[signatureDataKeyForRole(role)]
+        signatureData[signatureDataKeyForRole(role)] = {
+          signatureClearedAt: new Date().toISOString(),
+        }
         const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
         const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
         const contentHash = computeSignedContentHash(effective, request.insuranceCompanyId, documentIds)

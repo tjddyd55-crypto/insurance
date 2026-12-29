@@ -3,13 +3,34 @@ import {
   assertPngSignatureBytes,
   loadSignaturePngForRequest,
 } from './claimSignatureUtils.js'
+import { isClaimRequestEditable } from './claimEditPolicy.js'
 import { signatureDataKeyForRole } from './claimSignerRoles.js'
+import { getCaseById } from './repository/insuranceClaimCaseRepo.js'
 import {
   buildClaimRequestSignatureStorageKey,
   getClaimRequestAttachmentObject,
   putClaimRequestAttachmentObject,
 } from './storage/claimRequestAttachmentStorage.js'
-import { listByCaseId, updateRequestSignatureData } from './repository/insuranceClaimRequestRepo.js'
+import {
+  getById,
+  listByCaseId,
+  listSoftDeletedRequestsByCaseId,
+  updateRequestSignatureData,
+} from './repository/insuranceClaimRequestRepo.js'
+
+/** 테스트에서 storage·DB 의존성을 대체할 때만 사용 */
+export const reclaimSignatureRuntime = {
+  loadRequestSignatureContext,
+  loadSignaturePngForRequest,
+  getClaimRequestAttachmentObject,
+  putClaimRequestAttachmentObject,
+  buildClaimRequestSignatureStorageKey,
+  updateRequestSignatureData,
+  listByCaseId,
+  listSoftDeletedRequestsByCaseId,
+  getCaseById,
+  getById,
+}
 
 export function reclaimSignerIdentityMatches(sourceSigner, targetSigner) {
   return (
@@ -31,10 +52,23 @@ export function reclaimSignatureRoles(sourceContext, targetContext) {
     .map((signer) => signer.role)
 }
 
-function signerMetaMatchesRequired(meta, signer) {
-  const metaName = String(meta?.signerName ?? '').trim()
+export function reclaimSignatureCopyBlocked(existingMeta) {
+  if (!existingMeta) return false
+  if (existingMeta.signatureClearedAt) return true
+  return false
+}
+
+export function signerMetaMatchesRequired(meta, signer) {
   const personName = String(signer.personName ?? '').trim()
-  return metaName && personName && metaName === personName
+  if (!personName || signer.missingSigner) return false
+  const metaName = String(meta?.signerName ?? '').trim()
+  if (metaName && metaName !== personName) return false
+  return Boolean(meta?.storageKey || meta?.inlinePngBase64)
+}
+
+function signerDisplayName(sourceContext, role) {
+  const found = sourceContext.requiredSigners.find((item) => item.role === role)
+  return found?.personName ? String(found.personName).trim() : ''
 }
 
 async function copyRoleSignatureToTarget({
@@ -45,8 +79,8 @@ async function copyRoleSignatureToTarget({
   targetRequest,
   role,
   target,
+  sourceContext,
   scope,
-  jwtSecret,
 }) {
   const key = signatureDataKeyForRole(role)
   const original = sourceRequest.signatureData?.[key]
@@ -54,29 +88,32 @@ async function copyRoleSignatureToTarget({
   if (!original || !hasStoredImage) return false
   if (!original.documentRevision && sourceRequest.pdfStale !== false && !original.storageKey) return false
 
-  const png = await loadSignaturePngForRequest({
+  const png = await reclaimSignatureRuntime.loadSignaturePngForRequest({
     original,
     request: sourceRequest,
-    getObject: getClaimRequestAttachmentObject,
+    getObject: reclaimSignatureRuntime.getClaimRequestAttachmentObject,
   })
   if (!assertPngSignatureBytes(png).ok) return false
 
   const { storageKey: _sourceKey, inlinePngBase64: _inline, ...metadata } = original
   if (!targetRequest.createdBy) return false
-  const storageKey = buildClaimRequestSignatureStorageKey(
+  const storageKey = reclaimSignatureRuntime.buildClaimRequestSignatureStorageKey(
     targetRequest.createdBy,
     targetRequest.id,
     role,
     'signature.png',
   )
-  await putClaimRequestAttachmentObject(storageKey, png, 'image/png')
-  await updateRequestSignatureData(
+  await reclaimSignatureRuntime.putClaimRequestAttachmentObject(storageKey, png, 'image/png')
+  const signerName =
+    String(metadata.signerName ?? '').trim() || signerDisplayName(sourceContext, role)
+  await reclaimSignatureRuntime.updateRequestSignatureData(
     pool,
     targetCase.gaId,
     targetRequest.id,
     {
       [key]: {
         ...metadata,
+        ...(signerName ? { signerName } : {}),
         storageKey,
         contentHash: target.contentHash,
         documentRevision: target.documentRevision,
@@ -101,13 +138,18 @@ export async function copyReclaimSignatures({
 }) {
   if (!sourceRequest || sourceRequest.customerId !== targetRequest.customerId) return
   if (!targetRequest.createdBy) return
+  if (!isClaimRequestEditable(targetRequest)) return
 
-  const [source, target] = await Promise.all([
-    loadRequestSignatureContext(pool, sourceCase, sourceRequest, jwtSecret),
-    loadRequestSignatureContext(pool, targetCase, targetRequest, jwtSecret),
+  const [sourceContext, target] = await Promise.all([
+    reclaimSignatureRuntime.loadRequestSignatureContext(pool, sourceCase, sourceRequest, jwtSecret),
+    reclaimSignatureRuntime.loadRequestSignatureContext(pool, targetCase, targetRequest, jwtSecret),
   ])
 
-  for (const role of reclaimSignatureRoles(source, target)) {
+  for (const role of reclaimSignatureRoles(sourceContext, target)) {
+    const key = signatureDataKeyForRole(role)
+    const existing = targetRequest.signatureData?.[key]
+    if (reclaimSignatureCopyBlocked(existing)) continue
+    if (existing?.storageKey || existing?.inlinePngBase64) continue
     await copyRoleSignatureToTarget({
       pool,
       sourceCase,
@@ -116,8 +158,8 @@ export async function copyReclaimSignatures({
       targetRequest,
       role,
       target,
+      sourceContext,
       scope,
-      jwtSecret,
     })
   }
 }
@@ -130,7 +172,8 @@ export async function refreshReclaimSignatureMetadataForRequest({
   jwtSecret,
 }) {
   if (caseRow.entryType !== 'reclaim') return
-  const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
+  if (!isClaimRequestEditable(request)) return
+  const ctx = await reclaimSignatureRuntime.loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
   if (!ctx.documentsReady) return
 
   const base = { ...(request.signatureData ?? {}) }
@@ -141,25 +184,34 @@ export async function refreshReclaimSignatureMetadataForRequest({
     const key = signatureDataKeyForRole(signer.role)
     const meta = base[key]
     if (!meta) continue
+    if (meta.signatureClearedAt) {
+      delete next[key]
+      changed = true
+      continue
+    }
     const hasImage = Boolean(meta.storageKey || meta.inlinePngBase64)
     if (!hasImage || signer.missingSigner) {
       delete next[key]
       changed = true
       continue
     }
-    if (!signerMetaMatchesRequired(meta, signer)) {
+    const personName = String(signer.personName ?? '').trim()
+    const metaName = String(meta.signerName ?? '').trim()
+    if (metaName && personName && metaName !== personName) {
       delete next[key]
       changed = true
       continue
     }
     const updatedMeta = {
       ...meta,
+      ...(personName && !metaName ? { signerName: personName } : {}),
       contentHash: ctx.contentHash,
       documentRevision: ctx.documentRevision,
     }
     if (
       updatedMeta.contentHash !== meta.contentHash ||
-      updatedMeta.documentRevision !== meta.documentRevision
+      updatedMeta.documentRevision !== meta.documentRevision ||
+      updatedMeta.signerName !== meta.signerName
     ) {
       next[key] = updatedMeta
       changed = true
@@ -167,7 +219,40 @@ export async function refreshReclaimSignatureMetadataForRequest({
   }
 
   if (!changed) return
-  await updateRequestSignatureData(pool, caseRow.gaId, request.id, next, ctx.contentHash, scope)
+  await reclaimSignatureRuntime.updateRequestSignatureData(pool, caseRow.gaId, request.id, next, ctx.contentHash, scope)
+}
+
+async function loadReclaimExternalSignatureSources(pool, caseRow, scope) {
+  const sources = []
+  const gaId = caseRow.gaId
+
+  if (caseRow.sourceCaseId) {
+    const sourceCase = await reclaimSignatureRuntime.getCaseById(pool, gaId, caseRow.sourceCaseId, scope)
+    if (sourceCase) {
+      if (caseRow.sourceRequestId) {
+        const request = await reclaimSignatureRuntime.getById(pool, gaId, caseRow.sourceRequestId, scope)
+        if (request) sources.push({ sourceCase, sourceRequest: request })
+      } else {
+        const requests = await reclaimSignatureRuntime.listByCaseId(pool, gaId, caseRow.sourceCaseId, scope)
+        for (const sourceRequest of requests) {
+          sources.push({ sourceCase, sourceRequest })
+        }
+      }
+    }
+  } else if (caseRow.sourceRequestId) {
+    const sourceRequest = await reclaimSignatureRuntime.getById(pool, gaId, caseRow.sourceRequestId, scope)
+    if (sourceRequest) {
+      const sourceCase = sourceRequest.caseId
+        ? await reclaimSignatureRuntime.getCaseById(pool, gaId, sourceRequest.caseId, scope)
+        : null
+      sources.push({
+        sourceCase: sourceCase ?? { ...caseRow, commonData: caseRow.commonData },
+        sourceRequest,
+      })
+    }
+  }
+
+  return sources
 }
 
 export async function copyReclaimSignaturesFromCaseSiblings({
@@ -177,43 +262,61 @@ export async function copyReclaimSignaturesFromCaseSiblings({
   scope,
   jwtSecret,
   allRequests,
+  softDeletedRequests,
+  externalSources,
 }) {
   if (caseRow.entryType !== 'reclaim') return
-  const siblings = allRequests ?? (await listByCaseId(pool, caseRow.gaId, caseRow.id, scope))
-  const targetCtx = await loadRequestSignatureContext(pool, caseRow, targetRequest, jwtSecret)
+  if (!isClaimRequestEditable(targetRequest)) return
+  const siblings = allRequests ?? (await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, scope))
+  const deleted =
+    softDeletedRequests ??
+    (await reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId(pool, caseRow.gaId, caseRow.id, scope))
+  const externals =
+    externalSources ?? (await loadReclaimExternalSignatureSources(pool, caseRow, scope))
+
+  const targetCtx = await reclaimSignatureRuntime.loadRequestSignatureContext(pool, caseRow, targetRequest, jwtSecret)
   if (!targetCtx.documentsReady) return
+
+  const candidateSources = [
+    ...siblings.filter((request) => request.id !== targetRequest.id).map((sourceRequest) => ({
+      sourceCase: caseRow,
+      sourceRequest,
+    })),
+    ...deleted.map((sourceRequest) => ({ sourceCase: caseRow, sourceRequest })),
+    ...externals,
+  ]
 
   for (const role of targetCtx.requiredSigners.map((s) => s.role)) {
     const key = signatureDataKeyForRole(role)
     const existing = targetRequest.signatureData?.[key]
+    if (reclaimSignatureCopyBlocked(existing)) continue
     if (existing?.storageKey || existing?.inlinePngBase64) continue
 
-    for (const sourceRequest of siblings) {
+    for (const { sourceCase, sourceRequest } of candidateSources) {
       if (sourceRequest.id === targetRequest.id) continue
-      const sourceCtx = await loadRequestSignatureContext(pool, caseRow, sourceRequest, jwtSecret)
+      const sourceCtx = await reclaimSignatureRuntime.loadRequestSignatureContext(pool, sourceCase, sourceRequest, jwtSecret)
       if (!reclaimSignatureRoles(sourceCtx, targetCtx).includes(role)) continue
       const copied = await copyRoleSignatureToTarget({
         pool,
-        sourceCase: caseRow,
+        sourceCase,
         sourceRequest,
         targetCase: caseRow,
         targetRequest,
         role,
         target: targetCtx,
+        sourceContext: sourceCtx,
         scope,
-        jwtSecret,
       })
-      if (copied) {
-        targetRequest = { ...targetRequest, signatureData: { ...(targetRequest.signatureData ?? {}) } }
-        break
-      }
+      if (copied) break
     }
   }
 }
 
 export async function syncReclaimCaseSignatures(pool, caseRow, scope, jwtSecret) {
   if (caseRow.entryType !== 'reclaim') return
-  let requests = await listByCaseId(pool, caseRow.gaId, caseRow.id, scope)
+  const softDeleted = await reclaimSignatureRuntime.listSoftDeletedRequestsByCaseId(pool, caseRow.gaId, caseRow.id, scope)
+  const externalSources = await loadReclaimExternalSignatureSources(pool, caseRow, scope)
+  let requests = await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, scope)
   for (const request of requests) {
     await copyReclaimSignaturesFromCaseSiblings({
       pool,
@@ -222,16 +325,23 @@ export async function syncReclaimCaseSignatures(pool, caseRow, scope, jwtSecret)
       scope,
       jwtSecret,
       allRequests: requests,
+      softDeletedRequests: softDeleted,
+      externalSources,
     })
   }
-  requests = await listByCaseId(pool, caseRow.gaId, caseRow.id, scope)
+  requests = await reclaimSignatureRuntime.listByCaseId(pool, caseRow.gaId, caseRow.id, scope)
   for (const request of requests) {
-    await refreshReclaimSignatureMetadataForRequest({
-      pool,
-      caseRow,
-      request,
-      scope,
-      jwtSecret,
-    })
+    try {
+      await refreshReclaimSignatureMetadataForRequest({
+        pool,
+        caseRow,
+        request,
+        scope,
+        jwtSecret,
+      })
+    } catch (error) {
+      if (error?.code === 'CLAIM_REQUEST_LOCKED') continue
+      throw error
+    }
   }
 }

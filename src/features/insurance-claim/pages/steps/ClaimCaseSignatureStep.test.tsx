@@ -18,16 +18,29 @@ vi.mock('../../api/claimCasesApi', () => ({
   fetchClaimCaseSignatureImageBlob: (...args: unknown[]) => fetchImageMock(...args),
 }))
 
+const padPropsRef = vi.hoisted(() => ({ current: [] as Array<{ restoredImageUrl?: string | null }> }))
+
 vi.mock('../../../consent/components/SignaturePad', async () => {
   const React = await import('react')
   return {
-    SignaturePad: React.forwardRef(function MockPad(props: { onDirtyChange?: (dirty: boolean) => void }, ref: React.Ref<{ clear: () => void; isEmpty: () => boolean; exportPng: () => Promise<Blob> }>) {
+    SignaturePad: React.forwardRef(function MockPad(
+      props: { onDirtyChange?: (dirty: boolean) => void; restoredImageUrl?: string | null },
+      ref: React.Ref<{ clear: () => void; isEmpty: () => boolean; exportPng: () => Promise<Blob> }>,
+    ) {
+      padPropsRef.current.push(props)
       React.useImperativeHandle(ref, () => ({
         clear: vi.fn(),
         isEmpty: () => false,
         exportPng: async () => new Blob(),
       }))
-      return <button data-testid="signature-pad" onClick={() => props.onDirtyChange?.(true)} />
+      return (
+        <div
+          role="button"
+          data-testid="signature-pad"
+          data-restored={props.restoredImageUrl ?? ''}
+          onClick={() => props.onDirtyChange?.(true)}
+        />
+      )
     }),
   }
 })
@@ -75,6 +88,12 @@ function minimalCase(): ClaimCaseRecord {
 describe('ClaimCaseSignatureStep person-based signing', () => {
   beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:restored-signature'),
+      revokeObjectURL: vi.fn(),
+    })
+    padPropsRef.current = []
     getStatusMock.mockReset()
     fetchImageMock.mockReset()
     fetchImageMock.mockResolvedValue(new Blob())
@@ -101,6 +120,7 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
 
   afterEach(() => {
     document.body.innerHTML = ''
+    vi.unstubAllGlobals()
   })
 
   it('uses one inline pad for two companies and uploads both only on page save', async () => {
@@ -114,7 +134,7 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     await act(async () => root.render(
       <ClaimCaseSignatureStep ref={signature} token="tok" caseId={1} caseRecord={minimalCase()} />,
     ))
-    const pad = container.querySelector<HTMLButtonElement>('[data-testid="signature-pad"]')!
+    const pad = container.querySelector<HTMLElement>('[data-testid="signature-pad"]')!
     expect(container.querySelectorAll('[data-testid="signature-pad"]')).toHaveLength(1)
     expect(container.querySelector('input[type="checkbox"]')).toBeNull()
     await act(async () => pad.click())
@@ -222,6 +242,78 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     postSignatureMock.mockClear()
     await act(async () => signature.current!.save())
     expect(postSignatureMock).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('복원된 서명 URL을 패드에 전달하고 재작성 시 제거한다', async () => {
+    const blobUrl = 'blob:restored-signature'
+    getStatusMock.mockResolvedValue({
+      requests: [
+        {
+          requestId: 100,
+          documentRevision: 'v1',
+          documentsReady: true,
+          requiredSigners: [
+            {
+              role: 'insured',
+              label: '피보험자',
+              personName: 'A',
+              personKey: 'person1',
+              state: 'signed',
+              method: 'in_person',
+            },
+          ],
+        },
+      ],
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () =>
+      root.render(<ClaimCaseSignatureStep token="tok" caseId={1} caseRecord={minimalCase()} />),
+    )
+    await act(async () => {
+      await Promise.resolve()
+    })
+    const pad = container.querySelector<HTMLElement>('[data-testid="signature-pad"]')!
+    expect(pad.dataset.restored).toBe(blobUrl)
+    const rewrite = [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === '재작성')!
+    await act(async () => rewrite.click())
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="signature-pad"]')!.dataset.restored).toBe('')
+    act(() => root.unmount())
+  })
+
+  it('disabled 상태에서도 법정대리인 등 추가 서명자 패드를 표시한다', async () => {
+    getStatusMock.mockResolvedValue({
+      requests: [
+        {
+          requestId: 100,
+          documentRevision: 'v1',
+          documentsReady: true,
+          locked: true,
+          requiredSigners: [
+            {
+              role: 'legal_guardian',
+              label: '법정대리인',
+              personName: '보호자',
+              personKey: 'guardian1',
+              state: 'signed',
+              method: 'in_person',
+            },
+          ],
+        },
+      ],
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () =>
+      root.render(
+        <ClaimCaseSignatureStep token="tok" caseId={1} caseRecord={minimalCase()} disabled />,
+      ),
+    )
+    expect(container.textContent).toContain('법정대리인')
+    expect(container.querySelectorAll('[data-testid="signature-pad"]').length).toBeGreaterThan(0)
     act(() => root.unmount())
   })
 

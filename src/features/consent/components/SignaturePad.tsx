@@ -36,7 +36,12 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
   const onDirtyChangeRef = useRef<SignaturePadProps['onDirtyChange']>(onDirtyChange)
   const isDirtyRef = useRef(false)
   const hasContentRef = useRef(false)
+  const restoredImageUrlRef = useRef<string | null | undefined>(restoredImageUrl)
   const [, setIsDirty] = useState(false)
+
+  useEffect(() => {
+    restoredImageUrlRef.current = restoredImageUrl
+  }, [restoredImageUrl])
 
   useEffect(() => {
     onDirtyChangeRef.current = onDirtyChange
@@ -247,8 +252,9 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     })
     const onResize = () => {
       window.requestAnimationFrame(() => {
-        if (restoredImageUrl && !isDirtyRef.current) {
-          paintRestoredImage(restoredImageUrl)
+        const url = restoredImageUrlRef.current
+        if (url && !isDirtyRef.current) {
+          paintRestoredImage(url)
           return
         }
         resizeCanvasPreservingStroke()
@@ -266,12 +272,16 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
   }, [setupCanvas, resizeCanvasPreservingStroke, paintRestoredImage])
 
   useEffect(() => {
-    if (!restoredImageUrl || isDirtyRef.current) {
+    if (isDirtyRef.current) {
       return
+    }
+    if (!restoredImageUrl) {
+      const t = window.requestAnimationFrame(() => setupCanvas())
+      return () => window.cancelAnimationFrame(t)
     }
     const t = window.requestAnimationFrame(() => paintRestoredImage(restoredImageUrl))
     return () => window.cancelAnimationFrame(t)
-  }, [restoredImageUrl, paintRestoredImage])
+  }, [restoredImageUrl, paintRestoredImage, setupCanvas])
 
   useImperativeHandle(
     ref,

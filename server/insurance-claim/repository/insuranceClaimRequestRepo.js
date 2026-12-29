@@ -293,6 +293,18 @@ export async function listByCaseId(pool, gaId, caseId, scope) {
   return rows.map(rowToDto)
 }
 
+/** 재청구 서명 복사: 보험회사 해제(soft delete)된 요청에서 서명 메타·이미지를 읽을 때 사용 */
+export async function listSoftDeletedRequestsByCaseId(pool, gaId, caseId, scope) {
+  const p = scope.params.length
+  const casePh = `$${p + 1}`
+  const { sql, params } = scopedWhere(scope, gaId, `r.case_id = ${casePh} AND r.deleted_at IS NOT NULL`, [caseId])
+  const { rows } = await pool.query(
+    `${SELECT_REQUEST} WHERE ${sql} ORDER BY r.updated_at DESC, r.id DESC`,
+    params,
+  )
+  return rows.map(rowToDto)
+}
+
 export async function updateRequestOverrides(pool, gaId, requestId, overrides, scope) {
   const current = await getById(pool, gaId, requestId, scope)
   if (!current) return null
