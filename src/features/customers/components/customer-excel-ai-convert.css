@@ -6,30 +6,37 @@
   width: min(720px, calc(100vw - 32px)) !important;
 }
 
-.customer-excel-ai-convert-modal__header {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__header {
   flex-shrink: 0;
-  padding: 16px 20px 8px;
+  padding: 18px 20px 12px;
   border-bottom: 1px solid var(--border-default);
 }
 
-.customer-excel-ai-convert-modal__title {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__title {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.customer-excel-ai-convert-modal__body {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__body {
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
-  padding: 12px 20px;
+  padding: 16px 20px;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.customer-excel-ai-convert-modal__stats {
-  margin: 0 0 12px;
-  padding: 12px;
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__stats {
+  margin: 0;
+  padding: 12px 14px;
   background: var(--hint-bg);
   border: 1px solid var(--hint-border);
   border-radius: 8px;
@@ -37,31 +44,38 @@
   font-size: 0.9rem;
 }
 
-.customer-excel-ai-convert-modal__stats ul {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__stats ul {
   margin: 8px 0 0;
-  padding-left: 1.1rem;
+  padding: 0;
+  list-style: none;
 }
 
-.customer-excel-ai-convert-modal__warn {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__warn {
   color: var(--text-secondary);
   margin-top: 8px;
 }
 
-.customer-excel-ai-convert-modal__table-wrap {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__table-wrap {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border-default);
   border-radius: 8px;
 }
 
-.customer-excel-ai-convert-modal__table {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.82rem;
 }
 
-.customer-excel-ai-convert-modal__table th,
-.customer-excel-ai-convert-modal__table td {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__table th,
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__table td {
   padding: 6px 8px;
   border-bottom: 1px solid var(--border-default);
   text-align: left;
@@ -69,18 +83,20 @@
   white-space: nowrap;
 }
 
-.customer-excel-ai-convert-modal__table th {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__table th {
   background: var(--bg-soft);
   font-weight: 600;
 }
 
-.customer-excel-ai-convert-modal__footer {
+:where(.customer-excel-ai-convert-modal--pc, .customer-excel-ai-convert-modal--mobile)
+  .customer-excel-ai-convert-modal__footer {
   display: flex;
   flex-shrink: 0;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   justify-content: flex-end;
-  padding: 12px 20px 16px;
+  padding: 14px 20px 18px;
   border-top: 1px solid var(--border-default);
 }
 
@@ -100,12 +116,16 @@
   justify-content: center;
 }
 
-.customers-excel-import-panel__ai-status {
-  margin-top: 8px;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__header {
+  padding: 16px 16px 10px;
 }
 
-.customers-excel-import-panel__ai-btn {
-  margin-left: 4px;
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__body {
+  padding: 14px 16px;
+  gap: 12px;
+}
+
+.customer-excel-ai-convert-modal--mobile .customer-excel-ai-convert-modal__footer {
+  padding: 12px 16px 16px;
+  gap: 8px;
 }

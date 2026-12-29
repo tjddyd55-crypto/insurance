@@ -1,0 +1,164 @@
+/* 고객 엑셀 import 패널 — PC/mobile modifier 스코프. 프로필 excel-toolbar 맥락은 --pc 아래 유지. */
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__hint,
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__intro {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__intro {
+  font-size: 0.875rem;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__row {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__ai-btn {
+  margin-left: 0;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__ai-status,
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__status,
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__error,
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__meta,
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__result {
+  width: 100%;
+  min-width: 0;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__ai-status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+:where(.customers-excel-import-panel--pc, .customers-excel-import-panel--mobile)
+  .customers-excel-import-panel__preview.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+.customers-excel-import-panel--mobile {
+  padding: 16px;
+}
+
+/* 프로필 > 고객 데이터 업로드 (PC) */
+.profile-page__excel-toolbar .customers-excel-import-panel--pc {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 4px 0 2px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-page__excel-toolbar .customers-excel-import-panel--pc .customers-excel-import-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+.profile-page__excel-toolbar
+  .customers-excel-import-panel--pc
+  .customers-excel-import-panel__toolbar
+  .link-btn {
+  border-color: var(--btn-secondary-border);
+  background-color: var(--btn-secondary-surface);
+  color: var(--btn-secondary-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .profile-page__excel-toolbar
+    .customers-excel-import-panel--pc
+    .customers-excel-import-panel__toolbar
+    .link-btn:hover:not(:disabled) {
+    background-color: var(--btn-secondary-hover-bg);
+    border-color: var(--btn-secondary-hover-border);
+  }
+}
+
+.profile-page__excel-toolbar .customers-excel-import-panel--pc .customers-excel-import-panel__fname {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 520px) {
+  .profile-page__excel-toolbar .customers-excel-import-panel--pc {
+    padding: 2px 0 0;
+    gap: 12px;
+  }
+
+  .profile-page__excel-toolbar .customers-excel-import-panel--pc .customers-excel-import-panel__row {
+    padding: 12px;
+  }
+
+  .profile-page__excel-toolbar
+    .customers-excel-import-panel--pc
+    .customers-excel-import-panel__row
+    .filter-button,
+  .profile-page__excel-toolbar
+    .customers-excel-import-panel--pc
+    .customers-excel-import-panel__row
+    .cta-button {
+    flex: 1 1 calc(50% - 5px);
+    min-width: min(100%, 140px);
+  }
+
+  .profile-page__excel-toolbar
+    .customers-excel-import-panel--pc
+    .customers-excel-import-panel__row
+    .cta-button.customers-excel-import-panel__ai-btn {
+    flex: 1 1 100%;
+  }
+}
