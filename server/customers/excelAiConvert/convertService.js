@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { readWorkbookFromBuffer } from '../../ai-assistant/customer-import/workbookReader.js'
+import { readCustomerImportWorkbook } from './workbookRead.js'
 import { assertOpenAiReady } from '../../ai-assistant/openaiConfig.js'
 import { callOpenAiResponses } from '../../ai-assistant/openaiClient.js'
 import {
@@ -21,12 +21,15 @@ import {
 } from './relatedSheetsIo.js'
 import {
   detectTabularSheet,
+  hasUnmappedNonEmptyHeaders,
+  headersHaveCustomerIdentity,
   isStandardBasicSheet,
+  ONE_FC_BASIC_SHEET_NAMES,
   pickCustomerSheets,
   totalRowCountAcrossSheets,
 } from './sheetAnalysis.js'
 import { resolveColumnMapping, transformTabularRows } from './tabularTransform.js'
-import { extractUnstructuredSheet } from './unstructuredExtract.js'
+import { extractUnstructuredSheet, mergeUnstructuredVehicleSplitRows } from './unstructuredExtract.js'
 import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.js'
 import { cellToString } from './normalizeValues.js'
 
@@ -119,7 +122,7 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
 
   let sheets
   try {
-    ;({ sheets } = readWorkbookFromBuffer(buffer, fileType))
+    ;({ sheets } = readCustomerImportWorkbook(buffer, fileType))
   } catch (error) {
     if (error?.code === 'MALFORMED_FILE') {
       throw Object.assign(new Error('UNREADABLE_FILE'), {
@@ -165,7 +168,14 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
   const matrix = primary.sheet.matrix
   const tabular = detectTabularSheet(matrix)
   const standardBasic = isStandardBasicSheet(matrix, sheetName)
-  const preserveRelated = standardBasic && workbookHasOneFcRelatedSheets(sheets)
+  const tabularForHeaders = detectTabularSheet(matrix)
+  const primaryHeaders = tabularForHeaders?.headers ?? matrix[0].map((c) => cellToString(c).trim())
+  const isBasicCustomerPrimary =
+    ONE_FC_BASIC_SHEET_NAMES.has(sheetName) ||
+    headersHaveCustomerIdentity(primaryHeaders) ||
+    standardBasic
+  const hasRelatedSheets = workbookHasOneFcRelatedSheets(sheets)
+  const preserveRelated = hasRelatedSheets && isBasicCustomerPrimary
   const warnings = []
   let mode = 'tabular'
   let basicRows = []
@@ -191,7 +201,20 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
     const dataRows = tabular?.dataRows ?? matrix.slice(1)
 
     if (standardBasic) {
-      const colMap = buildStandardFormatColumnMap(headers)
+      const standardMap = buildStandardFormatColumnMap(headers)
+      let colMap = standardMap
+      const needsAiGapFill = hasUnmappedNonEmptyHeaders(headers, standardMap)
+      if (needsAiGapFill) {
+        const { columnMap, warnings: mapWarnings } = await resolveColumnMapping(
+          headers,
+          dataRows.slice(0, 5),
+          callOpenAi,
+          sheetName,
+          { deterministicMap: standardMap },
+        )
+        colMap = columnMap
+        warnings.push(...mapWarnings)
+      }
       const transformed = transformTabularRows(headers, dataRows, colMap)
       basicRows = transformed.basicRows
       if (!preserveRelated) {
@@ -226,27 +249,25 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
   } else {
     mode = 'unstructured'
     const extracted = await extractUnstructuredSheet(matrix, callOpenAi)
-    basicRows = extracted.basicRows
+    const grouped = mergeUnstructuredVehicleSplitRows(extracted.basicRows)
+    basicRows = grouped.basicRows
+    cars.push(...grouped.cars)
     skippedRows = extracted.skippedRows
-    convertedRows = extracted.convertedRows
+    convertedRows = grouped.basicRows.length
     warnings.push(...extracted.warnings)
     mappedColumns = []
     unmappedColumns = []
     warnings.push(...collectUnconvertedSheetWarnings(sheets, sheetName))
   }
 
-  const oldKeysBeforeAssign = basicRows.map((r) => cellToString(r.importKey).trim())
-  const { warnings: keyWarnings } = assignImportKeys(basicRows, cars)
-  warnings.push(...keyWarnings)
+  if (hasRelatedSheets && !preserveRelated) {
+    warnings.push(
+      'ONE FC 연관 시트(자동차·알림일·추가정보·화재보험)가 있으나 기본 고객 시트를 인식하지 못해 연관 데이터를 변환 결과에 포함하지 못했습니다.',
+    )
+  }
 
-  const importKeyRemap = {}
-  basicRows.forEach((row, idx) => {
-    const before = oldKeysBeforeAssign[idx]
-    const after = cellToString(row.importKey).trim()
-    if (before && after && before !== after) {
-      importKeyRemap[before] = after
-    }
-  })
+  const { warnings: keyWarnings, keyRemap: importKeyRemap } = assignImportKeys(basicRows, cars)
+  warnings.push(...keyWarnings)
 
   if (Object.keys(importKeyRemap).length > 0) {
     remapImportKeysOnRelatedRows(related.specialDates, importKeyRemap)

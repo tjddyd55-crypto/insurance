@@ -42,6 +42,16 @@ import { cellToString, isEmptyPlaceholder, normalizeFieldByKey } from './normali
 
 const CAR_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
 
+export function recordHasCarDetails(record) {
+  return (
+    Boolean(record.carNumber?.trim()) ||
+    Boolean(record.carModel?.trim()) ||
+    Boolean(record.carYear?.trim()) ||
+    Boolean(record.renewalDate?.trim()) ||
+    Boolean(record.carType?.trim())
+  )
+}
+
 /**
  * @typedef {{ index: number, source: string, target: string, notes?: string }} ColumnMapping
  */
@@ -87,7 +97,6 @@ export const TABULAR_MAPPING_JSON_SCHEMA = {
             index: { type: 'integer' },
             sourceHeader: { type: 'string' },
             target: { type: 'string' },
-            notes: { type: 'string' },
           },
           required: ['index', 'sourceHeader', 'target'],
         },
@@ -199,15 +208,15 @@ export function transformTabularRows(headers, dataRows, columnMap) {
     }
 
     const sourceBasicRowIndex = basicRows.length
-    if (record.carNumber?.trim()) {
+    if (recordHasCarDetails(record)) {
       cars.push({
         importKey: '',
         sourceBasicRowIndex,
-        carNumber: record.carNumber,
-        carModel: record.carModel,
-        carYear: record.carYear,
-        renewalDate: record.renewalDate,
-        carType: record.carType,
+        carNumber: record.carNumber ?? '',
+        carModel: record.carModel ?? '',
+        carYear: record.carYear ?? '',
+        renewalDate: record.renewalDate ?? '',
+        carType: record.carType ?? '',
         memo: '',
         isPrimary: '',
       })
@@ -232,8 +241,10 @@ export function transformTabularRows(headers, dataRows, columnMap) {
  * @param {string[]} headers
  * @param {(args: object) => Promise<{ outputText: string }>} callOpenAi
  */
-export async function resolveColumnMapping(headers, sampleRows, callOpenAi, sheetName) {
-  const deterministic = buildDeterministicColumnMap(headers)
+export async function resolveColumnMapping(headers, sampleRows, callOpenAi, sheetName, options = {}) {
+  const deterministic = options.deterministicMap ?? buildDeterministicColumnMap(headers)
+  const aiFallbackWarning = 'AI 열 매핑에 실패하여 규칙 기반 매핑을 사용했습니다.'
+  let aiFailed = false
   try {
     const userInput = buildTabularMappingPrompt(sheetName, headers, sampleRows)
     const { outputText } = await callOpenAi({
@@ -248,15 +259,20 @@ export async function resolveColumnMapping(headers, sampleRows, callOpenAi, shee
       const columnMap = mergeColumnMappings(headers, deterministic, aiMap)
       return { columnMap, mode: 'tabular', warnings: [] }
     }
+    aiFailed = true
   } catch {
-    // fall through
+    aiFailed = true
   }
   if (hasMinimalCustomerIdentity(deterministic)) {
     return {
       columnMap: deterministic.map((c) => ({ ...c, target: c.target })),
       mode: 'tabular',
-      warnings: ['AI 열 매핑에 실패하여 규칙 기반 매핑을 사용했습니다.'],
+      warnings: aiFailed ? [aiFallbackWarning] : [],
     }
   }
-  return { columnMap: deterministic, mode: 'tabular', warnings: ['열 매핑을 확인해 주세요.'] }
+  return {
+    columnMap: deterministic,
+    mode: 'tabular',
+    warnings: aiFailed ? [aiFallbackWarning, '열 매핑을 확인해 주세요.'] : ['열 매핑을 확인해 주세요.'],
+  }
 }

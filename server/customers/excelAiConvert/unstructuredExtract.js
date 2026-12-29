@@ -1,8 +1,14 @@
 import { CUSTOMER_EXCEL_STANDARD_KEYS } from './columnSsot.js'
 import { CUSTOMER_EXCEL_GPT_RULES_SNIPPET } from './gptGuideRulesSnippet.js'
-import { cellToString, isEmptyPlaceholder, normalizeFieldByKey } from './normalizeValues.js'
+import { cellToString, isEmptyPlaceholder, normalizeFieldByKey, normalizePhoneValue } from './normalizeValues.js'
+import { recordHasCarDetails } from './tabularTransform.js'
 
-const BATCH_SIZE = 20
+export const UNSTRUCTURED_BATCH_SIZE = 20
+export const UNSTRUCTURED_MAX_SOURCE_ROWS = 400
+export const UNSTRUCTURED_TIME_BUDGET_MS = 90_000
+export const UNSTRUCTURED_BATCH_CONCURRENCY = 4
+
+const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
 
 function digitsOnly(value) {
   return cellToString(value).replace(/\D/g, '')
@@ -107,7 +113,7 @@ function antiHallucinationFilter(sourceBatch, aiRows) {
 export async function extractUnstructuredBatch(batch, callOpenAi) {
   const payload = JSON.stringify({
     rules: CUSTOMER_EXCEL_GPT_RULES_SNIPPET,
-    rows: batch.slice(0, BATCH_SIZE),
+    rows: batch.slice(0, UNSTRUCTURED_BATCH_SIZE),
     allowedKeys: [...CUSTOMER_EXCEL_STANDARD_KEYS, 'memo'],
   })
   const { outputText } = await callOpenAi({
@@ -149,15 +155,204 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
 }
 
 /**
+ * @template T
+ * @param {T[]} items
+ * @param {number} concurrency
+ * @param {(item: T, index: number) => Promise<unknown>} worker
+ */
+async function mapBatchesWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length)
+  let nextIndex = 0
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    for (;;) {
+      const current = nextIndex
+      nextIndex += 1
+      if (current >= items.length) {
+        break
+      }
+      results[current] = await worker(items[current], current)
+    }
+  })
+  await Promise.all(runners)
+  return results
+}
+
+function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefined) {
+  if (!recordHasCarDetails(record)) {
+    return null
+  }
+  /** @type {{ importKey: string, carNumber: string, carModel: string, carYear: string, renewalDate: string, carType: string, memo: string, isPrimary: string, sourceBasicRowIndex?: number }} */
+  const car = {
+    importKey,
+    carNumber: record.carNumber ?? '',
+    carModel: record.carModel ?? '',
+    carYear: record.carYear ?? '',
+    renewalDate: record.renewalDate ?? '',
+    carType: record.carType ?? '',
+    memo: '',
+    isPrimary: '',
+  }
+  if (Number.isInteger(sourceBasicRowIndex) && sourceBasicRowIndex >= 0) {
+    car.sourceBasicRowIndex = sourceBasicRowIndex
+  }
+  return car
+}
+
+function clearCarFields(record) {
+  for (const key of CAR_FIELD_KEYS) {
+    record[key] = ''
+  }
+}
+
+function sameIdentityForMerge(a, b) {
+  const keyA = cellToString(a.importKey).trim()
+  const keyB = cellToString(b.importKey).trim()
+  if (keyA && keyB && keyA === keyB) {
+    return true
+  }
+  const nameA = cellToString(a.name).trim()
+  const nameB = cellToString(b.name).trim()
+  if (!nameA || nameA !== nameB) {
+    return false
+  }
+  const phoneA = normalizePhoneValue(a.phone)
+  const phoneB = normalizePhoneValue(b.phone)
+  if (phoneA && phoneB && phoneA !== phoneB) {
+    return false
+  }
+  const ssnA = digitsOnly(a.ssn)
+  const ssnB = digitsOnly(b.ssn)
+  const ssnFullA = ssnA.length >= 13
+  const ssnFullB = ssnB.length >= 13
+  if (ssnFullA && ssnFullB && ssnA !== ssnB) {
+    return false
+  }
+  if (keyA && keyB) {
+    return false
+  }
+  if (phoneA && phoneB && phoneA === phoneB) {
+    return true
+  }
+  if (ssnFullA && ssnFullB && ssnA === ssnB) {
+    return true
+  }
+  if ((phoneA && !phoneB) || (!phoneA && phoneB)) {
+    return true
+  }
+  if ((ssnFullA && !ssnFullB) || (!ssnFullA && ssnFullB)) {
+    return true
+  }
+  return false
+}
+
+function nonCarFieldsCompatible(prev, following) {
+  for (const key of CUSTOMER_EXCEL_STANDARD_KEYS) {
+    if (CAR_FIELD_KEYS.has(key)) {
+      continue
+    }
+    const va = cellToString(prev[key]).trim()
+    const vb = cellToString(following[key]).trim()
+    if (!vb) {
+      continue
+    }
+    if (va !== vb) {
+      return false
+    }
+  }
+  return true
+}
+
+function carFieldsDiffer(a, b) {
+  for (const key of CAR_FIELD_KEYS) {
+    if (cellToString(a[key]).trim() !== cellToString(b[key]).trim()) {
+      return true
+    }
+  }
+  return false
+}
+
+function canMergeVehicleSplitRow(prev, following) {
+  if (!recordHasCarDetails(following)) {
+    return false
+  }
+  if (!sameIdentityForMerge(prev, following)) {
+    return false
+  }
+  if (!nonCarFieldsCompatible(prev, following)) {
+    return false
+  }
+  return carFieldsDiffer(prev, following)
+}
+
+/**
+ * Merge consecutive unstructured rows that are the same person split only for multiple vehicles.
+ * @param {Record<string, string>[]} basicRows
+ */
+export function mergeUnstructuredVehicleSplitRows(basicRows) {
+  const merged = []
+  const cars = []
+  for (const row of basicRows) {
+    const prev = merged[merged.length - 1]
+    if (prev && canMergeVehicleSplitRow(prev, row)) {
+      const importKey = cellToString(prev.importKey).trim()
+      const basicIdx = merged.length - 1
+      const car = carRowFromRecord(row, importKey, basicIdx)
+      if (car) {
+        cars.push(car)
+      }
+      continue
+    }
+    const base = { ...row }
+    merged.push(base)
+    const basicIdx = merged.length - 1
+    const importKey = cellToString(base.importKey).trim()
+    const primaryCar = carRowFromRecord(base, importKey, basicIdx)
+    if (primaryCar) {
+      cars.push(primaryCar)
+      clearCarFields(base)
+    }
+  }
+  return { basicRows: merged, cars }
+}
+
+/**
  * @param {unknown[][]} matrix
  */
-export async function extractUnstructuredSheet(matrix, callOpenAi) {
+export async function extractUnstructuredSheet(matrix, callOpenAi, options = {}) {
   const dataRows = matrix.filter((row) => Array.isArray(row) && row.some((c) => !isEmptyPlaceholder(c)))
+  const maxRows = options.maxRows ?? UNSTRUCTURED_MAX_SOURCE_ROWS
+  const timeBudgetMs = options.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
+  const concurrency = options.concurrency ?? UNSTRUCTURED_BATCH_CONCURRENCY
+
+  if (dataRows.length > maxRows) {
+    throw Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
+      code: 'UNSTRUCTURED_ROW_LIMIT',
+      status: 400,
+      message: `비정형 시트는 최대 ${maxRows.toLocaleString('ko-KR')}행까지 AI 변환할 수 있습니다. 파일을 나누어 업로드해 주세요.`,
+    })
+  }
+
+  const batches = []
+  for (let i = 0; i < dataRows.length; i += UNSTRUCTURED_BATCH_SIZE) {
+    batches.push(dataRows.slice(i, i + UNSTRUCTURED_BATCH_SIZE))
+  }
+
+  const started = Date.now()
+  const batchResults = await mapBatchesWithConcurrency(batches, concurrency, async (batch) => {
+    if (Date.now() - started > timeBudgetMs) {
+      throw Object.assign(new Error('UNSTRUCTURED_TIME_LIMIT'), {
+        code: 'UNSTRUCTURED_TIME_LIMIT',
+        status: 400,
+        message:
+          '비정형 시트 AI 변환 시간이 한도를 초과했습니다. 행 수를 줄이거나 파일을 나누어 업로드해 주세요.',
+      })
+    }
+    return extractUnstructuredBatch(batch, callOpenAi)
+  })
+
   const basicRows = []
   const warnings = []
-  for (let i = 0; i < dataRows.length; i += BATCH_SIZE) {
-    const batch = dataRows.slice(i, i + BATCH_SIZE)
-    const result = await extractUnstructuredBatch(batch, callOpenAi)
+  for (const result of batchResults) {
     basicRows.push(...result.rows)
     warnings.push(...result.warnings)
   }
