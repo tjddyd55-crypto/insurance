@@ -29,6 +29,10 @@ import { CustomerSmsOptOutReadBadge } from '../CustomerSmsOptOutReadBadge'
 import { DetailReadFieldRow } from '../DetailReadFieldRow'
 import { CustomerBasicCoreEditFields } from './CustomerBasicCoreEditFields'
 import { CustomerCustomFieldsQuickInlineSection } from './CustomerCustomFieldsQuickInlineSection'
+import {
+  customerFormEditSurfaceClass,
+  type CustomerFormEditSurfaceVariant,
+} from '../customerFormEditSurface'
 
 export type CustomerBasicInfoInsuranceDisplay = {
   ageText: string
@@ -43,6 +47,7 @@ export type CustomerBasicInfoSectionProps = {
   fetchCarsEnabled: boolean
   onCustomerUpdated?: (customer: CustomerRecord) => void
   onEditingChange?: (editing: boolean) => void
+  surfaceVariant?: CustomerFormEditSurfaceVariant
 }
 
 export function CustomerBasicInfoSection({
@@ -52,6 +57,7 @@ export function CustomerBasicInfoSection({
   fetchCarsEnabled,
   onCustomerUpdated,
   onEditingChange,
+  surfaceVariant = 'pc',
 }: CustomerBasicInfoSectionProps) {
   const { confirm, confirmDialog } = useConfirmDialog()
   const [isEditing, setIsEditing] = useState(false)
@@ -155,7 +161,9 @@ export function CustomerBasicInfoSection({
 
   if (isEditing) {
     return (
-      <div className="customer-detail-read__field-list customer-detail-read__field-list--editing">
+      <div
+        className={`customer-detail-read__field-list customer-detail-read__field-list--editing ${customerFormEditSurfaceClass(surfaceVariant)}`}
+      >
         {formError ? (
           <p className="customer-relations-strip__status customer-relations-strip__status--error" role="alert">
             {formError}
@@ -169,6 +177,7 @@ export function CustomerBasicInfoSection({
           onAddressChange={handleAddressChange}
           disabled={saving}
           inline
+          surfaceVariant={surfaceVariant}
         />
         <div className="customer-detail-read__inline-edit-actions">
           <FormButton
@@ -265,6 +274,7 @@ export function CustomerBasicInfoSection({
         customer={customer}
         token={token}
         enabled={fetchCarsEnabled}
+        surfaceVariant={surfaceVariant}
       />
       {canMutate ? (
         <div className="customer-detail-read__section-edit-action">
