@@ -71,15 +71,16 @@ const SELECT_REQUEST = `
   JOIN insurance_companies c ON c.id = r.insurance_company_id
 `
 
-function scopedWhere(scope, gaId, extraClause = '', extraParams = []) {
+function scopedWhere(scope, gaId, extraClause = '', extraParams = [], { deleted = 'active' } = {}) {
   const params = [...scope.params, ...extraParams, gaId]
   const gaPh = `$${scope.params.length + extraParams.length + 1}`
   const scopeSql = scope.clause
-  const notDeleted = 'r.deleted_at IS NULL'
+  const deletedSql =
+    deleted === 'soft' ? 'r.deleted_at IS NOT NULL' : deleted === 'any' ? '(TRUE)' : 'r.deleted_at IS NULL'
   if (extraClause) {
-    return { sql: `r.ga_id = ${gaPh} AND ${notDeleted} AND (${scopeSql}) AND (${extraClause})`, params }
+    return { sql: `r.ga_id = ${gaPh} AND ${deletedSql} AND (${scopeSql}) AND (${extraClause})`, params }
   }
-  return { sql: `r.ga_id = ${gaPh} AND ${notDeleted} AND (${scopeSql})`, params }
+  return { sql: `r.ga_id = ${gaPh} AND ${deletedSql} AND (${scopeSql})`, params }
 }
 
 export function isClaimRequestStatus(value) {
@@ -288,6 +289,18 @@ export async function listByCaseId(pool, gaId, caseId, scope) {
   const { sql, params } = scopedWhere(scope, gaId, `r.case_id = ${casePh}`, [caseId])
   const { rows } = await pool.query(
     `${SELECT_REQUEST} WHERE ${sql} ORDER BY r.insurance_company_id ASC, r.id ASC`,
+    params,
+  )
+  return rows.map(rowToDto)
+}
+
+/** 재청구 서명 복사: 보험회사 해제(soft delete)된 요청에서 서명 메타·이미지를 읽을 때 사용 */
+export async function listSoftDeletedRequestsByCaseId(pool, gaId, caseId, scope) {
+  const p = scope.params.length
+  const casePh = `$${p + 1}`
+  const { sql, params } = scopedWhere(scope, gaId, `r.case_id = ${casePh}`, [caseId], { deleted: 'soft' })
+  const { rows } = await pool.query(
+    `${SELECT_REQUEST} WHERE ${sql} ORDER BY r.updated_at DESC, r.id DESC`,
     params,
   )
   return rows.map(rowToDto)

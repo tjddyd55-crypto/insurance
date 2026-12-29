@@ -4,8 +4,10 @@ import {
   createDraft,
   duplicateAsDraft,
   isClaimRequestStatus,
+  listSoftDeletedRequestsByCaseId,
   updateDraft,
 } from './repository/insuranceClaimRequestRepo.js'
+import { buildClaimRequestScopeWhere } from './claimRequestAccessScope.js'
 
 const OPEN_SCOPE = { clause: '(TRUE)', params: [] }
 
@@ -92,4 +94,22 @@ test('claim request status allowlist includes lifecycle values', () => {
   assert.equal(isClaimRequestStatus('ready'), true)
   assert.equal(isClaimRequestStatus('fax_sent'), true)
   assert.equal(isClaimRequestStatus('unknown'), false)
+})
+
+test('listSoftDeletedRequestsByCaseId uses NOT NULL deleted filter without conflicting IS NULL', async () => {
+  const scope = buildClaimRequestScopeWhere({
+    user: { id: 'user-1', gaId: 9, customerAccess: 'own' },
+  })
+  let capturedSql = ''
+  const pool = {
+    query: async (sql) => {
+      capturedSql = sql
+      return { rows: [] }
+    },
+  }
+  await listSoftDeletedRequestsByCaseId(pool, 9, 42, scope)
+  assert.match(capturedSql, /r\.deleted_at IS NOT NULL/)
+  assert.doesNotMatch(capturedSql, /r\.deleted_at IS NULL/)
+  assert.match(capturedSql, /r\.case_id = \$3/)
+  assert.match(capturedSql, /r\.customer_id IS NOT NULL/)
 })

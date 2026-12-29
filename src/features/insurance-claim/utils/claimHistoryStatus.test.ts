@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CLAIM_HISTORY_STATE_LABELS,
   claimHistoryAction,
+  claimHistoryCanReclaim,
   claimHistoryHasFinalPdf,
   claimHistoryPrimaryHref,
   claimHistoryStateBadgeClass,
@@ -114,6 +115,14 @@ describe('claimHistoryPrimaryHref', () => {
     expect(claimHistoryPrimaryHref('detail', { id: 99, caseId: null })).toBe(
       '/insurance-claim/requests/99',
     )
+  })
+})
+
+describe('claimHistoryCanReclaim', () => {
+  it('작성중이 아니면 재청구 가능', () => {
+    expect(claimHistoryCanReclaim('writing')).toBe(false)
+    expect(claimHistoryCanReclaim('written')).toBe(true)
+    expect(claimHistoryCanReclaim('fax_sent')).toBe(true)
   })
 })
 

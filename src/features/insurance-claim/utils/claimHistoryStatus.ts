@@ -118,6 +118,10 @@ export function claimHistoryStateBadgeClass(state: ClaimHistoryState): string {
   return 'insurance-claim-history__badge'
 }
 
+export function claimHistoryCanReclaim(state: ClaimHistoryState): boolean {
+  return state !== 'writing'
+}
+
 export function claimHistoryPrimaryHref(
   target: 'edit' | 'detail',
   row: { id: number; caseId?: number | null },

@@ -24,6 +24,7 @@ import { getClaimDocumentObject } from './storage/claimDocumentStorage.js'
 import {
   assertPngSignatureBytes,
   assertSignatureStorageKeyForRequest,
+  loadSignaturePngForRequest,
 } from './claimSignatureUtils.js'
 import {
   signatureDataKeyForRole,
@@ -214,7 +215,9 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
 
         if (!caseRow.editable) return res.status(409).json({ message: '제출 또는 확정된 청구 건은 변경할 수 없습니다.' })
         const signatureData = { ...(request.signatureData ?? {}) }
-        delete signatureData[signatureDataKeyForRole(role)]
+        signatureData[signatureDataKeyForRole(role)] = {
+          signatureClearedAt: new Date().toISOString(),
+        }
         const effective = resolveEffectiveRequestData(caseRow.commonData ?? {}, request.companyOverrides ?? {})
         const documentIds = await documentIdsForCompany(pool, request.insuranceCompanyId)
         const contentHash = computeSignedContentHash(effective, request.insuranceCompanyId, documentIds)
@@ -229,6 +232,44 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         res.json({ request: updated })
       } catch (error) {
         if (error?.code === 'CLAIM_REQUEST_LOCKED') return res.status(409).json({ message: error.message })
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/signatures/image',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const role = String(req.query?.role ?? '').trim()
+        if (!CLAIM_SIGNER_ROLE_LABELS[role]) {
+          return res.status(400).json({ message: '서명 역할이 올바르지 않습니다.' })
+        }
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+
+        const dataKey = signatureDataKeyForRole(role)
+        const original = request.signatureData?.[dataKey]
+        if (!original) return res.status(404).json({ message: '저장된 서명이 없습니다.' })
+
+        const png = await loadSignaturePngForRequest({
+          original,
+          request,
+          getObject: getClaimRequestAttachmentObject,
+          extraUserIds: [resolveClaimStorageUserId(req, request)],
+        })
+        const validated = assertPngSignatureBytes(png)
+        if (!validated.ok) return res.status(404).json({ message: '저장된 서명을 불러올 수 없습니다.' })
+        res.setHeader('Content-Type', 'image/png')
+        res.setHeader('X-Content-Type-Options', 'nosniff')
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.send(png)
+      } catch (error) {
         handleDbError(error, req, res)
       }
     },

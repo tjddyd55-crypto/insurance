@@ -37,6 +37,49 @@ export function assertSignatureStorageKeyForRequest(storageKey, userId, claimReq
 }
 
 /**
+ * @param {object|null|undefined} request
+ * @param {object|null|undefined} meta
+ * @param {(string|number|null|undefined)[]} extraUserIds
+ */
+export function signatureStorageUserCandidates(request, meta, extraUserIds = []) {
+  const candidates = new Set()
+  const push = (value) => {
+    const normalized = String(value ?? '').trim()
+    if (normalized) candidates.add(normalized)
+  }
+  push(request?.createdBy)
+  push(meta?.signedBy)
+  push(meta?.storageOwnerId)
+  for (const value of extraUserIds) push(value)
+  return [...candidates]
+}
+
+/**
+ * @param {{ original: object, request: object, getObject: (key: string) => Promise<Buffer>, extraUserIds?: (string|number|null|undefined)[] }} params
+ */
+export async function loadSignaturePngForRequest({ original, request, getObject, extraUserIds = [] }) {
+  if (!original) return null
+  const inline = String(original.inlinePngBase64 ?? '').trim()
+  if (inline) {
+    const png = Buffer.from(inline, 'base64')
+    if (assertPngSignatureBytes(png).ok) return png
+  }
+  const sourceKey = String(original.storageKey ?? '').trim()
+  if (!sourceKey) return null
+  for (const userId of signatureStorageUserCandidates(request, original, extraUserIds)) {
+    if (!assertSignatureStorageKeyForRequest(sourceKey, userId, request.id).ok) continue
+    try {
+      const png = await getObject(sourceKey)
+      if (assertPngSignatureBytes(png).ok) return png
+    } catch (error) {
+      if (['NoSuchKey', 'NotFound'].includes(error?.name) || error?.$metadata?.httpStatusCode === 404) continue
+      throw error
+    }
+  }
+  return null
+}
+
+/**
  * @param {string} name
  */
 export function maskKoreanPersonName(name) {

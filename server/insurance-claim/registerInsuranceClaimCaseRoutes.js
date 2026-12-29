@@ -11,6 +11,7 @@ import {
   findDuplicateAttachment,
   mapLegacyRequestToAttachments,
   mapLegacyRequestToCommonData,
+  resolveEffectiveRequestData,
   validateCaseAttachmentsPatch,
 } from './claimCaseService.js'
 import {
@@ -47,7 +48,7 @@ import { assertCustomerRowAccessibleByVisibility } from '../lib/customerRowVisib
 import { readInsuranceClaimDownloadBuffer } from './readInsuranceClaimDownloadBuffer.js'
 import { buildContentDisposition } from '../lib/claimRequestFileBundle.js'
 import { safeQuery } from '../utils/dbSafeQuery.js'
-import { copyReclaimSignatures } from './copyReclaimSignatures.js'
+import { copyReclaimSignatures, syncReclaimCaseSignatures } from './copyReclaimSignatures.js'
 import { enrichCaseRequestsWithPdfStale } from './claimPdfStale.js'
 
 const MAX_ATTACH = 25 * 1024 * 1024
@@ -303,7 +304,18 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         patch.attachments = req.body.attachments
       }
       const updated = await updateCaseDraft(pool, req.insuranceClaimGaId, caseId, patch, parseCaseScope(req), current)
-      res.json({ case: await enrichCaseRequestsWithPdfStale(pool, updated) })
+      if (updated.entryType === 'reclaim' && patch.commonData !== undefined) {
+        const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
+        await syncReclaimCaseSignatures(
+          pool,
+          updated,
+          buildClaimRequestScopeWhere(req),
+          jwtSecret,
+          parseCaseScope(req),
+        )
+      }
+      const full = await getCaseScoped(pool, req, caseId)
+      res.json({ case: await enrichCaseRequestsWithPdfStale(pool, full ?? updated) })
     } catch (error) {
       if (error?.code === 'CLAIM_CASE_LOCKED') return res.status(409).json({ message: error.message })
       handleDbError(error, req, res)
@@ -442,7 +454,11 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       if (toRemove.length > 0) {
         await softDeleteDraftRequestsForCompanies(pool, req.insuranceClaimGaId, caseId, toRemove, scope)
       }
-      const full = await getCaseScoped(pool, req, caseId)
+      let full = await getCaseScoped(pool, req, caseId)
+      if (full?.entryType === 'reclaim') {
+        await syncReclaimCaseSignatures(pool, full, scope, jwtSecret, parseCaseScope(req))
+        full = await getCaseScoped(pool, req, caseId)
+      }
       res.json({ case: full })
     } catch (error) {
       handleDbError(error, req, res)
@@ -473,7 +489,11 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         overrides.companySpecificFields = req.body.companySpecificFields
       }
       const updated = await updateRequestOverrides(pool, req.insuranceClaimGaId, requestId, overrides, scope)
-      const full = await getCaseScoped(pool, req, caseId)
+      let full = await getCaseScoped(pool, req, caseId)
+      if (full?.entryType === 'reclaim') {
+        await syncReclaimCaseSignatures(pool, full, scope, jwtSecret, parseCaseScope(req))
+        full = await getCaseScoped(pool, req, caseId)
+      }
       res.json({ case: full, request: updated })
     } catch (error) {
       if (error?.code === 'CLAIM_REQUEST_LOCKED') return res.status(409).json({ message: error.message })
@@ -510,7 +530,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const previousCompanyIds = prevRequests.map(r => r.insuranceCompanyId)
       const scope = buildClaimRequestScopeWhere(req)
       for (const sourceRequest of prevRequests) {
-        if (!['generated', 'downloaded'].includes(sourceRequest.status)) continue
+        if (!sourceRequest.insuranceCompanyId) continue
         const { ready } = await assessCompanyClaimReadiness(pool, sourceRequest.insuranceCompanyId)
         if (!ready) continue
         const targetRequest = await createCaseLinkedDraft(pool, {
@@ -569,6 +589,35 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         buildKey: (fileName) => buildInsuranceClaimCaseAttachmentKey({ userId: storageUserId, caseId: created.id, fileName }),
       })
       await setCaseAttachments(pool, req.insuranceClaimGaId, created.id, finalAttachments, parseCaseScope(req))
+      if (legacy.insuranceCompanyId) {
+        const { ready } = await assessCompanyClaimReadiness(pool, legacy.insuranceCompanyId)
+        if (ready) {
+          const effective = resolveEffectiveRequestData(commonData, legacy.companyOverrides ?? {})
+          const targetRequest = await createCaseLinkedDraft(pool, {
+            gaId: req.insuranceClaimGaId,
+            customerId: created.customerId,
+            insuranceCompanyId: legacy.insuranceCompanyId,
+            caseId: created.id,
+            insuredSnapshot: effective.insuredSnapshot,
+            claimData: effective.claimData,
+            paymentData: effective.paymentData,
+            companyOverrides: legacy.companyOverrides ?? {},
+            createdBy: userId,
+          })
+          const legacyCaseRow = { ...created, commonData }
+          const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
+          const scope = buildClaimRequestScopeWhere(req)
+          await copyReclaimSignatures({
+            pool,
+            sourceCase: legacyCaseRow,
+            sourceRequest: legacy,
+            targetCase: created,
+            targetRequest,
+            scope,
+            jwtSecret,
+          })
+        }
+      }
       const full = await getCaseById(pool, req.insuranceClaimGaId, created.id, parseCaseScope(req))
       res.status(201).json({ case: full, previousCompanyIds: [legacy.insuranceCompanyId] })
     } catch (error) {

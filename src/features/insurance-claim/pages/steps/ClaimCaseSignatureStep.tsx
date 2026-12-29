@@ -1,9 +1,10 @@
 import { copyTextToClipboard } from '../../../../lib/clipboard'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { FormButton } from '../../../../components/form'
+import { FormButton, FormInput } from '../../../../components/form'
 import { SignaturePad, type SignaturePadHandle } from '../../../consent/components/SignaturePad'
 import {
   createClaimCaseSignLink,
+  fetchClaimCaseSignatureImageBlob,
   getClaimCaseSignatureStatus,
   postClaimCaseInPersonSignature,
   type ClaimCaseCommonData,
@@ -90,6 +91,7 @@ export default forwardRef<
   const [error, setError] = useState('')
   const [links, setLinks] = useState<Record<string, string>>({})
   const [requesting, setRequesting] = useState(false)
+  const [restoredUrls, setRestoredUrls] = useState<Record<string, string>>({})
   const requestKey = (caseRecord.requests ?? []).map((request) => request.id).join(',')
   const refresh = useCallback(async () => {
     if (caseId == null) {
@@ -130,6 +132,53 @@ export default forwardRef<
     return () => clearInterval(timer)
   }, [hasLinks, refresh])
 
+  useEffect(() => {
+    return () => {
+      for (const url of Object.values(restoredUrls)) {
+        URL.revokeObjectURL(url)
+      }
+    }
+  }, [restoredUrls])
+
+  useEffect(() => {
+    if (caseId == null || loading) {
+      return
+    }
+    let cancelled = false
+    const loadRestored = async () => {
+      const nextUrls: Record<string, string> = {}
+      const seen = new Set<string>()
+      for (const row of rows) {
+        if (!row.documentsReady || !row.documentRevision) continue
+        for (const signer of row.requiredSigners) {
+          if (signer.state !== 'signed' || !signer.personKey) continue
+          const padKey = claimSignerPadKey(signer.role, signer.personName ?? '')
+          if (rewrites[padKey] || seen.has(padKey)) continue
+          seen.add(padKey)
+          try {
+            const blob = await fetchClaimCaseSignatureImageBlob(token, caseId, row.requestId, signer.role)
+            if (cancelled) return
+            nextUrls[padKey] = URL.createObjectURL(blob)
+          } catch {
+            // 개별 서명만 누락될 수 있음 — 나머지는 계속 로드
+          }
+        }
+      }
+      if (cancelled) {
+        for (const url of Object.values(nextUrls)) URL.revokeObjectURL(url)
+        return
+      }
+      setRestoredUrls((prev) => {
+        for (const url of Object.values(prev)) URL.revokeObjectURL(url)
+        return nextUrls
+      })
+    }
+    void loadRestored()
+    return () => {
+      cancelled = true
+    }
+  }, [caseId, loading, rows, token, rewrites])
+
   const roles = [
     { role: 'insured', label: '피보험자', name: commonData.insured.name },
     ...(commonData.contractorMode === 'different'
@@ -141,7 +190,7 @@ export default forwardRef<
   ]
   const groups = new Map<string, Person>()
   for (const row of rows) {
-    if (!row.documentsReady || !row.documentRevision || row.locked) continue
+    if (!row.documentsReady || !row.documentRevision) continue
     for (const signer of row.requiredSigners) {
       if (!signer.personKey || !signer.personName || signer.missingSigner) continue
       if (
@@ -188,9 +237,9 @@ export default forwardRef<
             },
           ]
     }),
-    ...(!disabled
-      ? [...groups.values()].filter((person) => !['insured', 'contractor', 'beneficiary'].includes(person.role))
-      : []),
+    ...[...groups.values()].filter(
+      (person) => !['insured', 'contractor', 'beneficiary'].includes(person.role),
+    ),
   ]
 
   const pendingPeople = ordered.filter((person) => pending[signaturePadKey(person)])
@@ -205,13 +254,6 @@ export default forwardRef<
       const activeCaseId = caseIdOverride ?? caseId
       if (activeCaseId == null) {
         throw new Error('청구를 저장한 뒤 서명을 업로드할 수 있습니다.')
-      }
-      for (const [padKey, pad] of pads.current.entries()) {
-        if (!pad.isEmpty() && !pending[padKey]) {
-          throw new Error(
-            '서명이 반영되지 않았습니다. 서명란을 다시 터치한 뒤 저장해 주세요.',
-          )
-        }
       }
       if (!pendingPeople.length) {
         return
@@ -232,7 +274,18 @@ export default forwardRef<
         if (!pad) {
           throw new Error('서명 입력란을 찾지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.')
         }
+        if (
+          !pad.isEmpty() &&
+          !pending[padStableKey] &&
+          !restoredUrls[padStableKey] &&
+          !rewrites[padStableKey]
+        ) {
+          throw new Error('서명이 반영되지 않았습니다. 서명란을 다시 터치한 뒤 저장해 주세요.')
+        }
         if (pad.isEmpty()) continue
+        if (!pending[padStableKey] && restoredUrls[padStableKey] && !rewrites[padStableKey]) {
+          continue
+        }
 
         let personKey = person.key
         let targets = person.targets.filter((target) => rewrites[padStableKey] || target.state !== 'signed')
@@ -284,8 +337,8 @@ export default forwardRef<
             consentConfirmed: true,
           })
         }
-        pad.clear()
         updatePending(padKey, false)
+        pad.markSaved()
       }
       setRewrites({})
       await refresh()
@@ -382,6 +435,13 @@ export default forwardRef<
                 onClick={() => {
                   pads.current.get(padStableKey)?.clear()
                   updatePending(padStableKey, false)
+                  setRestoredUrls((prev) => {
+                    const url = prev[padStableKey]
+                    if (url) URL.revokeObjectURL(url)
+                    const next = { ...prev }
+                    delete next[padStableKey]
+                    return next
+                  })
                   setRewrites((previous) => ({ ...previous, [padStableKey]: true }))
                 }}
               >
@@ -390,7 +450,7 @@ export default forwardRef<
             </div>
             {links[padStableKey] ? (
               <div className="claim-signature-remote__url">
-                <input readOnly value={links[padStableKey]} aria-label="비대면 서명 링크" />
+                <FormInput readOnly value={links[padStableKey]} aria-label="비대면 서명 링크" />
                 <FormButton
                   htmlType="button"
                   size="sm"
@@ -417,12 +477,13 @@ export default forwardRef<
             ) : null}
             <div tabIndex={-1} id={`claim-pad-${padStableKey}`} aria-disabled={padBlocked}>
               <SignaturePad
-                key={padStableKey}
+                key={`${padStableKey}-${rewrites[padStableKey] ? 'rewrite' : 'view'}`}
                 ref={(pad) => {
                   if (pad) pads.current.set(padStableKey, pad)
                   else pads.current.delete(padStableKey)
                 }}
                 className="claim-signature-modal__pad"
+                restoredImageUrl={rewrites[padStableKey] ? null : restoredUrls[padStableKey] ?? null}
                 onDirtyChange={(value) => updatePending(padStableKey, value)}
               />
             </div>
