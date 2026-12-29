@@ -21,13 +21,19 @@ import {
 } from '../utils/customerExcelAiConvertApi'
 import './customer-excel-gpt-guide.css'
 import './customer-excel-ai-convert.css'
+import './customer-excel-import-panel.css'
 
 export type CustomerExcelImportPanelProps = {
   token: string
   onUploadsFinished: () => void | Promise<void>
+  variant?: 'pc' | 'mobile'
 }
 
-export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerExcelImportPanelProps) {
+export function CustomerExcelImportPanel({
+  token,
+  onUploadsFinished,
+  variant = 'pc',
+}: CustomerExcelImportPanelProps) {
   const { confirm, confirmDialog } = useConfirmDialog()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const aiFileInputRef = useRef<HTMLInputElement>(null)
@@ -130,11 +136,14 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
 
 
   return (
-    <div className="customers-excel-import-panel" aria-label="고객 엑셀 업로드">
+    <div
+      className={`customers-excel-import-panel customers-excel-import-panel--${variant}`}
+      aria-label="고객 엑셀 업로드"
+    >
       <div className="customers-excel-import-panel__toolbar">
         <FormButton
           htmlType="button"
-          variant="action"
+          variant="secondary"
           className="link-btn link-btn--compact"
           onClick={() => {
             downloadCustomerUploadSampleXlsx()
@@ -156,14 +165,15 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
         </span>
       </div>
 
-      <p className="customers-excel-import-panel__hint">
-        기존 고객 엑셀을 샘플 양식에 맞게 변환해야 한다면 GPT 활용법을 확인해 주세요.
-      </p>
-
-      <p className="customers-excel-import-panel__intro text-sm text-[var(--text-secondary)] mb-2">
-        이름은 필수이며, 연락처와 주민번호 중 하나만 있어도 업로드할 수 있습니다. 성별이 비어 있어도 주민번호가
-        있으면 자동으로 입력됩니다.
-      </p>
+      <div className="customers-excel-import-panel__copy">
+        <p className="customers-excel-import-panel__hint">
+          기존 고객 엑셀을 샘플 양식에 맞게 변환해야 한다면 GPT 활용법을 확인해 주세요.
+        </p>
+        <p className="customers-excel-import-panel__intro">
+          이름은 필수이며, 연락처와 주민번호 중 하나만 있어도 업로드할 수 있습니다. 성별이 비어 있어도 주민번호가
+          있으면 자동으로 입력됩니다.
+        </p>
+      </div>
 
       <div className="customers-excel-import-panel__row">
         {/* 미리보기 버튼 옆의 「파일 선택」이 트리거다. 드롭존은 이 한 줄을 밀어 낸다. */}
@@ -437,7 +447,7 @@ export function CustomerExcelImportPanel({ token, onUploadsFinished }: CustomerE
       />
       <CustomerExcelAiConvertPreviewModal
         open={aiPreviewOpen}
-        variant="pc"
+        variant={variant}
         result={aiConvertResult}
         busy={busy}
         usePortal
