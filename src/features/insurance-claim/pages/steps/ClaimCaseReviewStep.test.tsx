@@ -173,4 +173,35 @@ describe('ClaimCaseReviewStep (t964)', () => {
     expect(generateBtn?.disabled).toBe(true)
     act(() => root.unmount())
   })
+
+  it.each(['pc', 'mobile'] as const)(
+    'renders review feature nodes inside insurance-claim-page--%s ancestor',
+    (platform) => {
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const root = createRoot(container)
+      act(() => {
+        root.render(
+          <MemoryRouter>
+            <main className={`page insurance-claim-page insurance-claim-page--${platform}`}>
+              <ClaimCaseReviewStep
+                token="tok"
+                caseId={1}
+                caseRecord={minimalCase(true)}
+                onCaseUpdated={vi.fn()}
+                onGoInfo={vi.fn()}
+                onGoSignature={vi.fn()}
+                onGoAttachments={vi.fn()}
+              />
+            </main>
+          </MemoryRouter>,
+        )
+      })
+      const pageRoot = container.querySelector(`.insurance-claim-page--${platform}`)
+      expect(pageRoot).toBeTruthy()
+      expect(pageRoot?.querySelector('.claim-case-review__meta-chips')).toBeTruthy()
+      expect(pageRoot?.querySelector('.claim-case-review__doc-actions')).toBeTruthy()
+      act(() => root.unmount())
+    },
+  )
 })

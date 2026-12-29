@@ -1669,20 +1669,23 @@
   margin-top: 10px;
 }
 
-.claim-case-step--info .claim-case-info__subsection {
+.insurance-claim-page--pc :where(.claim-case-step--info) .claim-case-info__subsection,
+.insurance-claim-page--mobile :where(.claim-case-step--info) .claim-case-info__subsection {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--border-default);
 }
 
-.claim-case-step--info .claim-case-info__subsection-title {
+.insurance-claim-page--pc :where(.claim-case-step--info) .claim-case-info__subsection-title,
+.insurance-claim-page--mobile :where(.claim-case-step--info) .claim-case-info__subsection-title {
   margin: 0 0 8px;
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.claim-case-info__notify-channels {
+.insurance-claim-page--pc :where(.claim-case-step--info) .claim-case-info__notify-channels,
+.insurance-claim-page--mobile :where(.claim-case-step--info) .claim-case-info__notify-channels {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2479,12 +2482,18 @@ button.claim-attach-item__thumb-wrap {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
 }
 
-.claim-case-review__badge-row {
+.insurance-claim-page--pc :where(.claim-case-review__card-head),
+.insurance-claim-page--mobile :where(.claim-case-review__card-head) {
+  align-items: flex-start;
+}
+
+.insurance-claim-page--pc :where(.claim-case-review__badge-row),
+.insurance-claim-page--mobile :where(.claim-case-review__badge-row) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 8px;
@@ -2534,25 +2543,29 @@ button.claim-attach-item__thumb-wrap {
   min-height: 40px;
 }
 
-.claim-case-review__doc-actions:empty {
+.insurance-claim-page--pc :where(.claim-case-review__doc-actions:empty),
+.insurance-claim-page--mobile :where(.claim-case-review__doc-actions:empty) {
   display: none;
   margin: 0;
 }
 
-.claim-case-review__doc-summary {
+.insurance-claim-page--pc :where(.claim-case-review__doc-summary),
+.insurance-claim-page--mobile :where(.claim-case-review__doc-summary) {
   margin: 0 0 8px;
   font-size: 0.8125rem;
   color: var(--text-secondary, var(--claim-subtext));
 }
 
-.claim-case-review__meta-chips {
+.insurance-claim-page--pc :where(.claim-case-review__meta-chips),
+.insurance-claim-page--mobile :where(.claim-case-review__meta-chips) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 4px;
 }
 
-.claim-case-review__meta-chip {
+.insurance-claim-page--pc :where(.claim-case-review__meta-chip),
+.insurance-claim-page--mobile :where(.claim-case-review__meta-chip) {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
@@ -2564,7 +2577,8 @@ button.claim-attach-item__thumb-wrap {
   background: var(--bg-soft, var(--claim-soft));
 }
 
-.claim-case-review__fax-status {
+.insurance-claim-page--pc :where(.claim-case-review__fax-status),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-status) {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2580,22 +2594,27 @@ button.claim-attach-item__thumb-wrap {
   background: var(--bg-base, var(--claim-bg));
 }
 
-.claim-case-review__fax-status-label {
+.insurance-claim-page--pc :where(.claim-case-review__fax-status-label),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-status-label) {
   color: var(--text-primary, var(--claim-text));
   font-weight: 700;
 }
 
-.claim-case-review__fax-status-value {
+.insurance-claim-page--pc :where(.claim-case-review__fax-status-value),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-status-value) {
   color: var(--text-primary, var(--claim-text));
 }
 
-.claim-case-review__fax-status-reason,
-.claim-case-review__fax-status-retry {
+.insurance-claim-page--pc :where(.claim-case-review__fax-status-reason),
+.insurance-claim-page--pc :where(.claim-case-review__fax-status-retry),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-status-reason),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-status-retry) {
   font-weight: 500;
   color: var(--hint-text, var(--text-secondary));
 }
 
-.claim-case-review__fax-status-mock {
+.insurance-claim-page--pc :where(.claim-case-review__fax-status-mock),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-status-mock) {
   padding: 1px 6px;
   border-radius: 4px;
   font-size: 0.6875rem;
@@ -2604,19 +2623,22 @@ button.claim-attach-item__thumb-wrap {
   background: var(--hint-bg, var(--claim-soft));
 }
 
-.claim-case-review__fax-send-btn {
+.insurance-claim-page--pc :where(.claim-case-review__fax-send-btn),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-send-btn) {
   border-color: var(--btn-primary-bg, #2563eb);
   color: var(--btn-primary-bg, #2563eb);
 }
 
-.claim-case-review__fax-footer {
+.insurance-claim-page--pc :where(.claim-case-review__fax-footer),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-footer) {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 4px;
 }
 
-.claim-case-review__fax-history {
+.insurance-claim-page--pc :where(.claim-case-review__fax-history),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-history) {
   margin: 0;
   padding: 12px 14px;
   border: 1px solid var(--border-default, var(--claim-border));
@@ -2624,7 +2646,8 @@ button.claim-attach-item__thumb-wrap {
   background: var(--bg-soft, var(--claim-soft));
 }
 
-.claim-case-review__fax-history-row {
+.insurance-claim-page--pc :where(.claim-case-review__fax-history-row),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-history-row) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -2633,12 +2656,14 @@ button.claim-attach-item__thumb-wrap {
   border-bottom: 1px solid var(--border-default, var(--claim-border));
 }
 
-.claim-case-review__fax-history-row:last-child {
+.insurance-claim-page--pc :where(.claim-case-review__fax-history-row:last-child),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-history-row:last-child) {
   border-bottom: none;
   padding-bottom: 0;
 }
 
-.claim-case-review__fax-history-line {
+.insurance-claim-page--pc :where(.claim-case-review__fax-history-line),
+.insurance-claim-page--mobile :where(.claim-case-review__fax-history-line) {
   flex: 1 1 200px;
   margin: 0;
   font-size: 0.8125rem;
