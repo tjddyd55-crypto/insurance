@@ -1,3 +1,21 @@
+export type PcTopNavigationOverflowLayoutInput = {
+  /** `.pc-top-navigation__bar` client width */
+  barWidth: number
+  /** Natural content width of `.pc-top-navigation__actions` (not flex-grown layout width) */
+  actionsIntrinsicWidth: number
+  /** flex `gap` on the bar between major bar children (px) */
+  barGap: number
+  /** Measured width of each top-level group button, in order */
+  groupWidths: readonly number[]
+  /** flex `gap` inside `.pc-top-navigation__groups` (px) */
+  groupsGap: number
+  /** Natural width of the "더보기" button (px) */
+  moreButtonWidth: number
+  /** Last committed visible leading group count (for hysteresis) */
+  previousVisibleCount: number
+  hysteresisPx?: number
+}
+
 export type PcTopNavigationCompactOverflowInput = {
   /** `.pc-top-navigation__bar` client width */
   barWidth: number
@@ -11,6 +29,108 @@ export type PcTopNavigationCompactOverflowInput = {
   hysteresisPx?: number
   /** When false, real layout overflow on the groups row (non-compact only). */
   groupsVisualOverflow?: boolean
+}
+
+export function measureElementHorizontalIntrinsicWidth(element: HTMLElement): number {
+  const rect = element.getBoundingClientRect()
+  return Math.max(element.scrollWidth, element.offsetWidth, rect.width)
+}
+
+export function totalWidthForVisiblePcTopNavigationGroups(input: {
+  groupWidths: readonly number[]
+  groupsGap: number
+  moreButtonWidth: number
+  visibleCount: number
+}): number {
+  const totalGroups = input.groupWidths.length
+  const visible = Math.max(0, Math.min(input.visibleCount, totalGroups))
+  if (totalGroups === 0) {
+    return 0
+  }
+  if (visible === 0) {
+    return input.moreButtonWidth
+  }
+
+  let sum = 0
+  for (let index = 0; index < visible; index += 1) {
+    sum += input.groupWidths[index] ?? 0
+  }
+  sum += (visible - 1) * input.groupsGap
+
+  if (visible < totalGroups) {
+    sum += input.groupsGap + input.moreButtonWidth
+  }
+
+  return sum
+}
+
+/**
+ * How many leading menu groups fit in the bar without clipping, reserving "더보기" when needed.
+ */
+export function resolvePcTopNavigationVisibleGroupCount(
+  input: PcTopNavigationOverflowLayoutInput,
+): number {
+  const totalGroups = input.groupWidths.length
+  if (totalGroups === 0) {
+    return 0
+  }
+
+  const hysteresis = input.hysteresisPx ?? 2
+  const availableForGroups = Math.max(
+    0,
+    input.barWidth - input.actionsIntrinsicWidth - input.barGap,
+  )
+
+  const layoutSlice = {
+    groupWidths: input.groupWidths,
+    groupsGap: input.groupsGap,
+    moreButtonWidth: input.moreButtonWidth,
+  }
+
+  let ideal = totalGroups
+  for (let count = totalGroups; count >= 0; count -= 1) {
+    if (
+      totalWidthForVisiblePcTopNavigationGroups({ ...layoutSlice, visibleCount: count }) <=
+      availableForGroups
+    ) {
+      ideal = count
+      break
+    }
+  }
+
+  const previous = Math.max(0, Math.min(input.previousVisibleCount, totalGroups))
+  if (previous === ideal) {
+    return ideal
+  }
+
+  if (previous > ideal) {
+    if (
+      totalWidthForVisiblePcTopNavigationGroups({ ...layoutSlice, visibleCount: previous }) <=
+      availableForGroups + hysteresis
+    ) {
+      return previous
+    }
+    return ideal
+  }
+
+  if (
+    totalWidthForVisiblePcTopNavigationGroups({
+      ...layoutSlice,
+      visibleCount: previous + 1,
+    }) >
+    availableForGroups - hysteresis
+  ) {
+    return previous
+  }
+
+  return ideal
+}
+
+export function hasPcTopNavigationMenuOverflow(
+  visibleCount: number,
+  totalGroups: number,
+): boolean {
+  return visibleCount < totalGroups
 }
 
 function parseFlexGapPx(container: HTMLElement): number {
@@ -198,4 +318,66 @@ export function resolvePcTopNavigationCompactMode(
   }
 
   return input.groupsScrollWidth > availableForGroups + hysteresis
+}
+
+const DEFAULT_OVERFLOW_MENU_VIEWPORT_PADDING_PX = 8
+const OVERFLOW_MENU_BELOW_BUTTON_GAP_PX = 4
+const OVERFLOW_MENU_MIN_MAX_HEIGHT_PX = 120
+
+export type PcTopNavigationOverflowMenuPositionInput = {
+  /** Left edge of the "더보기" button (viewport coordinates) */
+  anchorLeft: number
+  /** Bottom edge of the "더보기" button (viewport coordinates) */
+  anchorBottom: number
+  /** Rendered width of `.pc-top-navigation__overflow-menu` */
+  menuWidth: number
+  viewportWidth: number
+  viewportHeight: number
+  viewportPadding?: number
+}
+
+/**
+ * Keeps the overflow dropdown within the viewport with symmetric horizontal padding.
+ * Anchors to the button's left when the menu fits; shifts left when it would overflow right.
+ */
+export function clampPcTopNavigationOverflowMenuLeft(input: {
+  anchorLeft: number
+  menuWidth: number
+  viewportWidth: number
+  viewportPadding?: number
+}): number {
+  const padding = input.viewportPadding ?? DEFAULT_OVERFLOW_MENU_VIEWPORT_PADDING_PX
+  const menuWidth = Math.max(0, input.menuWidth)
+  if (menuWidth <= 0) {
+    return input.anchorLeft
+  }
+
+  let left = input.anchorLeft
+  const rightEdge = left + menuWidth
+  const maxRight = input.viewportWidth - padding
+  if (rightEdge > maxRight) {
+    left = Math.max(padding, maxRight - menuWidth)
+  }
+  if (left < padding) {
+    left = padding
+  }
+  return left
+}
+
+export function resolvePcTopNavigationOverflowMenuPosition(
+  input: PcTopNavigationOverflowMenuPositionInput,
+): { top: number; left: number; maxHeight: number } {
+  const padding = input.viewportPadding ?? DEFAULT_OVERFLOW_MENU_VIEWPORT_PADDING_PX
+  const left = clampPcTopNavigationOverflowMenuLeft({
+    anchorLeft: input.anchorLeft,
+    menuWidth: input.menuWidth,
+    viewportWidth: input.viewportWidth,
+    viewportPadding: padding,
+  })
+  const top = input.anchorBottom + OVERFLOW_MENU_BELOW_BUTTON_GAP_PX
+  const maxHeight = Math.max(
+    OVERFLOW_MENU_MIN_MAX_HEIGHT_PX,
+    input.viewportHeight - top - padding,
+  )
+  return { top, left, maxHeight }
 }

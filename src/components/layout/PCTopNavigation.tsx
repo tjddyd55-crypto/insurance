@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { FormButton } from '../form'
 import { useAuth } from '../../features/auth/AuthProvider'
@@ -23,7 +23,11 @@ import { resolvePcMenuGroupBadgeLabels } from './pcMenuGroupBadge'
 import { useAiSecretary } from '../../features/ai-secretary/context/AiSecretaryContext'
 import { useAdvisorConsultationLeadNewCount } from '../../features/public-advisor/hooks/useAdvisorConsultationLeadNewCount'
 import { applyConsultationLeadMenuBadge } from '../../features/public-advisor/utils/applyConsultationLeadMenuBadge'
-import { usePcTopNavigationCompact } from './usePcTopNavigationCompact'
+import {
+  hasPcTopNavigationMenuOverflow,
+  resolvePcTopNavigationOverflowMenuPosition,
+} from './pcTopNavigationCompactOverflow'
+import { usePcTopNavigationOverflow } from './usePcTopNavigationOverflow'
 import './pc-top-navigation.css'
 
 type LinkEntry = Extract<GaTenantDashboardMenuEntry, { type: 'link' }>
@@ -38,6 +42,8 @@ type Props = {
   showNotification?: boolean
   onLogout?: () => void
 }
+
+const OVERFLOW_MENU_ID = 'pc-top-navigation-overflow-menu'
 
 function buildMenuGroups(entries: GaTenantDashboardMenuEntry[]): MenuGroup[] {
   const groups: MenuGroup[] = []
@@ -84,9 +90,14 @@ export default function PCTopNavigation({
   const [dynamicNewsletterBoards, setDynamicNewsletterBoards] = useState<DynamicNewsletterBoardMenuItem[]>([])
   const [hoveredGroupLabel, setHoveredGroupLabel] = useState<string | null>(null)
   const [pinnedGroupLabel, setPinnedGroupLabel] = useState<string | null>(null)
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [prevIsCompact, setPrevIsCompact] = useState(false)
-  const drawerNavRef = useRef<HTMLElement | null>(null)
+  const [overflowMenuOpen, setOverflowMenuOpen] = useState(false)
+  const [overflowMenuPosition, setOverflowMenuPosition] = useState<{
+    top: number
+    left: number
+    maxHeight: number
+  } | null>(null)
+  const moreMeasureRef = useRef<HTMLSpanElement | null>(null)
+  const overflowMenuRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -175,50 +186,135 @@ export default function PCTopNavigation({
   ])
 
   const groups = useMemo(() => buildMenuGroups(items), [items])
-  const compactMeasureKey = useMemo(
+  const overflowMeasureKey = useMemo(
     () => groups.map((group) => `${group.label}:${group.items.length}:${group.direct ? 1 : 0}`).join('|'),
     [groups],
   )
+  const closeOverflowMenuWithoutFocus = useCallback(() => {
+    setOverflowMenuOpen(false)
+    setOverflowMenuPosition(null)
+  }, [])
+
   const {
     barRef,
     groupsRef,
     actionsRef,
     navRef,
-    isCompact,
-    chromeBottomPx,
-  } = usePcTopNavigationCompact({ measureKey: compactMeasureKey })
+    visibleGroupCount,
+  } = usePcTopNavigationOverflow({
+    measureKey: overflowMeasureKey,
+    totalGroups: groups.length,
+    moreMeasureRef,
+    onVisibleGroupCountChange: () => {
+      closeOverflowMenuWithoutFocus()
+    },
+  })
+
+  const menuOverflow = hasPcTopNavigationMenuOverflow(visibleGroupCount, groups.length)
+  const overflowGroups = menuOverflow ? groups.slice(visibleGroupCount) : []
+  const showOverflowPanel = overflowMenuOpen && menuOverflow && overflowMenuPosition
 
   const closeSubMenus = useCallback(() => {
     setPinnedGroupLabel(null)
     setHoveredGroupLabel(null)
   }, [])
 
-  const closeDrawer = useCallback(() => {
-    setDrawerOpen(false)
-    requestAnimationFrame(() => {
-      navRef.current
-        ?.querySelector<HTMLButtonElement>('.pc-top-navigation__menu-btn')
-        ?.focus()
-    })
+  const closeOverflowMenu = useCallback((returnFocusToMore = true) => {
+    setOverflowMenuOpen(false)
+    setOverflowMenuPosition(null)
+    if (returnFocusToMore) {
+      requestAnimationFrame(() => {
+        navRef.current?.querySelector<HTMLButtonElement>('.pc-top-navigation__more')?.focus()
+      })
+    }
   }, [navRef])
+
+  const updateOverflowMenuPosition = useCallback(() => {
+    const button = navRef.current?.querySelector<HTMLElement>('.pc-top-navigation__more')
+    if (!button) {
+      return
+    }
+    const rect = button.getBoundingClientRect()
+    const menuWidth = overflowMenuRef.current?.getBoundingClientRect().width ?? 0
+    setOverflowMenuPosition(
+      resolvePcTopNavigationOverflowMenuPosition({
+        anchorLeft: rect.left,
+        anchorBottom: rect.bottom,
+        menuWidth,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      }),
+    )
+  }, [navRef])
+
+  useLayoutEffect(() => {
+    if (!overflowMenuOpen || !menuOverflow) {
+      return
+    }
+    // Measured width is only available after the menu mounts; re-clamp before paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM layout sync (see PersonalBinderOverflowMenu)
+    updateOverflowMenuPosition()
+  }, [
+    overflowMenuOpen,
+    menuOverflow,
+    updateOverflowMenuPosition,
+    visibleGroupCount,
+    overflowMeasureKey,
+    overflowGroups.length,
+  ])
+
+  useEffect(() => {
+    if (!overflowMenuOpen) {
+      return
+    }
+    const handleReposition = () => updateOverflowMenuPosition()
+    window.addEventListener('resize', handleReposition)
+    window.addEventListener('scroll', handleReposition, true)
+    return () => {
+      window.removeEventListener('resize', handleReposition)
+      window.removeEventListener('scroll', handleReposition, true)
+    }
+  }, [overflowMenuOpen, updateOverflowMenuPosition, visibleGroupCount, overflowMeasureKey])
 
   useEffect(() => {
     function handleDocumentMouseDown(event: MouseEvent) {
       const target = event.target as Node | null
-      if (!target || navRef.current?.contains(target)) {
+      if (!target) {
         return
       }
+
+      const moreButton = navRef.current?.querySelector('.pc-top-navigation__more')
+      const inOverflowUi =
+        overflowMenuRef.current?.contains(target) ||
+        (moreButton instanceof Node && moreButton.contains(target))
+
+      if (overflowMenuOpen && !inOverflowUi) {
+        closeOverflowMenu(false)
+      }
+
+      if (!navRef.current?.contains(target)) {
+        setPinnedGroupLabel(null)
+        return
+      }
+
+      if (overflowMenuRef.current?.contains(target)) {
+        return
+      }
+
       setPinnedGroupLabel(null)
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setPinnedGroupLabel(null)
-        setHoveredGroupLabel(null)
-        if (drawerOpen) {
-          closeDrawer()
-        }
+      if (event.key !== 'Escape') {
+        return
       }
+      if (overflowMenuOpen) {
+        event.stopPropagation()
+        closeOverflowMenu()
+        return
+      }
+      setPinnedGroupLabel(null)
+      setHoveredGroupLabel(null)
     }
 
     document.addEventListener('mousedown', handleDocumentMouseDown)
@@ -227,31 +323,7 @@ export default function PCTopNavigation({
       document.removeEventListener('mousedown', handleDocumentMouseDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [closeDrawer, drawerOpen, navRef])
-
-  if (isCompact !== prevIsCompact) {
-    setPrevIsCompact(isCompact)
-    if (!isCompact) {
-      setDrawerOpen(false)
-    }
-  }
-
-  const showDrawer = drawerOpen && isCompact
-
-  useEffect(() => {
-    if (!showDrawer) {
-      return
-    }
-    const frame = requestAnimationFrame(() => {
-      const firstFocusable = drawerNavRef.current?.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      )
-      firstFocusable?.focus()
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-    }
-  }, [showDrawer])
+  }, [closeOverflowMenu, overflowMenuOpen, navRef])
 
   const activeGroup = useMemo(() => {
     return groups.find((group) =>
@@ -264,6 +336,11 @@ export default function PCTopNavigation({
       ),
     )
   }, [groups, location.pathname, location.search])
+
+  const activeGroupIndex = activeGroup
+    ? groups.findIndex((group) => group.label === activeGroup.label)
+    : -1
+  const activeGroupInOverflow = activeGroupIndex >= visibleGroupCount
 
   const openGroupLabel = hoveredGroupLabel ?? pinnedGroupLabel
   const openGroup = openGroupLabel
@@ -280,92 +357,146 @@ export default function PCTopNavigation({
     }
     navigate(resolveEntitlementMenuNavigationPath(item, billingSummary))
     closeSubMenus()
-    closeDrawer()
+    closeOverflowMenu(false)
   }
 
-  const drawerTopStyle = { top: `${chromeBottomPx}px` } as const
-  const drawerMaxHeightStyle = { maxHeight: `calc(100dvh - ${chromeBottomPx}px)` } as const
+  const renderGroupButton = (group: MenuGroup, index: number) => {
+    const isOverflowHidden = menuOverflow && index >= visibleGroupCount
+    const isActive = activeGroup?.label === group.label
+    const isOpen = openGroupLabel === group.label
+    const isPinned = pinnedGroupLabel === group.label
+    const groupBadgeLabels = resolvePcMenuGroupBadgeLabels(group.items)
+    return (
+      <button
+        key={group.label}
+        type="button"
+        className={[
+          'pc-top-navigation__group',
+          isActive ? 'pc-top-navigation__group--active' : '',
+          isOpen ? 'pc-top-navigation__group--open' : '',
+          isPinned ? 'pc-top-navigation__group--pinned' : '',
+          isOverflowHidden ? 'pc-top-navigation__group--overflow-hidden' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        tabIndex={isOverflowHidden ? -1 : undefined}
+        aria-hidden={isOverflowHidden ? true : undefined}
+        aria-haspopup={!isOverflowHidden && !group.direct ? 'menu' : undefined}
+        aria-expanded={!isOverflowHidden && !group.direct ? isOpen : undefined}
+        aria-current={!isOverflowHidden && group.direct && isActive ? 'page' : undefined}
+        onMouseEnter={() => {
+          if (isOverflowHidden) {
+            return
+          }
+          if (group.direct) {
+            closeSubMenus()
+          } else {
+            setHoveredGroupLabel(group.label)
+          }
+        }}
+        onFocus={() => {
+          if (isOverflowHidden) {
+            return
+          }
+          if (group.direct) {
+            closeSubMenus()
+          } else {
+            setHoveredGroupLabel(group.label)
+          }
+        }}
+        onClick={(event) => {
+          if (isOverflowHidden) {
+            return
+          }
+          event.preventDefault()
+          event.stopPropagation()
+          if (group.direct) {
+            const item = group.items[0]
+            closeSubMenus()
+            if (item && !item.disabled && !item.preparing && item.path.trim() && item.path !== '#') {
+              navigate(resolveEntitlementMenuNavigationPath(item, billingSummary))
+            }
+            return
+          }
+          setPinnedGroupLabel((current) => (current === group.label ? null : group.label))
+          setHoveredGroupLabel(group.label)
+        }}
+      >
+        <span className="pc-top-navigation__group-label">{group.label}</span>
+        <PcMenuEntitlementBadges
+          labels={groupBadgeLabels}
+          className="pc-top-navigation__group-badges"
+        />
+      </button>
+    )
+  }
 
   return (
     <nav
       ref={navRef}
-      className={[
-        'pc-top-navigation',
-        'pc-top-navigation--dropdown',
-        isCompact ? 'pc-top-navigation--compact' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className="pc-top-navigation pc-top-navigation--dropdown"
       aria-label="PC 상단 주요 메뉴"
       onMouseLeave={() => setHoveredGroupLabel(null)}
     >
       <div className="pc-top-navigation__bar" ref={barRef}>
-        {isCompact ? (
-          <FormButton
-            htmlType="button"
-            variant="secondary"
-            className="pc-top-navigation__menu-btn"
-            aria-label={drawerOpen ? '메뉴 닫기' : '메뉴 열기'}
-            aria-expanded={showDrawer}
-            aria-controls="pc-top-navigation-drawer"
-            onClick={() => {
-              setDrawerOpen((open) => {
-                if (!open) {
-                  closeSubMenus()
-                }
-                return !open
-              })
-            }}
-          >
-            ☰
-          </FormButton>
-        ) : null}
         <div
           ref={groupsRef}
           className="pc-top-navigation__groups"
           role="menubar"
           aria-label="PC 업무 대분류 메뉴"
-          aria-hidden={isCompact ? true : undefined}
-          inert={isCompact ? true : undefined}
         >
-          {groups.map((group) => {
-            const isActive = activeGroup?.label === group.label
-            const isOpen = openGroupLabel === group.label
-            const isPinned = pinnedGroupLabel === group.label
-            const groupBadgeLabels = resolvePcMenuGroupBadgeLabels(group.items)
-            return (
-              <button
-                key={group.label}
-                type="button"
-                className={`pc-top-navigation__group${isActive ? ' pc-top-navigation__group--active' : ''}${isOpen ? ' pc-top-navigation__group--open' : ''}${isPinned ? ' pc-top-navigation__group--pinned' : ''}`}
-                aria-haspopup={group.direct ? undefined : "menu"}
-                aria-expanded={group.direct ? undefined : isOpen}
-                aria-current={group.direct && isActive ? "page" : undefined}
-                onMouseEnter={() => { if (group.direct) closeSubMenus(); else setHoveredGroupLabel(group.label) }}
-                onFocus={() => { if (group.direct) closeSubMenus(); else setHoveredGroupLabel(group.label) }}
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  if (group.direct) {
-                    const item = group.items[0]
-                    closeSubMenus()
-                    if (item && !item.disabled && !item.preparing && item.path.trim() && item.path !== '#') {
-                      navigate(resolveEntitlementMenuNavigationPath(item, billingSummary))
-                    }
-                    return
+          {groups.map((group, index) => renderGroupButton(group, index))}
+          {menuOverflow ? (
+            <FormButton
+              htmlType="button"
+              variant="secondary"
+              className={[
+                'pc-top-navigation__group',
+                'pc-top-navigation__more',
+                overflowMenuOpen ? 'pc-top-navigation__group--open' : '',
+                activeGroupInOverflow ? 'pc-top-navigation__group--active' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-haspopup="menu"
+              aria-expanded={overflowMenuOpen}
+              aria-controls={OVERFLOW_MENU_ID}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                closeSubMenus()
+                setOverflowMenuOpen((open) => {
+                  const next = !open
+                  if (next) {
+                    updateOverflowMenuPosition()
                   }
-                  setPinnedGroupLabel((current) => (current === group.label ? null : group.label))
-                  setHoveredGroupLabel(group.label)
-                }}
-              >
-                <span className="pc-top-navigation__group-label">{group.label}</span>
-                <PcMenuEntitlementBadges
-                  labels={groupBadgeLabels}
-                  className="pc-top-navigation__group-badges"
-                />
-              </button>
-            )
-          })}
+                  return next
+                })
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  closeSubMenus()
+                  setOverflowMenuOpen((open) => {
+                    const next = !open
+                    if (next) {
+                      updateOverflowMenuPosition()
+                    }
+                    return next
+                  })
+                }
+              }}
+            >
+              <span className="pc-top-navigation__group-label">더보기 ▾</span>
+            </FormButton>
+          ) : null}
+          <span
+            ref={moreMeasureRef}
+            className="pc-top-navigation__group pc-top-navigation__more-measure"
+            aria-hidden
+          >
+            <span className="pc-top-navigation__group-label">더보기 ▾</span>
+          </span>
         </div>
 
         <div ref={actionsRef} className="pc-top-navigation__actions" aria-label="PC 상단 액션">
@@ -402,67 +533,61 @@ export default function PCTopNavigation({
         </div>
       </div>
 
-      {showDrawer ? (
+      {showOverflowPanel ? (
         <div
-          className="pc-top-navigation-drawer-backdrop"
-          role="presentation"
-          aria-hidden
-          style={drawerTopStyle}
-          onClick={closeDrawer}
-        />
-      ) : null}
-
-      {showDrawer ? (
-        <div
-          id="pc-top-navigation-drawer"
-          className="pc-top-navigation-drawer pc-top-navigation-drawer--overlay"
-          role="presentation"
-          style={{ ...drawerTopStyle, ...drawerMaxHeightStyle }}
+          ref={overflowMenuRef}
+          id={OVERFLOW_MENU_ID}
+          className="pc-top-navigation__overflow-menu"
+          role="menu"
+          aria-label="더보기 메뉴"
+          style={{
+            position: 'fixed',
+            top: overflowMenuPosition.top,
+            left: overflowMenuPosition.left,
+            maxHeight: overflowMenuPosition.maxHeight,
+          }}
         >
-          <nav
-            ref={drawerNavRef}
-            className="pc-top-navigation-drawer__nav"
-            aria-label="PC 좁은 창 메뉴"
-          >
-            {groups.map((group, groupIndex) => {
-              if (group.direct) {
-                const item = group.items[0]
-                if (!item) {
-                  return null
-                }
-                const isDisabled = Boolean(item.disabled || item.preparing)
-                const isActive =
-                  !isDisabled &&
-                  item.path.trim() !== '' &&
-                  item.path !== '#' &&
-                  isActivePcNavigationPath(location.pathname, item.path, location.search)
-                const groupBadgeLabels = resolvePcMenuGroupBadgeLabels(group.items)
-                return (
-                  <FormButton
-                    key={`drawer-direct-${group.label}`}
-                    htmlType="button"
-                    variant="secondary"
-                    className={`pc-top-navigation-drawer__item${isActive ? ' pc-top-navigation-drawer__item--active' : ''}`}
-                    disabled={isDisabled}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => navigateMenuItem(item)}
-                  >
-                    <span className="pc-top-navigation-drawer__item-label">{group.label}</span>
-                    <PcMenuEntitlementBadges
-                      labels={groupBadgeLabels}
-                      className="pc-top-navigation-drawer__item-badges"
-                    />
-                  </FormButton>
-                )
+          {overflowGroups.map((group, groupIndex) => {
+            if (group.direct) {
+              const item = group.items[0]
+              if (!item) {
+                return null
               }
-
+              const isDisabled = Boolean(item.disabled || item.preparing)
+              const isActive =
+                !isDisabled &&
+                item.path.trim() !== '' &&
+                item.path !== '#' &&
+                isActivePcNavigationPath(location.pathname, item.path, location.search)
+              const groupBadgeLabels = resolvePcMenuGroupBadgeLabels(group.items)
               return (
-                <div
-                  key={`drawer-section-${group.label}-${groupIndex}`}
-                  className="pc-top-navigation-drawer__section-block"
-                  role="presentation"
+                <FormButton
+                  key={`overflow-direct-${group.label}`}
+                  htmlType="button"
+                  variant="secondary"
+                  className={`pc-top-navigation__overflow-item${isActive ? ' pc-top-navigation__overflow-item--active' : ''}`}
+                  disabled={isDisabled}
+                  role="menuitem"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => navigateMenuItem(item)}
                 >
-                  <div className="pc-top-navigation-drawer__section">{group.label}</div>
+                  <span className="pc-top-navigation__overflow-item-label">{group.label}</span>
+                  <PcMenuEntitlementBadges
+                    labels={groupBadgeLabels}
+                    className="pc-top-navigation__overflow-item-badges"
+                  />
+                </FormButton>
+              )
+            }
+
+            return (
+              <div
+                key={`overflow-section-${group.label}-${groupIndex}`}
+                className="pc-top-navigation__overflow-section"
+                role="presentation"
+              >
+                <div className="pc-top-navigation__overflow-section-title">{group.label}</div>
+                <div className="pc-top-navigation__overflow-section-items">
                   {group.items.map((item, index) => {
                     const isDisabled = Boolean(item.disabled || item.preparing)
                     const isActive =
@@ -473,31 +598,32 @@ export default function PCTopNavigation({
 
                     return (
                       <FormButton
-                        key={`drawer-${item.path}-${item.label}-${index}`}
+                        key={`overflow-${item.path}-${item.label}-${index}`}
                         htmlType="button"
                         variant="secondary"
-                        className={`pc-top-navigation-drawer__item${isActive ? ' pc-top-navigation-drawer__item--active' : ''}`}
+                        className={`pc-top-navigation__overflow-item${isActive ? ' pc-top-navigation__overflow-item--active' : ''}`}
                         disabled={isDisabled}
+                        role="menuitem"
                         aria-current={isActive ? 'page' : undefined}
                         onClick={() => navigateMenuItem(item)}
                       >
-                        <span className="pc-top-navigation-drawer__item-label">{item.label}</span>
+                        <span className="pc-top-navigation__overflow-item-label">{item.label}</span>
                         <PcMenuEntitlementBadges
                           badge={item.badge}
-                          className="pc-top-navigation-drawer__item-badges"
-                          chipClassName="pc-top-navigation-drawer__item-badge"
+                          className="pc-top-navigation__overflow-item-badges"
+                          chipClassName="pc-top-navigation__overflow-item-badge"
                         />
                       </FormButton>
                     )
                   })}
                 </div>
-              )
-            })}
-          </nav>
+              </div>
+            )
+          })}
         </div>
       ) : null}
 
-      {openGroup && !isCompact ? (
+      {openGroup && !(menuOverflow && groups.findIndex((g) => g.label === openGroup.label) >= visibleGroupCount) ? (
         <div className="pc-top-navigation__dropdown" role="menu" aria-label={`${openGroup.label} 하위 메뉴`}>
           <div className="pc-top-navigation__dropdown-items">
             {openGroup.items.map((item, index) => {

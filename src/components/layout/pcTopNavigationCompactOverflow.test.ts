@@ -5,8 +5,86 @@ import {
   detectPcTopNavigationGroupsVisualOverflow,
   measureHorizontalSpanFromDescendants,
   measurePcTopNavigationActionsIntrinsicWidth,
+  clampPcTopNavigationOverflowMenuLeft,
   resolvePcTopNavigationCompactMode,
+  resolvePcTopNavigationOverflowMenuPosition,
+  resolvePcTopNavigationVisibleGroupCount,
+  totalWidthForVisiblePcTopNavigationGroups,
 } from './pcTopNavigationCompactOverflow'
+
+describe('resolvePcTopNavigationVisibleGroupCount', () => {
+  const groupWidths = [80, 72, 90, 88, 76, 84, 70, 82, 68, 74, 66]
+  const base = {
+    barWidth: 800,
+    actionsIntrinsicWidth: 180,
+    barGap: 12,
+    groupWidths,
+    groupsGap: 4,
+    moreButtonWidth: 88,
+    hysteresisPx: 2,
+  }
+
+  it('shows all groups when everything fits', () => {
+    expect(
+      resolvePcTopNavigationVisibleGroupCount({
+        barWidth: 1440,
+        actionsIntrinsicWidth: 200,
+        barGap: 12,
+        groupWidths,
+        groupsGap: 4,
+        moreButtonWidth: 88,
+        previousVisibleCount: groupWidths.length,
+      }),
+    ).toBe(groupWidths.length)
+  })
+
+  it('reserves 더보기 width when not all groups fit', () => {
+    const visible = resolvePcTopNavigationVisibleGroupCount({
+      ...base,
+      previousVisibleCount: groupWidths.length,
+    })
+    expect(visible).toBeLessThan(groupWidths.length)
+    const used = totalWidthForVisiblePcTopNavigationGroups({
+      groupWidths,
+      groupsGap: 4,
+      moreButtonWidth: 88,
+      visibleCount: visible,
+    })
+    expect(used).toBeLessThanOrEqual(800 - 180 - 12)
+  })
+
+  it('shows only 더보기 when bar is extremely narrow', () => {
+    expect(
+      resolvePcTopNavigationVisibleGroupCount({
+        ...base,
+        barWidth: 280,
+        actionsIntrinsicWidth: 180,
+        previousVisibleCount: 3,
+      }),
+    ).toBe(0)
+    const used = totalWidthForVisiblePcTopNavigationGroups({
+      groupWidths,
+      groupsGap: 4,
+      moreButtonWidth: 88,
+      visibleCount: 0,
+    })
+    expect(used).toBe(88)
+  })
+
+  it('applies hysteresis when shrinking visible count', () => {
+    const visibleTight = resolvePcTopNavigationVisibleGroupCount({
+      ...base,
+      barWidth: 620,
+      previousVisibleCount: 5,
+    })
+    const visibleLoose = resolvePcTopNavigationVisibleGroupCount({
+      ...base,
+      barWidth: 622,
+      previousVisibleCount: 5,
+    })
+    expect(visibleLoose).toBeGreaterThanOrEqual(visibleTight)
+  })
+})
 
 describe('resolvePcTopNavigationCompactMode', () => {
   const base = {
@@ -232,5 +310,61 @@ describe('detectPcTopNavigationGroupsVisualOverflow', () => {
     groups.append(last)
 
     expect(detectPcTopNavigationGroupsVisualOverflow(groups)).toBe(true)
+  })
+})
+
+describe('clampPcTopNavigationOverflowMenuLeft', () => {
+  it('keeps button left alignment when the menu fits', () => {
+    expect(
+      clampPcTopNavigationOverflowMenuLeft({
+        anchorLeft: 120,
+        menuWidth: 280,
+        viewportWidth: 1440,
+      }),
+    ).toBe(120)
+  })
+
+  it('clamps at 1024px viewport with 320px menu (reported 5px past-edge case)', () => {
+    const left = clampPcTopNavigationOverflowMenuLeft({
+      anchorLeft: 709,
+      menuWidth: 320,
+      viewportWidth: 1024,
+    })
+    expect(left + 320).toBeLessThanOrEqual(1024 - 8)
+    expect(left).toBe(696)
+  })
+
+  it('preserves 8px right padding at 800px viewport with 320px menu', () => {
+    const left = clampPcTopNavigationOverflowMenuLeft({
+      anchorLeft: 480,
+      menuWidth: 320,
+      viewportWidth: 800,
+    })
+    expect(left + 320).toBe(800 - 8)
+    expect(left).toBe(472)
+  })
+
+  it('uses full viewport-inner width when menu spans nearly 100vw - 16px', () => {
+    const menuWidth = 784
+    const left = clampPcTopNavigationOverflowMenuLeft({
+      anchorLeft: 480,
+      menuWidth,
+      viewportWidth: 800,
+    })
+    expect(left).toBe(8)
+    expect(left + menuWidth).toBeLessThanOrEqual(800 - 8)
+  })
+})
+
+describe('resolvePcTopNavigationOverflowMenuPosition', () => {
+  it('places menu below the button with viewport-aware maxHeight', () => {
+    const position = resolvePcTopNavigationOverflowMenuPosition({
+      anchorLeft: 40,
+      anchorBottom: 52,
+      menuWidth: 280,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+    })
+    expect(position).toEqual({ top: 56, left: 40, maxHeight: 836 })
   })
 })
