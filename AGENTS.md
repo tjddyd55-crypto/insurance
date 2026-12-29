@@ -373,3 +373,12 @@ CRM 업무 화면에서 동급 업무(발송·예약·그룹 등)를 가로로 �
 | `features/storage/components/StorageToolbar.tsx` | ✅ 완료 — 이미 `isMobile: boolean` prop 을 받고 있었음. 내부 훅 호출 없음 (현행 유지) |
 | `features/storage/components/StorageWorkspace.tsx` | ✅ 완료 — `variant: 'pc' \| 'mobile'` **필수** prop 도입, 내부 `useIsMobile` 제거. 기존 단일 호출처였던 `MyStoragePage` 는 `ResponsiveLayout<MyStorageViewProps>` + `MyStoragePagePCView` / `MyStoragePageMobileView` 로 분리해 variant 를 명시 주입 |
 | `features/memo/components/MemoElectronFabDock.tsx` | ✅ 완료 — `isMobile?: boolean` prop 을 받아 PC/Mobile UI 를 분기(단일 `+` FAB vs. `[추가]/[정리]` 듀얼 pill). 훅 직접 호출 없음. `MainWorkspaceLayout`(Tier 1) 에서 주입 |
+
+## ONE FC UI typography
+
+- 앱 UI는 Pretendard v1.3.9 내장 파일과 기존 공통 컴포넌트 우선. 원본 https://github.com/orioncactus/pretendard/tree/v1.3.9 (OFL, LICENSE.txt 동봉).
+- 항목명·설명 400, 본문·입력값 500, 버튼·카드 제목·연락처·금액 600, 페이지 제목·대표 수치 700. 라벨은 보조색, 값은 본문색. 테마와 상태색 보존.
+- 기본 본문 PC 15, 모바일 16, 라벨 14, 설명 13. 일반 본문 행간 1.5, 제목 1.3. 공통 토큰 우선, 예외는 사유 기록.
+- 버튼은 아이콘과 글자를 묶어 양축 중앙에 배치한다. 입력 좌우 12–16, 라벨 간격 6–8, 단일행 수직 중앙, 다중행 상단. 포커스·로딩 전환 시 이동 금지.
+- 새 UI는 공통 토큰과 컴포넌트로 작성한다. 문서 원본, PDF 좌표·렌더러, 아이콘 글꼴은 변경하지 않는다.
+- 변경 전후 320/360/375/390/412/430, 태블릿과 PC 1024/1280/1366/1440/1920에서 해당 플랫폼 화면을 비교한다. 글자 확대, 긴 번호, 한글 조합, 포커스, 다크 모드 검사. 미확인은 UNVERIFIED.
