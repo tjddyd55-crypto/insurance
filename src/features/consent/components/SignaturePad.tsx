@@ -21,10 +21,12 @@ export interface SignaturePadHandle {
 interface SignaturePadProps {
   className?: string
   onDirtyChange?: (isDirty: boolean) => void
+  /** 저장된 서명 미리보기(URL). 사용자가 새로 그리기 전까지 dirty 로 취급하지 않는다. */
+  restoredImageUrl?: string | null
 }
 
 export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(function SignaturePad(
-  { className, onDirtyChange },
+  { className, onDirtyChange, restoredImageUrl },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -33,13 +35,15 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
   const prevPointRef = useRef<Point | null>(null)
   const onDirtyChangeRef = useRef<SignaturePadProps['onDirtyChange']>(onDirtyChange)
   const isDirtyRef = useRef(false)
-  const [isDirty, setIsDirty] = useState(false)
+  const hasContentRef = useRef(false)
+  const [, setIsDirty] = useState(false)
 
   useEffect(() => {
     onDirtyChangeRef.current = onDirtyChange
   }, [onDirtyChange])
 
   const markDirty = useCallback(() => {
+    hasContentRef.current = true
     isDirtyRef.current = true
     setIsDirty((prev) => {
       if (!prev) {
@@ -83,6 +87,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     drawingRef.current = false
     pointerIdRef.current = null
     prevPointRef.current = null
+    hasContentRef.current = false
     isDirtyRef.current = false
     setIsDirty(false)
     onDirtyChangeRef.current?.(false)
@@ -109,6 +114,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
     pointerIdRef.current = null
     prevPointRef.current = null
     if (!drawKit || !backup) {
+      hasContentRef.current = false
       isDirtyRef.current = false
       setIsDirty(false)
       onDirtyChangeRef.current?.(false)
@@ -125,17 +131,59 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
       ctx.globalAlpha = 1
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
+      hasContentRef.current = true
       isDirtyRef.current = true
       setIsDirty(true)
       onDirtyChangeRef.current?.(true)
     }
     img.onerror = () => {
+      hasContentRef.current = false
       isDirtyRef.current = false
       setIsDirty(false)
       onDirtyChangeRef.current?.(false)
     }
     img.src = backup
   }, [applyBlankCanvas])
+
+  const paintRestoredImage = useCallback(
+    (url: string) => {
+      const canvas = canvasRef.current
+      if (!canvas || !url) {
+        return
+      }
+      const rect = canvas.getBoundingClientRect()
+      const cssW = Math.max(1, rect.width)
+      const cssH = Math.max(1, rect.height)
+      const drawKit = applyBlankCanvas(canvas, cssW, cssH)
+      if (!drawKit) {
+        return
+      }
+      const { ctx, dpr, strokeInk } = drawKit
+      const img = new Image()
+      img.onload = () => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.scale(dpr, dpr)
+        ctx.drawImage(img, 0, 0, cssW, cssH)
+        ctx.strokeStyle = strokeInk
+        ctx.lineWidth = 3.5
+        ctx.globalAlpha = 1
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        hasContentRef.current = true
+        isDirtyRef.current = false
+        setIsDirty(false)
+        onDirtyChangeRef.current?.(false)
+      }
+      img.onerror = () => {
+        hasContentRef.current = false
+        isDirtyRef.current = false
+        setIsDirty(false)
+        onDirtyChangeRef.current?.(false)
+      }
+      img.src = url
+    },
+    [applyBlankCanvas],
+  )
 
   const toLocalPoint = useCallback((event: Pick<MouseEvent, 'clientX' | 'clientY'>): Point => {
     const canvas = canvasRef.current
@@ -191,9 +239,18 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
   )
 
   useEffect(() => {
-    const t = window.requestAnimationFrame(() => setupCanvas())
+    const t = window.requestAnimationFrame(() => {
+      setupCanvas()
+      if (restoredImageUrl) {
+        paintRestoredImage(restoredImageUrl)
+      }
+    })
     const onResize = () => {
       window.requestAnimationFrame(() => {
+        if (restoredImageUrl && !isDirtyRef.current) {
+          paintRestoredImage(restoredImageUrl)
+          return
+        }
         resizeCanvasPreservingStroke()
       })
     }
@@ -204,25 +261,33 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
       window.removeEventListener('resize', onResize)
       window.removeEventListener('orientationchange', onResize)
     }
-  }, [setupCanvas, resizeCanvasPreservingStroke])
+  }, [setupCanvas, resizeCanvasPreservingStroke, restoredImageUrl, paintRestoredImage])
+
+  useEffect(() => {
+    if (!restoredImageUrl) {
+      return
+    }
+    const t = window.requestAnimationFrame(() => paintRestoredImage(restoredImageUrl))
+    return () => window.cancelAnimationFrame(t)
+  }, [restoredImageUrl, paintRestoredImage])
 
   useImperativeHandle(
     ref,
     () => ({
       clear: setupCanvas,
-      isEmpty: () => !isDirty,
+      isEmpty: () => !hasContentRef.current,
       exportPng: async () => {
         const canvas = canvasRef.current
         if (!canvas) {
           throw new Error('서명 캔버스를 찾을 수 없습니다.')
         }
-        if (!isDirty) {
+        if (!hasContentRef.current) {
           throw new Error('빈 서명은 저장할 수 없습니다.')
         }
         return exportSignatureCanvasToPngBlob(canvas)
       },
     }),
-    [isDirty, setupCanvas],
+    [setupCanvas],
   )
 
   return (

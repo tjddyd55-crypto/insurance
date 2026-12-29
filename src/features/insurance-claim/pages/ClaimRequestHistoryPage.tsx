@@ -1,6 +1,7 @@
 import { FormDialog } from '../../../components/dialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import ClaimCaseReclaimModal from '../components/ClaimCaseReclaimModal'
 import { apiRequest } from '../../../lib/apiClient'
 import { FormButton } from '../../../components/form'
 import { useAuth } from '../../auth/AuthProvider'
@@ -10,14 +11,13 @@ import {
   listClaimRequests,
   type ClaimRequestDraft,
 } from '../api/claimRequestsApi'
-import { deleteClaimCase } from '../api/claimCasesApi'
+import { deleteClaimCase, getClaimCase, type ClaimCaseRecord } from '../api/claimCasesApi'
 import ClaimPageShell from '../components/ClaimPageShell'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 import {
   CLAIM_HISTORY_STATE_LABELS,
-  claimHistoryAction,
+  claimHistoryCanReclaim,
   claimHistoryHasFinalPdf,
-  claimHistoryPrimaryHref,
   claimHistoryStateBadgeClass,
   deriveClaimHistoryState,
   type ClaimHistoryState,
@@ -109,6 +109,9 @@ export default function ClaimRequestHistoryPage() {
   const [message, setMessage] = useState('')
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [reclaimSource, setReclaimSource] = useState<ClaimCaseRecord | null>(null)
+  const [reclaimLegacy, setReclaimLegacy] = useState(false)
+  const [reclaimLoadingKey, setReclaimLoadingKey] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!token) {
@@ -183,22 +186,96 @@ export default function ClaimRequestHistoryPage() {
     caseStatus: group.caseStatus,
   })
 
+  const openReclaim = async (group: GroupedClaimCase) => {
+    if (!token) return
+    const row = group.primary
+    setReclaimLoadingKey(group.key)
+    setMessage('')
+    try {
+      if (row.caseId != null) {
+        const { case: claimCase } = await getClaimCase(token, row.caseId)
+        setReclaimLegacy(false)
+        setReclaimSource(claimCase)
+      } else {
+        const attachmentCount = group.requestRows.reduce(
+          (sum, requestRow) =>
+            sum
+            + (requestRow.selectedCustomerAttachmentIds?.length ?? 0)
+            + (requestRow.additionalAttachmentMetadata?.length ?? 0),
+          0,
+        )
+        const legacyAsCase: ClaimCaseRecord = {
+          id: row.id,
+          gaId: 0,
+          customerId: row.customerId,
+          createdBy: '',
+          entryType: 'new',
+          sourceCaseId: null,
+          sourceRequestId: row.id,
+          customerClaimRequestId: null,
+          status: row.status,
+          commonData: {
+            insured: {
+              name: row.insuredSnapshot?.name ?? row.customerName ?? '',
+              ssn: row.insuredSnapshot?.ssn ?? '',
+              phone: row.insuredSnapshot?.phone ?? '',
+            },
+            contractorMode: 'same',
+            contractor: { name: '', ssn: '', phone: '' },
+            beneficiaryMode: 'insured',
+            beneficiary: { name: '', ssn: '', phone: '' },
+            claimData: row.claimData ?? {},
+            paymentData: row.paymentData ?? {},
+          },
+          attachments: [],
+          attachmentsCount: attachmentCount,
+          createdAt: row.createdAt ?? '',
+          updatedAt: row.updatedAt ?? '',
+          appSubmittedAt: null,
+          requests: group.requestRows.map((requestRow) => ({
+            id: requestRow.id,
+            insuranceCompanyId: requestRow.insuranceCompanyId ?? 0,
+            companyName: requestRow.insuranceCompanyName ?? null,
+            companyType: null,
+            status: requestRow.status,
+            faxStatus: requestRow.faxStatus ?? 'not_ready',
+            downloadCount: 0,
+            generated: ['generated', 'downloaded', 'fax_ready', 'fax_sent'].includes(requestRow.status),
+            companyOverrides: {},
+          })),
+        }
+        setReclaimLegacy(true)
+        setReclaimSource(legacyAsCase)
+      }
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : '재청구 정보를 불러오지 못했습니다.')
+    } finally {
+      setReclaimLoadingKey(null)
+    }
+  }
+
   const renderGroupedActions = (group: GroupedClaimCase, actionClassName: string) => {
     const row = group.primary
     const state = resolveHistoryState({ ...group, caseId: row.caseId })
     const hasFinalPdf = claimHistoryHasFinalPdf(group.requestStatuses)
-    const action = claimHistoryAction(state, { hasFinalPdf })
-    const primaryHref = claimHistoryPrimaryHref(action.target, row)
     const downloadRow = group.requestRows.find((requestRow) =>
       claimHistoryHasFinalPdf([requestRow.status]),
     )
     const downloadId = downloadRow?.id ?? row.id
+    const reclaimBusy = reclaimLoadingKey === group.key
 
     if (state === 'writing') {
       return (
         <div className={actionClassName}>
-          <Link className="button button--secondary" to={primaryHref}>
-            {action.label}
+          <Link
+            className="button button--secondary"
+            to={
+              row.caseId != null
+                ? `/insurance-claim/cases/${row.caseId}`
+                : `/insurance-claim/requests/${row.id}`
+            }
+          >
+            이어서 작성
           </Link>
           {deleteButton({ id: row.id, caseId: row.caseId, canDelete: row.canDelete })}
         </div>
@@ -207,24 +284,17 @@ export default function ClaimRequestHistoryPage() {
 
     return (
       <div className={actionClassName}>
-        <Link className="button button--secondary" to={primaryHref}>
-          {action.label}
-        </Link>
-        {row.customerId != null ? (
-          <Link className="button button--secondary" to={`/insurance-claim/customers/${row.customerId}`}>
-            고객 청구 관리
-          </Link>
+        {claimHistoryCanReclaim(state) ? (
+          <FormButton
+            htmlType="button"
+            variant="secondary"
+            size="sm"
+            loading={reclaimBusy}
+            onClick={() => void openReclaim(group)}
+          >
+            재청구
+          </FormButton>
         ) : null}
-        <Link
-          className="button button--secondary"
-          to={
-            row.caseId != null
-              ? `/insurance-claim/cases/${row.caseId}/detail`
-              : `/insurance-claim/requests/${row.id}`
-          }
-        >
-          상세
-        </Link>
         {hasFinalPdf ? (
           <FormButton
             htmlType="button"
@@ -244,6 +314,16 @@ export default function ClaimRequestHistoryPage() {
   const renderInsuredName = (row: ClaimRequestDraft) => {
     const insuredName = row.customerName?.trim() || row.insuredSnapshot?.name?.trim() || '수동 입력'
     const isManual = row.customerId == null
+    if (row.customerId != null) {
+      return (
+        <Link
+          className="insurance-claim-history__customer-link"
+          to={`/insurance-claim/customers/${row.customerId}`}
+        >
+          {insuredName}
+        </Link>
+      )
+    }
     return (
       <>
         {insuredName}
@@ -337,6 +417,15 @@ export default function ClaimRequestHistoryPage() {
 
   return (
     <ClaimPageShell className="page--with-back insurance-claim-history insurance-claim-history-page">
+      {token ? (
+        <ClaimCaseReclaimModal
+          open={reclaimSource != null}
+          onClose={() => setReclaimSource(null)}
+          token={token}
+          source={reclaimSource}
+          isLegacy={reclaimLegacy}
+        />
+      ) : null}
       {target && <FormDialog open closeOnEsc title="청구내역을 삭제하시겠습니까?"
         onClose={() => { if (deletingId == null) setTarget(null) }}
         footer={<>

@@ -441,6 +441,23 @@ export async function getClaimCaseSignatureStatus(token: string, caseId: number)
   )
 }
 
+export async function fetchClaimCaseSignatureImageBlob(
+  token: string,
+  caseId: number,
+  requestId: number,
+  role: string,
+): Promise<Blob> {
+  const query = new URLSearchParams({ role })
+  const response = await fetch(
+    resolveApiUrl(`/api/insurance-claim/cases/${caseId}/requests/${requestId}/signatures/image?${query}`),
+    { headers: authHeader(token) },
+  )
+  if (!response.ok) {
+    throw new Error('저장된 서명을 불러오지 못했습니다.')
+  }
+  return response.blob()
+}
+
 export async function createClaimCaseSignLink(
   token: string,
   caseId: number,

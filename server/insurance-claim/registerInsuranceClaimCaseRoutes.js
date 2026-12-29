@@ -11,6 +11,7 @@ import {
   findDuplicateAttachment,
   mapLegacyRequestToAttachments,
   mapLegacyRequestToCommonData,
+  resolveEffectiveRequestData,
   validateCaseAttachmentsPatch,
 } from './claimCaseService.js'
 import {
@@ -510,7 +511,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const previousCompanyIds = prevRequests.map(r => r.insuranceCompanyId)
       const scope = buildClaimRequestScopeWhere(req)
       for (const sourceRequest of prevRequests) {
-        if (!['generated', 'downloaded'].includes(sourceRequest.status)) continue
+        if (!sourceRequest.insuranceCompanyId) continue
         const { ready } = await assessCompanyClaimReadiness(pool, sourceRequest.insuranceCompanyId)
         if (!ready) continue
         const targetRequest = await createCaseLinkedDraft(pool, {
@@ -569,6 +570,35 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         buildKey: (fileName) => buildInsuranceClaimCaseAttachmentKey({ userId: storageUserId, caseId: created.id, fileName }),
       })
       await setCaseAttachments(pool, req.insuranceClaimGaId, created.id, finalAttachments, parseCaseScope(req))
+      if (legacy.insuranceCompanyId) {
+        const { ready } = await assessCompanyClaimReadiness(pool, legacy.insuranceCompanyId)
+        if (ready) {
+          const effective = resolveEffectiveRequestData(commonData, legacy.companyOverrides ?? {})
+          const targetRequest = await createCaseLinkedDraft(pool, {
+            gaId: req.insuranceClaimGaId,
+            customerId: created.customerId,
+            insuranceCompanyId: legacy.insuranceCompanyId,
+            caseId: created.id,
+            insuredSnapshot: effective.insuredSnapshot,
+            claimData: effective.claimData,
+            paymentData: effective.paymentData,
+            companyOverrides: legacy.companyOverrides ?? {},
+            createdBy: userId,
+          })
+          const legacyCaseRow = { ...created, commonData }
+          const { buildClaimRequestScopeWhere } = await import('./claimRequestAccessScope.js')
+          const scope = buildClaimRequestScopeWhere(req)
+          await copyReclaimSignatures({
+            pool,
+            sourceCase: legacyCaseRow,
+            sourceRequest: legacy,
+            targetCase: created,
+            targetRequest,
+            scope,
+            jwtSecret,
+          })
+        }
+      }
       const full = await getCaseById(pool, req.insuranceClaimGaId, created.id, parseCaseScope(req))
       res.status(201).json({ case: full, previousCompanyIds: [legacy.insuranceCompanyId] })
     } catch (error) {

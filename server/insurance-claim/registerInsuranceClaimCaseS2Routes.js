@@ -234,6 +234,52 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
     },
   )
 
+  apiRouter.get(
+    '/insurance-claim/cases/:caseId/requests/:requestId/signatures/image',
+    ...claimRequestMw,
+    async (req, res) => {
+      try {
+        const caseId = parsePositiveInt(req.params.caseId)
+        const requestId = parsePositiveInt(req.params.requestId)
+        const role = String(req.query?.role ?? '').trim()
+        if (!CLAIM_SIGNER_ROLE_LABELS[role]) {
+          return res.status(400).json({ message: '서명 역할이 올바르지 않습니다.' })
+        }
+        const caseRow = await loadCaseScoped(pool, req, caseId)
+        if (!caseRow) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+        const request = await loadRequestInCase(pool, req, caseId, requestId)
+        if (!request) return res.status(404).json({ message: '청구 요청을 찾을 수 없습니다.' })
+
+        const dataKey = signatureDataKeyForRole(role)
+        const original = request.signatureData?.[dataKey]
+        if (!original) return res.status(404).json({ message: '저장된 서명이 없습니다.' })
+
+        let png
+        const userId = resolveClaimStorageUserId(req, request)
+        const sourceKey = original.storageKey
+        if (sourceKey && userId && assertSignatureStorageKeyForRequest(sourceKey, userId, requestId).ok) {
+          try {
+            png = await getClaimRequestAttachmentObject(sourceKey)
+          } catch (error) {
+            if (!['NoSuchKey', 'NotFound'].includes(error?.name) && error?.$metadata?.httpStatusCode !== 404) {
+              throw error
+            }
+          }
+        }
+        if (!png?.length && original.inlinePngBase64) {
+          png = Buffer.from(String(original.inlinePngBase64), 'base64')
+        }
+        const validated = assertPngSignatureBytes(png)
+        if (!validated.ok) return res.status(404).json({ message: '저장된 서명을 불러올 수 없습니다.' })
+        res.setHeader('Content-Type', 'image/png')
+        res.setHeader('Cache-Control', 'private, no-store')
+        res.send(png)
+      } catch (error) {
+        handleDbError(error, req, res)
+      }
+    },
+  )
+
   apiRouter.get('/insurance-claim/cases/:caseId/signature-status', ...claimRequestMw, async (req, res) => {
     try {
       const caseId = parsePositiveInt(req.params.caseId)

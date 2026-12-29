@@ -2721,10 +2721,16 @@ button.claim-attach-item__thumb-wrap {
   color: var(--text-secondary, var(--claim-subtext));
 }
 
-.claim-case-reclaim-modal__footer {
-  margin-top: 16px;
-  display: flex;
-  justify-content: flex-end;
+.insurance-claim-history__customer-link {
+  color: var(--text-link, #2563eb);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.insurance-claim-history__customer-link:hover,
+.insurance-claim-history__customer-link:focus-visible {
+  text-decoration: underline;
+  outline: none;
 }
 
 .claim-public-sign-page {

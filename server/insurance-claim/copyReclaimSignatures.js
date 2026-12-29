@@ -21,8 +21,7 @@ export async function copyReclaimSignatures({
   pool, sourceCase, sourceRequest, targetCase, targetRequest, scope, jwtSecret,
 }) {
   if (!sourceRequest || sourceRequest.insuranceCompanyId !== targetRequest.insuranceCompanyId ||
-      sourceRequest.customerId !== targetRequest.customerId ||
-      !['generated', 'downloaded'].includes(sourceRequest.status)) return
+      sourceRequest.customerId !== targetRequest.customerId) return
   if (!sourceRequest.createdBy || !targetRequest.createdBy) return
 
   const [source, target] = await Promise.all([
@@ -33,8 +32,9 @@ export async function copyReclaimSignatures({
   for (const role of reclaimSignatureRoles(source, target)) {
     const key = signatureDataKeyForRole(role)
     const original = sourceRequest.signatureData?.[key]
-    // Old records must still have proof that their generated template remains current.
-    if (!original?.documentRevision && sourceRequest.pdfStale !== false) continue
+    const hasStoredImage = Boolean(original?.storageKey || original?.inlinePngBase64)
+    if (!original || !hasStoredImage) continue
+    if (!original.documentRevision && sourceRequest.pdfStale !== false && !original.storageKey) continue
     const { storageKey: sourceKey, inlinePngBase64, ...metadata } = original
     let png
     if (sourceKey && assertSignatureStorageKeyForRequest(sourceKey, sourceRequest.createdBy, sourceRequest.id).ok) {
