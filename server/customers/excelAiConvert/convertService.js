@@ -37,7 +37,7 @@ import {
   countUnstructuredAiBatches,
   extractUnstructuredSheets,
   mergeUnstructuredVehicleSplitRows,
-  UNSTRUCTURED_TIME_BUDGET_MS,
+  resolveUnstructuredTimeBudgetMs,
 } from './unstructuredExtract.js'
 import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.js'
 import { cellToString } from './normalizeValues.js'
@@ -224,7 +224,7 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
   const { sheets, totalSourceRows, sheetName, matrix, tabular, standardBasic } = ctx
   const fileName = ctx.fileName
 
-  const timeBudgetMs = opts.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
+  const timeBudgetMs = opts.timeBudgetMs ?? resolveUnstructuredTimeBudgetMs(env)
   const convertStartedAt = Date.now()
   const callOpenAi =
     opts.callOpenAi ??

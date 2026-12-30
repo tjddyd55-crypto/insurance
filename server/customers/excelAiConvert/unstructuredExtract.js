@@ -25,9 +25,34 @@ export {
 export const UNSTRUCTURED_BATCH_SIZE = 20
 export const UNSTRUCTURED_MAX_SOURCE_ROWS = 400
 /** Async jobs + generous per-request timeouts; sync endpoint may share the same budget */
-export const UNSTRUCTURED_TIME_BUDGET_MS = 300_000
-export const UNSTRUCTURED_BATCH_CONCURRENCY = 4
+export const UNSTRUCTURED_TIME_BUDGET_MS = 900_000
+export const UNSTRUCTURED_BATCH_CONCURRENCY = 8
+export const UNSTRUCTURED_MAX_BATCH_CONCURRENCY = 8
 export const UNSTRUCTURED_SPLIT_RETRY_MAX_DEPTH = 6
+
+const MIN_TIME_BUDGET_MS = 60_000
+
+/**
+ * @param {typeof process.env} [env]
+ */
+export function resolveUnstructuredTimeBudgetMs(env = process.env) {
+  const raw = Number(env.EXCEL_AI_CONVERT_TIME_BUDGET_MS)
+  if (Number.isFinite(raw) && raw > 0) {
+    return Math.max(MIN_TIME_BUDGET_MS, Math.floor(raw))
+  }
+  return UNSTRUCTURED_TIME_BUDGET_MS
+}
+
+/**
+ * @param {typeof process.env} [env]
+ */
+export function resolveUnstructuredBatchConcurrency(env = process.env) {
+  const raw = Number(env.EXCEL_AI_CONVERT_CONCURRENCY)
+  if (Number.isFinite(raw) && raw >= 1) {
+    return Math.min(UNSTRUCTURED_MAX_BATCH_CONCURRENCY, Math.floor(raw))
+  }
+  return UNSTRUCTURED_BATCH_CONCURRENCY
+}
 
 const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
 
@@ -451,7 +476,7 @@ function throwIfTimeBudgetExceeded(startedAt, timeBudgetMs) {
       code: 'UNSTRUCTURED_TIME_LIMIT',
       status: 400,
       message:
-        '비정형 시트 AI 변환 시간이 한도를 초과했습니다. 행 수를 줄이거나 파일을 나누어 업로드해 주세요.',
+        '비정형 시트 AI 변환이 제한 시간 안에 끝나지 않았습니다. 잠시 후 다시 시도해 주세요.',
     })
   }
 }
@@ -473,7 +498,7 @@ function mergeCoveredKeySets(...sets) {
  * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
  */
 async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
-  const { startedAt = Date.now(), timeBudgetMs = UNSTRUCTURED_TIME_BUDGET_MS, batchIndex } = timing
+  const { startedAt = Date.now(), timeBudgetMs = resolveUnstructuredTimeBudgetMs(), batchIndex } = timing
   throwIfTimeBudgetExceeded(startedAt, timeBudgetMs)
 
   const result = await extractUnstructuredBatch(batch, callOpenAi, { batchIndex })
@@ -550,9 +575,10 @@ async function mapBatchesWithConcurrency(items, concurrency, worker) {
   return results
 }
 
-function resolveConcurrency(batchCount, options) {
-  const base = options.concurrency ?? UNSTRUCTURED_BATCH_CONCURRENCY
-  return Math.min(5, base)
+function resolveConcurrency(_batchCount, options) {
+  const env = options.env ?? process.env
+  const base = options.concurrency ?? resolveUnstructuredBatchConcurrency(env)
+  return Math.min(UNSTRUCTURED_MAX_BATCH_CONCURRENCY, base)
 }
 
 function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefined) {
@@ -719,7 +745,7 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
     maxChars: options.maxChars ?? UNSTRUCTURED_MAX_CHARS_PER_BATCH,
   }
   const batches = chunkUnstructuredCellItems(allCells, chunkOptions)
-  const timeBudgetMs = options.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
+  const timeBudgetMs = options.timeBudgetMs ?? resolveUnstructuredTimeBudgetMs(options.env ?? process.env)
   const concurrency = resolveConcurrency(batches.length, options)
 
   const started = Date.now()

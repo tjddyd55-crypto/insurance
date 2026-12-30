@@ -42,6 +42,9 @@ import {
   UNSTRUCTURED_MAX_CHARS_PER_BATCH,
   UNSTRUCTURED_MAX_CELLS_PER_BATCH,
   UNSTRUCTURED_MAX_SOURCE_ROWS,
+  UNSTRUCTURED_TIME_BUDGET_MS,
+  resolveUnstructuredTimeBudgetMs,
+  resolveUnstructuredBatchConcurrency,
 } from './unstructuredExtract.js'
 import {
   cellLooksLikeCustomerMemo,
@@ -1405,6 +1408,44 @@ test('dense memo grid uses multiple cell batches under char budget', () => {
     assert.ok(batch.length <= UNSTRUCTURED_MAX_CELLS_PER_BATCH)
     assert.ok(batch.length === 1 || chars <= UNSTRUCTURED_MAX_CHARS_PER_BATCH)
   }
+})
+
+test('unstructured defaults: 15min budget and concurrency 8', () => {
+  assert.ok(UNSTRUCTURED_TIME_BUDGET_MS >= 900_000)
+  assert.equal(UNSTRUCTURED_BATCH_CONCURRENCY, 8)
+  assert.equal(resolveUnstructuredTimeBudgetMs({}), 900_000)
+  assert.equal(resolveUnstructuredBatchConcurrency({}), 8)
+  assert.equal(resolveUnstructuredTimeBudgetMs({ EXCEL_AI_CONVERT_TIME_BUDGET_MS: '120000' }), 120_000)
+  assert.equal(resolveUnstructuredBatchConcurrency({ EXCEL_AI_CONVERT_CONCURRENCY: '3' }), 3)
+})
+
+test('UNSTRUCTURED_TIME_LIMIT user message does not ask to split the file', async () => {
+  const matrix = [
+    ['-이름: 테스트0\n휴대폰: 010-1111-2220'],
+    ['-이름: 테스트1\n휴대폰: 010-1111-2221'],
+    ['-이름: 테스트2\n휴대폰: 010-1111-2222'],
+  ]
+  await assert.rejects(
+    () =>
+      extractUnstructuredSheet(
+        matrix,
+        async () => {
+          await new Promise((r) => setTimeout(r, 3))
+          return {
+            outputText: JSON.stringify({
+              rows: [{ name: '테스트', phone: '010-1111-2222' }],
+            }),
+          }
+        },
+        { timeBudgetMs: 1, maxRows: 500, maxCells: 1, concurrency: 1 },
+      ),
+    (err) => {
+      assert.equal(err.code, 'UNSTRUCTURED_TIME_LIMIT')
+      assert.ok(typeof err.message === 'string')
+      assert.ok(!/나누어/.test(err.message))
+      return true
+    },
+  )
 })
 
 test('mapExcelAiConvertHttpError maps unstructured row limit', () => {

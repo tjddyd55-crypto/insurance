@@ -1,8 +1,24 @@
 import { callOpenAiResponses, extractOpenAiSafeFailureMeta } from '../../ai-assistant/openaiClient.js'
 
 const DEFAULT_EXCEL_OPENAI_TIMEOUT_MS = 120_000
+const DEFAULT_EXCEL_REASONING_EFFORT = 'low'
 const MAX_ATTEMPTS = 3
 const MAX_RETRY_AFTER_MS = 20_000
+
+/**
+ * @param {typeof process.env} env
+ * @param {object} [requestOptions]
+ */
+export function resolveExcelAiConvertReasoningEffort(env = process.env, requestOptions = {}) {
+  if (requestOptions.reasoningEffort != null && String(requestOptions.reasoningEffort).trim()) {
+    return String(requestOptions.reasoningEffort).trim()
+  }
+  const fromEnv = String(env.EXCEL_AI_CONVERT_REASONING_EFFORT ?? '').trim()
+  if (fromEnv) {
+    return fromEnv
+  }
+  return DEFAULT_EXCEL_REASONING_EFFORT
+}
 
 /**
  * @param {unknown} error
@@ -100,6 +116,23 @@ function backoffMs(attempt, retryAfterMs) {
 }
 
 /**
+ * @param {object} params
+ */
+function logExcelOpenAiCallOk({ batchIndex, durationMs, attempt, model, inputTokens, cachedTokens, outputTokens, reasoningEffort }) {
+  const payload = {
+    batchIndex: batchIndex ?? undefined,
+    durationMs,
+    attempt,
+    model: model ?? undefined,
+    inputTokens: inputTokens ?? undefined,
+    cachedTokens: cachedTokens ?? undefined,
+    outputTokens: outputTokens ?? undefined,
+    reasoningEffort: reasoningEffort ?? undefined,
+  }
+  console.log(`[excel-ai-convert] openai_call_ok ${JSON.stringify(payload)}`)
+}
+
+/**
  * @param {typeof process.env} [env]
  * @param {{ getDeadlineAt?: () => number | null, sleep?: (ms: number) => Promise<void> }} [hooks]
  */
@@ -114,11 +147,13 @@ export function createExcelAiConvertCallOpenAi(env = process.env, hooks = {}) {
   return async function excelAiConvertCallOpenAi(args) {
     const { excelCallMeta, ...openAiArgs } = args ?? {}
     const batchIndex = excelCallMeta?.batchIndex
-    const requestOptions = {
+    const mergedRequestOptions = {
       ...(openAiArgs.requestOptions ?? {}),
       timeoutMs: openAiArgs.requestOptions?.timeoutMs ?? timeoutMs,
       maxRetries: 0,
     }
+    mergedRequestOptions.reasoningEffort = resolveExcelAiConvertReasoningEffort(env, mergedRequestOptions)
+    const reasoningEffort = mergedRequestOptions.reasoningEffort
 
     let lastError
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -133,7 +168,19 @@ export function createExcelAiConvertCallOpenAi(env = process.env, hooks = {}) {
       const started = Date.now()
       const callOpenAi = hooks.callOpenAiResponses ?? callOpenAiResponses
       try {
-        return await callOpenAi({ ...openAiArgs, requestOptions }, env)
+        const result = await callOpenAi({ ...openAiArgs, requestOptions: mergedRequestOptions }, env)
+        const usage = result?.usage ?? {}
+        logExcelOpenAiCallOk({
+          batchIndex,
+          durationMs: Date.now() - started,
+          attempt,
+          model: usage.model,
+          inputTokens: usage.inputTokens,
+          cachedTokens: usage.cachedTokens,
+          outputTokens: usage.outputTokens,
+          reasoningEffort,
+        })
+        return result
       } catch (error) {
         lastError = error
         const mappedCode = String(error?.code ?? 'OPENAI_REQUEST_FAILED')

@@ -145,7 +145,7 @@ function registerExcelAiConvertJobsPost(apiRouter, requireAuth, uploadMiddleware
         })
         res.status(202).json(created)
       } catch (error) {
-        if (error?.code === 'TOO_MANY_RUNNING_JOBS') {
+        if (error?.code === 'TOO_MANY_RUNNING_JOBS' || error?.code === 'TOO_MANY_JOBS') {
           res.status(429).json({ message: error.message })
           return
         }

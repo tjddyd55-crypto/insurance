@@ -10,6 +10,7 @@ import {
   runExcelAiConvertJobCleanup,
   FINISHED_JOB_TTL_MS,
   STALE_RUNNING_JOB_MS,
+  MAX_STORED_JOBS,
   __getExcelAiConvertJobRaw,
   __resetExcelAiConvertJobsForTests,
   __setExcelAiConvertRunnerForTests,
@@ -86,6 +87,46 @@ test('cross-user and cross-GA access returns null (404 at route)', async () => {
   await new Promise((r) => setTimeout(r, 20))
   assert.equal(getExcelAiConvertJobForUser(created.jobId, { userId: 2, gaId: 10 }), null)
   assert.equal(getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 11 }), null)
+})
+
+test('global stored job cap rejects when all slots are running', () => {
+  __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
+  const buffer = tinyXlsxBuffer()
+  for (let u = 1; u <= MAX_STORED_JOBS; u += 1) {
+    createExcelAiConvertJob({ userId: u, gaId: 1, buffer, originalFileName: `cap-${u}.xlsx` })
+  }
+  assert.throws(
+    () => createExcelAiConvertJob({ userId: MAX_STORED_JOBS + 1, gaId: 1, buffer, originalFileName: 'overflow.xlsx' }),
+    (err) => err.code === 'TOO_MANY_JOBS' && err.status === 429,
+  )
+})
+
+test('global stored job cap evicts oldest finished job before accepting new work', async () => {
+  __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
+  const buffer = tinyXlsxBuffer()
+  for (let u = 1; u < MAX_STORED_JOBS; u += 1) {
+    createExcelAiConvertJob({ userId: u, gaId: 1, buffer, originalFileName: `run-${u}.xlsx` })
+  }
+  __setExcelAiConvertRunnerForTests(async () => stubResult({ fileName: 'done.xlsx' }))
+  const finished = createExcelAiConvertJob({
+    userId: 9000,
+    gaId: 1,
+    buffer,
+    originalFileName: 'finish.xlsx',
+  })
+  await new Promise((r) => setTimeout(r, 40))
+  const doneRaw = __getExcelAiConvertJobRaw(finished.jobId)
+  assert.equal(doneRaw?.status, 'completed')
+
+  __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
+  const accepted = createExcelAiConvertJob({
+    userId: 9001,
+    gaId: 1,
+    buffer,
+    originalFileName: 'after-evict.xlsx',
+  })
+  assert.ok(accepted.jobId)
+  assert.equal(__getExcelAiConvertJobRaw(finished.jobId), undefined)
 })
 
 test('per-user running job limit returns 429', () => {
