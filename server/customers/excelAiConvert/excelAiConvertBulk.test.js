@@ -202,7 +202,12 @@ test('retry-failed only resets failed chunks', async () => {
   raw.failed_chunks = 1
   raw.completed_chunks = chunks.length - 1
   raw.total_chunks = chunks.length
+  raw._createdMs = Date.now() - 7 * 3600000
+  raw.expires_at = new Date(Date.now() + 5000).toISOString()
+  const retryStart = Date.now()
   await store.retryFailedChunks(created.jobId, { userId: 1, gaId: 1 })
+  assert.ok(raw._createdMs >= retryStart)
+  assert.equal(raw.expires_at, null)
   const after = store.__getChunks(created.jobId).find((c) => c.chunk_index === failedChunk.chunk_index)
   assert.equal(after?.status, 'pending')
   const stillDone = store.__getChunks(created.jobId).filter((c) => c.status === 'completed').length

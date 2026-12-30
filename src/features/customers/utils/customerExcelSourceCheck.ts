@@ -1,3 +1,4 @@
+import { buildHeaderLabelToKeyMap, CUSTOMER_EXCEL_UPLOAD_HEADERS } from '../config/customerExcelUploadColumnSsot'
 import * as XLSX from 'xlsx'
 
 export async function inspectWorkbook(file: File) {
@@ -33,4 +34,25 @@ export function checkCoverage(book: XLSX.WorkBook, sheets: string[], result: XLS
     }
     return label + ' 미일치 후보 ' + missing.size + '건 ' + [...new Set(missing.values())].slice(0, 8).join(', ')
   })
+}
+
+export function isStandardCustomerSheet(book: XLSX.WorkBook, name: string) {
+  const sheet = book.Sheets[name]
+  if (!sheet) return false
+  const known = new Set<string>([...CUSTOMER_EXCEL_UPLOAD_HEADERS, ...Object.keys(buildHeaderLabelToKeyMap())])
+  const range = XLSX.utils.decode_range(sheet['!ref'] ?? 'A1')
+  if (range.s.r !== 0 || range.e.c > 128) return false
+  const header = XLSX.utils.sheet_to_json<string[]>(sheet, {
+    header: 1, raw: false, range: { s: { r: 0, c: 0 }, e: { r: 0, c: range.e.c } }, defval: '',
+  })[0] ?? []
+  const labels = new Set(header.map((v) => String(v).trim()))
+  if (labels.size !== header.length || labels.has('')) return false
+  const repair = labels.has('원본 행') && labels.has('제외 사유')
+  for (const label of labels) {
+    if (repair && (label === '원본 행' || label === '제외 사유')) continue
+    if (!known.has(label)) return false
+  }
+  return (labels.has('고객번호') || labels.has('importKey')) &&
+    (labels.has('이름') || labels.has('name')) &&
+    ['휴대폰', '휴대폰번호', '주민등록번호', '주민번호', 'phone', 'ssn'].some((field) => labels.has(field))
 }

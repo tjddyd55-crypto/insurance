@@ -62,11 +62,14 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
     vi.clearAllMocks()
   })
 
-  it('renders AI 자동 정리 업로드 button', () => {
+  it('renders AI 업로드 button', () => {
     const html = renderToStaticMarkup(
       <CustomerExcelImportPanel token="t" onUploadsFinished={() => undefined} />,
     )
-    expect(html).toContain('AI 자동 정리 업로드')
+    expect(html).toContain('AI 업로드')
+    expect(html).toContain('샘플 다운로드')
+    expect(html).not.toContain('GPT 활용법')
+    expect(html.match(/<button\b/g)).toHaveLength(2)
   })
 
   it('calls convert polling API on file pick, shows batch progress, then opens preview on success', async () => {
@@ -101,8 +104,7 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
     })
 
     const container = await mountPanel()
-    const input = container.querySelector('input[type="file"].customers-excel-import-panel__file-input:nth-of-type(2)')
-      ?? container.querySelectorAll('input[type="file"]')[1]
+    const input = container.querySelector('input[type="file"].customers-excel-import-panel__file-input')
     expect(input).toBeTruthy()
 
     const file = new File(['x'], 'legacy.xlsx', {

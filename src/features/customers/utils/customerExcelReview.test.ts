@@ -2,7 +2,7 @@ import { buildExcludedWorkbook } from './customerExcelExcluded'
 import { expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import { prepareCustomerExcelImport } from './customerExcelUpload'
-import { checkCoverage, selectedWorkbook, inspectWorkbook } from './customerExcelSourceCheck'
+import { isStandardCustomerSheet, checkCoverage, selectedWorkbook, inspectWorkbook } from './customerExcelSourceCheck'
 
 function fixture(id: string, plate: string, name = '테스트') {
   const book = XLSX.utils.book_new()
@@ -64,6 +64,8 @@ it('retains both owners, insurance and all related sheets through manual correct
   const result = await prepare(book)
   expect(result.heldEntries).toHaveLength(5)
   const output = buildExcludedWorkbook(result.excludedRows, result.heldEntries)
+  expect(isStandardCustomerSheet(output, '고객기본정보')).toBe(true)
+  expect(isStandardCustomerSheet(output, '자동차')).toBe(false)
   const sheet = output.Sheets['자동차']
   const vehicles = XLSX.utils.sheet_to_json<Record<string, string>>(sheet)
   expect(vehicles.map((v) => [v['원본 고객명(참고)'], v['고객번호'], v['보험회사']]))
@@ -108,4 +110,11 @@ it('holds the full owner group for incomplete related rows and allows a single r
   expect(fixed.relatedSheets.cars).toHaveLength(2)
   expect(fixed.relatedSheets.customFields[0].importKey).toBe('C001')
   expect(fixed.heldEntries).toHaveLength(0)
+})
+
+it('keeps custom columns on the conversion path even with a standard sheet name', () => {
+  const book = fixture('8505051234567', '22나2222')
+  expect(isStandardCustomerSheet(book, '고객기본정보')).toBe(true)
+  XLSX.utils.sheet_add_aoa(book.Sheets['고객기본정보'], [['비고'], ['보존할 내용']], { origin: 'E1' })
+  expect(isStandardCustomerSheet(book, '고객기본정보')).toBe(false)
 })

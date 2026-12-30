@@ -1,4 +1,4 @@
-import { checkCoverage, inspectWorkbook, selectedWorkbook } from '../utils/customerExcelSourceCheck'
+import { checkCoverage, inspectWorkbook, isStandardCustomerSheet, selectedWorkbook } from '../utils/customerExcelSourceCheck'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../../components/dialog'
 import { HiddenFileInput } from '../../../components/common/HiddenFileInput'
@@ -14,7 +14,6 @@ import {
   uploadCustomers,
 } from '../utils/customerExcelUpload'
 import { CustomerExcelAiConvertPreviewModal } from './CustomerExcelAiConvertPreviewModal'
-import { CustomerExcelGptGuideModal } from './CustomerExcelGptGuideModal'
 import { ApiError } from '../../../lib/apiClient'
 import {
   convertCustomerExcelWithAiPollingApi,
@@ -26,7 +25,6 @@ import {
   type CustomerExcelAiConvertJobPollResult,
   type CustomerExcelAiConvertResult,
 } from '../utils/customerExcelAiConvertApi'
-import './customer-excel-gpt-guide.css'
 import './customer-excel-ai-convert.css'
 import './customer-excel-import-panel.css'
 
@@ -42,11 +40,7 @@ export function CustomerExcelImportPanel({
   variant = 'pc',
 }: CustomerExcelImportPanelProps) {
   const { confirm, confirmDialog } = useConfirmDialog()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const aiFileInputRef = useRef<HTMLInputElement>(null)
-  const gptGuideTriggerRef = useRef<HTMLSpanElement>(null)
-  const [gptGuideOpen, setGptGuideOpen] = useState(false)
-  const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [parsePhase, setParsePhase] = useState(false)
@@ -232,9 +226,8 @@ export function CustomerExcelImportPanel({
     setPreviewOpen(false)
   }
 
-  function runPreview(overrideFile?: File | null) {
+  function runPreview(targetFile: File) {
     void (async () => {
-      const targetFile = overrideFile ?? file
       if (!targetFile || !token) {
         return
       }
@@ -244,9 +237,6 @@ export function CustomerExcelImportPanel({
       setPrepare(null)
       setPreviewOpen(false)
       setParsePhase(true)
-      if (overrideFile) {
-        setFile(overrideFile)
-      }
       try {
         const prep = await prepareCustomerExcelImport(targetFile)
         setPrepare(prep)
@@ -323,63 +313,6 @@ export function CustomerExcelImportPanel({
         >
           샘플 다운로드
         </FormButton>
-        <span ref={gptGuideTriggerRef}>
-          <FormButton
-            htmlType="button"
-            variant="secondary"
-            className="link-btn link-btn--compact"
-            aria-haspopup="dialog"
-            aria-expanded={gptGuideOpen}
-            onClick={() => setGptGuideOpen(true)}
-          >
-            GPT 활용법
-          </FormButton>
-        </span>
-      </div>
-
-      <div className="customers-excel-import-panel__copy">
-        <p className="customers-excel-import-panel__hint">
-          기존 고객 엑셀을 샘플 양식에 맞게 변환해야 한다면 GPT 활용법을 확인해 주세요.
-        </p>
-        <p className="customers-excel-import-panel__hint">
-          AI 자동 정리 업로드는 xlsx·xls·csv 파일이며, 한 파일당 최대 20MB까지 지원합니다.
-        </p>
-        <p className="customers-excel-import-panel__intro">
-          이름은 필수이며, 연락처와 주민번호 중 하나만 있어도 업로드할 수 있습니다. 성별이 비어 있어도 주민번호가
-          있으면 자동으로 입력됩니다.
-        </p>
-      </div>
-
-      <div className="customers-excel-import-panel__row">
-        {/* 미리보기 버튼 옆의 「파일 선택」이 트리거다. 드롭존은 이 한 줄을 밀어 낸다. */}
-        <HiddenFileInput
-          ref={fileInputRef}
-          className="customers-excel-import-panel__file-input"
-          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          onChange={(e) => {
-            const f = e.target.files?.[0] ?? null
-            setFile(f)
-            resetStatus()
-          }}
-        />
-        <FormButton
-          htmlType="button"
-          variant="action"
-          className="link-btn link-btn--compact"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          파일 선택
-        </FormButton>
-        {file ? <span className="customers-excel-import-panel__fname">{file.name}</span> : null}
-        <FormButton
-          htmlType="button"
-          variant="action"
-          className="filter-button customers-excel-import-panel__upload-btn"
-          disabled={!file || busy || aiConvertBusy}
-          onClick={() => runPreview()}
-        >
-          미리보기
-        </FormButton>
         <HiddenFileInput
           ref={aiFileInputRef}
           className="customers-excel-import-panel__file-input"
@@ -391,6 +324,10 @@ export function CustomerExcelImportPanel({
               return
             }
             resetStatus()
+            if (picked.size > 20 * 1024 * 1024) {
+              setError('20MB 이하의 파일을 선택해 주세요.')
+              return
+            }
             setSelection(null)
             setReport(null)
             if (/\.csv$/i.test(picked.name)) {
@@ -398,16 +335,22 @@ export function CustomerExcelImportPanel({
               return
             }
             setBusy(true)
+            let direct = false
             void inspectWorkbook(picked).then((book) => {
               const names = book.SheetNames
               const basic = names.find((name) => ['고객기본정보', '고객데이터'].includes(name))
+              if (basic && isStandardCustomerSheet(book, basic)) {
+                direct = true
+                runPreview(picked)
+                return
+              }
               const selected = basic
                 ? names.filter((name) => [basic, '자동차', '추가정보', '화재보험', '알림일', '입력안내'].includes(name))
                 : [names.includes('고객정보') ? '고객정보' : names[0]]
               const source = { book, names: selected, file: picked }
               if (names.length === 1) convertPicked(picked, source)
               else setSelection(source)
-            }).catch(() => setError('엑셀 시트를 읽지 못했습니다.')).finally(() => setBusy(false))
+            }).catch(() => setError('엑셀 시트를 읽지 못했습니다.')).finally(() => { if (!direct) setBusy(false) })
           }}
         />
         <FormButton
@@ -417,8 +360,13 @@ export function CustomerExcelImportPanel({
           disabled={busy || aiConvertBusy}
           onClick={() => aiFileInputRef.current?.click()}
         >
-          AI 자동 정리 업로드
+          AI 업로드
         </FormButton>
+      </div>
+
+      <div className="customers-excel-import-panel__copy">
+        <p className="customers-excel-import-panel__hint">AI 업로드에서 고객 파일을 선택하고 등록할 내용을 확인하세요. (엑셀·CSV, 최대 20MB)</p>
+        <p className="customers-excel-import-panel__hint">샘플 양식과 수정한 제외 엑셀은 같은 버튼으로 바로 검토할 수 있습니다.</p>
       </div>
 
       {selection ? (
@@ -682,11 +630,6 @@ export function CustomerExcelImportPanel({
         </FormButton>
       ) : null}
       {confirmDialog}
-      <CustomerExcelGptGuideModal
-        open={gptGuideOpen}
-        onClose={() => setGptGuideOpen(false)}
-        triggerRef={gptGuideTriggerRef}
-      />
       <CustomerExcelAiConvertPreviewModal
         open={aiPreviewOpen}
         variant={variant}

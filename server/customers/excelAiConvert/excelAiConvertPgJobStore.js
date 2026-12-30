@@ -157,10 +157,26 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
       }
     }
 
+    // Repair a crash between committing the last chunk, updating counts and publishing the result.
+    const { rows: settled } = await pool.query(
+      `WITH tally AS (
+         SELECT j.job_id, COUNT(*) FILTER (WHERE c.status = 'completed')::int AS completed,
+           COUNT(*) FILTER (WHERE c.status = 'failed')::int AS failed
+         FROM excel_ai_convert_jobs j LEFT JOIN excel_ai_convert_chunks c ON c.job_id = j.job_id
+         WHERE j.status IN ('queued','running') AND j.updated_at < NOW() - INTERVAL '30 seconds'
+         GROUP BY j.job_id, j.total_chunks
+         HAVING COUNT(*) FILTER (WHERE c.status IN ('completed','failed')) = j.total_chunks
+       )
+       UPDATE excel_ai_convert_jobs j SET completed_chunks = t.completed, failed_chunks = t.failed,
+         updated_at = NOW() FROM tally t WHERE j.job_id = t.job_id AND j.status IN ('queued','running')
+         AND j.updated_at < NOW() - INTERVAL '30 seconds' RETURNING j.job_id`,
+    )
+    for (const row of settled) await finalizeJobIfReady(row.job_id)
+
     const { rows: overdueJobs } = await pool.query(
       `SELECT job_id FROM excel_ai_convert_jobs
        WHERE status IN ('queued', 'running')
-         AND created_at + ($1::bigint * INTERVAL '1 millisecond') < NOW()`,
+         AND COALESCE((job_meta->>'retryStartedAt')::timestamptz, created_at) + ($1::bigint * INTERVAL '1 millisecond') < NOW()`,
       [jobMaxMs],
     )
     for (const row of overdueJobs) {
@@ -197,7 +213,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
     if (job.total_chunks === 0) {
       const assembled = assembleExcelAiConvertJobResult(job, chunkRows)
       const meta = { ...(job.job_meta ?? {}), previewRows: assembled.previewRows, assembledFileName: assembled.fileName }
-      await pool.query(
+      const saved = await pool.query(
         `UPDATE excel_ai_convert_jobs SET
           status = 'completed',
           stage = 'completed',
@@ -209,7 +225,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
           finished_at = NOW(),
           expires_at = NOW() + ($6::bigint * INTERVAL '1 millisecond'),
           updated_at = NOW()
-         WHERE job_id = $1`,
+         WHERE job_id = $1 AND status IN ('queued', 'running')`,
         [
           jobId,
           assembled.result_file,
@@ -220,7 +236,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
         ],
       )
       const { rows: updated } = await pool.query(`SELECT * FROM excel_ai_convert_jobs WHERE job_id = $1`, [jobId])
-      if (options.onJobFinished && updated[0]) {
+      if (saved.rowCount && options.onJobFinished && updated[0]) {
         await options.onJobFinished(updated[0])
       }
       return
@@ -233,7 +249,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
           finished_at = NOW(),
           expires_at = NOW() + ($2::bigint * INTERVAL '1 millisecond'),
           updated_at = NOW()
-         WHERE job_id = $1`,
+         WHERE job_id = $1 AND status IN ('queued', 'running')`,
         [jobId, FINISHED_JOB_TTL_MS],
       )
       return
@@ -245,7 +261,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
     if (failed) {
       meta.errorStatus = 502
     }
-    await pool.query(
+    const saved = await pool.query(
       `UPDATE excel_ai_convert_jobs SET
         status = $2,
         stage = $2,
@@ -257,7 +273,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
         finished_at = NOW(),
         expires_at = NOW() + ($9::bigint * INTERVAL '1 millisecond'),
         updated_at = NOW()
-       WHERE job_id = $1`,
+       WHERE job_id = $1 AND status IN ('queued', 'running')`,
       [
         jobId,
         nextStatus,
@@ -271,7 +287,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
       ],
     )
     const { rows: updated } = await pool.query(`SELECT * FROM excel_ai_convert_jobs WHERE job_id = $1`, [jobId])
-    if (options.onJobFinished && updated[0]) {
+    if (saved.rowCount && options.onJobFinished && updated[0]) {
       await options.onJobFinished(updated[0])
     }
   }
@@ -410,17 +426,22 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
         })
       }
       await pool.query(
-        `UPDATE excel_ai_convert_chunks SET
+        `WITH retry AS (
+          UPDATE excel_ai_convert_jobs j SET
+            status = 'running', stage = 'ai', error_message = NULL,
+            failed_chunks = (SELECT COUNT(*)::int FROM excel_ai_convert_chunks c
+              WHERE c.job_id = j.job_id AND c.status = 'failed' AND c.input_payload IS NULL),
+            job_meta = jsonb_set(job_meta, '{retryStartedAt}', to_jsonb(NOW())),
+            finished_at = NULL, expires_at = NULL, result_file = NULL, result_summary = NULL, updated_at = NOW()
+          WHERE j.job_id = $1 AND j.status = 'partial_failed'
+            AND EXISTS (SELECT 1 FROM excel_ai_convert_chunks c WHERE c.job_id = j.job_id
+              AND c.status = 'failed' AND c.input_payload IS NOT NULL)
+          RETURNING j.job_id
+        )
+        UPDATE excel_ai_convert_chunks SET
           status = 'pending', result_payload = NULL, attempts = 0,
           lease_owner = NULL, lease_expires_at = NULL, last_error_code = NULL
-         WHERE job_id = $1 AND status = 'failed' AND input_payload IS NOT NULL`,
-        [jobId],
-      )
-      await pool.query(
-        `UPDATE excel_ai_convert_jobs SET
-          status = 'running', stage = 'ai', failed_chunks = 0, error_message = NULL,
-          finished_at = NULL, result_file = NULL, result_summary = NULL, updated_at = NOW()
-         WHERE job_id = $1`,
+         WHERE job_id IN (SELECT job_id FROM retry) AND status = 'failed' AND input_payload IS NOT NULL`,
         [jobId],
       )
       const { rows: updated } = await pool.query(`SELECT * FROM excel_ai_convert_jobs WHERE job_id = $1`, [jobId])
@@ -469,7 +490,7 @@ export function createExcelAiConvertPgJobStore(pool, options = {}) {
           [instanceId, CHUNK_LEASE_MS, jobId, chunkIndex],
         )
         const { rows: jobRows } = await client.query(
-          `SELECT job_meta, created_at, mode FROM excel_ai_convert_jobs WHERE job_id = $1`,
+          `SELECT job_meta, COALESCE((job_meta->>'retryStartedAt')::timestamptz, created_at) AS created_at, mode FROM excel_ai_convert_jobs WHERE job_id = $1`,
           [jobId],
         )
         await client.query('COMMIT')

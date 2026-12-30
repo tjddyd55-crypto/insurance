@@ -20,13 +20,13 @@ vi.mock('../utils/customerExcelUpload', async () => {
 })
 
 describe('CustomerExcelImportPanel — GPT 활용법 (PC markup)', () => {
-  it('renders sample download and GPT guide buttons', () => {
+  it('shows sample and AI upload with concise instructions', () => {
     const html = renderToStaticMarkup(
       <CustomerExcelImportPanel token="t" onUploadsFinished={() => undefined} />,
     )
     expect(html).toContain('샘플 다운로드')
-    expect(html).toContain('GPT 활용법')
-    expect(html).toContain('기존 고객 엑셀을 샘플 양식에 맞게 변환해야 한다면')
+    expect(html).not.toContain('GPT 활용법')
+    expect(html).toContain('AI 업로드에서 고객 파일을 선택')
   })
 })
 
