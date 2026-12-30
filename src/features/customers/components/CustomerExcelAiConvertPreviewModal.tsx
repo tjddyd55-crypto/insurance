@@ -97,6 +97,9 @@ export function CustomerExcelAiConvertPreviewModal({
                   있습니다.
                 </div>
               ) : null}
+              {summary.warnings.filter((message) => message.startsWith('다음 시트는 변환하지 않았습니다')).map((message) => (
+                <p role="alert" key={message}>{message} · 해당 시트를 별도로 선택해 주세요.</p>
+              ))}
               {summary.warnings.length > 0 ? (
                 <details className="customer-excel-ai-convert-modal__warn">
                   <summary>변환 참고사항 {summary.warnings.length}건 보기</summary>

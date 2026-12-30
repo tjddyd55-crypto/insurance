@@ -16,7 +16,7 @@ import { EXCEL_AI_CONVERT_MAX_ROWS } from './convertService.js'
 import { parseRelatedSheetsFromSheetList, workbookHasOneFcRelatedSheets } from './relatedSheetsIo.js'
 import { cellToString } from './normalizeValues.js'
 import { assertOpenAiReady } from '../../ai-assistant/openaiConfig.js'
-import { loadCustomerExcelConvertContext } from './convertService.js'
+import { collectUnconvertedSheetWarnings, loadCustomerExcelConvertContext } from './convertService.js'
 import { buildColumnMapWithoutAi } from './tabularTransform.js'
 import { TABULAR_CHUNK_ROWS } from './excelAiConvertJobLimits.js'
 import {
@@ -71,6 +71,7 @@ export function planExcelAiConvertJobChunks(buffer, opts) {
   }
 
   if (tabular || standardBasic) {
+    jobMeta.warnings.push(...collectUnconvertedSheetWarnings(sheets, sheetName))
     const headers = tabular?.headers ?? matrix[0].map((c) => String(c ?? '').trim())
     const dataRows = tabular?.dataRows ?? matrix.slice(1)
     jobMeta.headers = headers
@@ -118,6 +119,7 @@ export function planExcelAiConvertJobChunks(buffer, opts) {
     const memoSheets = listCompanionUnstructuredMemoSheets(sheets, sheetName)
     const convertedSheetNames = memoSheets.map((s) => s.name)
     jobMeta.convertedSheetNames = convertedSheetNames
+    jobMeta.warnings.push(...collectUnconvertedSheetWarnings(sheets, sheetName, new Set(convertedSheetNames)))
     const nonEmptyRowCount = memoSheets.reduce((acc, s) => {
       const rows = s.matrix.filter((row) => Array.isArray(row) && row.some((c) => cellToString(c).trim()))
       return acc + rows.length
