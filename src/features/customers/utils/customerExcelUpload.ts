@@ -1,3 +1,4 @@
+import { buildExcludedWorkbook, collectHeldEntries, type HeldEntry, type RelatedSource } from './customerExcelExcluded'
 import { reconcileOwners } from './customerExcelReview'
 import { saveAs } from 'file-saver'
 import * as XLSX from 'xlsx'
@@ -125,6 +126,7 @@ export type CustomerExcelPrepareResult = {
   reviewCount?: number
   plateConflicts?: number
   heldCars?: number
+  heldEntries?: HeldEntry[]
   stats: {
     totalSheetRows: number
     skippedInvalidSsnCount: number
@@ -588,7 +590,7 @@ export type CustomerExcelWorkbookParseResult = {
   related: CustomerExcelRelatedSheets
 }
 
-export function parseCustomerExcelWorkbook(buf: ArrayBuffer): CustomerExcelWorkbookParseResult {
+export function parseCustomerExcelWorkbook(buf: ArrayBuffer, source?: RelatedSource[]): CustomerExcelWorkbookParseResult {
   const wb = XLSX.read(buf, { type: 'array' })
   const sheetName = resolveBasicInfoSheetName(wb)
   if (!sheetName) {
@@ -604,7 +606,7 @@ export function parseCustomerExcelWorkbook(buf: ArrayBuffer): CustomerExcelWorkb
     raw: false,
   }) as unknown[][]
   const basicRows = assignImportKeysToBasicRows(parseCustomerExcelRowsFromSheetRows(rows2d))
-  const related = parseRelatedSheetsFromWorkbook(wb)
+  const related = parseRelatedSheetsFromWorkbook(wb, source)
   return { basicRows, related }
 }
 
@@ -818,7 +820,9 @@ export function buildImportBundleFromRow(row: CustomerExcelParsedRow): CustomerE
  */
 export async function prepareCustomerExcelImport(file: File): Promise<CustomerExcelPrepareResult> {
   const buf = await file.arrayBuffer()
-  const { basicRows: parsed, related: relatedSheets } = parseCustomerExcelWorkbook(buf)
+  const source: RelatedSource[] = []
+  const { basicRows: parsed, related: relatedSheets } = parseCustomerExcelWorkbook(buf, source)
+  const original = parsed.map(parsedRowToExportRecord)
   const totalSheetRows = parsed.length
   const excludedRows: PreparedExcludedRow[] = []
   const accepted: CustomerExcelParsedRow[] = []
@@ -858,7 +862,6 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
     positions.set(row, excelRow)
     accepted.push(row)
   })
-  const originalCars = relatedSheets.cars.slice()
   const invalidKeys = new Set(parsed.filter((row) => !positions.has(row)).map((row) => row.importKey))
   const { review, conflicts } = reconcileOwners(accepted, relatedSheets, invalidKeys)
   for (const [row, reason] of review) {
@@ -880,16 +883,16 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
       importBundles.push(bundle)
     } else {
       const reason = getCustomerExcelRowTransformError(m) ?? CUSTOMER_EXCEL_UPLOAD_REQUIRED_FIELD_MESSAGE
-      excludedRows.push({
-        excelRow: 0,
-        category: 'other',
-        reason,
-        values: parsedRowToExportRecord(m),
+      accepted.forEach((row) => {
+        if (row.importKey !== m.importKey || review.has(row)) return
+        const excelRow = positions.get(row)!
+        excludedRows.push({ excelRow, category: 'other', reason, values: original[excelRow - 2] })
       })
     }
   }
 
   const ready = new Set(importBundles.map((b) => b.importKey))
+  const heldEntries = collectHeldEntries(source, original, ready, parsed, excludedRows)
   relatedSheets.cars = relatedSheets.cars.filter((car) => ready.has(car.importKey))
   relatedSheets.specialDates = relatedSheets.specialDates.filter((entry) => ready.has(entry.importKey))
   relatedSheets.customFields = relatedSheets.customFields.filter((entry) => ready.has(entry.importKey))
@@ -904,7 +907,8 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
     excludedRows,
     reviewCount: review.size,
     plateConflicts: conflicts,
-    heldCars: originalCars.filter((car) => !ready.has(car.importKey)).length,
+    heldEntries,
+    heldCars: heldEntries.filter((entry) => entry.sheet === CUSTOMER_EXCEL_SHEET_CARS).length,
     stats: {
       totalSheetRows,
       skippedInvalidSsnCount,
@@ -1119,21 +1123,10 @@ function todayYmd(): string {
 export function downloadExcludedRowsExcel(
   rows: PreparedExcludedRow[],
   baseFilename = 'customer-upload-excluded',
+  held: HeldEntry[] = [],
 ): void {
-  if (rows.length === 0) {
-    return
-  }
-  const headers = ['excelRow', 'category', 'reason', ...CUSTOMER_EXCEL_UPLOAD_HEADERS]
-  const dataRows = rows.map((r) => [
-    r.excelRow,
-    r.category,
-    r.reason,
-    ...CUSTOMER_EXCEL_UPLOAD_HEADERS.map((h) => r.values[h] ?? ''),
-  ])
-  const sheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows])
-  sheet['!cols'] = headers.map(() => ({ wch: 16 }))
-  const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, sheet, '제외데이터')
+  if (!rows.length && !held.length) return
+  const wb = buildExcludedWorkbook(rows, held)
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellStyles: true })
   saveAs(
     new Blob([out], {
