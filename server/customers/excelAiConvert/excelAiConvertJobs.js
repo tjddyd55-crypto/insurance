@@ -58,14 +58,11 @@ function countRunningJobsForUser(userId) {
   return count
 }
 
-function evictIfNeeded() {
-  if (jobs.size <= MAX_STORED_JOBS) {
-    return
-  }
+function evictFinishedJobsForCapacity() {
   const finished = [...jobs.entries()]
     .filter(([, j]) => j.status !== 'running')
     .sort((a, b) => (a[1].finishedAt ?? a[1].updatedAt) - (b[1].finishedAt ?? b[1].updatedAt))
-  while (jobs.size > MAX_STORED_JOBS && finished.length > 0) {
+  while (jobs.size >= MAX_STORED_JOBS && finished.length > 0) {
     const [jobId] = finished.shift()
     jobs.delete(jobId)
   }
@@ -113,6 +110,16 @@ function ensureCleanupInterval() {
 export function createExcelAiConvertJob({ userId, gaId, buffer, originalFileName, mimeType, env = process.env }) {
   ensureCleanupInterval()
   runExcelAiConvertJobCleanup()
+  evictFinishedJobsForCapacity()
+
+  if (jobs.size >= MAX_STORED_JOBS) {
+    const err = Object.assign(new Error('TOO_MANY_JOBS'), {
+      code: 'TOO_MANY_JOBS',
+      status: 429,
+      message: '현재 AI 변환 요청이 많습니다. 잠시 후 다시 시도해 주세요.',
+    })
+    throw err
+  }
 
   if (countRunningJobsForUser(userId) >= MAX_RUNNING_JOBS_PER_USER) {
     const err = Object.assign(new Error('TOO_MANY_RUNNING_JOBS'), {
@@ -152,7 +159,6 @@ export function createExcelAiConvertJob({ userId, gaId, buffer, originalFileName
     mimeType,
   }
   jobs.set(jobId, job)
-  evictIfNeeded()
 
   void runExcelAiConvertJob(jobId, env).catch((error) => {
     console.error('[excel-ai-convert] job_runner_uncaught', {

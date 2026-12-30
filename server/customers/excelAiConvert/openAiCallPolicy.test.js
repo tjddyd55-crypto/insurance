@@ -80,6 +80,42 @@ test('createExcelAiConvertCallOpenAi sleeps mapped 429 Retry-After before retry'
   assert.ok(sleepLog.every((ms) => ms <= 20_000))
 })
 
+test('createExcelAiConvertCallOpenAi passes reasoningEffort low by default', async () => {
+  /** @type {Record<string, unknown> | null} */
+  let capturedOptions = null
+  const client = createExcelAiConvertCallOpenAi(process.env, {
+    callOpenAiResponses: async (_args) => {
+      capturedOptions = _args.requestOptions
+      return {
+        outputText: '{}',
+        usage: {
+          model: 'test-model',
+          inputTokens: 10,
+          outputTokens: 5,
+          cachedTokens: 0,
+          durationMs: 1,
+        },
+      }
+    },
+  })
+  await client({ developerInstructions: 'd', userInput: 'u', excelCallMeta: { batchIndex: 2 } })
+  assert.equal(capturedOptions?.reasoningEffort, 'low')
+})
+
+test('createExcelAiConvertCallOpenAi respects EXCEL_AI_CONVERT_REASONING_EFFORT env', async () => {
+  /** @type {Record<string, unknown> | null} */
+  let capturedOptions = null
+  const env = { ...process.env, EXCEL_AI_CONVERT_REASONING_EFFORT: 'medium' }
+  const client = createExcelAiConvertCallOpenAi(env, {
+    callOpenAiResponses: async (_args) => {
+      capturedOptions = _args.requestOptions
+      return { outputText: '{}', usage: { model: 'm', inputTokens: 1, outputTokens: 1 } }
+    },
+  })
+  await client({ developerInstructions: 'd', userInput: 'u' })
+  assert.equal(capturedOptions?.reasoningEffort, 'medium')
+})
+
 test('createExcelAiConvertCallOpenAi does not retry non-retryable 400', async () => {
   let calls = 0
   const client = createExcelAiConvertCallOpenAi(process.env, {
