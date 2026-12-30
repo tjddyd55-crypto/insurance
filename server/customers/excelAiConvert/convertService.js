@@ -16,9 +16,13 @@ import { buildDeterministicColumnMap, buildStandardFormatColumnMap } from './hea
 import {
   parseRelatedSheetsFromSheetList,
   remapImportKeysOnRelatedRows,
-  sheetHasDataRows,
   workbookHasOneFcRelatedSheets,
 } from './relatedSheetsIo.js'
+import {
+  listCompanionUnstructuredMemoSheets,
+  sheetHasNonEmptyCells,
+  sheetLooksLikeNonCustomerContent,
+} from './unstructuredSheetClassification.js'
 import {
   detectTabularSheet,
   hasUnmappedNonEmptyHeaders,
@@ -29,7 +33,7 @@ import {
   totalRowCountAcrossSheets,
 } from './sheetAnalysis.js'
 import { resolveColumnMapping, transformTabularRows } from './tabularTransform.js'
-import { extractUnstructuredSheet, mergeUnstructuredVehicleSplitRows } from './unstructuredExtract.js'
+import { extractUnstructuredSheets, mergeUnstructuredVehicleSplitRows } from './unstructuredExtract.js'
 import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.js'
 import { cellToString } from './normalizeValues.js'
 
@@ -75,17 +79,17 @@ function inferFileType(fileName, mimeType) {
   return 'xlsx'
 }
 
-function collectUnconvertedSheetWarnings(sheets, primarySheetName) {
+function collectUnconvertedSheetWarnings(sheets, primarySheetName, convertedSheetNames = new Set([primarySheetName])) {
   const warnings = []
   const skipped = []
   for (const s of sheets) {
-    if (s.name === primarySheetName || s.name === CUSTOMER_EXCEL_SHEET_GUIDE) {
+    if (convertedSheetNames.has(s.name) || s.name === CUSTOMER_EXCEL_SHEET_GUIDE) {
       continue
     }
     if (KNOWN_ONE_FC_SHEETS.has(s.name)) {
       continue
     }
-    if (sheetHasDataRows(s.matrix)) {
+    if (sheetHasNonEmptyCells(s.matrix)) {
       skipped.push(s.name)
     }
   }
@@ -248,16 +252,29 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
     warnings.push(...collectUnconvertedSheetWarnings(sheets, sheetName))
   } else {
     mode = 'unstructured'
-    const extracted = await extractUnstructuredSheet(matrix, callOpenAi)
+    const memoSheets = listCompanionUnstructuredMemoSheets(sheets, sheetName)
+    const convertedSheetNames = new Set(memoSheets.map((s) => s.name))
+    const extracted = await extractUnstructuredSheets(
+      memoSheets.map((s) => ({ sheetName: s.name, matrix: s.matrix })),
+      callOpenAi,
+    )
     const grouped = mergeUnstructuredVehicleSplitRows(extracted.basicRows)
     basicRows = grouped.basicRows
     cars.push(...grouped.cars)
     skippedRows = extracted.skippedRows
     convertedRows = grouped.basicRows.length
     warnings.push(...extracted.warnings)
+    for (const s of sheets) {
+      if (convertedSheetNames.has(s.name)) {
+        continue
+      }
+      if (sheetLooksLikeNonCustomerContent(s.matrix, s.name) && sheetHasNonEmptyCells(s.matrix)) {
+        warnings.push(`"${s.name}" 시트는 고객 메모가 아니어서 변환에서 제외했습니다.`)
+      }
+    }
     mappedColumns = []
     unmappedColumns = []
-    warnings.push(...collectUnconvertedSheetWarnings(sheets, sheetName))
+    warnings.push(...collectUnconvertedSheetWarnings(sheets, sheetName, convertedSheetNames))
   }
 
   if (hasRelatedSheets && !preserveRelated) {
