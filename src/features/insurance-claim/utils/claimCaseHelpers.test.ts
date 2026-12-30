@@ -13,12 +13,18 @@ import {
   getGuardian2SectionSpec,
   getIdentitySectionSpec,
   getNotifyChannelSectionSpec,
+  hasStoredNotifyChannelPreference,
+  isNotifyChannelsUnset,
   isMinorInsuredFromSsn,
+  readNotifyChannelsFromClaimData,
+  serializeNotifyChannels,
+  shouldProtectNotifyChannelsFromAutoDefault,
   isTemplateFieldHiddenForClaimType,
   longTextOverflowWarning,
   maskResidentNumber,
   claimIdentityDetailsClearPatch,
   resolvePaymentHolderFromCommonData,
+  areCompanyFieldSummariesSyncedWithSelection,
   serializeCommonDataForSave,
   toggleClaimCompanySelection,
   unionTemplateFieldsAcrossCompanies,
@@ -288,4 +294,134 @@ describe('multi-insurer conditional section union', () => {
     expect(spec.channels).not.toContain('fax')
   })
 
+})
+
+describe('notify channel defaults', () => {
+  const linaSummary: SelectedCompanyFieldSummary = {
+    companyId: 2,
+    companyName: '라이나생명',
+    fieldKeys: ['claim_notify_channel_sms'],
+  }
+
+  const minimalCommon = (claimData: Record<string, string> = {}): ClaimCaseCommonData => ({
+    insured: { name: '홍길동', ssn: '900101-1234567', phone: '', address: '', job: '' },
+    contractorMode: 'same',
+    contractor: { name: '', ssn: '', phone: '' },
+    beneficiaryMode: 'insured',
+    beneficiary: { name: '', ssn: '', phone: '' },
+    claimData,
+    paymentData: { accountType: 'auto_debit' },
+  })
+
+  it('isNotifyChannelsUnset is true until keys are written', () => {
+    expect(isNotifyChannelsUnset({})).toBe(true)
+    expect(isNotifyChannelsUnset({ notifyChannels: serializeNotifyChannels([]) })).toBe(false)
+    expect(isNotifyChannelsUnset({ notify_channels: serializeNotifyChannels(['phone']) })).toBe(false)
+  })
+
+  it('serializeCommonDataForSave applies SMS default when section visible and unset', () => {
+    const saved = serializeCommonDataForSave(minimalCommon({ claimType: 'disease' }), {
+      companyFieldSummaries: [linaSummary],
+    })
+    expect(saved.claimData.notifyChannels).toBe(JSON.stringify(['sms']))
+    expect(readNotifyChannelsFromClaimData(saved.claimData)).toEqual(['sms'])
+  })
+
+  it('serializeCommonDataForSave preserves explicit empty and existing selections', () => {
+    const emptySaved = serializeCommonDataForSave(
+      minimalCommon({ notifyChannels: JSON.stringify([]), claimType: 'disease' }),
+      { companyFieldSummaries: [linaSummary] },
+    )
+    expect(readNotifyChannelsFromClaimData(emptySaved.claimData)).toEqual([])
+
+    const phoneSaved = serializeCommonDataForSave(
+      minimalCommon({ notifyChannels: JSON.stringify(['phone']) }),
+      { companyFieldSummaries: [linaSummary] },
+    )
+    expect(readNotifyChannelsFromClaimData(phoneSaved.claimData)).toEqual(['phone'])
+  })
+
+  it('serializeCommonDataForSave skips default when notify section hidden', () => {
+    const saved = serializeCommonDataForSave(minimalCommon(), {
+      companyFieldSummaries: [
+        { companyId: 1, companyName: '삼성생명', fieldKeys: ['claim_identity_resident_id'] },
+      ],
+    })
+    expect(isNotifyChannelsUnset(saved.claimData)).toBe(true)
+  })
+
+  it('does not apply SMS default when case or request left draft / has legacy storage', () => {
+    const summaries = { companyFieldSummaries: [linaSummary] }
+    const unsetClaim = minimalCommon({ claimType: 'disease' })
+
+    const readyCase = serializeCommonDataForSave(unsetClaim, {
+      ...summaries,
+      notifyContext: { caseStatus: 'ready', requests: [{ status: 'ready' }] },
+    })
+    expect(isNotifyChannelsUnset(readyCase.claimData)).toBe(true)
+
+    const signedRequest = serializeCommonDataForSave(unsetClaim, {
+      ...summaries,
+      notifyContext: {
+        caseStatus: 'draft',
+        requests: [{ status: 'signature_pending' }],
+      },
+    })
+    expect(isNotifyChannelsUnset(signedRequest.claimData)).toBe(true)
+
+    const generated = serializeCommonDataForSave(unsetClaim, {
+      ...summaries,
+      notifyContext: {
+        caseStatus: 'draft',
+        requests: [{ status: 'draft', generated: true }],
+      },
+    })
+    expect(isNotifyChannelsUnset(generated.claimData)).toBe(true)
+
+    const legacy = serializeCommonDataForSave(
+      minimalCommon({ claimType: 'disease', claim_notify_channel_sms: 'agree' }),
+      summaries,
+    )
+    expect(isNotifyChannelsUnset(legacy.claimData)).toBe(true)
+    expect(hasStoredNotifyChannelPreference(legacy)).toBe(true)
+
+    expect(
+      shouldProtectNotifyChannelsFromAutoDefault({
+        caseStatus: 'draft',
+        requests: [{ status: 'signature_pending' }],
+      }),
+    ).toBe(true)
+    expect(
+      shouldProtectNotifyChannelsFromAutoDefault({
+        caseStatus: 'draft',
+        requests: [{ status: 'draft' }],
+      }),
+    ).toBe(false)
+  })
+
+  it('skips SMS default while template is loading', () => {
+    const saved = serializeCommonDataForSave(minimalCommon({ claimType: 'disease' }), {
+      companyFieldSummaries: [linaSummary],
+      notifyContext: { templateLoading: true },
+    })
+    expect(isNotifyChannelsUnset(saved.claimData)).toBe(true)
+  })
+
+  it('skips SMS default when summaries are stale vs selectedCompanyIds', () => {
+    const staleSamsung: SelectedCompanyFieldSummary = {
+      companyId: 1,
+      companyName: '삼성생명',
+      fieldKeys: ['claim_notify_channel_sms'],
+    }
+    expect(areCompanyFieldSummariesSyncedWithSelection([2], [linaSummary])).toBe(true)
+    expect(areCompanyFieldSummariesSyncedWithSelection([2], [staleSamsung])).toBe(false)
+    expect(areCompanyFieldSummariesSyncedWithSelection([2], [linaSummary, staleSamsung])).toBe(false)
+    expect(areCompanyFieldSummariesSyncedWithSelection([2, 2], [linaSummary])).toBe(true)
+
+    const saved = serializeCommonDataForSave(minimalCommon({ claimType: 'disease' }), {
+      companyFieldSummaries: [staleSamsung],
+      notifyContext: { selectedCompanyIds: [2], templateLoading: false },
+    })
+    expect(isNotifyChannelsUnset(saved.claimData)).toBe(true)
+  })
 })

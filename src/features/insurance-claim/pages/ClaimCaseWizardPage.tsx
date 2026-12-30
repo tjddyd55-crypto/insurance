@@ -200,11 +200,23 @@ export default function ClaimCaseWizardPage() {
     return () => window.cancelAnimationFrame(frame)
   }, [location.hash, loading])
 
+  const notifyDefaultContext = useMemo(
+    () => ({
+      caseStatus: caseRecord?.status,
+      entryType: caseRecord?.entryType,
+      requests: caseRecord?.requests,
+      templateLoading,
+      selectedCompanyIds,
+    }),
+    [caseRecord?.status, caseRecord?.entryType, caseRecord?.requests, templateLoading, selectedCompanyIds],
+  )
+
   useEffect(() => {
     if (!token || selectedCompanyIds.length === 0) {
       setTemplateFields([])
       setTemplateFieldKeys([])
       setSelectedCompanyFieldSummaries([])
+      setTemplateLoading(false)
       return
     }
     let cancelled = false
@@ -245,7 +257,10 @@ export default function ClaimCaseWizardPage() {
       if (!token || caseId == null) return false
       if (!options?.silent) setSaveState('saving')
       try {
-        const payload = serializeCommonDataForSave(data)
+        const payload = serializeCommonDataForSave(data, {
+          companyFieldSummaries: selectedCompanyFieldSummaries,
+          notifyContext: notifyDefaultContext,
+        })
         const { case: updated } = await patchClaimCase(token, caseId, { commonData: payload })
         setCaseRecord(updated)
         setCommonData(updated.commonData)
@@ -260,8 +275,15 @@ export default function ClaimCaseWizardPage() {
         return false
       }
     },
-    [token, caseId],
+    [token, caseId, selectedCompanyFieldSummaries, notifyDefaultContext],
   )
+
+  const persistCommonDataRef = useRef(persistCommonData)
+  persistCommonDataRef.current = persistCommonData
+  const caseIdRef = useRef(caseId)
+  caseIdRef.current = caseId
+  const tokenRef = useRef(token)
+  tokenRef.current = token
 
   const scheduleAutosave = useCallback(
     (data: ClaimCaseCommonData) => {
@@ -320,7 +342,10 @@ export default function ClaimCaseWizardPage() {
         }
 
         const { case: patched } = await patchClaimCase(token, id, {
-          commonData: serializeCommonDataForSave(data),
+          commonData: serializeCommonDataForSave(data, {
+            companyFieldSummaries: selectedCompanyFieldSummaries,
+            notifyContext: notifyDefaultContext,
+          }),
         })
         let row = patched
         const { case: withCompanies } = await putClaimCaseCompanies(token, id, selectedCompanyIds)
@@ -367,6 +392,8 @@ export default function ClaimCaseWizardPage() {
       pendingAttachmentFiles,
       signaturePending,
       navigate,
+      selectedCompanyFieldSummaries,
+      notifyDefaultContext,
     ],
   )
 
@@ -436,13 +463,24 @@ export default function ClaimCaseWizardPage() {
   }, [dirty, commonData])
 
   useEffect(() => {
+    const effectCaseId = caseId
+    const effectToken = token
+    const persistAtBind = persistCommonDataRef.current
+
+    const resolvePersist = () => {
+      if (effectCaseId === caseIdRef.current && effectToken === tokenRef.current) {
+        return persistCommonDataRef.current
+      }
+      return persistAtBind
+    }
+
     const flush = () => {
       const pending = pendingDataRef.current
       if (!pending) return
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
       saveTimerRef.current = null
       pendingDataRef.current = null
-      void persistCommonData(pending, { silent: true })
+      void resolvePersist()(pending, { silent: true })
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush()
@@ -454,7 +492,7 @@ export default function ClaimCaseWizardPage() {
       document.removeEventListener('visibilitychange', onVisibility)
       flush()
     }
-  }, [persistCommonData])
+  }, [token, caseId])
 
   const toggleCompany = (companyId: number) => {
     setSelectedCompanyIds((prev) => {
@@ -711,6 +749,7 @@ export default function ClaimCaseWizardPage() {
                   token={token ?? undefined}
                   caseId={caseId ?? undefined}
                   caseRequests={caseRecord.requests}
+                  notifyDefaultContext={notifyDefaultContext}
                   onCaseUpdated={(row) => {
                     setCaseRecord(row)
                     void refetchCase()

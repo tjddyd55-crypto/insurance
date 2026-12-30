@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaimCaseCommonData } from '../../api/claimCasesApi'
+import { readNotifyChannelsFromClaimData } from '../../utils/claimCaseHelpers'
 import ClaimCaseInfoStep from './ClaimCaseInfoStep'
 
 const searchCustomersMock = vi.fn()
@@ -425,6 +426,275 @@ describe('ClaimCaseInfoStep conditional multi-insurer UI', () => {
     expect(onChange).toHaveBeenCalled()
     const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
     expect(last.claimData.identityType).toBe('resident_id')
+    act(() => root.unmount())
+  })
+
+  it('defaults SMS into claimData when notify section is visible and unset', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms'] },
+    ]
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      { selectedCompanyFieldSummaries: summaries, onChange },
+    )
+    expect(onChange).toHaveBeenCalled()
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.claimData.notifyChannels).toBe(JSON.stringify(['sms']))
+    act(() => {
+      root.render(
+        <ClaimCaseInfoStep
+          commonData={last}
+          templateFields={[]}
+          templateLoading={false}
+          disabled={false}
+          saveState="idle"
+          saveError=""
+          overflowFieldKey={null}
+          token="test-token"
+          insuredCustomerId={99}
+          selectedCompanyFieldSummaries={summaries}
+          onPickCustomerForRole={vi.fn()}
+          onChange={onChange}
+          onSaveNow={vi.fn()}
+          onNext={vi.fn()}
+        />,
+      )
+    })
+    const smsBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('문자(SMS)'),
+    )
+    expect(smsBtn?.className).toContain('--selected')
+    act(() => root.unmount())
+  })
+
+  it('does not override saved notify channel selections or explicit empty', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms'] },
+    ]
+    const { root } = renderStep(
+      { claimType: 'disease', notifyChannels: JSON.stringify(['phone']) },
+      {},
+      { selectedCompanyFieldSummaries: summaries, onChange },
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+
+    const onChangeEmpty = vi.fn()
+    const { root: root2 } = renderStep(
+      { claimType: 'disease', notifyChannels: JSON.stringify([]) },
+      {},
+      { selectedCompanyFieldSummaries: summaries, onChange: onChangeEmpty },
+    )
+    expect(onChangeEmpty).not.toHaveBeenCalled()
+    act(() => root2.unmount())
+  })
+
+  it('does not re-select SMS after user clears notify channels', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms', 'claim_notify_channel_phone'] },
+    ]
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      { selectedCompanyFieldSummaries: summaries, onChange },
+    )
+    const afterDefault = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    onChange.mockClear()
+    act(() => {
+      root.render(
+        <ClaimCaseInfoStep
+          commonData={afterDefault}
+          templateFields={[]}
+          templateLoading={false}
+          disabled={false}
+          saveState="idle"
+          saveError=""
+          overflowFieldKey={null}
+          token="test-token"
+          insuredCustomerId={99}
+          selectedCompanyFieldSummaries={summaries}
+          onPickCustomerForRole={vi.fn()}
+          onChange={onChange}
+          onSaveNow={vi.fn()}
+          onNext={vi.fn()}
+        />,
+      )
+    })
+    const smsBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('문자(SMS)'),
+    )
+    expect(smsBtn).toBeTruthy()
+    act(() => smsBtn!.click())
+    const cleared = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(cleared.claimData.notifyChannels).toBe(JSON.stringify([]))
+    onChange.mockClear()
+    act(() => {
+      root.render(
+        <ClaimCaseInfoStep
+          commonData={cleared}
+          templateFields={[]}
+          templateLoading={false}
+          disabled={false}
+          saveState="idle"
+          saveError=""
+          overflowFieldKey={null}
+          token="test-token"
+          insuredCustomerId={99}
+          selectedCompanyFieldSummaries={summaries}
+          onPickCustomerForRole={vi.fn()}
+          onChange={onChange}
+          onSaveNow={vi.fn()}
+          onNext={vi.fn()}
+        />,
+      )
+    })
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('does not auto-default SMS for signed or generated cases', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms'] },
+    ]
+    const { root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      {
+        selectedCompanyFieldSummaries: summaries,
+        onChange,
+        notifyDefaultContext: { caseStatus: 'ready', requests: [{ status: 'ready' }] },
+      },
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+
+    const onChangeDraftSigned = vi.fn()
+    const { root: root2 } = renderStep(
+      { claimType: 'disease' },
+      {},
+      {
+        selectedCompanyFieldSummaries: summaries,
+        onChange: onChangeDraftSigned,
+        notifyDefaultContext: {
+          caseStatus: 'draft',
+          requests: [{ status: 'signature_pending' }],
+        },
+      },
+    )
+    expect(onChangeDraftSigned).not.toHaveBeenCalled()
+    act(() => root2.unmount())
+  })
+
+  it('does not apply SMS default while templateLoading', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms'] },
+    ]
+    const { root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      {
+        selectedCompanyFieldSummaries: summaries,
+        templateLoading: true,
+        onChange,
+        notifyDefaultContext: { selectedCompanyIds: [2], templateLoading: true },
+      },
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('does not apply SMS default when summaries are stale vs selected insurers', () => {
+    const onChange = vi.fn()
+    const staleSummaries = [
+      { companyId: 1, companyName: '삼성생명', fieldKeys: ['claim_notify_channel_sms'] },
+    ]
+    const { root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      {
+        selectedCompanyFieldSummaries: staleSummaries,
+        templateLoading: false,
+        onChange,
+        notifyDefaultContext: { selectedCompanyIds: [2], templateLoading: false },
+      },
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('does not overwrite legacy claim_notify_channel_sms storage with SMS default', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms'] },
+    ]
+    const { root } = renderStep(
+      { claimType: 'disease', claim_notify_channel_sms: 'agree' },
+      {},
+      { selectedCompanyFieldSummaries: summaries, onChange },
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('keeps SMS off after enabling phone then clearing SMS', () => {
+    const onChange = vi.fn()
+    const summaries = [
+      { companyId: 2, companyName: '라이나생명', fieldKeys: ['claim_notify_channel_sms', 'claim_notify_channel_phone'] },
+    ]
+    const { container, root } = renderStep(
+      { claimType: 'disease', notifyChannels: JSON.stringify(['sms', 'phone']) },
+      {},
+      { selectedCompanyFieldSummaries: summaries, onChange },
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    const smsBtn = [...container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('문자(SMS)'),
+    )
+    act(() => smsBtn!.click())
+    const phoneOnly = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(readNotifyChannelsFromClaimData(phoneOnly.claimData)).toEqual(['phone'])
+    onChange.mockClear()
+    act(() => {
+      root.render(
+        <ClaimCaseInfoStep
+          commonData={phoneOnly}
+          templateFields={[]}
+          templateLoading={false}
+          disabled={false}
+          saveState="idle"
+          saveError=""
+          overflowFieldKey={null}
+          token="test-token"
+          insuredCustomerId={99}
+          selectedCompanyFieldSummaries={summaries}
+          onPickCustomerForRole={vi.fn()}
+          onChange={onChange}
+          onSaveNow={vi.fn()}
+          onNext={vi.fn()}
+        />,
+      )
+    })
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
+  it('omits notify channel UI for insurers without notify fields', () => {
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {},
+      {
+        selectedCompanyFieldSummaries: [
+          { companyId: 1, companyName: '삼성생명', fieldKeys: ['claim_identity_resident_id'] },
+        ],
+      },
+    )
+    expect(container.textContent?.includes('안내 방법 (복수 선택 가능)')).toBe(false)
     act(() => root.unmount())
   })
 

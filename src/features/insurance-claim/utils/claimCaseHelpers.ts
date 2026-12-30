@@ -563,8 +563,220 @@ export function getNotifyChannelSectionSpec(summaries: SelectedCompanyFieldSumma
   }
 }
 
-export function serializeCommonDataForSave(common: ClaimCaseCommonData): ClaimCaseCommonData {
-  const serialized = JSON.parse(JSON.stringify(common)) as ClaimCaseCommonData
+const NOTIFY_CHANNEL_VALUE_KEYS = ['sms', 'phone', 'mail', 'email', 'fax'] as const
+
+function isClaimNotifyChannelKey(value: string): value is ClaimNotifyChannelKey {
+  return (NOTIFY_CHANNEL_VALUE_KEYS as readonly string[]).includes(value)
+}
+
+/** notifyChannels / notify_channels 키가 claimData에 한 번도 기록되지 않은 상태(신규·미설정). */
+export function isNotifyChannelsUnset(
+  claimData: ClaimCaseCommonData['claimData'] | null | undefined,
+): boolean {
+  if (claimData == null || typeof claimData !== 'object') return true
+  return (
+    !Object.prototype.hasOwnProperty.call(claimData, 'notifyChannels') &&
+    !Object.prototype.hasOwnProperty.call(claimData, 'notify_channels')
+  )
+}
+
+const LEGACY_NOTIFY_CAMEL_KEYS = [
+  'notifyChannelSms',
+  'notifyChannelPhone',
+  'notifyChannelMail',
+  'notifyChannelEmail',
+  'notifyChannelFax',
+] as const
+
+function isLegacyNotifyStorageFieldKey(key: string): boolean {
+  const k = String(key ?? '').trim()
+  if (!k || k === 'notifyChannels' || k === 'notify_channels') return false
+  if (k === 'claim_notify_channel' || k === 'claim_notify_extra') return true
+  if ((LEGACY_NOTIFY_CAMEL_KEYS as readonly string[]).includes(k)) return true
+  if (k.startsWith('claim_notify_channel_') || k.startsWith('claim_notify_progress_')) return true
+  return false
+}
+
+function recordHasLegacyNotifyFieldValues(
+  record: Record<string, string> | null | undefined,
+): boolean {
+  if (record == null || typeof record !== 'object') return false
+  for (const [key, value] of Object.entries(record)) {
+    if (!isLegacyNotifyStorageFieldKey(key)) continue
+    if (String(value ?? '').trim()) return true
+  }
+  return false
+}
+
+export type NotifyChannelDefaultRequestContext = {
+  status?: string
+  generated?: boolean
+  companyOverrides?: Record<string, unknown>
+  claimData?: Record<string, string>
+}
+
+/** 안내 방법이 notifyChannels 또는 레거시 필드·회사별 저장소에 이미 있는지 */
+export function hasStoredNotifyChannelPreference(
+  common: ClaimCaseCommonData,
+  requests?: readonly NotifyChannelDefaultRequestContext[],
+): boolean {
+  if (!isNotifyChannelsUnset(common.claimData)) return true
+  if (recordHasLegacyNotifyFieldValues(common.claimData)) return true
+  if (recordHasLegacyNotifyFieldValues(common.companySpecificFields)) return true
+  for (const request of requests ?? []) {
+    const overrides = request.companyOverrides ?? {}
+    const specific = overrides.companySpecificFields
+    if (specific && typeof specific === 'object' && !Array.isArray(specific)) {
+      if (recordHasLegacyNotifyFieldValues(specific as Record<string, string>)) return true
+    }
+    if (recordHasLegacyNotifyFieldValues(request.claimData)) return true
+  }
+  return false
+}
+
+export type NotifyChannelDefaultContext = {
+  caseStatus?: string
+  entryType?: string
+  requests?: readonly NotifyChannelDefaultRequestContext[]
+  templateLoading?: boolean
+  /** 있으면 summaries 회사 ID 집합이 선택과 일치할 때만 SMS 기본값을 적용한다. */
+  selectedCompanyIds?: readonly number[]
+}
+
+/** 로드된 양식 요약이 현재 선택 보험사와 같은 세트인지(보험사 변경 직후 stale 요약 가드). */
+export function areCompanyFieldSummariesSyncedWithSelection(
+  selectedCompanyIds: readonly number[],
+  summaries: readonly SelectedCompanyFieldSummary[],
+): boolean {
+  const expected = [...new Set(selectedCompanyIds.map((id) => Number(id)).filter((id) => id > 0))].sort(
+    (a, b) => a - b,
+  )
+  if (expected.length === 0) return summaries.length === 0
+  if (summaries.length !== expected.length) return false
+  const loaded = summaries.map((s) => s.companyId).sort((a, b) => a - b)
+  if (loaded.some((id) => id <= 0)) return false
+  return expected.every((id, index) => loaded[index] === id)
+}
+
+/** 서명·문서 생성 이후 claimData 변경 시 서명/PDF 해시가 깨질 수 있는 경우 */
+export function shouldProtectNotifyChannelsFromAutoDefault(
+  context?: NotifyChannelDefaultContext,
+): boolean {
+  if (!context) return false
+  const caseStatus = String(context.caseStatus ?? '').trim()
+  if (caseStatus && caseStatus !== 'draft') return true
+  for (const request of context.requests ?? []) {
+    const requestStatus = String(request.status ?? 'draft').trim()
+    if (requestStatus !== 'draft') return true
+    if (request.generated) return true
+  }
+  return false
+}
+
+function shouldSkipNotifyChannelAutoDefault(
+  common: ClaimCaseCommonData,
+  summaries: SelectedCompanyFieldSummary[],
+  context?: NotifyChannelDefaultContext,
+): boolean {
+  if (context?.templateLoading) return true
+  const selectedIds = context?.selectedCompanyIds
+  if (
+    selectedIds != null &&
+    !areCompanyFieldSummariesSyncedWithSelection(selectedIds, summaries)
+  ) {
+    return true
+  }
+  if (summaries.length === 0) return true
+  if (hasStoredNotifyChannelPreference(common, context?.requests)) return true
+  if (shouldProtectNotifyChannelsFromAutoDefault(context)) return true
+  return false
+}
+
+export function shouldApplyDefaultNotifyChannels(
+  common: ClaimCaseCommonData,
+  summaries: SelectedCompanyFieldSummary[],
+  context?: NotifyChannelDefaultContext,
+): boolean {
+  const spec = getNotifyChannelSectionSpec(summaries)
+  if (!spec.visible || !spec.channels.includes('sms')) return false
+  if (shouldSkipNotifyChannelAutoDefault(common, summaries, context)) return false
+  return true
+}
+
+function readNotifyChannelsRawString(
+  claimData: ClaimCaseCommonData['claimData'] | null | undefined,
+): string {
+  if (claimData == null || typeof claimData !== 'object') return ''
+  for (const key of ['notifyChannels', 'notify_channels'] as const) {
+    const raw = String(claimData[key] ?? '').trim()
+    if (raw) return raw
+  }
+  return ''
+}
+
+export function readNotifyChannelsFromClaimData(
+  claimData: ClaimCaseCommonData['claimData'] | null | undefined,
+): ClaimNotifyChannelKey[] {
+  const raw = readNotifyChannelsRawString(claimData)
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((item) => String(item).trim())
+        .filter(isClaimNotifyChannelKey)
+    }
+  } catch {
+    /* comma-separated fallback */
+  }
+  return raw
+    .split(/[,;]+/)
+    .map((item) => item.trim())
+    .filter(isClaimNotifyChannelKey)
+}
+
+export function serializeNotifyChannels(channels: readonly ClaimNotifyChannelKey[]): string {
+  return JSON.stringify([...channels])
+}
+
+/**
+ * 안내 방법 섹션이 보이고 아직 미설정인 경우 문자(SMS)를 claimData에 기록한다.
+ * 저장·제출·PDF는 claimData를 단일 진실 원천으로 사용한다.
+ */
+export function withDefaultNotifyChannelsIfNeeded(
+  common: ClaimCaseCommonData,
+  summaries: SelectedCompanyFieldSummary[],
+  context?: NotifyChannelDefaultContext,
+): ClaimCaseCommonData {
+  if (!shouldApplyDefaultNotifyChannels(common, summaries, context)) {
+    return common
+  }
+  const serialized = serializeNotifyChannels(['sms'])
+  return {
+    ...common,
+    claimData: {
+      ...common.claimData,
+      notifyChannels: serialized,
+      notify_channels: serialized,
+    },
+  }
+}
+
+export type SerializeCommonDataForSaveOptions = {
+  companyFieldSummaries?: SelectedCompanyFieldSummary[]
+  notifyContext?: NotifyChannelDefaultContext
+}
+
+export function serializeCommonDataForSave(
+  common: ClaimCaseCommonData,
+  options?: SerializeCommonDataForSaveOptions,
+): ClaimCaseCommonData {
+  const summaries = options?.companyFieldSummaries
+  const normalized =
+    summaries && summaries.length > 0
+      ? withDefaultNotifyChannelsIfNeeded(common, summaries, options?.notifyContext)
+      : common
+  const serialized = JSON.parse(JSON.stringify(normalized)) as ClaimCaseCommonData
   if (
     isMinorInsuredFromSsn(String(common.insured?.ssn ?? '')) &&
     !String(common.guardian?.name ?? '').trim()
