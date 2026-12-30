@@ -111,3 +111,10 @@ it('holds the full owner group for incomplete related rows and allows a single r
   expect(fixed.relatedSheets.customFields[0].importKey).toBe('C001')
   expect(fixed.heldEntries).toHaveLength(0)
 })
+
+it('keeps custom columns on the conversion path even with a standard sheet name', () => {
+  const book = fixture('8505051234567', '22나2222')
+  expect(isStandardCustomerSheet(book, '고객기본정보')).toBe(true)
+  XLSX.utils.sheet_add_aoa(book.Sheets['고객기본정보'], [['비고'], ['보존할 내용']], { origin: 'E1' })
+  expect(isStandardCustomerSheet(book, '고객기본정보')).toBe(false)
+})
