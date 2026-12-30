@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { readCustomerImportWorkbook } from './workbookRead.js'
 import { assertOpenAiReady } from '../../ai-assistant/openaiConfig.js'
-import { callOpenAiResponses } from '../../ai-assistant/openaiClient.js'
+import { createExcelAiConvertCallOpenAi } from './openAiCallPolicy.js'
 import {
   CUSTOMER_EXCEL_SHEET_BASIC,
   CUSTOMER_EXCEL_SHEET_CARS,
@@ -33,7 +33,12 @@ import {
   totalRowCountAcrossSheets,
 } from './sheetAnalysis.js'
 import { resolveColumnMapping, transformTabularRows } from './tabularTransform.js'
-import { extractUnstructuredSheets, mergeUnstructuredVehicleSplitRows } from './unstructuredExtract.js'
+import {
+  countUnstructuredAiBatches,
+  extractUnstructuredSheets,
+  mergeUnstructuredVehicleSplitRows,
+  UNSTRUCTURED_TIME_BUDGET_MS,
+} from './unstructuredExtract.js'
 import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.js'
 import { cellToString } from './normalizeValues.js'
 
@@ -101,11 +106,13 @@ function collectUnconvertedSheetWarnings(sheets, primarySheetName, convertedShee
 
 /**
  * @param {Buffer} buffer
- * @param {{ originalFileName: string, mimeType?: string, callOpenAi?: typeof callOpenAiResponses, env?: typeof process.env }} opts
+ * @param {{ originalFileName?: string, mimeType?: string, requireOpenAi?: boolean, env?: typeof process.env }} opts
  */
-export async function convertCustomerExcelWithAi(buffer, opts) {
+export function loadCustomerExcelConvertContext(buffer, opts = {}) {
   const env = opts.env ?? process.env
-  assertOpenAiReady(env)
+  if (opts.requireOpenAi !== false) {
+    assertOpenAiReady(env)
+  }
 
   const fileName = opts.originalFileName || 'upload.xlsx'
   const fileType = inferFileType(fileName, opts.mimeType)
@@ -155,10 +162,6 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
     })
   }
 
-  const callOpenAi =
-    opts.callOpenAi ??
-    ((args) => callOpenAiResponses(args, env))
-
   const { primary } = pickCustomerSheets(sheets)
   if (!primary) {
     throw Object.assign(new Error('NO_DATA'), {
@@ -172,6 +175,63 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
   const matrix = primary.sheet.matrix
   const tabular = detectTabularSheet(matrix)
   const standardBasic = isStandardBasicSheet(matrix, sheetName)
+
+  return {
+    env,
+    fileName,
+    fileType,
+    sheets,
+    totalSourceRows,
+    primary,
+    sheetName,
+    matrix,
+    tabular,
+    standardBasic,
+  }
+}
+
+/**
+ * @param {ReturnType<typeof loadCustomerExcelConvertContext>} ctx
+ */
+export function planExcelAiConvertTotalBatches(ctx) {
+  const { sheets, sheetName, matrix, tabular, standardBasic } = ctx
+  if (tabular || standardBasic) {
+    const headers = tabular?.headers ?? matrix[0].map((c) => String(c ?? '').trim())
+    if (standardBasic) {
+      const standardMap = buildStandardFormatColumnMap(headers)
+      return hasUnmappedNonEmptyHeaders(headers, standardMap) ? 1 : 0
+    }
+    return 1
+  }
+  const memoSheets = listCompanionUnstructuredMemoSheets(sheets, sheetName)
+  return countUnstructuredAiBatches(
+    memoSheets.map((s) => ({ sheetName: s.name, matrix: s.matrix })),
+  )
+}
+
+/**
+ * @param {Buffer} buffer
+ * @param {{ originalFileName: string, mimeType?: string, callOpenAi?: Function, env?: typeof process.env, onProgress?: Function, timeBudgetMs?: number }} opts
+ */
+export async function convertCustomerExcelWithAi(buffer, opts) {
+  const ctx = loadCustomerExcelConvertContext(buffer, {
+    originalFileName: opts.originalFileName,
+    mimeType: opts.mimeType,
+    env: opts.env,
+    requireOpenAi: true,
+  })
+  const env = ctx.env
+  const { sheets, totalSourceRows, sheetName, matrix, tabular, standardBasic } = ctx
+  const fileName = ctx.fileName
+
+  const timeBudgetMs = opts.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
+  const convertStartedAt = Date.now()
+  const callOpenAi =
+    opts.callOpenAi ??
+    createExcelAiConvertCallOpenAi(env, {
+      getDeadlineAt: () => convertStartedAt + timeBudgetMs,
+    })
+  const onProgress = opts.onProgress
   const tabularForHeaders = detectTabularSheet(matrix)
   const primaryHeaders = tabularForHeaders?.headers ?? matrix[0].map((c) => cellToString(c).trim())
   const isBasicCustomerPrimary =
@@ -209,6 +269,12 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
       let colMap = standardMap
       const needsAiGapFill = hasUnmappedNonEmptyHeaders(headers, standardMap)
       if (needsAiGapFill) {
+        onProgress?.({
+          stage: 'tabular_mapping',
+          totalBatches: 1,
+          completedBatches: 0,
+          convertedRows: 0,
+        })
         const { columnMap, warnings: mapWarnings } = await resolveColumnMapping(
           headers,
           dataRows.slice(0, 5),
@@ -220,6 +286,14 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
         warnings.push(...mapWarnings)
       }
       const transformed = transformTabularRows(headers, dataRows, colMap)
+      if (needsAiGapFill) {
+        onProgress?.({
+          stage: 'tabular_mapping',
+          totalBatches: 1,
+          completedBatches: 1,
+          convertedRows: transformed.convertedRows,
+        })
+      }
       basicRows = transformed.basicRows
       if (!preserveRelated) {
         cars = transformed.cars
@@ -230,6 +304,12 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
       unmappedColumns = transformed.unmappedColumns
       warnings.push(...transformed.warnings)
     } else {
+      onProgress?.({
+        stage: 'tabular_mapping',
+        totalBatches: 1,
+        completedBatches: 0,
+        convertedRows: 0,
+      })
       const { columnMap, warnings: mapWarnings } = await resolveColumnMapping(
         headers,
         dataRows.slice(0, 5),
@@ -238,6 +318,12 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
       )
       warnings.push(...mapWarnings)
       const transformed = transformTabularRows(headers, dataRows, columnMap)
+      onProgress?.({
+        stage: 'tabular_mapping',
+        totalBatches: 1,
+        completedBatches: 1,
+        convertedRows: transformed.convertedRows,
+      })
       basicRows = transformed.basicRows
       if (!preserveRelated) {
         cars = transformed.cars
@@ -257,6 +343,7 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
     const extracted = await extractUnstructuredSheets(
       memoSheets.map((s) => ({ sheetName: s.name, matrix: s.matrix })),
       callOpenAi,
+      { timeBudgetMs, onProgress },
     )
     const grouped = mergeUnstructuredVehicleSplitRows(extracted.basicRows)
     basicRows = grouped.basicRows

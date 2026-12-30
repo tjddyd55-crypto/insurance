@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../../components/dialog'
 import { HiddenFileInput } from '../../../components/common/HiddenFileInput'
 import { FormButton } from '../../../components/form'
@@ -15,7 +15,7 @@ import {
 import { CustomerExcelAiConvertPreviewModal } from './CustomerExcelAiConvertPreviewModal'
 import { CustomerExcelGptGuideModal } from './CustomerExcelGptGuideModal'
 import {
-  convertCustomerExcelWithAiApi,
+  convertCustomerExcelWithAiPollingApi,
   customerExcelAiConvertBase64ToFile,
   type CustomerExcelAiConvertResult,
 } from '../utils/customerExcelAiConvertApi'
@@ -48,8 +48,19 @@ export function CustomerExcelImportPanel({
   const [result, setResult] = useState<CustomerUploadBatchResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [aiConvertBusy, setAiConvertBusy] = useState(false)
+  const [aiConvertProgress, setAiConvertProgress] = useState<{
+    completedBatches: number
+    totalBatches: number
+  } | null>(null)
+  const aiConvertAbortRef = useRef<AbortController | null>(null)
   const [aiConvertResult, setAiConvertResult] = useState<CustomerExcelAiConvertResult | null>(null)
   const [aiPreviewOpen, setAiPreviewOpen] = useState(false)
+
+  useEffect(() => {
+    return () => {
+      aiConvertAbortRef.current?.abort()
+    }
+  }, [])
 
   function resetStatus() {
     setResult(null)
@@ -216,18 +227,36 @@ export function CustomerExcelImportPanel({
               return
             }
             void (async () => {
+              aiConvertAbortRef.current?.abort()
+              const abort = new AbortController()
+              aiConvertAbortRef.current = abort
               setAiConvertBusy(true)
+              setAiConvertProgress(null)
               setError(null)
               setAiConvertResult(null)
               setAiPreviewOpen(false)
               try {
-                const converted = await convertCustomerExcelWithAiApi(token, picked)
+                const converted = await convertCustomerExcelWithAiPollingApi(token, picked, {
+                  signal: abort.signal,
+                  onProgress: (snap) => {
+                    setAiConvertProgress({
+                      completedBatches: snap.completedBatches,
+                      totalBatches: snap.totalBatches,
+                    })
+                  },
+                })
                 setAiConvertResult(converted)
                 setAiPreviewOpen(true)
               } catch (err) {
+                if (err instanceof DOMException && err.name === 'AbortError') {
+                  return
+                }
                 setError(err instanceof Error ? err.message : 'AI 자동 정리에 실패했습니다.')
               } finally {
-                setAiConvertBusy(false)
+                if (aiConvertAbortRef.current === abort) {
+                  setAiConvertBusy(false)
+                  setAiConvertProgress(null)
+                }
               }
             })()
           }}
@@ -245,7 +274,9 @@ export function CustomerExcelImportPanel({
 
       {aiConvertBusy ? (
         <p className="customers-excel-import-panel__ai-status" aria-busy="true">
-          AI가 ONE FC 표준 양식으로 정리하고 있습니다...
+          {aiConvertProgress && aiConvertProgress.totalBatches > 0
+            ? `AI 변환 중... (${aiConvertProgress.completedBatches}/${aiConvertProgress.totalBatches} 배치 처리 중)`
+            : 'AI 변환 중...'}
         </p>
       ) : null}
 
