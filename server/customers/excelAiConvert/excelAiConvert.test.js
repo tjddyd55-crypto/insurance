@@ -194,6 +194,9 @@ test('registerExcelAiConvertApi registers excel-ai-convert routes', () => {
   assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert'))
   assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs'))
   assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/:jobId'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/current'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/:jobId/retry-failed'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/:jobId/dismiss'))
 })
 
 test('access validator returns 403 for INSURER_MANAGER role', () => {
@@ -487,8 +490,8 @@ test('mapOpenAiDisabledError maps timeout', () => {
   assert.equal(mapped.status, 504)
 })
 
-test('EXCEL_AI_CONVERT_MAX_BYTES is 10MB', () => {
-  assert.equal(EXCEL_AI_CONVERT_MAX_BYTES, 10 * 1024 * 1024)
+test('EXCEL_AI_CONVERT_MAX_BYTES is 20MB', () => {
+  assert.equal(EXCEL_AI_CONVERT_MAX_BYTES, 20 * 1024 * 1024)
 })
 
 test('TABULAR_MAPPING_JSON_SCHEMA is OpenAI strict-safe (every property required)', () => {
@@ -1453,9 +1456,9 @@ test('mapExcelAiConvertHttpError maps unstructured row limit', () => {
     Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
       code: 'UNSTRUCTURED_ROW_LIMIT',
       status: 400,
-      message: '비정형 시트는 최대 400행까지 AI 변환할 수 있습니다. 파일을 나누어 업로드해 주세요.',
+      message: '비정형 시트는 최대 5,000행까지 AI 변환할 수 있습니다.',
     }),
   )
   assert.equal(mapped.status, 400)
-  assert.match(mapped.message, /나누어/)
+  assert.ok(!/나누어/.test(mapped.message))
 })

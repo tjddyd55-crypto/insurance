@@ -13,6 +13,8 @@ export type CustomerExcelAiConvertPreviewModalProps = {
   onConfirmUpload: () => void
   busy?: boolean
   usePortal?: boolean
+  partialFailed?: boolean
+  onRetryFailed?: () => void
 }
 
 const PREVIEW_KEYS = ['importKey', 'name', 'phone', 'ssn', 'birthDate', 'gender', 'memo'] as const
@@ -25,6 +27,8 @@ export function CustomerExcelAiConvertPreviewModal({
   onConfirmUpload,
   busy = false,
   usePortal = true,
+  partialFailed = false,
+  onRetryFailed,
 }: CustomerExcelAiConvertPreviewModalProps) {
   const summary = result?.summary
   const previewRows = result?.previewRows ?? []
@@ -74,6 +78,12 @@ export function CustomerExcelAiConvertPreviewModal({
                   <li>메모로 보존된 열: {summary.unmappedColumns.join(', ')}</li>
                 ) : null}
               </ul>
+              {partialFailed ? (
+                <div className="customer-excel-ai-convert-modal__warn" role="status">
+                  일부 구간 변환에 실패했습니다. 완료된 결과는 사용할 수 있으며, 실패 구간만 다시 시도할 수
+                  있습니다.
+                </div>
+              ) : null}
               {summary.warnings.length > 0 ? (
                 <div className="customer-excel-ai-convert-modal__warn" role="status">
                   주의: {summary.warnings.join(' ')}
@@ -109,6 +119,17 @@ export function CustomerExcelAiConvertPreviewModal({
         <FormButton htmlType="button" variant="action" className="filter-button" disabled={busy} onClick={onClose}>
           닫기
         </FormButton>
+        {partialFailed && onRetryFailed ? (
+          <FormButton
+            htmlType="button"
+            variant="action"
+            className="filter-button"
+            disabled={busy}
+            onClick={onRetryFailed}
+          >
+            실패 구간만 재시도
+          </FormButton>
+        ) : null}
         {result ? (
           <FormButton
             htmlType="button"

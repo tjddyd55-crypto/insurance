@@ -5,7 +5,13 @@ import {
   convertCustomerExcelWithAi,
   EXCEL_AI_CONVERT_MAX_BYTES,
 } from './convertService.js'
-import { createExcelAiConvertJob, getExcelAiConvertJobForUser } from './excelAiConvertJobs.js'
+import {
+  createExcelAiConvertJob,
+  dismissExcelAiConvertJob,
+  getCurrentExcelAiConvertJobForUser,
+  getExcelAiConvertJobForUser,
+  retryFailedExcelAiConvertJob,
+} from './excelAiConvertJobs.js'
 import { mapExcelAiConvertHttpError } from './excelAiConvertHttpError.js'
 
 function createUploadMiddleware() {
@@ -16,6 +22,7 @@ function createUploadMiddleware() {
 }
 
 const upload = createUploadMiddleware()
+const MAX_UPLOAD_MB = Math.round(EXCEL_AI_CONVERT_MAX_BYTES / (1024 * 1024))
 
 export { mapExcelAiConvertHttpError } from './excelAiConvertHttpError.js'
 
@@ -60,7 +67,7 @@ export function registerExcelAiConvertApiPost(apiRouter, requireAuth, uploadMidd
       try {
         if (uploadErr?.code === 'LIMIT_FILE_SIZE') {
           res.status(413).json({
-            message: '파일 크기는 10MB 이하여야 합니다.',
+            message: `파일 크기는 ${MAX_UPLOAD_MB}MB 이하여야 합니다.`,
           })
           return
         }
@@ -101,17 +108,13 @@ export function registerExcelAiConvertApiPost(apiRouter, requireAuth, uploadMidd
   })
 }
 
-/**
- * @param {import('express').Router} apiRouter
- * @param {{ requireAuth: Function, requireInsuranceFormUserId: Function, parseGaId: Function }} ctx
- */
 function registerExcelAiConvertJobsPost(apiRouter, requireAuth, uploadMiddleware, validateAccess) {
   apiRouter.post('/customers/excel-ai-convert/jobs', requireAuth, (req, res) => {
     uploadMiddleware(req, res, async (uploadErr) => {
       try {
         if (uploadErr?.code === 'LIMIT_FILE_SIZE') {
           res.status(413).json({
-            message: '파일 크기는 10MB 이하여야 합니다.',
+            message: `파일 크기는 ${MAX_UPLOAD_MB}MB 이하여야 합니다.`,
           })
           return
         }
@@ -136,7 +139,7 @@ function registerExcelAiConvertJobsPost(apiRouter, requireAuth, uploadMiddleware
           return
         }
 
-        const created = createExcelAiConvertJob({
+        const created = await createExcelAiConvertJob({
           userId: access.userId,
           gaId: access.gaId,
           buffer: file.buffer,
@@ -158,19 +161,73 @@ function registerExcelAiConvertJobsPost(apiRouter, requireAuth, uploadMiddleware
 }
 
 function registerExcelAiConvertJobsGet(apiRouter, requireAuth, validateAccess) {
-  apiRouter.get('/customers/excel-ai-convert/jobs/:jobId', requireAuth, (req, res) => {
+  apiRouter.get('/customers/excel-ai-convert/jobs/current', requireAuth, async (req, res) => {
     try {
       const access = validateAccess(req, res)
       if (!access) {
         return
       }
-      const job = getExcelAiConvertJobForUser(req.params.jobId, access)
+      const job = await getCurrentExcelAiConvertJobForUser(access)
+      res.json({ job })
+    } catch (error) {
+      const mapped = mapExcelAiConvertHttpError(error)
+      res.status(mapped.status).json({ message: mapped.message })
+    }
+  })
+
+  apiRouter.get('/customers/excel-ai-convert/jobs/:jobId', requireAuth, async (req, res) => {
+    try {
+      const access = validateAccess(req, res)
+      if (!access) {
+        return
+      }
+      const job = await getExcelAiConvertJobForUser(req.params.jobId, access)
       if (!job) {
         res.status(404).json({ message: '작업을 찾을 수 없습니다.' })
         return
       }
       res.json(job)
     } catch (error) {
+      const mapped = mapExcelAiConvertHttpError(error)
+      res.status(mapped.status).json({ message: mapped.message })
+    }
+  })
+
+  apiRouter.post('/customers/excel-ai-convert/jobs/:jobId/dismiss', requireAuth, async (req, res) => {
+    try {
+      const access = validateAccess(req, res)
+      if (!access) {
+        return
+      }
+      const ok = await dismissExcelAiConvertJob(req.params.jobId, access)
+      if (!ok) {
+        res.status(404).json({ message: '작업을 찾을 수 없습니다.' })
+        return
+      }
+      res.json({ dismissed: true })
+    } catch (error) {
+      const mapped = mapExcelAiConvertHttpError(error)
+      res.status(mapped.status).json({ message: mapped.message })
+    }
+  })
+
+  apiRouter.post('/customers/excel-ai-convert/jobs/:jobId/retry-failed', requireAuth, async (req, res) => {
+    try {
+      const access = validateAccess(req, res)
+      if (!access) {
+        return
+      }
+      const job = await retryFailedExcelAiConvertJob(req.params.jobId, access)
+      if (!job) {
+        res.status(404).json({ message: '작업을 찾을 수 없습니다.' })
+        return
+      }
+      res.json(job)
+    } catch (error) {
+      if (error?.code === 'INVALID_JOB_STATE') {
+        res.status(400).json({ message: error.message })
+        return
+      }
       const mapped = mapExcelAiConvertHttpError(error)
       res.status(mapped.status).json({ message: mapped.message })
     }

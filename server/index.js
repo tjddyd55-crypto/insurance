@@ -101,6 +101,7 @@ import { registerOnefcScheduleApi } from './apis/registerOnefcScheduleApi.js'
 import { registerAdminAiToolsApi } from './apis/adminAiToolsApi.js'
 import { registerCustomerImportApi } from './ai-assistant/customer-import/registerCustomerImportApi.js'
 import { registerExcelAiConvertApi } from './customers/excelAiConvert/registerExcelAiConvertApi.js'
+import { configureExcelAiConvertJobs } from './customers/excelAiConvert/excelAiConvertJobs.js'
 import { extractInsurerContacts } from './ai-assistant/insurerContactImport.js'
 import { registerAiAssistantApi } from './apis/aiAssistantApi.js'
 import { runSemanticCatalogStartupAudit } from './ai-assistant/data-catalog/semanticCatalogStartupAudit.js'
@@ -8706,6 +8707,7 @@ async function startServer() {
   }
 
   await runInitDbOnStartup()
+  configureExcelAiConvertJobs({ pool, startWorker: process.env.EXCEL_AI_CONVERT_WORKER_ENABLED !== 'false' })
   startMaterialShareConversionWorker(pool)
   startMaterialShareThumbWorker(pool)
   try {
