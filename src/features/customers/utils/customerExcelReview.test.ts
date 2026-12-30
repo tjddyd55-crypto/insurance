@@ -2,7 +2,7 @@ import { buildExcludedWorkbook } from './customerExcelExcluded'
 import { expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import { prepareCustomerExcelImport } from './customerExcelUpload'
-import { checkCoverage, selectedWorkbook, inspectWorkbook } from './customerExcelSourceCheck'
+import { isStandardCustomerSheet, checkCoverage, selectedWorkbook, inspectWorkbook } from './customerExcelSourceCheck'
 
 function fixture(id: string, plate: string, name = '테스트') {
   const book = XLSX.utils.book_new()
@@ -64,6 +64,8 @@ it('retains both owners, insurance and all related sheets through manual correct
   const result = await prepare(book)
   expect(result.heldEntries).toHaveLength(5)
   const output = buildExcludedWorkbook(result.excludedRows, result.heldEntries)
+  expect(isStandardCustomerSheet(output, '고객기본정보')).toBe(true)
+  expect(isStandardCustomerSheet(output, '자동차')).toBe(false)
   const sheet = output.Sheets['자동차']
   const vehicles = XLSX.utils.sheet_to_json<Record<string, string>>(sheet)
   expect(vehicles.map((v) => [v['원본 고객명(참고)'], v['고객번호'], v['보험회사']]))

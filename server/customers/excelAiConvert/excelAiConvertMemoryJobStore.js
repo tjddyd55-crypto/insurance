@@ -413,6 +413,8 @@ export function createExcelAiConvertMemoryJobStore(options = {}) {
       job.failed_chunks = 0
       job.error_message = null
       job.finished_at = null
+      job.expires_at = null
+      job._createdMs = nowMs()
       job.result_file = null
       job.result_summary = null
       touchJob(job)

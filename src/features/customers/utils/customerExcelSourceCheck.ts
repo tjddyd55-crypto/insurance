@@ -34,3 +34,15 @@ export function checkCoverage(book: XLSX.WorkBook, sheets: string[], result: XLS
     return label + ' 미일치 후보 ' + missing.size + '건 ' + [...new Set(missing.values())].slice(0, 8).join(', ')
   })
 }
+
+export function isStandardCustomerSheet(book: XLSX.WorkBook, name: string) {
+  const sheet = book.Sheets[name]
+  if (!sheet) return false
+  const header = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, range: 'A1:AZ2' })
+  return header.some((row) => {
+    const labels = new Set(row.map((value) => String(value).trim()))
+    return (labels.has('고객번호') || labels.has('importKey')) &&
+      (labels.has('이름') || labels.has('name')) &&
+      ['휴대폰', '휴대폰번호', '주민등록번호', '주민번호', 'phone', 'ssn'].some((field) => labels.has(field))
+  })
+}
