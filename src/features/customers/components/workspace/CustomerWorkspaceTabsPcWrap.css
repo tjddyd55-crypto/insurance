@@ -1,0 +1,27 @@
+/*
+ * PC 고객 상세 우측 패널 탭 바만: 공간 부족 시 2줄+ 줄바꿈(모든 뷰포트 폭).
+ * 스코프: .pc-root .customer-workspace-layout__right--page-tabs (문자 SmsModuleNav·모바일 미적용)
+ * flex-wrap: wrap 은 한 줄에 들어가면 nowrap 과 동일하게 한 줄 유지.
+ */
+.pc-root .customer-workspace-layout__right--page-tabs .customer-workspace-page__tabs {
+  overflow: visible;
+}
+
+.pc-root .customer-workspace-layout__right--page-tabs .customer-workspace-page__tab-scroll {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  height: auto;
+  max-height: none;
+  min-height: var(--ws-tab-height-active);
+  overflow-x: visible;
+  overflow-y: visible;
+  row-gap: 4px;
+  column-gap: var(--ws-tab-gap);
+  scrollbar-width: auto;
+}
+
+.pc-root .customer-workspace-layout__right--page-tabs .customer-workspace-page__tab-scroll::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
