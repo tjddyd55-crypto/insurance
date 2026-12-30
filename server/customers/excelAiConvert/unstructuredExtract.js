@@ -23,13 +23,39 @@ export {
 
 /** @deprecated row-based batching; kept for tests referencing the constant */
 export const UNSTRUCTURED_BATCH_SIZE = 20
-export const UNSTRUCTURED_MAX_SOURCE_ROWS = 400
-/** ~40 batches @ concurrency 8 × ~4–8s + partial retries; under common 180s proxy ceilings */
-export const UNSTRUCTURED_TIME_BUDGET_MS = 165_000
-export const UNSTRUCTURED_BATCH_CONCURRENCY = 6
+/** @deprecated use EXCEL_AI_CONVERT_MAX_ROWS via options.maxRows */
+export const UNSTRUCTURED_MAX_SOURCE_ROWS = 5000
+/** Async jobs + generous per-request timeouts; sync endpoint may share the same budget */
+export const UNSTRUCTURED_TIME_BUDGET_MS = 900_000
+export const UNSTRUCTURED_BATCH_CONCURRENCY = 8
+export const UNSTRUCTURED_MAX_BATCH_CONCURRENCY = 8
 export const UNSTRUCTURED_SPLIT_RETRY_MAX_DEPTH = 6
 
-const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
+const MIN_TIME_BUDGET_MS = 60_000
+
+/**
+ * @param {typeof process.env} [env]
+ */
+export function resolveUnstructuredTimeBudgetMs(env = process.env) {
+  const raw = Number(env.EXCEL_AI_CONVERT_TIME_BUDGET_MS)
+  if (Number.isFinite(raw) && raw > 0) {
+    return Math.max(MIN_TIME_BUDGET_MS, Math.floor(raw))
+  }
+  return UNSTRUCTURED_TIME_BUDGET_MS
+}
+
+/**
+ * @param {typeof process.env} [env]
+ */
+export function resolveUnstructuredBatchConcurrency(env = process.env) {
+  const raw = Number(env.EXCEL_AI_CONVERT_CONCURRENCY)
+  if (Number.isFinite(raw) && raw >= 1) {
+    return Math.min(UNSTRUCTURED_MAX_BATCH_CONCURRENCY, Math.floor(raw))
+  }
+  return UNSTRUCTURED_BATCH_CONCURRENCY
+}
+
+const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType', 'insuranceCompany'])
 
 const UNSTRUCTURED_SERVER_OUTPUT_CONTRACT = `[서버 자동 변환 — 출력 계약]
 위 GPT 지시문의 매핑·형식·추측 금지·원본 보존 규칙을 그대로 따른다.
@@ -43,8 +69,10 @@ const UNSTRUCTURED_SERVER_OUTPUT_CONTRACT = `[서버 자동 변환 — 출력 �
 - 서로 다른 고객을 임의 병합·중복 제거하지 말 것
 - 한 셀 = 기본 1고객; 한 셀에 별개 고객이 여러 명이면 여러 행으로 분리`
 
-const UNSTRUCTURED_DEVELOPER_INSTRUCTIONS = `You extract customer records from messy Excel memo cells into ONE FC standard keys.
-Follow the user message rules (full CRM GPT guide) exactly for mapping and formatting.
+const UNSTRUCTURED_DEVELOPER_INSTRUCTIONS = `${CUSTOMER_EXCEL_GPT_GUIDE_PROMPT}
+
+${UNSTRUCTURED_SERVER_OUTPUT_CONTRACT}
+
 Operational constraints: never refuse; convert every input cell; JSON output only; include sourceSheet and sourceCellRef on each row.
 Do not invent identifiers not present in source text.`
 
@@ -399,14 +427,13 @@ function cellFailureLabel(batch) {
 /**
  * @param {unknown[][] | import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
  * @param {(args: object) => Promise<{ outputText: string }>} callOpenAi
+ * @param {{ batchIndex?: number }} [callMeta]
  */
-export async function extractUnstructuredBatch(batch, callOpenAi) {
+export async function extractUnstructuredBatch(batch, callOpenAi, callMeta = {}) {
   const cellBatch = isCellItemBatch(batch)
   const allowedRowKeys = [...CUSTOMER_EXCEL_STANDARD_KEYS, 'memo', 'sourceSheet', 'sourceCellRef']
   const payload = cellBatch
     ? JSON.stringify({
-        rules: CUSTOMER_EXCEL_GPT_GUIDE_PROMPT,
-        serverOutputContract: UNSTRUCTURED_SERVER_OUTPUT_CONTRACT,
         cells: batch.map((item) => ({
           sheet: item.sheetName,
           cellRef: item.cellRef,
@@ -415,8 +442,6 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
         allowedKeys: allowedRowKeys,
       })
     : JSON.stringify({
-        rules: CUSTOMER_EXCEL_GPT_GUIDE_PROMPT,
-        serverOutputContract: UNSTRUCTURED_SERVER_OUTPUT_CONTRACT,
         rows: batch.slice(0, UNSTRUCTURED_BATCH_SIZE),
         allowedKeys: allowedRowKeys,
       })
@@ -424,6 +449,7 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
     developerInstructions: UNSTRUCTURED_DEVELOPER_INSTRUCTIONS,
     userInput: payload,
     requestOptions: { maxOutputTokens: UNSTRUCTURED_MAX_OUTPUT_TOKENS },
+    excelCallMeta: callMeta.batchIndex != null ? { batchIndex: callMeta.batchIndex } : undefined,
   })
   let parsed
   try {
@@ -451,7 +477,7 @@ function throwIfTimeBudgetExceeded(startedAt, timeBudgetMs) {
       code: 'UNSTRUCTURED_TIME_LIMIT',
       status: 400,
       message:
-        '비정형 시트 AI 변환 시간이 한도를 초과했습니다. 행 수를 줄이거나 파일을 나누어 업로드해 주세요.',
+        '비정형 시트 AI 변환이 제한 시간 안에 끝나지 않았습니다. 잠시 후 다시 시도해 주세요.',
     })
   }
 }
@@ -472,11 +498,11 @@ function mergeCoveredKeySets(...sets) {
 /**
  * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
  */
-async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
-  const { startedAt = Date.now(), timeBudgetMs = UNSTRUCTURED_TIME_BUDGET_MS } = timing
+export async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
+  const { startedAt = Date.now(), timeBudgetMs = resolveUnstructuredTimeBudgetMs(), batchIndex } = timing
   throwIfTimeBudgetExceeded(startedAt, timeBudgetMs)
 
-  const result = await extractUnstructuredBatch(batch, callOpenAi)
+  const result = await extractUnstructuredBatch(batch, callOpenAi, { batchIndex })
   let coveredKeys = result.coveredSourceKeys ?? new Set()
 
   if (isCellItemBatch(batch) && sourceRefsUsableForBatch(batch, coveredKeys)) {
@@ -550,22 +576,17 @@ async function mapBatchesWithConcurrency(items, concurrency, worker) {
   return results
 }
 
-function resolveConcurrency(batchCount, options) {
-  const base = options.concurrency ?? UNSTRUCTURED_BATCH_CONCURRENCY
-  if (batchCount > 30) {
-    return Math.min(8, Math.max(base, 8))
-  }
-  if (batchCount > 15) {
-    return Math.min(7, Math.max(base, 7))
-  }
-  return base
+function resolveConcurrency(_batchCount, options) {
+  const env = options.env ?? process.env
+  const base = options.concurrency ?? resolveUnstructuredBatchConcurrency(env)
+  return Math.min(UNSTRUCTURED_MAX_BATCH_CONCURRENCY, base)
 }
 
 function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefined) {
   if (!recordHasCarDetails(record)) {
     return null
   }
-  /** @type {{ importKey: string, carNumber: string, carModel: string, carYear: string, renewalDate: string, carType: string, memo: string, isPrimary: string, sourceBasicRowIndex?: number }} */
+  /** @type {{ importKey: string, carNumber: string, carModel: string, carYear: string, renewalDate: string, carType: string, insuranceCompany: string, memo: string, isPrimary: string, sourceBasicRowIndex?: number }} */
   const car = {
     importKey,
     carNumber: record.carNumber ?? '',
@@ -573,6 +594,7 @@ function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefine
     carYear: record.carYear ?? '',
     renewalDate: record.renewalDate ?? '',
     carType: record.carType ?? '',
+    insuranceCompany: record.insuranceCompany ?? '',
     memo: '',
     isPrimary: '',
   }
@@ -716,7 +738,7 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
     throw Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
       code: 'UNSTRUCTURED_ROW_LIMIT',
       status: 400,
-      message: `비정형 시트는 최대 ${maxRows.toLocaleString('ko-KR')}행까지 AI 변환할 수 있습니다. 파일을 나누어 업로드해 주세요.`,
+      message: `비정형 시트는 최대 ${maxRows.toLocaleString('ko-KR')}행까지 AI 변환할 수 있습니다.`,
     })
   }
 
@@ -725,14 +747,31 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
     maxChars: options.maxChars ?? UNSTRUCTURED_MAX_CHARS_PER_BATCH,
   }
   const batches = chunkUnstructuredCellItems(allCells, chunkOptions)
-  const timeBudgetMs = options.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
+  const timeBudgetMs = options.timeBudgetMs ?? resolveUnstructuredTimeBudgetMs(options.env ?? process.env)
   const concurrency = resolveConcurrency(batches.length, options)
 
   const started = Date.now()
   const timing = { startedAt: started, timeBudgetMs }
-  const batchResults = await mapBatchesWithConcurrency(batches, concurrency, async (batch) => {
+  let completedBatches = 0
+  let accumulatedConvertedRows = 0
+  const onProgress = options.onProgress
+  const batchResults = await mapBatchesWithConcurrency(batches, concurrency, async (batch, batchIndex) => {
     throwIfTimeBudgetExceeded(started, timeBudgetMs)
-    return extractUnstructuredBatchWithRetry(batch, callOpenAi, 0, timing)
+    const result = await extractUnstructuredBatchWithRetry(batch, callOpenAi, 0, {
+      ...timing,
+      batchIndex,
+    })
+    completedBatches += 1
+    accumulatedConvertedRows += result.rows?.length ?? 0
+    if (typeof onProgress === 'function') {
+      onProgress({
+        stage: 'unstructured',
+        totalBatches: batches.length,
+        completedBatches,
+        convertedRows: accumulatedConvertedRows,
+      })
+    }
+    return result
   })
 
   const basicRows = []
@@ -770,3 +809,19 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
 export async function extractUnstructuredSheet(matrix, callOpenAi, options = {}) {
   return extractUnstructuredSheets([{ sheetName: options.sheetName ?? '', matrix }], callOpenAi, options)
 }
+
+/**
+ * @param {{ sheetName: string, matrix: unknown[][] }[]} sheetDescriptors
+ */
+export function countUnstructuredAiBatches(sheetDescriptors, options = {}) {
+  const allCells = collectNonEmptyCellsFromSheets(
+    sheetDescriptors.map((s) => ({ name: s.sheetName, matrix: s.matrix })),
+  )
+  const chunkOptions = {
+    maxCells: options.maxCells ?? UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+    maxChars: options.maxChars ?? UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  }
+  return chunkUnstructuredCellItems(allCells, chunkOptions).length
+}
+
+export { UNSTRUCTURED_DEVELOPER_INSTRUCTIONS }

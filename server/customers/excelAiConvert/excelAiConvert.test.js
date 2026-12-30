@@ -42,6 +42,9 @@ import {
   UNSTRUCTURED_MAX_CHARS_PER_BATCH,
   UNSTRUCTURED_MAX_CELLS_PER_BATCH,
   UNSTRUCTURED_MAX_SOURCE_ROWS,
+  UNSTRUCTURED_TIME_BUDGET_MS,
+  resolveUnstructuredTimeBudgetMs,
+  resolveUnstructuredBatchConcurrency,
 } from './unstructuredExtract.js'
 import {
   cellLooksLikeCustomerMemo,
@@ -173,11 +176,14 @@ function buildStandardMultiSheetBuffer() {
   return XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' })
 }
 
-test('registerExcelAiConvertApi registers POST /customers/excel-ai-convert', () => {
+test('registerExcelAiConvertApi registers excel-ai-convert routes', () => {
   const routes = []
   const apiRouter = {
     post(path, ...handlers) {
-      routes.push({ path, handlers })
+      routes.push({ path, handlers, method: 'post' })
+    },
+    get(path, ...handlers) {
+      routes.push({ path, handlers, method: 'get' })
     },
   }
   registerExcelAiConvertApi(apiRouter, {
@@ -186,6 +192,11 @@ test('registerExcelAiConvertApi registers POST /customers/excel-ai-convert', () 
     parseGaId: () => 1,
   })
   assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/:jobId'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/current'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/:jobId/retry-failed'))
+  assert.ok(routes.some((r) => r.path === '/customers/excel-ai-convert/jobs/:jobId/dismiss'))
 })
 
 test('access validator returns 403 for INSURER_MANAGER role', () => {
@@ -479,8 +490,8 @@ test('mapOpenAiDisabledError maps timeout', () => {
   assert.equal(mapped.status, 504)
 })
 
-test('EXCEL_AI_CONVERT_MAX_BYTES is 10MB', () => {
-  assert.equal(EXCEL_AI_CONVERT_MAX_BYTES, 10 * 1024 * 1024)
+test('EXCEL_AI_CONVERT_MAX_BYTES is 20MB', () => {
+  assert.equal(EXCEL_AI_CONVERT_MAX_BYTES, 20 * 1024 * 1024)
 })
 
 test('TABULAR_MAPPING_JSON_SCHEMA is OpenAI strict-safe (every property required)', () => {
@@ -1190,21 +1201,23 @@ test('partial batch with sourceCellRef retries uncovered cells', async () => {
   assert.ok(callCount >= 2)
 })
 
-test('extractUnstructuredBatch payload uses full GPT guide rules', async () => {
-  let seenRules = ''
+test('extractUnstructuredBatch puts full GPT guide in developerInstructions', async () => {
+  const developerByCall = []
   await extractUnstructuredBatch(
-  [
-    {
-      sheetName: 'S',
-      cellRef: 'A1',
-      rowIndex: 0,
-      colIndex: 0,
-      text: syntheticMemoBlock('Z', '9999'),
-    },
-  ],
-    async ({ userInput }) => {
+    [
+      {
+        sheetName: 'S',
+        cellRef: 'A1',
+        rowIndex: 0,
+        colIndex: 0,
+        text: syntheticMemoBlock('Z', '9999'),
+      },
+    ],
+    async ({ developerInstructions, userInput }) => {
+      developerByCall.push(developerInstructions)
       const payload = JSON.parse(userInput)
-      seenRules = payload.rules
+      assert.equal(payload.rules, undefined)
+      assert.ok(Array.isArray(payload.allowedKeys))
       return {
         outputText: JSON.stringify({
           rows: [{ name: 'Z', phone: '010-5555-9999', sourceSheet: 'S', sourceCellRef: 'A1' }],
@@ -1212,8 +1225,31 @@ test('extractUnstructuredBatch payload uses full GPT guide rules', async () => {
       }
     },
   )
-  assert.equal(seenRules, SERVER_GPT_GUIDE_PROMPT)
-  assert.ok(seenRules.length > 6000)
+  await extractUnstructuredBatch(
+    [
+      {
+        sheetName: 'S2',
+        cellRef: 'B2',
+        rowIndex: 0,
+        colIndex: 0,
+        text: syntheticMemoBlock('Y', '8888'),
+      },
+    ],
+    async ({ developerInstructions, userInput }) => {
+      developerByCall.push(developerInstructions)
+      const payload = JSON.parse(userInput)
+      assert.equal(payload.rules, undefined)
+      return {
+        outputText: JSON.stringify({
+          rows: [{ name: 'Y', phone: '010-5555-8888', sourceSheet: 'S2', sourceCellRef: 'B2' }],
+        }),
+      }
+    },
+  )
+  assert.equal(developerByCall.length, 2)
+  assert.equal(developerByCall[0], developerByCall[1])
+  assert.ok(developerByCall[0].startsWith(SERVER_GPT_GUIDE_PROMPT))
+  assert.ok(developerByCall[0].length > 6000)
 })
 
 test('sourceCellRef with sheet prefix matches batch cell coverage', async () => {
@@ -1377,14 +1413,52 @@ test('dense memo grid uses multiple cell batches under char budget', () => {
   }
 })
 
+test('unstructured defaults: 15min budget and concurrency 8', () => {
+  assert.ok(UNSTRUCTURED_TIME_BUDGET_MS >= 900_000)
+  assert.equal(UNSTRUCTURED_BATCH_CONCURRENCY, 8)
+  assert.equal(resolveUnstructuredTimeBudgetMs({}), 900_000)
+  assert.equal(resolveUnstructuredBatchConcurrency({}), 8)
+  assert.equal(resolveUnstructuredTimeBudgetMs({ EXCEL_AI_CONVERT_TIME_BUDGET_MS: '120000' }), 120_000)
+  assert.equal(resolveUnstructuredBatchConcurrency({ EXCEL_AI_CONVERT_CONCURRENCY: '3' }), 3)
+})
+
+test('UNSTRUCTURED_TIME_LIMIT user message does not ask to split the file', async () => {
+  const matrix = [
+    ['-이름: 테스트0\n휴대폰: 010-1111-2220'],
+    ['-이름: 테스트1\n휴대폰: 010-1111-2221'],
+    ['-이름: 테스트2\n휴대폰: 010-1111-2222'],
+  ]
+  await assert.rejects(
+    () =>
+      extractUnstructuredSheet(
+        matrix,
+        async () => {
+          await new Promise((r) => setTimeout(r, 3))
+          return {
+            outputText: JSON.stringify({
+              rows: [{ name: '테스트', phone: '010-1111-2222' }],
+            }),
+          }
+        },
+        { timeBudgetMs: 1, maxRows: 500, maxCells: 1, concurrency: 1 },
+      ),
+    (err) => {
+      assert.equal(err.code, 'UNSTRUCTURED_TIME_LIMIT')
+      assert.ok(typeof err.message === 'string')
+      assert.ok(!/나누어/.test(err.message))
+      return true
+    },
+  )
+})
+
 test('mapExcelAiConvertHttpError maps unstructured row limit', () => {
   const mapped = mapExcelAiConvertHttpError(
     Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
       code: 'UNSTRUCTURED_ROW_LIMIT',
       status: 400,
-      message: '비정형 시트는 최대 400행까지 AI 변환할 수 있습니다. 파일을 나누어 업로드해 주세요.',
+      message: '비정형 시트는 최대 5,000행까지 AI 변환할 수 있습니다.',
     }),
   )
   assert.equal(mapped.status, 400)
-  assert.match(mapped.message, /나누어/)
+  assert.ok(!/나누어/.test(mapped.message))
 })
