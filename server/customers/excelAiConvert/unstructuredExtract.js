@@ -55,7 +55,7 @@ export function resolveUnstructuredBatchConcurrency(env = process.env) {
   return UNSTRUCTURED_BATCH_CONCURRENCY
 }
 
-const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
+const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType', 'insuranceCompany'])
 
 const UNSTRUCTURED_SERVER_OUTPUT_CONTRACT = `[서버 자동 변환 — 출력 계약]
 위 GPT 지시문의 매핑·형식·추측 금지·원본 보존 규칙을 그대로 따른다.
@@ -586,7 +586,7 @@ function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefine
   if (!recordHasCarDetails(record)) {
     return null
   }
-  /** @type {{ importKey: string, carNumber: string, carModel: string, carYear: string, renewalDate: string, carType: string, memo: string, isPrimary: string, sourceBasicRowIndex?: number }} */
+  /** @type {{ importKey: string, carNumber: string, carModel: string, carYear: string, renewalDate: string, carType: string, insuranceCompany: string, memo: string, isPrimary: string, sourceBasicRowIndex?: number }} */
   const car = {
     importKey,
     carNumber: record.carNumber ?? '',
@@ -594,6 +594,7 @@ function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefine
     carYear: record.carYear ?? '',
     renewalDate: record.renewalDate ?? '',
     carType: record.carType ?? '',
+    insuranceCompany: record.insuranceCompany ?? '',
     memo: '',
     isPrimary: '',
   }

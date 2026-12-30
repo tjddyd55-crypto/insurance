@@ -405,6 +405,10 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
     for (const key of CUSTOMER_EXCEL_SAMPLE_HEADERS) {
       preview[key] = String(row[key] ?? '')
     }
+    preview.carSummary = cars
+      .filter((car) => car.importKey === row.importKey)
+      .map((car) => [car.carNumber || car.carModel, car.insuranceCompany].filter(Boolean).join(' · '))
+      .join(' / ')
     return preview
   })
 

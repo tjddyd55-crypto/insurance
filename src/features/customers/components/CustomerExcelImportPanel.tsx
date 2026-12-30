@@ -443,6 +443,18 @@ export function CustomerExcelImportPanel({
               <li>기타 제외(필수값 누락 등): {prepare.stats.skippedOtherCount}건</li>
             ) : null}
           </ul>
+          {prepare.relatedSheets.cars.length > 0 ? (
+            <details>
+              <summary>차량별 보험회사 확인 ({prepare.relatedSheets.cars.length}대)</summary>
+              <div style={{ maxHeight: 240, overflowY: 'auto' }}>
+                {prepare.relatedSheets.cars.map((car, index) => (
+                  <div key={index}>
+                    {car.importKey} · {car.carNumber || car.carModel || '번호 미입력'} · {car.insuranceCompany || '보험회사 미입력'}
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : null}
           {showExcludedDownload ? (
             <FormButton
               htmlType="button"
