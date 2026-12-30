@@ -206,6 +206,7 @@ export function CustomerExcelImportPanel({
   }
 
   function resetStatus() {
+    setSelection(null)
     setResult(null)
     setError(null)
     setProgress(null)
@@ -236,7 +237,6 @@ export function CustomerExcelImportPanel({
           setError(
             `업로드할 유효한 행이 없습니다. (시트 ${prep.stats.totalSheetRows}행 중 주민번호 형식 오류 ${prep.stats.skippedInvalidSsnCount}건, 기타 제외 ${prep.stats.skippedOtherCount}건)`,
           )
-          setPreviewOpen(false)
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : '처리에 실패했습니다.')
@@ -465,7 +465,7 @@ export function CustomerExcelImportPanel({
         </div>
       ) : null}
 
-      {previewOpen && prepare && prepare.payloads.length > 0 ? (
+      {previewOpen && prepare ? (
         <div className="customers-excel-import-panel__preview card" role="region" aria-label="업로드 미리보기">
           <p className="customers-excel-import-panel__preview-title">업로드 전 확인</p>
           <ul className="customers-excel-import-panel__preview-list">
@@ -546,7 +546,7 @@ export function CustomerExcelImportPanel({
               htmlType="button"
               variant="action"
               className="cta-button"
-              disabled={busy}
+              disabled={busy || !prepare.payloads.length}
               onClick={() => {
                 void (async () => {
                   const confirmed = await confirm({
@@ -640,7 +640,7 @@ export function CustomerExcelImportPanel({
           {error}
         </p>
       ) : null}
-      {error && prepare && prepare.excludedRows.length > 0 ? (
+      {error && !previewOpen && prepare && prepare.excludedRows.length > 0 ? (
         <FormButton
           htmlType="button"
           variant="action"

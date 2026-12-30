@@ -5,7 +5,7 @@ const digits = (s: string) => s.replace(/\D/g, '')
 const plateKey = (s: string) => s.replace(/[\s-]/g, '').toUpperCase()
 
 // Work on the freshly parsed workbook only. Do not merge existing database customers.
-export function reconcileOwners(rows: CustomerExcelParsedRow[], related: CustomerExcelRelatedSheets) {
+export function reconcileOwners(rows: CustomerExcelParsedRow[], related: CustomerExcelRelatedSheets, invalidKeys = new Set<string>()) {
   const keys = new Map<string, string>()
   const groups = new Map<string, CustomerExcelParsedRow[]>()
   const issues = new Map<string, string>()
@@ -13,6 +13,7 @@ export function reconcileOwners(rows: CustomerExcelParsedRow[], related: Custome
   for (const row of rows) {
     const id = digits(row.ssn)
     const identity = id.length === 13 ? 'id:' + id : 'row:' + row.importKey
+    if (invalidKeys.has(row.importKey)) issues.set(identity, '제외된 행과 같은 고객번호 사용')
     const previous = keys.get(row.importKey)
     if (previous && previous !== identity) {
       issues.set(previous, '한 고객번호에 서로 다른 고객 정보')
@@ -46,6 +47,14 @@ export function reconcileOwners(rows: CustomerExcelParsedRow[], related: Custome
     if (![carNumber, carModel, carType, carYear, renewalDate].some(Boolean)) continue
     cars.push({ importKey, carNumber, carModel, carType, carYear, renewalDate, memo: '', isPrimary: false })
   }
+  const locations = new Map<string, number[]>()
+  related.cars.forEach((car, index) => {
+    const plate = plateKey(car.carNumber)
+    if (!plate) return
+    const indices = locations.get(plate) ?? []
+    indices.push(index + 2)
+    locations.set(plate, indices)
+  })
   const seen = new Map<string, typeof cars[number]>()
   const unique: typeof cars = []
   const collisions = new Set<string>()
@@ -62,7 +71,10 @@ export function reconcileOwners(rows: CustomerExcelParsedRow[], related: Custome
     if (!owner || owner !== first) {
       collisions.add(plate)
       for (const key of [owner, first]) {
-        if (key) issues.set(key, '차량번호가 다른 고객과 중복됨')
+        if (key) {
+          const indices = locations.get(plate)
+          issues.set(key, '차량번호가 다른 고객과 중복됨' + (indices ? ' (자동차 시트 ' + indices.join(', ') + '행)' : ''))
+        }
       }
       continue
     }

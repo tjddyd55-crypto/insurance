@@ -29,7 +29,7 @@ it('combines matching customers and preserves both cars and related rows', async
 })
 
 it('holds both owners of a conflicting plate, leaving independent customers ready', async () => {
-  const result = await prepare(fixture('8605051234567', '11가1111', '타인'))
+  const result = await prepare(fixture('8605051234567', '11가 1111', '타인'))
   expect(result.plateConflicts).toBe(1)
   expect(result.reviewCount).toBe(2)
   expect(result.payloads).toHaveLength(1)

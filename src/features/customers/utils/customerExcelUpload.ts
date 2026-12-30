@@ -859,7 +859,8 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
     accepted.push(row)
   })
   const originalCars = relatedSheets.cars.slice()
-  const { review, conflicts } = reconcileOwners(accepted, relatedSheets)
+  const invalidKeys = new Set(parsed.filter((row) => !positions.has(row)).map((row) => row.importKey))
+  const { review, conflicts } = reconcileOwners(accepted, relatedSheets, invalidKeys)
   for (const [row, reason] of review) {
     excludedRows.push({ excelRow: positions.get(row) ?? 0, category: 'other', reason, values: parsedRowToExportRecord(row) })
   }
@@ -890,6 +891,9 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
 
   const ready = new Set(importBundles.map((b) => b.importKey))
   relatedSheets.cars = relatedSheets.cars.filter((car) => ready.has(car.importKey))
+  relatedSheets.specialDates = relatedSheets.specialDates.filter((entry) => ready.has(entry.importKey))
+  relatedSheets.customFields = relatedSheets.customFields.filter((entry) => ready.has(entry.importKey))
+  relatedSheets.fireLocations = relatedSheets.fireLocations.filter((entry) => ready.has(entry.importKey))
   const skippedInvalidSsnCount = excludedRows.filter((r) => r.category === 'invalid_ssn').length
   const skippedOtherCount = excludedRows.length - skippedInvalidSsnCount
 

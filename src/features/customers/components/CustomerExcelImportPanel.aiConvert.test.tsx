@@ -174,15 +174,17 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
         }}
       />,
     )
-    expect(html).toContain('총 변환 9건')
-    expect(html).toContain('바로 업로드')
+    expect(html).toContain('변환 결과 9행')
+    expect(html).toContain('등록 전 검토')
     expect(html).toContain('변환된 엑셀 다운로드')
-    expect(html).toContain('주의:')
+    expect(html).toContain('변환 참고사항 1건 보기')
+    expect(html).toContain('주의 문구')
+    expect(html).toContain('중복 및 필수값 확인 전')
   })
 })
 
 describe('customerExcelAiConvertApi integration contract', () => {
-  it('prepareCustomerExcelImport receives converted File after 바로 업로드 flow', async () => {
+  it('prepareCustomerExcelImport receives converted File after 등록 전 검토 flow', async () => {
     prepareMock.mockResolvedValue({
       payloads: [{ name: 'A' }],
       importBundles: [],
@@ -231,7 +233,7 @@ describe('customerExcelAiConvertApi integration contract', () => {
     })
 
     const uploadBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('바로 업로드'),
+      b.textContent?.includes('등록 전 검토'),
     )
     expect(uploadBtn).toBeTruthy()
 
