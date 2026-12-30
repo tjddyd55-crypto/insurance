@@ -499,3 +499,13 @@ test('over 400 unstructured rows processes without split-file error', async () =
   )
   assert.ok(batches > 0)
 })
+
+test('asynchronous conversion warns about the other customer table', async () => {
+  const { planExcelAiConvertJobChunks } = await import('./excelAiConvertJobPlanning.js')
+  const book = XLSX.read(tabularXlsx([['테스트', '01011112222', ''], ['샘플', '01022223333', '']]), { type: 'buffer' })
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([
+    ['고객명', '핸드폰', '주민번호'], ['다른고객', '01033334444', ''],
+  ]), '별도명단')
+  const plan = planExcelAiConvertJobChunks(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }), { originalFileName: 'two.xlsx' })
+  assert.ok(plan.jobMeta.warnings.some((message) => message.includes('다음 시트는 변환하지 않았습니다')))
+})
