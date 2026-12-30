@@ -1,3 +1,4 @@
+import { checkCoverage, inspectWorkbook, selectedWorkbook } from '../utils/customerExcelSourceCheck'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../../components/dialog'
 import { HiddenFileInput } from '../../../components/common/HiddenFileInput'
@@ -158,7 +159,72 @@ export function CustomerExcelImportPanel({
     }
   }, [token, pollJobUntilSettled])
 
+  type Source = { book: Awaited<ReturnType<typeof inspectWorkbook>>; names: string[]; file: File }
+  const [selection, setSelection] = useState<Source | null>(null)
+  const sourceRef = useRef<{ source: Source; jobId: string | null } | null>(null)
+  const [report, setReport] = useState<{ result: CustomerExcelAiConvertResult; lines: string[] } | null>(null)
+
+  useEffect(() => {
+    const current = sourceRef.current
+    if (!current || current.jobId !== aiConvertJobId || !aiConvertResult || !aiPreviewOpen || aiConvertBusy) return
+    let cancelled = false
+    const result = aiConvertResult
+    void (async () => {
+      try {
+        const output = await inspectWorkbook(customerExcelAiConvertBase64ToFile(result.fileName, result.fileBase64))
+        if (cancelled || current !== sourceRef.current) return
+        setReport({ result, lines: checkCoverage(current.source.book, current.source.names, output) })
+      } catch {
+        if (!cancelled) setReport({ result, lines: ['원본 대조 실패. 변환 파일을 직접 확인해 주세요.'] })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [aiConvertResult, aiConvertJobId, aiPreviewOpen, aiConvertBusy])
+
+  useEffect(() => () => { sourceRef.current = null }, [token])
+
+  function convertPicked(picked: File, source?: Source) {
+    sourceRef.current = source ? { source, jobId: null } : null
+    resetStatus()
+    void (async () => {
+      aiConvertAbortRef.current?.abort()
+      const abort = new AbortController()
+      aiConvertAbortRef.current = abort
+      setAiConvertBusy(true)
+      setAiConvertProgress(null)
+      setError(null)
+      setAiConvertResult(null)
+      setAiPreviewOpen(false)
+      setAiConvertPartialFailed(false)
+      setAiConvertJobId(null)
+      try {
+        const converted = await convertCustomerExcelWithAiPollingApi(token, picked, {
+          signal: abort.signal,
+          onProgress: (snap) => {
+            if (abort.signal.aborted) return
+            if (sourceRef.current) sourceRef.current.jobId = snap.jobId
+            applyAiJobSnapshot(snap)
+          },
+        })
+        if (abort.signal.aborted) return
+        setAiConvertResult(converted)
+        setAiPreviewOpen(true)
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return
+        }
+        setError(err instanceof Error ? err.message : 'AI 자동 정리에 실패했습니다.')
+      } finally {
+        if (aiConvertAbortRef.current === abort) {
+          setAiConvertBusy(false)
+          setAiConvertProgress(null)
+        }
+      }
+    })()
+  }
+
   function resetStatus() {
+    setSelection(null)
     setResult(null)
     setError(null)
     setProgress(null)
@@ -189,7 +255,6 @@ export function CustomerExcelImportPanel({
           setError(
             `업로드할 유효한 행이 없습니다. (시트 ${prep.stats.totalSheetRows}행 중 주민번호 형식 오류 ${prep.stats.skippedInvalidSsnCount}건, 기타 제외 ${prep.stats.skippedOtherCount}건)`,
           )
-          setPreviewOpen(false)
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : '처리에 실패했습니다.')
@@ -238,7 +303,7 @@ export function CustomerExcelImportPanel({
   const showExcludedDownload = prepare && prepare.excludedRows.length > 0
   const confirmMessage =
     prepare && prepare.payloads.length > 0
-      ? `총 ${prepare.payloads.length}건을 서버에 등록합니다. 계속할까요?`
+      ? `총 ${prepare.payloads.length}건을 서버에 등록합니다. 제외 ${prepare.excludedRows.length}행, 보류 차량 ${prepare.heldCars ?? 0}행은 등록되지 않습니다. 계속할까요?`
       : ''
 
 
@@ -325,38 +390,24 @@ export function CustomerExcelImportPanel({
             if (!picked || !token) {
               return
             }
-            void (async () => {
-              aiConvertAbortRef.current?.abort()
-              const abort = new AbortController()
-              aiConvertAbortRef.current = abort
-              setAiConvertBusy(true)
-              setAiConvertProgress(null)
-              setError(null)
-              setAiConvertResult(null)
-              setAiPreviewOpen(false)
-              setAiConvertPartialFailed(false)
-              setAiConvertJobId(null)
-              try {
-                const converted = await convertCustomerExcelWithAiPollingApi(token, picked, {
-                  signal: abort.signal,
-                  onProgress: (snap) => {
-                    applyAiJobSnapshot(snap)
-                  },
-                })
-                setAiConvertResult(converted)
-                setAiPreviewOpen(true)
-              } catch (err) {
-                if (err instanceof DOMException && err.name === 'AbortError') {
-                  return
-                }
-                setError(err instanceof Error ? err.message : 'AI 자동 정리에 실패했습니다.')
-              } finally {
-                if (aiConvertAbortRef.current === abort) {
-                  setAiConvertBusy(false)
-                  setAiConvertProgress(null)
-                }
-              }
-            })()
+            resetStatus()
+            setSelection(null)
+            setReport(null)
+            if (/\.csv$/i.test(picked.name)) {
+              convertPicked(picked)
+              return
+            }
+            setBusy(true)
+            void inspectWorkbook(picked).then((book) => {
+              const names = book.SheetNames
+              const basic = names.find((name) => ['고객기본정보', '고객데이터'].includes(name))
+              const selected = basic
+                ? names.filter((name) => [basic, '자동차', '추가정보', '화재보험', '알림일', '입력안내'].includes(name))
+                : [names.includes('고객정보') ? '고객정보' : names[0]]
+              const source = { book, names: selected, file: picked }
+              if (names.length === 1) convertPicked(picked, source)
+              else setSelection(source)
+            }).catch(() => setError('엑셀 시트를 읽지 못했습니다.')).finally(() => setBusy(false))
           }}
         />
         <FormButton
@@ -370,6 +421,29 @@ export function CustomerExcelImportPanel({
         </FormButton>
       </div>
 
+      {selection ? (
+        <fieldset>
+          <legend>AI 변환할 시트 선택</legend>
+          <p>선택한 시트만 전송합니다. 자동차 등 연결할 시트도 함께 선택하세요.</p>
+          {selection.book.SheetNames.map((name) => (
+            <FormButton key={name} htmlType="button" variant="action" className="filter-button"
+              onClick={() => setSelection({ ...selection, names: selection.names.includes(name)
+                ? selection.names.filter((item) => item !== name) : [...selection.names, name] })}>
+              {selection.names.includes(name) ? '☑ ' : '☐ '}{name}
+            </FormButton>
+          ))}
+          <FormButton htmlType="button" variant="action" className="cta-button"
+            disabled={!selection.names.length || busy || aiConvertBusy}
+            onClick={() => {
+              try {
+                convertPicked(selectedWorkbook(selection.book, selection.names, selection.file.name), selection)
+              } catch {
+                setError('선택한 시트를 준비하지 못했습니다.')
+              }
+            }}>선택한 시트 변환</FormButton>
+          <FormButton htmlType="button" variant="action" className="filter-button" onClick={() => setSelection(null)}>취소</FormButton>
+        </fieldset>
+      ) : null}
       {aiConvertBusy ? (
         <div className="customers-excel-import-panel__ai-status" aria-busy="true">
           <p>
@@ -409,7 +483,7 @@ export function CustomerExcelImportPanel({
         </div>
       ) : null}
 
-      {previewOpen && prepare && prepare.payloads.length > 0 ? (
+      {previewOpen && prepare ? (
         <div className="customers-excel-import-panel__preview card" role="region" aria-label="업로드 미리보기">
           <p className="customers-excel-import-panel__preview-title">업로드 전 확인</p>
           <ul className="customers-excel-import-panel__preview-list">
@@ -427,7 +501,7 @@ export function CustomerExcelImportPanel({
             )}
             {prepare.stats.mergedAbsorbedRowCount > 0 ? (
               <li>
-                중복 병합: {prepare.stats.mergedAbsorbedRowCount}건 (주민번호 또는 이름+연락처 기준
+                중복 병합: {prepare.stats.mergedAbsorbedRowCount}건 (고객번호 또는 동일 주민번호와 기본정보 기준
                 {prepare.stats.duplicateMergeGroupCount > 0
                   ? ` · 중복 그룹 ${prepare.stats.duplicateMergeGroupCount}개`
                   : ''}
@@ -440,9 +514,18 @@ export function CustomerExcelImportPanel({
               </li>
             ) : null}
             {prepare.stats.skippedOtherCount > 0 ? (
-              <li>기타 제외(필수값 누락 등): {prepare.stats.skippedOtherCount}건</li>
+              <li>기타 제외(확인 필요 포함): {prepare.stats.skippedOtherCount}건</li>
             ) : null}
           </ul>
+          {(prepare.reviewCount || prepare.heldCars) ? (
+            <p role="alert">확인 필요 고객 {prepare.reviewCount}행 · 차량 소유자 충돌 {prepare.plateConflicts}건 · 보류 차량 {prepare.heldCars}행. 제외 사유를 확인하고 원본을 수정해 주세요.</p>
+          ) : null}
+          {prepare.excludedRows.length > 0 ? (
+            <details>
+              <summary>제외 행 및 사유 {prepare.excludedRows.length}건</summary>
+              {prepare.excludedRows.map((row, i) => <div key={i}>{row.excelRow || '병합 후'}행 · {row.reason}</div>)}
+            </details>
+          ) : null}
           {prepare.relatedSheets.cars.length > 0 ? (
             <details>
               <summary>차량별 보험회사 확인 ({prepare.relatedSheets.cars.length}대)</summary>
@@ -481,7 +564,7 @@ export function CustomerExcelImportPanel({
               htmlType="button"
               variant="action"
               className="cta-button"
-              disabled={busy}
+              disabled={busy || !prepare.payloads.length}
               onClick={() => {
                 void (async () => {
                   const confirmed = await confirm({
@@ -575,7 +658,7 @@ export function CustomerExcelImportPanel({
           {error}
         </p>
       ) : null}
-      {error && prepare && prepare.excludedRows.length > 0 ? (
+      {error && !previewOpen && prepare && prepare.excludedRows.length > 0 ? (
         <FormButton
           htmlType="button"
           variant="action"
@@ -595,7 +678,8 @@ export function CustomerExcelImportPanel({
         open={aiPreviewOpen}
         variant={variant}
         result={aiConvertResult}
-        busy={busy}
+        coverage={report && report.result === aiConvertResult && !aiConvertBusy ? report.lines : []}
+        busy={busy || aiConvertBusy}
         usePortal
         partialFailed={aiConvertPartialFailed}
         onRetryFailed={
@@ -605,6 +689,7 @@ export function CustomerExcelImportPanel({
                   if (!token || !aiConvertJobId) {
                     return
                   }
+                  setReport(null)
                   setAiConvertBusy(true)
                   setError(null)
                   try {
@@ -621,6 +706,8 @@ export function CustomerExcelImportPanel({
             : undefined
         }
         onClose={() => {
+          sourceRef.current = null
+          setReport(null)
           setAiPreviewOpen(false)
           if (token && aiConvertJobId) {
             void dismissCustomerExcelAiConvertJobApi(token, aiConvertJobId).catch(() => undefined)
@@ -635,6 +722,8 @@ export function CustomerExcelImportPanel({
             aiConvertResult.fileBase64,
           )
           setAiPreviewOpen(false)
+          sourceRef.current = null
+          setReport(null)
           runPreview(convertedFile)
         }}
       />

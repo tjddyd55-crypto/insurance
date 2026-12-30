@@ -1,3 +1,4 @@
+import { reconcileOwners } from './customerExcelReview'
 import { saveAs } from 'file-saver'
 import * as XLSX from 'xlsx'
 
@@ -121,6 +122,9 @@ export type CustomerExcelPrepareResult = {
   importBundles: CustomerExcelImportBundle[]
   relatedSheets: CustomerExcelRelatedSheets
   excludedRows: PreparedExcludedRow[]
+  reviewCount?: number
+  plateConflicts?: number
+  heldCars?: number
   stats: {
     totalSheetRows: number
     skippedInvalidSsnCount: number
@@ -817,7 +821,8 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
   const { basicRows: parsed, related: relatedSheets } = parseCustomerExcelWorkbook(buf)
   const totalSheetRows = parsed.length
   const excludedRows: PreparedExcludedRow[] = []
-  const valid: CustomerExcelParsedRow[] = []
+  const accepted: CustomerExcelParsedRow[] = []
+  const positions = new Map<CustomerExcelParsedRow, number>()
 
   parsed.forEach((row, idx) => {
     const excelRow = idx + 2
@@ -850,13 +855,18 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
       })
       return
     }
-    valid.push({
-      ...row,
-      name,
-      ssn: normalizeOptionalSsn(row.ssn),
-      phone: row.phone.trim(),
-    })
+    positions.set(row, excelRow)
+    accepted.push(row)
   })
+  const originalCars = relatedSheets.cars.slice()
+  const invalidKeys = new Set(parsed.filter((row) => !positions.has(row)).map((row) => row.importKey))
+  const { review, conflicts } = reconcileOwners(accepted, relatedSheets, invalidKeys)
+  for (const [row, reason] of review) {
+    excludedRows.push({ excelRow: positions.get(row) ?? 0, category: 'other', reason, values: parsedRowToExportRecord(row) })
+  }
+  const valid = accepted.filter((row) => !review.has(row)).map((row) => ({
+    ...row, name: row.name.trim(), ssn: normalizeOptionalSsn(row.ssn), phone: row.phone.trim(),
+  }))
 
   const { duplicateMergeGroupCount, mergedAbsorbedRowCount } = duplicateMergeMetrics(valid)
   const merged = mergeRowsForImport(valid)
@@ -879,6 +889,11 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
     }
   }
 
+  const ready = new Set(importBundles.map((b) => b.importKey))
+  relatedSheets.cars = relatedSheets.cars.filter((car) => ready.has(car.importKey))
+  relatedSheets.specialDates = relatedSheets.specialDates.filter((entry) => ready.has(entry.importKey))
+  relatedSheets.customFields = relatedSheets.customFields.filter((entry) => ready.has(entry.importKey))
+  relatedSheets.fireLocations = relatedSheets.fireLocations.filter((entry) => ready.has(entry.importKey))
   const skippedInvalidSsnCount = excludedRows.filter((r) => r.category === 'invalid_ssn').length
   const skippedOtherCount = excludedRows.length - skippedInvalidSsnCount
 
@@ -887,6 +902,9 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
     importBundles,
     relatedSheets,
     excludedRows,
+    reviewCount: review.size,
+    plateConflicts: conflicts,
+    heldCars: originalCars.filter((car) => !ready.has(car.importKey)).length,
     stats: {
       totalSheetRows,
       skippedInvalidSsnCount,

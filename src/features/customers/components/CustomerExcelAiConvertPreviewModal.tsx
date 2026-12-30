@@ -6,6 +6,7 @@ import { downloadCustomerExcelAiConvertFile } from '../utils/customerExcelAiConv
 import './customer-excel-ai-convert.css'
 
 export type CustomerExcelAiConvertPreviewModalProps = {
+  coverage?: string[]
   open: boolean
   variant: 'pc' | 'mobile'
   result: CustomerExcelAiConvertResult | null
@@ -29,6 +30,7 @@ export function CustomerExcelAiConvertPreviewModal({
   usePortal = true,
   partialFailed = false,
   onRetryFailed,
+  coverage = [],
 }: CustomerExcelAiConvertPreviewModalProps) {
   const summary = result?.summary
   const previewRows = result?.previewRows ?? []
@@ -56,10 +58,21 @@ export function CustomerExcelAiConvertPreviewModal({
           {summary ? (
             <div className="customer-excel-ai-convert-modal__stats">
               <p>
-                <strong>총 변환 {summary.convertedRows.toLocaleString('ko-KR')}건</strong> (원본 약{' '}
-                {summary.totalSourceRows.toLocaleString('ko-KR')}행 · 건너뜀 {summary.skippedRows.toLocaleString('ko-KR')}
-                건)
+                <strong>변환 결과 {summary.convertedRows.toLocaleString('ko-KR')}행</strong>
+                {' · '}중복 및 필수값 확인 전
               </p>
+              {summary.mode === 'tabular' ? (
+                <p>원본 {summary.totalSourceRows}행 · 건너뜀 {summary.skippedRows}행</p>
+              ) : (
+                <p>한 셀에 여러 명이 포함될 수 있습니다. 다음 단계에서 등록 가능 인원을 확인하세요.</p>
+              )}
+              {coverage.length ? (
+                <details open>
+                  <summary>선택 시트와 결과 열 대조</summary>
+                  {coverage.map((line) => <div key={line}>{line}</div>)}
+                  <small>번호 형식 기준으로 비교한 결과입니다. 실제 소유자와 누락 여부는 원본에서 확인해 주세요.</small>
+                </details>
+              ) : <p>원본 번호 대조 미확인</p>}
               <ul>
                 <li>
                   처리 시트: {summary.sheetName} ({summary.mode === 'tabular' ? '표 형식' : '비구조'})
@@ -85,9 +98,10 @@ export function CustomerExcelAiConvertPreviewModal({
                 </div>
               ) : null}
               {summary.warnings.length > 0 ? (
-                <div className="customer-excel-ai-convert-modal__warn" role="status">
-                  주의: {summary.warnings.join(' ')}
-                </div>
+                <details className="customer-excel-ai-convert-modal__warn">
+                  <summary>변환 참고사항 {summary.warnings.length}건 보기</summary>
+                  {summary.warnings.map((warning, i) => <p key={i}>{warning}</p>)}
+                </details>
               ) : null}
             </div>
           ) : null}
@@ -150,7 +164,7 @@ export function CustomerExcelAiConvertPreviewModal({
           disabled={busy || !result}
           onClick={onConfirmUpload}
         >
-          바로 업로드
+          등록 전 검토
         </FormButton>
       </footer>
     </BaseDialog>
