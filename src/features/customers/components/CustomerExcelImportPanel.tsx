@@ -141,7 +141,14 @@ export function CustomerExcelImportPanel({
         if (current.status === 'running' || current.status === 'queued') {
           const abort = new AbortController()
           aiConvertAbortRef.current = abort
-          void pollJobUntilSettled(current.jobId, abort.signal)
+          try {
+            await pollJobUntilSettled(current.jobId, abort.signal)
+          } catch (err) {
+            if (abort.signal.aborted || aiConvertAbortRef.current !== abort) return
+            setAiConvertBusy(false)
+            setAiConvertProgress(null)
+            setError(err instanceof Error ? err.message : '변환 상태를 다시 확인해 주세요.')
+          }
         }
       } catch {
         /* ignore resume errors */
@@ -339,7 +346,9 @@ export function CustomerExcelImportPanel({
             void inspectWorkbook(picked).then((book) => {
               const names = book.SheetNames
               const basic = names.find((name) => ['고객기본정보', '고객데이터'].includes(name))
-              if (basic && isStandardCustomerSheet(book, basic)) {
+              const standardOnly = names.every((name) =>
+                [basic, '자동차', '알림일', '추가정보', '화재보험', '입력안내', '수정안내'].includes(name))
+              if (basic && standardOnly && isStandardCustomerSheet(book, basic)) {
                 direct = true
                 runPreview(picked)
                 return

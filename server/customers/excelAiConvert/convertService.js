@@ -92,7 +92,7 @@ function inferFileType(fileName, mimeType) {
   return 'xlsx'
 }
 
-function collectUnconvertedSheetWarnings(sheets, primarySheetName, convertedSheetNames = new Set([primarySheetName])) {
+export function collectUnconvertedSheetWarnings(sheets, primarySheetName, convertedSheetNames = new Set([primarySheetName])) {
   const warnings = []
   const skipped = []
   for (const s of sheets) {
