@@ -150,6 +150,7 @@ export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcel
 
   const carKeys = CUSTOMER_EXCEL_CAR_SHEET_COLUMNS.map((c) => c.key)
   const carLabels = buildSheetLabelToKeyMap(CUSTOMER_EXCEL_CAR_SHEET_COLUMNS)
+  Object.assign(carLabels, { 보험사: 'insuranceCompany', 자동차보험사: 'insuranceCompany', 자동차보험회사: 'insuranceCompany' })
   const cars = carsSheet
     ? (parseKeyedSheet(sheetToRows2d(carsSheet), carKeys, (rec) => {
         const importKey = rec.importKey.trim()
@@ -163,6 +164,7 @@ export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcel
           carYear: rec.carYear?.trim() ?? '',
           renewalDate: rec.renewalDate?.trim() ?? '',
           carType: rec.carType?.trim() ?? '',
+          insuranceCompany: rec.insuranceCompany?.trim() ?? '',
           memo: rec.memo?.trim() ?? '',
           isPrimary: parseYesNoPrimary(rec.isPrimary),
         }

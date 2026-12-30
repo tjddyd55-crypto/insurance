@@ -23,6 +23,7 @@ export type CustomerExcelCarRow = {
   carYear: string
   renewalDate: string
   carType: string
+  insuranceCompany?: string
   memo: string
   isPrimary: boolean
 }
@@ -61,6 +62,7 @@ export type CustomerExcelCarSheetColumnKey =
   | 'carYear'
   | 'renewalDate'
   | 'carType'
+  | 'insuranceCompany'
   | 'memo'
   | 'isPrimary'
 
@@ -73,6 +75,7 @@ export const CUSTOMER_EXCEL_CAR_SHEET_COLUMNS: Array<{ key: CustomerExcelCarShee
   { key: 'carType', labelKo: '자동차종류' },
   { key: 'memo', labelKo: '차량메모' },
   { key: 'isPrimary', labelKo: '대표차량(Y/N)' },
+  { key: 'insuranceCompany', labelKo: '보험회사' },
 ]
 
 export const CUSTOMER_EXCEL_SPECIAL_DATE_SHEET_COLUMNS = [

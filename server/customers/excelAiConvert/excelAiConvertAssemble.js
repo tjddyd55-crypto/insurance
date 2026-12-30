@@ -28,8 +28,20 @@ export function assembleExcelAiConvertJobResult(job, chunks) {
     }
     for (const chunk of completed.filter((c) => c.kind === 'tabular_rows')) {
       const p = chunk.result_payload
-      basicRows.push(...(p.basicRows ?? []))
-      cars.push(...(p.cars ?? []))
+      // Chunk indices count accepted customers only, excluding skipped source rows.
+      const offset = basicRows.length
+      const rows = p.basicRows ?? []
+      basicRows.push(...rows.map((row) => ({ ...row })))
+      for (const car of p.cars ?? []) {
+        const index = car.sourceBasicRowIndex
+        if (String(car.importKey ?? '').trim()) {
+          cars.push({ ...car })
+        } else if (Number.isInteger(index) && index >= 0 && index < rows.length) {
+          cars.push({ ...car, sourceBasicRowIndex: offset + index })
+        } else {
+          throw new Error('차량의 고객 연결 정보를 확인할 수 없습니다.')
+        }
+      }
       skippedRows += p.skippedRows ?? 0
       convertedRows += p.convertedRows ?? 0
       if (p.mappedColumns?.length) {
@@ -98,6 +110,10 @@ export function assembleExcelAiConvertJobResult(job, chunks) {
     for (const key of CUSTOMER_EXCEL_SAMPLE_HEADERS) {
       preview[key] = String(row[key] ?? '')
     }
+    preview.carSummary = cars
+      .filter((car) => car.importKey === row.importKey)
+      .map((car) => [car.carNumber || car.carModel, car.insuranceCompany].filter(Boolean).join(' · '))
+      .join(' / ')
     return preview
   })
 

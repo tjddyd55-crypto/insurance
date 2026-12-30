@@ -29,6 +29,7 @@ function carRowsToFormItems(rows: CustomerExcelCarRow[]): CustomerCarFormItem[] 
     carYear: r.carYear,
     renewalDate: r.renewalDate,
     carType: r.carType,
+    insuranceCompany: r.insuranceCompany?.trim() ?? '',
     memo: r.memo,
     isPrimary: r.isPrimary || (idx === 0 && rows.length === 1),
   }))

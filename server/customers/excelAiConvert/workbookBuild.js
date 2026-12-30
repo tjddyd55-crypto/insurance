@@ -178,6 +178,7 @@ export function assignImportKeys(basicRows, cars) {
         carYear: row.carYear ?? '',
         renewalDate: row.renewalDate ?? '',
         carType: row.carType ?? '',
+        insuranceCompany: row.insuranceCompany ?? '',
         memo: '',
         isPrimary: '',
       })
@@ -187,6 +188,7 @@ export function assignImportKeys(basicRows, cars) {
     row.carYear = ''
     row.renewalDate = ''
     row.carType = ''
+    row.insuranceCompany = ''
   }
 
   for (const car of cars) {

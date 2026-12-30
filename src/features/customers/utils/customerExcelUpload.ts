@@ -951,8 +951,8 @@ function buildRelatedSampleSheets(): Record<string, string[][]> {
   const carHeader = CUSTOMER_EXCEL_CAR_SHEET_COLUMNS.map((c) => c.labelKo)
   const carRows = [
     carHeader,
-    ['C001', '12가3456', '소나타', '2020', '2026-03-01', '승용', '회사용', 'Y'],
-    ['C001', '34나5678', '카니발', '2018', '2025-12-15', '승합', '', 'N'],
+    ['C001', '12가3456', '소나타', '2020', '2026-03-01', '승용', '회사용', 'Y', '삼성화재'],
+    ['C001', '34나5678', '카니발', '2018', '2025-12-15', '승합', '', 'N', '현대해상'],
   ]
   const sdHeader = CUSTOMER_EXCEL_SPECIAL_DATE_SHEET_COLUMNS.map((c) => c.labelKo)
   const sdRows = [

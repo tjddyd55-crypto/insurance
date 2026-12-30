@@ -100,6 +100,7 @@ export function CustomerExcelAiConvertPreviewModal({
                     {PREVIEW_KEYS.map((key) => (
                       <th key={key}>{labelByKey.get(key) ?? key}</th>
                     ))}
+                    <th>차량 · 보험회사</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -108,6 +109,7 @@ export function CustomerExcelAiConvertPreviewModal({
                       {PREVIEW_KEYS.map((key) => (
                         <td key={key}>{row[key] ?? ''}</td>
                       ))}
+                      <td>{row['carSummary'] ?? ''}</td>
                     </tr>
                   ))}
                 </tbody>

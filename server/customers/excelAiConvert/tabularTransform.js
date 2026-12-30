@@ -40,7 +40,7 @@ export function mergeColumnMappings(headers, deterministic, aiMap) {
 import { maskRowForAi } from './masking.js'
 import { cellToString, isEmptyPlaceholder, normalizeFieldByKey } from './normalizeValues.js'
 
-const CAR_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
+const CAR_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType', 'insuranceCompany'])
 
 export function recordHasCarDetails(record) {
   return (
@@ -238,6 +238,7 @@ export function transformTabularRows(headers, dataRows, columnMap) {
         carYear: record.carYear ?? '',
         renewalDate: record.renewalDate ?? '',
         carType: record.carType ?? '',
+        insuranceCompany: record.insuranceCompany ?? '',
         memo: '',
         isPrimary: '',
       })
