@@ -1,21 +1,80 @@
 import { CUSTOMER_EXCEL_STANDARD_KEYS } from './columnSsot.js'
-import { CUSTOMER_EXCEL_GPT_RULES_SNIPPET } from './gptGuideRulesSnippet.js'
+import { CUSTOMER_EXCEL_GPT_GUIDE_PROMPT } from './customerExcelGptGuidePrompt.js'
 import { cellToString, isEmptyPlaceholder, normalizeFieldByKey, normalizePhoneValue } from './normalizeValues.js'
 import { recordHasCarDetails } from './tabularTransform.js'
+import {
+  chunkUnstructuredCellItems,
+  collectNonEmptyCellsFromMatrix,
+  collectNonEmptyCellsFromSheets,
+  UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+  UNSTRUCTURED_MAX_OUTPUT_TOKENS,
+} from './unstructuredChunking.js'
 
+export {
+  chunkUnstructuredCellItems,
+  collectNonEmptyCellsFromMatrix,
+  collectNonEmptyCellsFromSheets,
+  columnIndexToCellLetter,
+  UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+  UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  UNSTRUCTURED_MAX_OUTPUT_TOKENS,
+} from './unstructuredChunking.js'
+
+/** @deprecated row-based batching; kept for tests referencing the constant */
 export const UNSTRUCTURED_BATCH_SIZE = 20
 export const UNSTRUCTURED_MAX_SOURCE_ROWS = 400
-export const UNSTRUCTURED_TIME_BUDGET_MS = 90_000
-export const UNSTRUCTURED_BATCH_CONCURRENCY = 4
+/** ~40 batches @ concurrency 8 × ~4–8s + partial retries; under common 180s proxy ceilings */
+export const UNSTRUCTURED_TIME_BUDGET_MS = 165_000
+export const UNSTRUCTURED_BATCH_CONCURRENCY = 6
+export const UNSTRUCTURED_SPLIT_RETRY_MAX_DEPTH = 6
 
 const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
+
+const UNSTRUCTURED_SERVER_OUTPUT_CONTRACT = `[서버 자동 변환 — 출력 계약]
+위 GPT 지시문의 매핑·형식·추측 금지·원본 보존 규칙을 그대로 따른다.
+단, 이 요청은 서버가 이미 셀 단위로 나눈 배치이므로:
+- 입력을 거부하거나 사용자에게 나누어 보내라고 요청하지 말 것
+- 제공된 모든 셀을 변환할 것
+- 최종 XLSX 대신 JSON만 반환: { "rows": [...], "warnings"?: string[] }
+- rows 항목은 allowedKeys + memo 만 사용 (표준 워크북은 서버가 생성)
+- 출력 행마다 sourceSheet(입력 sheet)와 sourceCellRef(입력 cellRef)를 반드시 포함
+- 한 셀에서 여러 고객으로 쪼갠 경우 같은 sourceCellRef를 공유
+- 서로 다른 고객을 임의 병합·중복 제거하지 말 것
+- 한 셀 = 기본 1고객; 한 셀에 별개 고객이 여러 명이면 여러 행으로 분리`
+
+const UNSTRUCTURED_DEVELOPER_INSTRUCTIONS = `You extract customer records from messy Excel memo cells into ONE FC standard keys.
+Follow the user message rules (full CRM GPT guide) exactly for mapping and formatting.
+Operational constraints: never refuse; convert every input cell; JSON output only; include sourceSheet and sourceCellRef on each row.
+Do not invent identifiers not present in source text.`
+
+const REFUSAL_WARNING_PATTERNS = [
+  /나누어\s*보내/i,
+  /입력량이\s*커서/i,
+  /변환\s*결과를\s*생성하지\s*않/i,
+  /누락\s*없이\s*반환하기\s*어렵/i,
+  /전체\s*고객.*한\s*응답/i,
+]
 
 function digitsOnly(value) {
   return cellToString(value).replace(/\D/g, '')
 }
 
+function isCellItemBatch(batch) {
+  return batch.length > 0 && typeof batch[0] === 'object' && batch[0] !== null && 'text' in batch[0] && 'cellRef' in batch[0]
+}
+
 function batchCellDigitStrings(batch) {
   const cells = []
+  if (isCellItemBatch(batch)) {
+    for (const item of batch) {
+      const d = digitsOnly(item.text)
+      if (d.length >= 4) {
+        cells.push(d)
+      }
+    }
+    return cells
+  }
   for (const row of batch) {
     if (!Array.isArray(row)) {
       continue
@@ -31,6 +90,12 @@ function batchCellDigitStrings(batch) {
 }
 
 function rowDigitConcat(batch) {
+  if (isCellItemBatch(batch)) {
+    return batch
+      .map((item) => item.text)
+      .join('')
+      .replace(/\D/g, '')
+  }
   return batch
     .map((row) => (Array.isArray(row) ? row.map((c) => cellToString(c)).join('') : ''))
     .join('')
@@ -55,6 +120,12 @@ function digitPatternMatchesSource(pattern, batch) {
 }
 
 function batchPlainText(batch) {
+  if (isCellItemBatch(batch)) {
+    return batch
+      .map((item) => item.text)
+      .join(' ')
+      .replace(/\s+/g, '')
+  }
   return batch
     .map((row) => (Array.isArray(row) ? row.map((c) => cellToString(c)).join(' ') : ''))
     .join(' ')
@@ -106,28 +177,152 @@ function antiHallucinationFilter(sourceBatch, aiRows) {
   return { rows, warnings }
 }
 
-/**
- * @param {unknown[][]} batch
- * @param {(args: object) => Promise<{ outputText: string }>} callOpenAi
- */
-export async function extractUnstructuredBatch(batch, callOpenAi) {
-  const payload = JSON.stringify({
-    rules: CUSTOMER_EXCEL_GPT_RULES_SNIPPET,
-    rows: batch.slice(0, UNSTRUCTURED_BATCH_SIZE),
-    allowedKeys: [...CUSTOMER_EXCEL_STANDARD_KEYS, 'memo'],
-  })
-  const { outputText } = await callOpenAi({
-    developerInstructions:
-      'Extract customer records from messy spreadsheet rows into standard keys. Never invent data not present in source. Return JSON object { rows: [...], warnings?: string[] } only. Put unmapped extra fields into memo.',
-    userInput: payload,
-  })
-  let parsed
-  try {
-    parsed = JSON.parse(outputText)
-  } catch {
-    return { rows: [], warnings: ['AI 응답을 해석하지 못했습니다.'] }
+const ROW_HELPER_KEYS = new Set(['sourceSheet', 'sourceCellRef', 'sheet', 'cellRef'])
+
+function normalizeExcelCellRef(cellRef) {
+  const r = cellToString(cellRef).trim()
+  if (!r) {
+    return ''
   }
-  const rawRows = Array.isArray(parsed?.rows) ? parsed.rows : []
+  return r.replace(/\$/g, '').toUpperCase()
+}
+
+function sourceCellKey(sheet, cellRef) {
+  const s = cellToString(sheet).trim()
+  const r = normalizeExcelCellRef(cellRef)
+  if (!s || !r) {
+    return ''
+  }
+  return `${s}!${r}`
+}
+
+/**
+ * @returns {{ sheet: string, cellRef: string }}
+ */
+function parseRowSourceFields(row) {
+  let sheet = cellToString(row?.sourceSheet ?? row?.sheet).trim()
+  let refRaw = cellToString(row?.sourceCellRef ?? row?.cellRef).trim()
+  if (!refRaw) {
+    return { sheet: '', cellRef: '' }
+  }
+  const bang = refRaw.lastIndexOf('!')
+  if (bang >= 0) {
+    const refSheet = refRaw.slice(0, bang).trim()
+    refRaw = refRaw.slice(bang + 1)
+    if (!sheet && refSheet) {
+      sheet = refSheet
+    }
+  }
+  return { sheet, cellRef: normalizeExcelCellRef(refRaw) }
+}
+
+/**
+ * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
+ */
+function buildBatchRefIndex(batch) {
+  /** @type {Map<string, number>} */
+  const refCounts = new Map()
+  /** @type {Set<string>} */
+  const allKeys = new Set()
+  for (const item of batch) {
+    const key = sourceCellKey(item.sheetName, item.cellRef)
+    if (key) {
+      allKeys.add(key)
+    }
+    const ref = normalizeExcelCellRef(item.cellRef)
+    if (ref) {
+      refCounts.set(ref, (refCounts.get(ref) ?? 0) + 1)
+    }
+  }
+  /** @type {Map<string, string>} */
+  const refToKey = new Map()
+  for (const item of batch) {
+    const ref = normalizeExcelCellRef(item.cellRef)
+    if (!ref || refCounts.get(ref) !== 1) {
+      continue
+    }
+    const key = sourceCellKey(item.sheetName, item.cellRef)
+    if (key) {
+      refToKey.set(ref, key)
+    }
+  }
+  return { allKeys, refToKey }
+}
+
+/**
+ * @param {Record<string, unknown>} row
+ * @param {{ allKeys: Set<string>, refToKey: Map<string, string> }} batchIndex
+ */
+function resolveRowSourceKey(row, batchIndex) {
+  const { sheet, cellRef } = parseRowSourceFields(row)
+  if (!cellRef) {
+    return ''
+  }
+  if (sheet) {
+    const key = sourceCellKey(sheet, cellRef)
+    return batchIndex.allKeys.has(key) ? key : ''
+  }
+  return batchIndex.refToKey.get(cellRef) ?? ''
+}
+
+/**
+ * @param {unknown[][] | import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
+ */
+function coveredSourceKeysFromRawRows(rawRows, batch) {
+  /** @type {Set<string>} */
+  const covered = new Set()
+  const batchIndex = isCellItemBatch(batch) ? buildBatchRefIndex(batch) : null
+  for (const r of rawRows) {
+    if (batchIndex) {
+      const key = resolveRowSourceKey(r, batchIndex)
+      if (key) {
+        covered.add(key)
+      }
+      continue
+    }
+    const { sheet, cellRef } = parseRowSourceFields(r)
+    const key = sourceCellKey(sheet, cellRef)
+    if (key) {
+      covered.add(key)
+    }
+  }
+  return covered
+}
+
+/**
+ * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
+ */
+function sourceRefsUsableForBatch(batch, coveredKeys) {
+  if (!isCellItemBatch(batch) || !coveredKeys?.size) {
+    return false
+  }
+  const batchKeys = new Set(batch.map((item) => sourceCellKey(item.sheetName, item.cellRef)))
+  for (const key of coveredKeys) {
+    if (batchKeys.has(key)) {
+      return true
+    }
+  }
+  return false
+}
+
+function convertedSourceCellCount(batch, result, coveredKeys) {
+  if (isCellItemBatch(batch) && sourceRefsUsableForBatch(batch, coveredKeys)) {
+    return coveredKeys.size
+  }
+  if (result.rows.length > 0) {
+    return isCellItemBatch(batch) ? batch.length : result.rows.length
+  }
+  return 0
+}
+
+function uncoveredCellItems(batch, coveredKeys) {
+  if (!isCellItemBatch(batch)) {
+    return []
+  }
+  return batch.filter((item) => !coveredKeys.has(sourceCellKey(item.sheetName, item.cellRef)))
+}
+
+function normalizeExtractedRows(rawRows) {
   /** @type {Record<string, string>[]} */
   const normalized = []
   for (const r of rawRows) {
@@ -142,6 +337,16 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
       }
       record[key] = normalizeFieldByKey(key, raw, record.ssn)
     }
+    for (const [key, raw] of Object.entries(r ?? {})) {
+      if (CUSTOMER_EXCEL_STANDARD_KEYS.includes(key) || ROW_HELPER_KEYS.has(key)) {
+        continue
+      }
+      if (isEmptyPlaceholder(raw)) {
+        continue
+      }
+      const fragment = `${key}: ${cellToString(raw).trim()}`
+      record.memo = record.memo.trim() ? `${record.memo.trim()} / ${fragment}` : fragment
+    }
     const extraMemo = cellToString(r?.memo).trim()
     if (extraMemo) {
       record.memo = record.memo.trim() ? `${record.memo.trim()} / ${extraMemo}` : extraMemo
@@ -150,8 +355,176 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
       normalized.push(record)
     }
   }
+  return normalized
+}
+
+function batchFailureWarnings(warnings) {
+  if (!warnings?.length) {
+    return false
+  }
+  return warnings.some((w) => REFUSAL_WARNING_PATTERNS.some((re) => re.test(String(w))))
+}
+
+function batchLooksFailed(batch, result, coveredKeys) {
+  if (!result.rows.length) {
+    return true
+  }
+  if (batchLooksUnparsed(result)) {
+    return true
+  }
+  if (batch.length > 1 && batchFailureWarnings(result.warnings)) {
+    return true
+  }
+  if (isCellItemBatch(batch) && sourceRefsUsableForBatch(batch, coveredKeys)) {
+    const uncovered = uncoveredCellItems(batch, coveredKeys)
+    if (uncovered.length > 0) {
+      return true
+    }
+  }
+  return false
+}
+
+function batchLooksUnparsed(result) {
+  return result.warnings?.some((w) => String(w).includes('AI 응답을 해석하지 못했습니다'))
+}
+
+function cellFailureLabel(batch) {
+  const item = batch[0]
+  if (isCellItemBatch(batch) && item) {
+    return `${item.sheetName}!${item.cellRef}`
+  }
+  return '알 수 없는 위치'
+}
+
+/**
+ * @param {unknown[][] | import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
+ * @param {(args: object) => Promise<{ outputText: string }>} callOpenAi
+ */
+export async function extractUnstructuredBatch(batch, callOpenAi) {
+  const cellBatch = isCellItemBatch(batch)
+  const allowedRowKeys = [...CUSTOMER_EXCEL_STANDARD_KEYS, 'memo', 'sourceSheet', 'sourceCellRef']
+  const payload = cellBatch
+    ? JSON.stringify({
+        rules: CUSTOMER_EXCEL_GPT_GUIDE_PROMPT,
+        serverOutputContract: UNSTRUCTURED_SERVER_OUTPUT_CONTRACT,
+        cells: batch.map((item) => ({
+          sheet: item.sheetName,
+          cellRef: item.cellRef,
+          text: item.text,
+        })),
+        allowedKeys: allowedRowKeys,
+      })
+    : JSON.stringify({
+        rules: CUSTOMER_EXCEL_GPT_GUIDE_PROMPT,
+        serverOutputContract: UNSTRUCTURED_SERVER_OUTPUT_CONTRACT,
+        rows: batch.slice(0, UNSTRUCTURED_BATCH_SIZE),
+        allowedKeys: allowedRowKeys,
+      })
+  const { outputText } = await callOpenAi({
+    developerInstructions: UNSTRUCTURED_DEVELOPER_INSTRUCTIONS,
+    userInput: payload,
+    requestOptions: { maxOutputTokens: UNSTRUCTURED_MAX_OUTPUT_TOKENS },
+  })
+  let parsed
+  try {
+    parsed = JSON.parse(outputText)
+  } catch {
+    return { rows: [], warnings: ['AI 응답을 해석하지 못했습니다.'] }
+  }
+  const rawRows = Array.isArray(parsed?.rows) ? parsed.rows : []
+  const coveredSourceKeys = coveredSourceKeysFromRawRows(rawRows, batch)
+  const normalized = normalizeExtractedRows(rawRows)
   const { rows, warnings } = antiHallucinationFilter(batch, normalized)
-  return { rows, warnings: [...warnings, ...(Array.isArray(parsed?.warnings) ? parsed.warnings : [])] }
+  return {
+    rows,
+    coveredSourceKeys,
+    warnings: [...warnings, ...(Array.isArray(parsed?.warnings) ? parsed.warnings : [])],
+  }
+}
+
+/**
+ * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
+ */
+function throwIfTimeBudgetExceeded(startedAt, timeBudgetMs) {
+  if (Date.now() - startedAt > timeBudgetMs) {
+    throw Object.assign(new Error('UNSTRUCTURED_TIME_LIMIT'), {
+      code: 'UNSTRUCTURED_TIME_LIMIT',
+      status: 400,
+      message:
+        '비정형 시트 AI 변환 시간이 한도를 초과했습니다. 행 수를 줄이거나 파일을 나누어 업로드해 주세요.',
+    })
+  }
+}
+
+function mergeCoveredKeySets(...sets) {
+  const merged = new Set()
+  for (const s of sets) {
+    if (!s) {
+      continue
+    }
+    for (const k of s) {
+      merged.add(k)
+    }
+  }
+  return merged
+}
+
+/**
+ * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
+ */
+async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
+  const { startedAt = Date.now(), timeBudgetMs = UNSTRUCTURED_TIME_BUDGET_MS } = timing
+  throwIfTimeBudgetExceeded(startedAt, timeBudgetMs)
+
+  const result = await extractUnstructuredBatch(batch, callOpenAi)
+  let coveredKeys = result.coveredSourceKeys ?? new Set()
+
+  if (isCellItemBatch(batch) && sourceRefsUsableForBatch(batch, coveredKeys)) {
+    const uncovered = uncoveredCellItems(batch, coveredKeys)
+    if (uncovered.length > 0 && uncovered.length < batch.length && depth < UNSTRUCTURED_SPLIT_RETRY_MAX_DEPTH) {
+      const retry = await extractUnstructuredBatchWithRetry(uncovered, callOpenAi, depth + 1, timing)
+      return {
+        rows: [...result.rows, ...retry.rows],
+        warnings: [...result.warnings, ...retry.warnings],
+        coveredSourceKeys: mergeCoveredKeySets(coveredKeys, retry.coveredSourceKeys),
+      }
+    }
+  }
+
+  if (!batchLooksFailed(batch, result, coveredKeys)) {
+    const convertedCount = convertedSourceCellCount(batch, result, coveredKeys)
+    return { ...result, coveredSourceKeys: coveredKeys, convertedSourceCells: convertedCount }
+  }
+  if (batch.length <= 1 || depth >= UNSTRUCTURED_SPLIT_RETRY_MAX_DEPTH) {
+    const extra = []
+    if (batch.length <= 1 && !result.rows.length) {
+      extra.push(`셀 ${cellFailureLabel(batch)}에서 고객 정보를 추출하지 못했습니다.`)
+    } else if (isCellItemBatch(batch) && sourceRefsUsableForBatch(batch, coveredKeys)) {
+      const uncovered = uncoveredCellItems(batch, coveredKeys)
+      if (uncovered.length > 0) {
+        extra.push(
+          `${uncovered.length}개 셀(${uncovered.map((u) => `${u.sheetName}!${u.cellRef}`).join(', ')})에서 고객 정보를 추출하지 못했습니다.`,
+        )
+      }
+    }
+    const convertedCount = convertedSourceCellCount(batch, result, coveredKeys)
+    return {
+      rows: result.rows,
+      warnings: [...result.warnings, ...extra],
+      coveredSourceKeys: coveredKeys,
+      convertedSourceCells: convertedCount,
+    }
+  }
+  const mid = Math.ceil(batch.length / 2)
+  const left = await extractUnstructuredBatchWithRetry(batch.slice(0, mid), callOpenAi, depth + 1, timing)
+  const right = await extractUnstructuredBatchWithRetry(batch.slice(mid), callOpenAi, depth + 1, timing)
+  const mergedKeys = mergeCoveredKeySets(left.coveredSourceKeys, right.coveredSourceKeys)
+  return {
+    rows: [...left.rows, ...right.rows],
+    warnings: [...left.warnings, ...right.warnings],
+    coveredSourceKeys: mergedKeys,
+    convertedSourceCells: (left.convertedSourceCells ?? 0) + (right.convertedSourceCells ?? 0),
+  }
 }
 
 /**
@@ -175,6 +548,17 @@ async function mapBatchesWithConcurrency(items, concurrency, worker) {
   })
   await Promise.all(runners)
   return results
+}
+
+function resolveConcurrency(batchCount, options) {
+  const base = options.concurrency ?? UNSTRUCTURED_BATCH_CONCURRENCY
+  if (batchCount > 30) {
+    return Math.min(8, Math.max(base, 8))
+  }
+  if (batchCount > 15) {
+    return Math.min(7, Math.max(base, 7))
+  }
+  return base
 }
 
 function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefined) {
@@ -286,6 +670,7 @@ function canMergeVehicleSplitRow(prev, following) {
 
 /**
  * Merge consecutive unstructured rows that are the same person split only for multiple vehicles.
+ * Distinct customers from separate memo cells are not merged unless same identity + vehicle-split pattern.
  * @param {Record<string, string>[]} basicRows
  */
 export function mergeUnstructuredVehicleSplitRows(basicRows) {
@@ -316,15 +701,18 @@ export function mergeUnstructuredVehicleSplitRows(basicRows) {
 }
 
 /**
- * @param {unknown[][]} matrix
+ * @param {{ sheetName: string, matrix: unknown[][] }[]} sheetDescriptors workbook order
  */
-export async function extractUnstructuredSheet(matrix, callOpenAi, options = {}) {
-  const dataRows = matrix.filter((row) => Array.isArray(row) && row.some((c) => !isEmptyPlaceholder(c)))
+export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, options = {}) {
+  const allCells = collectNonEmptyCellsFromSheets(
+    sheetDescriptors.map((s) => ({ name: s.sheetName, matrix: s.matrix })),
+  )
   const maxRows = options.maxRows ?? UNSTRUCTURED_MAX_SOURCE_ROWS
-  const timeBudgetMs = options.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
-  const concurrency = options.concurrency ?? UNSTRUCTURED_BATCH_CONCURRENCY
-
-  if (dataRows.length > maxRows) {
+  const nonEmptyRowCount = sheetDescriptors.reduce((acc, s) => {
+    const rows = s.matrix.filter((row) => Array.isArray(row) && row.some((c) => !isEmptyPlaceholder(c)))
+    return acc + rows.length
+  }, 0)
+  if (nonEmptyRowCount > maxRows) {
     throw Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
       code: 'UNSTRUCTURED_ROW_LIMIT',
       status: 400,
@@ -332,29 +720,53 @@ export async function extractUnstructuredSheet(matrix, callOpenAi, options = {})
     })
   }
 
-  const batches = []
-  for (let i = 0; i < dataRows.length; i += UNSTRUCTURED_BATCH_SIZE) {
-    batches.push(dataRows.slice(i, i + UNSTRUCTURED_BATCH_SIZE))
+  const chunkOptions = {
+    maxCells: options.maxCells ?? UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+    maxChars: options.maxChars ?? UNSTRUCTURED_MAX_CHARS_PER_BATCH,
   }
+  const batches = chunkUnstructuredCellItems(allCells, chunkOptions)
+  const timeBudgetMs = options.timeBudgetMs ?? UNSTRUCTURED_TIME_BUDGET_MS
+  const concurrency = resolveConcurrency(batches.length, options)
 
   const started = Date.now()
+  const timing = { startedAt: started, timeBudgetMs }
   const batchResults = await mapBatchesWithConcurrency(batches, concurrency, async (batch) => {
-    if (Date.now() - started > timeBudgetMs) {
-      throw Object.assign(new Error('UNSTRUCTURED_TIME_LIMIT'), {
-        code: 'UNSTRUCTURED_TIME_LIMIT',
-        status: 400,
-        message:
-          '비정형 시트 AI 변환 시간이 한도를 초과했습니다. 행 수를 줄이거나 파일을 나누어 업로드해 주세요.',
-      })
-    }
-    return extractUnstructuredBatch(batch, callOpenAi)
+    throwIfTimeBudgetExceeded(started, timeBudgetMs)
+    return extractUnstructuredBatchWithRetry(batch, callOpenAi, 0, timing)
   })
 
   const basicRows = []
   const warnings = []
+  /** @type {Set<string>} */
+  const allCoveredSourceKeys = new Set()
   for (const result of batchResults) {
     basicRows.push(...result.rows)
     warnings.push(...result.warnings)
+    if (result.coveredSourceKeys?.size) {
+      for (const k of result.coveredSourceKeys) {
+        allCoveredSourceKeys.add(k)
+      }
+    } else if (result.convertedSourceCells) {
+      // legacy mock responses without sourceCellRef — approximate per-batch success
+    }
   }
-  return { basicRows, warnings, convertedRows: basicRows.length, skippedRows: Math.max(0, dataRows.length - basicRows.length) }
+  const sourceCellCount = allCells.length
+  const hasSourceRefs = allCoveredSourceKeys.size > 0
+  const convertedSourceCells = hasSourceRefs
+    ? allCoveredSourceKeys.size
+    : batchResults.reduce((acc, r) => acc + (r.convertedSourceCells ?? (r.rows.length > 0 ? 1 : 0)), 0)
+  return {
+    basicRows,
+    warnings,
+    convertedRows: basicRows.length,
+    skippedRows: Math.max(0, sourceCellCount - convertedSourceCells),
+    sourceCellCount,
+  }
+}
+
+/**
+ * @param {unknown[][]} matrix
+ */
+export async function extractUnstructuredSheet(matrix, callOpenAi, options = {}) {
+  return extractUnstructuredSheets([{ sheetName: options.sheetName ?? '', matrix }], callOpenAi, options)
 }
