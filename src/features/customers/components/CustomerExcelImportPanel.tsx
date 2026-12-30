@@ -300,7 +300,7 @@ export function CustomerExcelImportPanel({
   }
 
   const prepStats = prepare?.stats
-  const showExcludedDownload = prepare && prepare.excludedRows.length > 0
+  const showExcludedDownload = prepare && (prepare.excludedRows.length > 0 || Boolean(prepare.heldEntries?.length))
   const confirmMessage =
     prepare && prepare.payloads.length > 0
       ? `총 ${prepare.payloads.length}건을 서버에 등록합니다. 제외 ${prepare.excludedRows.length}행, 보류 차량 ${prepare.heldCars ?? 0}행은 등록되지 않습니다. 계속할까요?`
@@ -526,6 +526,19 @@ export function CustomerExcelImportPanel({
               {prepare.excludedRows.map((row, i) => <div key={i}>{row.excelRow || '병합 후'}행 · {row.reason}</div>)}
             </details>
           ) : null}
+          {prepare.heldEntries?.length ? (
+            <details>
+              <summary>보류 자료 {prepare.heldEntries.length}행 · 제외 엑셀에 포함</summary>
+              {prepare.heldEntries.map((entry, index) => (
+                <div key={index}>
+                  {entry.sheet} {entry.row}행 · {entry.values.importKey || '고객번호 없음'} · {entry.owner}
+                  {' · '}{[entry.values.carNumber, entry.values.carModel, entry.values.insuranceCompany,
+                    entry.values.title, entry.values.label, entry.values.address].filter(Boolean).join(' / ')}
+                  {' · '}{entry.reason}
+                </div>
+              ))}
+            </details>
+          ) : null}
           {prepare.relatedSheets.cars.length > 0 ? (
             <details>
               <summary>차량별 보험회사 확인 ({prepare.relatedSheets.cars.length}대)</summary>
@@ -543,7 +556,7 @@ export function CustomerExcelImportPanel({
               htmlType="button"
               variant="action"
               className="link-btn link-btn--compact customers-excel-import-panel__download"
-              onClick={() => downloadExcludedRowsExcel(prepare.excludedRows)}
+              onClick={() => downloadExcludedRowsExcel(prepare.excludedRows, undefined, prepare.heldEntries)}
             >
               제외 데이터 다운로드 (엑셀)
             </FormButton>
@@ -591,7 +604,7 @@ export function CustomerExcelImportPanel({
         </p>
       ) : null}
 
-      {prepStats && !previewOpen && (prepStats.skippedInvalidSsnCount > 0 || prepStats.mergedAbsorbedRowCount > 0) ? (
+      {prepStats && !previewOpen && (showExcludedDownload || prepStats.mergedAbsorbedRowCount > 0) ? (
         <p className="customers-excel-import-panel__meta" role="status">
           직전 분석: 시트 {prepStats.totalSheetRows}행 · 병합 {prepStats.mergedAbsorbedRowCount}건 · 주민번호 형식 제외{' '}
           {prepStats.skippedInvalidSsnCount}건
@@ -602,7 +615,7 @@ export function CustomerExcelImportPanel({
                 htmlType="button"
                 variant="action"
                 className="link-btn link-btn--compact"
-                onClick={() => prepare && downloadExcludedRowsExcel(prepare.excludedRows)}
+                onClick={() => prepare && downloadExcludedRowsExcel(prepare.excludedRows, undefined, prepare.heldEntries)}
               >
                 제외 데이터 다운로드
               </FormButton>
@@ -663,7 +676,7 @@ export function CustomerExcelImportPanel({
           htmlType="button"
           variant="action"
           className="link-btn link-btn--compact customers-excel-import-panel__download"
-          onClick={() => downloadExcludedRowsExcel(prepare.excludedRows)}
+          onClick={() => downloadExcludedRowsExcel(prepare.excludedRows, undefined, prepare.heldEntries)}
         >
           제외 데이터 다운로드 (형식 오류·필수값 누락 등)
         </FormButton>

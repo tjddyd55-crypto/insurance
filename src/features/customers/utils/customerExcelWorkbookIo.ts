@@ -1,3 +1,4 @@
+import type { RelatedSource } from './customerExcelExcluded'
 import * as XLSX from 'xlsx'
 
 import {
@@ -104,6 +105,8 @@ function parseKeyedSheet(
   allowedKeys: readonly string[],
   mapRow: (rec: GenericSheetRow) => unknown | null,
   labelMap?: Record<string, string>,
+  sheet = '',
+  source?: RelatedSource[],
 ): unknown[] {
   if (rows2d.length === 0) {
     return []
@@ -115,7 +118,8 @@ function parseKeyedSheet(
   const headerKeys = useSecond ? secondKeys : firstKeys
   const dataStart = useSecond ? 2 : 1
   const out: unknown[] = []
-  for (const line of rows2d.slice(dataStart)) {
+  for (let index = dataStart; index < rows2d.length; index++) {
+    const line = rows2d[index]
     const rec: GenericSheetRow = {}
     headerKeys.forEach((key, idx) => {
       if (!key) {
@@ -123,7 +127,11 @@ function parseKeyedSheet(
       }
       rec[key] = cellToExcelString(Array.isArray(line) ? line[idx] : '')
     })
+    rec.importKey = rec.importKey?.trim() ?? ''
     const mapped = mapRow(rec)
+    if (source && Object.values(rec).some((v) => v.trim())) {
+      source.push({ sheet, row: index + 1, values: rec, parsed: Boolean(mapped) })
+    }
     if (mapped) {
       out.push(mapped)
     }
@@ -142,7 +150,7 @@ export function resolveBasicInfoSheetName(wb: XLSX.WorkBook): string | null {
   return first ?? null
 }
 
-export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcelRelatedSheets {
+export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook, source?: RelatedSource[]): CustomerExcelRelatedSheets {
   const carsSheet = wb.Sheets[CUSTOMER_EXCEL_SHEET_CARS]
   const sdSheet = wb.Sheets[CUSTOMER_EXCEL_SHEET_SPECIAL_DATES]
   const cfSheet = wb.Sheets[CUSTOMER_EXCEL_SHEET_CUSTOM_FIELDS]
@@ -171,7 +179,7 @@ export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcel
         const hasAny =
           row.carNumber || row.carModel || row.carYear || row.renewalDate || row.carType || row.memo
         return hasAny ? row : null
-      }, carLabels) as CustomerExcelCarRow[])
+      }, carLabels, CUSTOMER_EXCEL_SHEET_CARS, source) as CustomerExcelCarRow[])
     : []
 
   const sdKeys = CUSTOMER_EXCEL_SPECIAL_DATE_SHEET_COLUMNS.map((c) => c.key)
@@ -194,7 +202,7 @@ export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcel
           dateValue,
           memo: rec.memo?.trim() ?? '',
         } satisfies CustomerExcelSpecialDateRow
-      }, sdLabels) as CustomerExcelSpecialDateRow[])
+      }, sdLabels, CUSTOMER_EXCEL_SHEET_SPECIAL_DATES, source) as CustomerExcelSpecialDateRow[])
     : []
 
   const cfKeys = CUSTOMER_EXCEL_CUSTOM_FIELD_SHEET_COLUMNS.map((c) => c.key)
@@ -211,7 +219,7 @@ export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcel
           label,
           value: rec.value?.trim() ?? '',
         } satisfies CustomerExcelCustomFieldRow
-      }, cfLabels) as CustomerExcelCustomFieldRow[])
+      }, cfLabels, CUSTOMER_EXCEL_SHEET_CUSTOM_FIELDS, source) as CustomerExcelCustomFieldRow[])
     : []
 
   const fireKeys = CUSTOMER_EXCEL_FIRE_SHEET_COLUMNS.map((c) => c.key)
@@ -228,7 +236,7 @@ export function parseRelatedSheetsFromWorkbook(wb: XLSX.WorkBook): CustomerExcel
           address,
           memo: rec.memo?.trim() ?? '',
         } satisfies CustomerExcelFireLocationRow
-      }, fireLabels) as CustomerExcelFireLocationRow[])
+      }, fireLabels, CUSTOMER_EXCEL_SHEET_FIRE, source) as CustomerExcelFireLocationRow[])
     : []
 
   return { cars, specialDates, customFields, fireLocations }
