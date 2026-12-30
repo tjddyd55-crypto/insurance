@@ -12,7 +12,11 @@ import {
   CUSTOMER_EXCEL_SHEET_SPECIAL_DATES,
   CUSTOMER_EXCEL_SAMPLE_HEADERS,
 } from './columnSsot.js'
-import { buildDeterministicColumnMap, buildStandardFormatColumnMap } from './headerAliases.js'
+import {
+  buildDeterministicColumnMap,
+  buildStandardFormatColumnMap,
+  hasMinimalCustomerIdentity,
+} from './headerAliases.js'
 import {
   parseRelatedSheetsFromSheetList,
   remapImportKeysOnRelatedRows,
@@ -32,7 +36,11 @@ import {
   pickCustomerSheets,
   totalRowCountAcrossSheets,
 } from './sheetAnalysis.js'
-import { resolveColumnMapping, transformTabularRows } from './tabularTransform.js'
+import {
+  buildColumnMapWithoutAi,
+  resolveColumnMapping,
+  transformTabularRows,
+} from './tabularTransform.js'
 import {
   countUnstructuredAiBatches,
   extractUnstructuredSheets,
@@ -42,7 +50,7 @@ import {
 import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.js'
 import { cellToString } from './normalizeValues.js'
 
-export const EXCEL_AI_CONVERT_MAX_BYTES = 10 * 1024 * 1024
+export const EXCEL_AI_CONVERT_MAX_BYTES = 20 * 1024 * 1024
 export const EXCEL_AI_CONVERT_MAX_ROWS = 5000
 
 const KNOWN_ONE_FC_SHEETS = new Set([
@@ -304,26 +312,33 @@ export async function convertCustomerExcelWithAi(buffer, opts) {
       unmappedColumns = transformed.unmappedColumns
       warnings.push(...transformed.warnings)
     } else {
-      onProgress?.({
-        stage: 'tabular_mapping',
-        totalBatches: 1,
-        completedBatches: 0,
-        convertedRows: 0,
-      })
-      const { columnMap, warnings: mapWarnings } = await resolveColumnMapping(
-        headers,
-        dataRows.slice(0, 5),
-        callOpenAi,
-        sheetName,
-      )
-      warnings.push(...mapWarnings)
+      const deterministic = buildDeterministicColumnMap(headers)
+      let columnMap
+      if (hasMinimalCustomerIdentity(deterministic)) {
+        columnMap = buildColumnMapWithoutAi(headers, deterministic)
+      } else {
+        onProgress?.({
+          stage: 'tabular_mapping',
+          totalBatches: 1,
+          completedBatches: 0,
+          convertedRows: 0,
+        })
+        const { columnMap: mapped, warnings: mapWarnings } = await resolveColumnMapping(
+          headers,
+          dataRows.slice(0, 5),
+          callOpenAi,
+          sheetName,
+        )
+        columnMap = mapped
+        warnings.push(...mapWarnings)
+        onProgress?.({
+          stage: 'tabular_mapping',
+          totalBatches: 1,
+          completedBatches: 1,
+          convertedRows: 0,
+        })
+      }
       const transformed = transformTabularRows(headers, dataRows, columnMap)
-      onProgress?.({
-        stage: 'tabular_mapping',
-        totalBatches: 1,
-        completedBatches: 1,
-        convertedRows: transformed.convertedRows,
-      })
       basicRows = transformed.basicRows
       if (!preserveRelated) {
         cars = transformed.cars

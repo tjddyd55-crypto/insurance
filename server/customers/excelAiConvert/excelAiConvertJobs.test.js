@@ -61,7 +61,7 @@ test('job completes with result including fileBase64', async () => {
   __setExcelAiConvertRunnerForTests(async () => stubResult())
 
   const buffer = tinyXlsxBuffer()
-  const created = createExcelAiConvertJob({
+  const created = await createExcelAiConvertJob({
     userId: 1,
     gaId: 10,
     buffer,
@@ -70,7 +70,7 @@ test('job completes with result including fileBase64', async () => {
   assert.equal(created.status, 'running')
 
   await new Promise((r) => setTimeout(r, 30))
-  const job = getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 10 })
+  const job = await getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 10 })
   assert.ok(job)
   assert.equal(job.status, 'completed')
   assert.ok(job.result?.fileBase64)
@@ -78,25 +78,31 @@ test('job completes with result including fileBase64', async () => {
 
 test('cross-user and cross-GA access returns null (404 at route)', async () => {
   __setExcelAiConvertRunnerForTests(async () => stubResult({ fileName: 'a.xlsx' }))
-  const created = createExcelAiConvertJob({
+  const created = await createExcelAiConvertJob({
     userId: 1,
     gaId: 10,
     buffer: tinyXlsxBuffer(),
     originalFileName: 'test.xlsx',
   })
   await new Promise((r) => setTimeout(r, 20))
-  assert.equal(getExcelAiConvertJobForUser(created.jobId, { userId: 2, gaId: 10 }), null)
-  assert.equal(getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 11 }), null)
+  assert.equal(await getExcelAiConvertJobForUser(created.jobId, { userId: 2, gaId: 10 }), null)
+  assert.equal(await getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 11 }), null)
 })
 
-test('global stored job cap rejects when all slots are running', () => {
+test('global stored job cap rejects when all slots are running', async () => {
   __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
   const buffer = tinyXlsxBuffer()
   for (let u = 1; u <= MAX_STORED_JOBS; u += 1) {
-    createExcelAiConvertJob({ userId: u, gaId: 1, buffer, originalFileName: `cap-${u}.xlsx` })
+    await createExcelAiConvertJob({ userId: u, gaId: 1, buffer, originalFileName: `cap-${u}.xlsx` })
   }
-  assert.throws(
-    () => createExcelAiConvertJob({ userId: MAX_STORED_JOBS + 1, gaId: 1, buffer, originalFileName: 'overflow.xlsx' }),
+  await assert.rejects(
+    () =>
+      createExcelAiConvertJob({
+        userId: MAX_STORED_JOBS + 1,
+        gaId: 1,
+        buffer,
+        originalFileName: 'overflow.xlsx',
+      }),
     (err) => err.code === 'TOO_MANY_JOBS' && err.status === 429,
   )
 })
@@ -105,10 +111,10 @@ test('global stored job cap evicts oldest finished job before accepting new work
   __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
   const buffer = tinyXlsxBuffer()
   for (let u = 1; u < MAX_STORED_JOBS; u += 1) {
-    createExcelAiConvertJob({ userId: u, gaId: 1, buffer, originalFileName: `run-${u}.xlsx` })
+    await createExcelAiConvertJob({ userId: u, gaId: 1, buffer, originalFileName: `run-${u}.xlsx` })
   }
   __setExcelAiConvertRunnerForTests(async () => stubResult({ fileName: 'done.xlsx' }))
-  const finished = createExcelAiConvertJob({
+  const finished = await createExcelAiConvertJob({
     userId: 9000,
     gaId: 1,
     buffer,
@@ -119,7 +125,7 @@ test('global stored job cap evicts oldest finished job before accepting new work
   assert.equal(doneRaw?.status, 'completed')
 
   __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
-  const accepted = createExcelAiConvertJob({
+  const accepted = await createExcelAiConvertJob({
     userId: 9001,
     gaId: 1,
     buffer,
@@ -129,12 +135,12 @@ test('global stored job cap evicts oldest finished job before accepting new work
   assert.equal(__getExcelAiConvertJobRaw(finished.jobId), undefined)
 })
 
-test('per-user running job limit returns 429', () => {
+test('per-user running job limit returns 429', async () => {
   __setExcelAiConvertRunnerForTests(() => new Promise(() => {}))
   const buffer = tinyXlsxBuffer()
-  createExcelAiConvertJob({ userId: 5, gaId: 1, buffer, originalFileName: 'a.xlsx' })
-  createExcelAiConvertJob({ userId: 5, gaId: 1, buffer, originalFileName: 'b.xlsx' })
-  assert.throws(
+  await createExcelAiConvertJob({ userId: 5, gaId: 1, buffer, originalFileName: 'a.xlsx' })
+  await createExcelAiConvertJob({ userId: 5, gaId: 1, buffer, originalFileName: 'b.xlsx' })
+  await assert.rejects(
     () => createExcelAiConvertJob({ userId: 5, gaId: 1, buffer, originalFileName: 'c.xlsx' }),
     (err) => err.code === 'TOO_MANY_RUNNING_JOBS' && err.status === 429,
   )
@@ -142,7 +148,7 @@ test('per-user running job limit returns 429', () => {
 
 test('TTL cleanup removes finished jobs', async () => {
   __setExcelAiConvertRunnerForTests(async () => stubResult({ fileName: 'a.xlsx' }))
-  const created = createExcelAiConvertJob({
+  const created = await createExcelAiConvertJob({
     userId: 1,
     gaId: 1,
     buffer: tinyXlsxBuffer(),
@@ -165,7 +171,7 @@ test('stale running job stays failed when runner completes later', async () => {
         release = () => resolve(stubResult({ fileName: 'late.xlsx' }))
       }),
   )
-  const created = createExcelAiConvertJob({
+  const created = await createExcelAiConvertJob({
     userId: 1,
     gaId: 1,
     buffer: tinyXlsxBuffer(),
@@ -185,14 +191,14 @@ test('failed job stores mapped error', async () => {
   __setExcelAiConvertRunnerForTests(async () => {
     throw Object.assign(new Error('OPENAI_TIMEOUT'), { code: 'OPENAI_TIMEOUT', status: 504 })
   })
-  const created = createExcelAiConvertJob({
+  const created = await createExcelAiConvertJob({
     userId: 1,
     gaId: 1,
     buffer: tinyXlsxBuffer(),
     originalFileName: 'test.xlsx',
   })
   await new Promise((r) => setTimeout(r, 30))
-  const job = getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 1 })
+  const job = await getExcelAiConvertJobForUser(created.jobId, { userId: 1, gaId: 1 })
   assert.equal(job?.status, 'failed')
   assert.equal(job?.error?.status, 504)
 })

@@ -129,6 +129,27 @@ export function buildTabularMappingPrompt(sheetName, headers, sampleRows) {
  * @param {unknown[][]} dataRows
  * @param {ColumnMapping[]} columnMap
  */
+/**
+ * Deterministic map + unmapped non-empty headers as memo (no AI).
+ * @param {string[]} headers
+ * @param {ColumnMapping[]} [deterministicMap]
+ */
+export function buildColumnMapWithoutAi(headers, deterministicMap) {
+  const deterministic = deterministicMap ?? buildDeterministicColumnMap(headers)
+  const mappedIndexes = new Set(deterministic.map((d) => d.index))
+  const merged = deterministic.map((d) => ({ ...d }))
+  headers.forEach((h, index) => {
+    const source = String(h ?? '').trim()
+    if (!source || mappedIndexes.has(index)) {
+      return
+    }
+    merged.push({ index, source, target: 'memo' })
+    mappedIndexes.add(index)
+  })
+  merged.sort((a, b) => a.index - b.index)
+  return merged
+}
+
 export function transformTabularRows(headers, dataRows, columnMap) {
   const mappedIndexes = new Set(columnMap.map((c) => c.index))
   const mappedColumns = columnMap

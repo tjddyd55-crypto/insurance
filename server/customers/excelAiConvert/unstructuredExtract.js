@@ -23,7 +23,8 @@ export {
 
 /** @deprecated row-based batching; kept for tests referencing the constant */
 export const UNSTRUCTURED_BATCH_SIZE = 20
-export const UNSTRUCTURED_MAX_SOURCE_ROWS = 400
+/** @deprecated use EXCEL_AI_CONVERT_MAX_ROWS via options.maxRows */
+export const UNSTRUCTURED_MAX_SOURCE_ROWS = 5000
 /** Async jobs + generous per-request timeouts; sync endpoint may share the same budget */
 export const UNSTRUCTURED_TIME_BUDGET_MS = 900_000
 export const UNSTRUCTURED_BATCH_CONCURRENCY = 8
@@ -497,7 +498,7 @@ function mergeCoveredKeySets(...sets) {
 /**
  * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
  */
-async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
+export async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
   const { startedAt = Date.now(), timeBudgetMs = resolveUnstructuredTimeBudgetMs(), batchIndex } = timing
   throwIfTimeBudgetExceeded(startedAt, timeBudgetMs)
 
@@ -736,7 +737,7 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
     throw Object.assign(new Error('UNSTRUCTURED_ROW_LIMIT'), {
       code: 'UNSTRUCTURED_ROW_LIMIT',
       status: 400,
-      message: `비정형 시트는 최대 ${maxRows.toLocaleString('ko-KR')}행까지 AI 변환할 수 있습니다. 파일을 나누어 업로드해 주세요.`,
+      message: `비정형 시트는 최대 ${maxRows.toLocaleString('ko-KR')}행까지 AI 변환할 수 있습니다.`,
     })
   }
 

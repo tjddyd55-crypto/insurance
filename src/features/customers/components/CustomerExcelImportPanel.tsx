@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../../components/dialog'
 import { HiddenFileInput } from '../../../components/common/HiddenFileInput'
 import { FormButton } from '../../../components/form'
@@ -14,9 +14,15 @@ import {
 } from '../utils/customerExcelUpload'
 import { CustomerExcelAiConvertPreviewModal } from './CustomerExcelAiConvertPreviewModal'
 import { CustomerExcelGptGuideModal } from './CustomerExcelGptGuideModal'
+import { ApiError } from '../../../lib/apiClient'
 import {
   convertCustomerExcelWithAiPollingApi,
   customerExcelAiConvertBase64ToFile,
+  dismissCustomerExcelAiConvertJobApi,
+  getCurrentCustomerExcelAiConvertJobApi,
+  getCustomerExcelAiConvertJobApi,
+  retryFailedCustomerExcelAiConvertJobApi,
+  type CustomerExcelAiConvertJobPollResult,
   type CustomerExcelAiConvertResult,
 } from '../utils/customerExcelAiConvertApi'
 import './customer-excel-gpt-guide.css'
@@ -55,12 +61,102 @@ export function CustomerExcelImportPanel({
   const aiConvertAbortRef = useRef<AbortController | null>(null)
   const [aiConvertResult, setAiConvertResult] = useState<CustomerExcelAiConvertResult | null>(null)
   const [aiPreviewOpen, setAiPreviewOpen] = useState(false)
+  const [aiConvertJobId, setAiConvertJobId] = useState<string | null>(null)
+  const [aiConvertPartialFailed, setAiConvertPartialFailed] = useState(false)
+  const pollStopRef = useRef(false)
+
+  function applyAiJobSnapshot(snap: CustomerExcelAiConvertJobPollResult) {
+    setAiConvertJobId(snap.jobId)
+    setAiConvertPartialFailed(snap.status === 'partial_failed')
+    const total = snap.totalBatches || snap.totalChunks || 0
+    const done = snap.completedBatches || snap.completedChunks || 0
+    if (total > 0) {
+      setAiConvertProgress({ completedBatches: done, totalBatches: total })
+    }
+    if (snap.result) {
+      setAiConvertResult(snap.result)
+    }
+    if (snap.status === 'running' || snap.status === 'queued') {
+      setAiConvertBusy(true)
+    }
+    if (snap.status === 'completed' || snap.status === 'partial_failed') {
+      setAiConvertBusy(false)
+      setAiConvertProgress(null)
+      if (snap.result) {
+        setAiPreviewOpen(true)
+      }
+    }
+    if (snap.status === 'failed') {
+      setAiConvertBusy(false)
+      setAiConvertProgress(null)
+      setError(snap.error?.message ?? 'AI 자동 정리에 실패했습니다.')
+    }
+  }
+
+  const pollJobUntilSettled = useCallback(
+    async (jobId: string, signal?: AbortSignal) => {
+      for (;;) {
+        if (signal?.aborted || pollStopRef.current) {
+          return
+        }
+        let snap: CustomerExcelAiConvertJobPollResult | null = null
+        let lastErr: unknown
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            snap = await getCustomerExcelAiConvertJobApi(token, jobId)
+            lastErr = null
+            break
+          } catch (err) {
+            lastErr = err
+            if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408) {
+              throw err
+            }
+            await new Promise((resolve) => {
+              window.setTimeout(resolve, 400 * (attempt + 1))
+            })
+          }
+        }
+        if (!snap) {
+          throw lastErr instanceof Error ? lastErr : new Error('AI 변환 작업 상태를 확인하지 못했습니다.')
+        }
+        applyAiJobSnapshot(snap)
+        if (snap.status === 'completed' || snap.status === 'partial_failed' || snap.status === 'failed') {
+          return
+        }
+        await new Promise((resolve) => {
+          window.setTimeout(resolve, 2000)
+        })
+      }
+    },
+    [token],
+  )
 
   useEffect(() => {
+    pollStopRef.current = false
+    if (!token) {
+      return
+    }
+    void (async () => {
+      try {
+        const current = await getCurrentCustomerExcelAiConvertJobApi(token)
+        if (!current || pollStopRef.current) {
+          return
+        }
+        applyAiJobSnapshot(current)
+        if (current.status === 'running' || current.status === 'queued') {
+          const abort = new AbortController()
+          aiConvertAbortRef.current = abort
+          void pollJobUntilSettled(current.jobId, abort.signal)
+        }
+      } catch {
+        /* ignore resume errors */
+      }
+    })()
     return () => {
+      pollStopRef.current = true
       aiConvertAbortRef.current?.abort()
     }
-  }, [])
+  }, [token, pollJobUntilSettled])
 
   function resetStatus() {
     setResult(null)
@@ -180,6 +276,9 @@ export function CustomerExcelImportPanel({
         <p className="customers-excel-import-panel__hint">
           기존 고객 엑셀을 샘플 양식에 맞게 변환해야 한다면 GPT 활용법을 확인해 주세요.
         </p>
+        <p className="customers-excel-import-panel__hint">
+          AI 자동 정리 업로드는 xlsx·xls·csv 파일이며, 한 파일당 최대 20MB까지 지원합니다.
+        </p>
         <p className="customers-excel-import-panel__intro">
           이름은 필수이며, 연락처와 주민번호 중 하나만 있어도 업로드할 수 있습니다. 성별이 비어 있어도 주민번호가
           있으면 자동으로 입력됩니다.
@@ -235,14 +334,13 @@ export function CustomerExcelImportPanel({
               setError(null)
               setAiConvertResult(null)
               setAiPreviewOpen(false)
+              setAiConvertPartialFailed(false)
+              setAiConvertJobId(null)
               try {
                 const converted = await convertCustomerExcelWithAiPollingApi(token, picked, {
                   signal: abort.signal,
                   onProgress: (snap) => {
-                    setAiConvertProgress({
-                      completedBatches: snap.completedBatches,
-                      totalBatches: snap.totalBatches,
-                    })
+                    applyAiJobSnapshot(snap)
                   },
                 })
                 setAiConvertResult(converted)
@@ -273,11 +371,16 @@ export function CustomerExcelImportPanel({
       </div>
 
       {aiConvertBusy ? (
-        <p className="customers-excel-import-panel__ai-status" aria-busy="true">
-          {aiConvertProgress && aiConvertProgress.totalBatches > 0
-            ? `AI 변환 중... (${aiConvertProgress.completedBatches}/${aiConvertProgress.totalBatches} 배치 처리 중)`
-            : 'AI 변환 중...'}
-        </p>
+        <div className="customers-excel-import-panel__ai-status" aria-busy="true">
+          <p>
+            {aiConvertProgress && aiConvertProgress.totalBatches > 0
+              ? `AI 변환 중... (${aiConvertProgress.completedBatches}/${aiConvertProgress.totalBatches} 구간 처리 중)`
+              : 'AI 변환 중...'}
+          </p>
+          <p className="customers-excel-import-panel__hint">
+            다른 메뉴로 이동해도 변환은 계속됩니다. 내정보에서 진행 상황을 다시 확인할 수 있습니다.
+          </p>
+        </div>
       ) : null}
 
       {busy && parsePhase ? (
@@ -482,8 +585,34 @@ export function CustomerExcelImportPanel({
         result={aiConvertResult}
         busy={busy}
         usePortal
+        partialFailed={aiConvertPartialFailed}
+        onRetryFailed={
+          aiConvertJobId
+            ? () => {
+                void (async () => {
+                  if (!token || !aiConvertJobId) {
+                    return
+                  }
+                  setAiConvertBusy(true)
+                  setError(null)
+                  try {
+                    await retryFailedCustomerExcelAiConvertJobApi(token, aiConvertJobId)
+                    const abort = new AbortController()
+                    aiConvertAbortRef.current = abort
+                    await pollJobUntilSettled(aiConvertJobId, abort.signal)
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : '재시도에 실패했습니다.')
+                    setAiConvertBusy(false)
+                  }
+                })()
+              }
+            : undefined
+        }
         onClose={() => {
           setAiPreviewOpen(false)
+          if (token && aiConvertJobId) {
+            void dismissCustomerExcelAiConvertJobApi(token, aiConvertJobId).catch(() => undefined)
+          }
         }}
         onConfirmUpload={() => {
           if (!aiConvertResult) {

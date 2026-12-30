@@ -14,6 +14,7 @@ export const USER_NOTIFICATION_TYPES = {
   NEWSLETTER_PUBLISHED: 'newsletter_published',
   ADVISOR_CONSULTATION_LEAD: 'advisor_consultation_lead',
   FAX_SEND_FAILED: 'fax_send_failed',
+  EXCEL_AI_CONVERT_DONE: 'excel_ai_convert_done',
 }
 
 export const USER_NOTIFICATION_TYPE_LABELS = {
@@ -25,6 +26,7 @@ export const USER_NOTIFICATION_TYPE_LABELS = {
   [USER_NOTIFICATION_TYPES.NEWSLETTER_PUBLISHED]: '소식지',
   [USER_NOTIFICATION_TYPES.ADVISOR_CONSULTATION_LEAD]: '상담 신청',
   [USER_NOTIFICATION_TYPES.FAX_SEND_FAILED]: '팩스 발송 실패',
+  [USER_NOTIFICATION_TYPES.EXCEL_AI_CONVERT_DONE]: '엑셀 AI 변환',
 }
 
 /**
@@ -122,6 +124,19 @@ export const USER_NOTIFICATION_CENTER_SECTIONS = [
     referenceDate: 'created_at',
     navigate: 'claim_case',
   },
+  {
+    type: USER_NOTIFICATION_TYPES.EXCEL_AI_CONVERT_DONE,
+    title: '고객 엑셀 AI 변환',
+    badgeLabel: '엑셀 AI',
+    dateColumnLabel: '완료일',
+    sectionClass: 'excel-ai-convert',
+    activeRule: 'always',
+    settingKey: null,
+    dedupe: 'reference',
+    primaryText: 'message',
+    referenceDate: 'created_at',
+    navigate: 'profile',
+  },
 ]
 
 const TYPE_TOKEN = /^[a-z0-9_]+$/
@@ -163,6 +178,7 @@ export function notificationNavigateKind(type) {
   const kind = findCenterSection(type)?.navigate
   if (kind === 'consultation_lead') return 'consultation_lead'
   if (kind === 'claim_case') return 'claim_case'
+  if (kind === 'profile') return 'profile'
   return 'customer'
 }
 
@@ -197,6 +213,10 @@ export function formatNotificationPrimaryText(row) {
   if (type === USER_NOTIFICATION_TYPES.FAX_SEND_FAILED) {
     const message = String(row?.message ?? '').trim()
     return message || USER_NOTIFICATION_TYPE_LABELS[type] || '팩스 발송 실패'
+  }
+  if (type === USER_NOTIFICATION_TYPES.EXCEL_AI_CONVERT_DONE) {
+    const message = String(row?.message ?? '').trim()
+    return message || USER_NOTIFICATION_TYPE_LABELS[type] || '고객 엑셀 AI 변환'
   }
   const section = findCenterSection(row?.type)
   if (section?.primaryText === 'message') {

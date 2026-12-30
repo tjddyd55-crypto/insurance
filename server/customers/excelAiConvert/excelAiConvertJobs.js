@@ -6,37 +6,31 @@ import {
   planExcelAiConvertTotalBatches,
 } from './convertService.js'
 import { mapExcelAiConvertHttpError } from './excelAiConvertHttpError.js'
+import { createExcelAiConvertPgJobStore } from './excelAiConvertPgJobStore.js'
+import { createExcelAiConvertMemoryJobStore } from './excelAiConvertMemoryJobStore.js'
+import { notifyExcelAiConvertJobFinishedIfNeeded } from './excelAiConvertNotifications.js'
+import { runExcelAiConvertWorkerTick, startExcelAiConvertWorker } from './excelAiConvertWorker.js'
+import {
+  FINISHED_JOB_TTL_MS,
+  MAX_RUNNING_JOBS_PER_USER,
+  MAX_STORED_JOBS,
+} from './excelAiConvertJobLimits.js'
 
-export const MAX_STORED_JOBS = 50
-export const MAX_RUNNING_JOBS_PER_USER = 2
-export const FINISHED_JOB_TTL_MS = 18 * 60 * 1000
+export {
+  MAX_STORED_JOBS,
+  MAX_RUNNING_JOBS_PER_USER,
+  FINISHED_JOB_TTL_MS,
+} from './excelAiConvertJobLimits.js'
+/** @deprecated use FINISHED_JOB_TTL_MS */
 export const STALE_RUNNING_JOB_MS = 30 * 60 * 1000
 
-/**
- * @typedef {'running'|'completed'|'failed'} ExcelAiConvertJobStatus
- */
+/** @type {import('./excelAiConvertMemoryJobStore.js').ReturnType<typeof createExcelAiConvertMemoryJobStore> | ReturnType<typeof createExcelAiConvertPgJobStore> | null} */
+let chunkJobStore = null
+let useLegacyMonolithJobs = true
 
-/**
- * @typedef {object} ExcelAiConvertJobRecord
- * @property {string} jobId
- * @property {number} userId
- * @property {number} gaId
- * @property {ExcelAiConvertJobStatus} status
- * @property {string} stage
- * @property {number} totalBatches
- * @property {number} completedBatches
- * @property {number} convertedRows
- * @property {number} createdAt
- * @property {number} updatedAt
- * @property {number|null} finishedAt
- * @property {object|null} result
- * @property {{ message: string, status: number }|null} error
- */
-
-/** @type {Map<string, ExcelAiConvertJobRecord & { fileBuffer?: Buffer, originalFileName?: string, mimeType?: string }>} */
-const jobs = new Map()
-
-let cleanupTimer = null
+/** @type {Map<string, object>} */
+const legacyJobs = new Map()
+let legacyCleanupTimer = null
 let convertRunner = convertCustomerExcelWithAi
 
 /** @internal tests only */
@@ -44,13 +38,36 @@ export function __setExcelAiConvertRunnerForTests(fn) {
   convertRunner = fn ?? convertCustomerExcelWithAi
 }
 
-function touchJob(job) {
+/** @internal tests only */
+export function __setExcelAiConvertJobStoreForTests(store) {
+  chunkJobStore = store
+  useLegacyMonolithJobs = !store
+}
+
+/**
+ * @param {{ pool?: import('pg').Pool, startWorker?: boolean }} options
+ */
+export function configureExcelAiConvertJobs(options = {}) {
+  const { pool, startWorker = true } = options
+  if (!pool) {
+    return
+  }
+  chunkJobStore = createExcelAiConvertPgJobStore(pool, {
+    onJobFinished: async (job) => notifyExcelAiConvertJobFinishedIfNeeded(pool, job),
+  })
+  useLegacyMonolithJobs = false
+  if (startWorker) {
+    startExcelAiConvertWorker(pool, { store: chunkJobStore })
+  }
+}
+
+function touchLegacyJob(job) {
   job.updatedAt = Date.now()
 }
 
-function countRunningJobsForUser(userId) {
+function countLegacyRunningJobsForUser(userId) {
   let count = 0
-  for (const job of jobs.values()) {
+  for (const job of legacyJobs.values()) {
     if (job.userId === userId && job.status === 'running') {
       count += 1
     }
@@ -58,18 +75,22 @@ function countRunningJobsForUser(userId) {
   return count
 }
 
-function evictFinishedJobsForCapacity() {
-  const finished = [...jobs.entries()]
+function evictLegacyFinishedJobsForCapacity() {
+  const finished = [...legacyJobs.entries()]
     .filter(([, j]) => j.status !== 'running')
     .sort((a, b) => (a[1].finishedAt ?? a[1].updatedAt) - (b[1].finishedAt ?? b[1].updatedAt))
-  while (jobs.size >= MAX_STORED_JOBS && finished.length > 0) {
+  while (legacyJobs.size >= MAX_STORED_JOBS && finished.length > 0) {
     const [jobId] = finished.shift()
-    jobs.delete(jobId)
+    legacyJobs.delete(jobId)
   }
 }
 
 export function runExcelAiConvertJobCleanup(now = Date.now()) {
-  for (const [jobId, job] of jobs.entries()) {
+  if (chunkJobStore?.purgeExpired) {
+    void chunkJobStore.purgeExpired(now)
+    return
+  }
+  for (const [jobId, job] of legacyJobs.entries()) {
     if (job.status === 'running' && now - job.createdAt > STALE_RUNNING_JOB_MS) {
       job.status = 'failed'
       job.stage = 'failed'
@@ -79,71 +100,58 @@ export function runExcelAiConvertJobCleanup(now = Date.now()) {
         message: 'AI 변환 작업이 시간 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.',
       }
       delete job.fileBuffer
-      touchJob(job)
+      touchLegacyJob(job)
       continue
     }
     if (job.status !== 'running' && job.finishedAt != null && now - job.finishedAt > FINISHED_JOB_TTL_MS) {
-      jobs.delete(jobId)
+      legacyJobs.delete(jobId)
     }
   }
 }
 
-function ensureCleanupInterval() {
-  if (cleanupTimer != null) {
+function ensureLegacyCleanupInterval() {
+  if (legacyCleanupTimer != null) {
     return
   }
-  cleanupTimer = setInterval(() => runExcelAiConvertJobCleanup(), 60_000)
-  if (typeof cleanupTimer.unref === 'function') {
-    cleanupTimer.unref()
+  legacyCleanupTimer = setInterval(() => runExcelAiConvertJobCleanup(), 60_000)
+  if (typeof legacyCleanupTimer.unref === 'function') {
+    legacyCleanupTimer.unref()
   }
 }
 
-/**
- * @param {object} params
- * @param {number} params.userId
- * @param {number} params.gaId
- * @param {Buffer} params.buffer
- * @param {string} params.originalFileName
- * @param {string} [params.mimeType]
- * @param {typeof process.env} [params.env]
- */
-export function createExcelAiConvertJob({ userId, gaId, buffer, originalFileName, mimeType, env = process.env }) {
-  ensureCleanupInterval()
+function createLegacyJob(params) {
+  ensureLegacyCleanupInterval()
   runExcelAiConvertJobCleanup()
-  evictFinishedJobsForCapacity()
+  evictLegacyFinishedJobsForCapacity()
 
-  if (jobs.size >= MAX_STORED_JOBS) {
-    const err = Object.assign(new Error('TOO_MANY_JOBS'), {
+  if (legacyJobs.size >= MAX_STORED_JOBS) {
+    throw Object.assign(new Error('TOO_MANY_JOBS'), {
       code: 'TOO_MANY_JOBS',
       status: 429,
       message: '현재 AI 변환 요청이 많습니다. 잠시 후 다시 시도해 주세요.',
     })
-    throw err
   }
-
-  if (countRunningJobsForUser(userId) >= MAX_RUNNING_JOBS_PER_USER) {
-    const err = Object.assign(new Error('TOO_MANY_RUNNING_JOBS'), {
+  if (countLegacyRunningJobsForUser(params.userId) >= MAX_RUNNING_JOBS_PER_USER) {
+    throw Object.assign(new Error('TOO_MANY_RUNNING_JOBS'), {
       code: 'TOO_MANY_RUNNING_JOBS',
       status: 429,
       message: '이미 진행 중인 AI 변환 작업이 있습니다. 완료된 뒤 다시 시도해 주세요.',
     })
-    throw err
   }
 
-  const ctx = loadCustomerExcelConvertContext(buffer, {
-    originalFileName,
-    mimeType,
-    env,
+  const ctx = loadCustomerExcelConvertContext(params.buffer, {
+    originalFileName: params.originalFileName,
+    mimeType: params.mimeType,
+    env: params.env,
     requireOpenAi: true,
   })
   const totalBatches = planExcelAiConvertTotalBatches(ctx)
   const jobId = crypto.randomUUID()
   const now = Date.now()
-  /** @type {ExcelAiConvertJobRecord & { fileBuffer: Buffer, originalFileName: string, mimeType?: string }} */
   const job = {
     jobId,
-    userId,
-    gaId,
+    userId: params.userId,
+    gaId: params.gaId,
     status: 'running',
     stage: totalBatches > 0 ? 'ai' : 'processing',
     totalBatches,
@@ -154,20 +162,18 @@ export function createExcelAiConvertJob({ userId, gaId, buffer, originalFileName
     finishedAt: null,
     result: null,
     error: null,
-    fileBuffer: buffer,
-    originalFileName,
-    mimeType,
+    fileBuffer: params.buffer,
+    originalFileName: params.originalFileName,
+    mimeType: params.mimeType,
   }
-  jobs.set(jobId, job)
-
-  void runExcelAiConvertJob(jobId, env).catch((error) => {
+  legacyJobs.set(jobId, job)
+  void runLegacyExcelAiConvertJob(jobId, params.env ?? process.env).catch((error) => {
     console.error('[excel-ai-convert] job_runner_uncaught', {
       jobId,
       code: error?.code,
       message: error instanceof Error ? error.message : 'unknown',
     })
   })
-
   return {
     jobId,
     status: 'running',
@@ -176,12 +182,8 @@ export function createExcelAiConvertJob({ userId, gaId, buffer, originalFileName
   }
 }
 
-/**
- * @param {string} jobId
- * @param {typeof process.env} env
- */
-async function runExcelAiConvertJob(jobId, env) {
-  const job = jobs.get(jobId)
+async function runLegacyExcelAiConvertJob(jobId, env) {
+  const job = legacyJobs.get(jobId)
   if (!job || job.status !== 'running') {
     return
   }
@@ -191,7 +193,7 @@ async function runExcelAiConvertJob(jobId, env) {
       mimeType: job.mimeType,
       env,
       onProgress: (progress) => {
-        const current = jobs.get(jobId)
+        const current = legacyJobs.get(jobId)
         if (!current || current.status !== 'running') {
           return
         }
@@ -207,10 +209,10 @@ async function runExcelAiConvertJob(jobId, env) {
         if (Number.isFinite(progress?.convertedRows)) {
           current.convertedRows = progress.convertedRows
         }
-        touchJob(current)
+        touchLegacyJob(current)
       },
     })
-    const current = jobs.get(jobId)
+    const current = legacyJobs.get(jobId)
     if (!current || current.status !== 'running') {
       return
     }
@@ -221,12 +223,9 @@ async function runExcelAiConvertJob(jobId, env) {
     current.convertedRows = result.summary?.convertedRows ?? current.convertedRows
     current.finishedAt = Date.now()
     delete current.fileBuffer
-    touchJob(current)
-    console.log(
-      `[excel-ai-convert] job_completed jobId=${jobId} convertedRows=${result.summary?.convertedRows ?? 0}`,
-    )
+    touchLegacyJob(current)
   } catch (error) {
-    const current = jobs.get(jobId)
+    const current = legacyJobs.get(jobId)
     if (!current || current.status !== 'running') {
       return
     }
@@ -236,22 +235,25 @@ async function runExcelAiConvertJob(jobId, env) {
     current.error = { message: mapped.message, status: mapped.status }
     current.finishedAt = Date.now()
     delete current.fileBuffer
-    touchJob(current)
-    console.error('[excel-ai-convert] job_failed', {
-      jobId,
-      code: error?.code,
-      status: mapped.status,
-    })
+    touchLegacyJob(current)
   }
 }
 
-/**
- * @param {string} jobId
- * @param {{ userId: number, gaId: number }} access
- */
-export function getExcelAiConvertJobForUser(jobId, access) {
+export async function createExcelAiConvertJob(params) {
+  if (chunkJobStore) {
+    const created = await chunkJobStore.createJob(params)
+    void runExcelAiConvertWorkerTick(chunkJobStore, params.env ?? process.env)
+    return created
+  }
+  return createLegacyJob(params)
+}
+
+export async function getExcelAiConvertJobForUser(jobId, access) {
   runExcelAiConvertJobCleanup()
-  const job = jobs.get(jobId)
+  if (chunkJobStore) {
+    return chunkJobStore.getJobForUser(jobId, access)
+  }
+  const job = legacyJobs.get(jobId)
   if (!job || job.userId !== access.userId || job.gaId !== access.gaId) {
     return null
   }
@@ -267,16 +269,63 @@ export function getExcelAiConvertJobForUser(jobId, access) {
   }
 }
 
+export async function getCurrentExcelAiConvertJobForUser(access) {
+  runExcelAiConvertJobCleanup()
+  if (chunkJobStore) {
+    return chunkJobStore.getCurrentJobForUser(access)
+  }
+  let latest = null
+  for (const job of legacyJobs.values()) {
+    if (job.userId !== access.userId || job.gaId !== access.gaId) {
+      continue
+    }
+    if (!latest || job.createdAt > latest.createdAt) {
+      latest = job
+    }
+  }
+  if (!latest) {
+    return null
+  }
+  return getExcelAiConvertJobForUser(latest.jobId, access)
+}
+
+export async function dismissExcelAiConvertJob(jobId, access) {
+  if (chunkJobStore) {
+    return chunkJobStore.dismissJob(jobId, access)
+  }
+  return false
+}
+
+export async function retryFailedExcelAiConvertJob(jobId, access) {
+  if (!chunkJobStore) {
+    throw Object.assign(new Error('NOT_AVAILABLE'), {
+      code: 'NOT_AVAILABLE',
+      status: 501,
+      message: '이 환경에서는 실패 구간 재시도를 지원하지 않습니다.',
+    })
+  }
+  const updated = await chunkJobStore.retryFailedChunks(jobId, access)
+  if (updated) {
+    void runExcelAiConvertWorkerTick(chunkJobStore)
+  }
+  return updated
+}
+
 /** @internal test helper */
 export function __resetExcelAiConvertJobsForTests() {
-  jobs.clear()
-  if (cleanupTimer) {
-    clearInterval(cleanupTimer)
-    cleanupTimer = null
+  legacyJobs.clear()
+  chunkJobStore = null
+  useLegacyMonolithJobs = true
+  if (legacyCleanupTimer) {
+    clearInterval(legacyCleanupTimer)
+    legacyCleanupTimer = null
   }
 }
 
 /** @internal test helper */
 export function __getExcelAiConvertJobRaw(jobId) {
-  return jobs.get(jobId)
+  if (chunkJobStore?.__getRaw) {
+    return chunkJobStore.__getRaw(jobId)
+  }
+  return legacyJobs.get(jobId)
 }

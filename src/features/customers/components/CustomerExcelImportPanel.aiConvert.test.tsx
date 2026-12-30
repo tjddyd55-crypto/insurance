@@ -120,7 +120,7 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
       expect.objectContaining({ onProgress: expect.any(Function), signal: expect.any(AbortSignal) }),
     )
     expect(container.textContent).toContain('AI 변환 중...')
-    expect(container.textContent).toContain('1/3 배치 처리 중')
+    expect(container.textContent).toContain('1/3 구간 처리 중')
 
     await act(async () => {
       resolveConvert(convertSuccess)
