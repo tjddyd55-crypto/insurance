@@ -16,7 +16,7 @@ const prepareMock = vi.fn()
 const downloadMock = vi.fn()
 
 vi.mock('../utils/customerExcelAiConvertApi', () => ({
-  convertCustomerExcelWithAiApi: (...args: unknown[]) => convertMock(...args),
+  convertCustomerExcelWithAiPollingApi: (...args: unknown[]) => convertMock(...args),
   customerExcelAiConvertBase64ToFile: (fileName: string, b64: string) =>
     new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], fileName, {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -69,7 +69,7 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
     expect(html).toContain('AI 자동 정리 업로드')
   })
 
-  it('calls convert API on file pick, shows loading, then opens preview on success', async () => {
+  it('calls convert polling API on file pick, shows batch progress, then opens preview on success', async () => {
     const convertSuccess = {
       fileName: 'legacy_AI정리.xlsx',
       fileBase64: btoa('x'),
@@ -89,7 +89,16 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
     const convertDeferred = new Promise<typeof convertSuccess>((resolve) => {
       resolveConvert = resolve
     })
-    convertMock.mockReturnValue(convertDeferred)
+    convertMock.mockImplementation((_token, _file, options) => {
+      options?.onProgress?.({
+        jobId: 'job-1',
+        status: 'running',
+        totalBatches: 3,
+        completedBatches: 1,
+        convertedRows: 0,
+      })
+      return convertDeferred
+    })
 
     const container = await mountPanel()
     const input = container.querySelector('input[type="file"].customers-excel-import-panel__file-input:nth-of-type(2)')
@@ -105,8 +114,13 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
       input?.dispatchEvent(new Event('change', { bubbles: true }))
     })
 
-    expect(convertMock).toHaveBeenCalledWith('tok', file)
-    expect(container.textContent).toContain('AI가 ONE FC 표준 양식으로 정리하고 있습니다')
+    expect(convertMock).toHaveBeenCalledWith(
+      'tok',
+      file,
+      expect.objectContaining({ onProgress: expect.any(Function), signal: expect.any(AbortSignal) }),
+    )
+    expect(container.textContent).toContain('AI 변환 중...')
+    expect(container.textContent).toContain('1/3 배치 처리 중')
 
     await act(async () => {
       resolveConvert(convertSuccess)

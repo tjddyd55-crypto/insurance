@@ -24,9 +24,9 @@ export {
 /** @deprecated row-based batching; kept for tests referencing the constant */
 export const UNSTRUCTURED_BATCH_SIZE = 20
 export const UNSTRUCTURED_MAX_SOURCE_ROWS = 400
-/** ~40 batches @ concurrency 8 × ~4–8s + partial retries; under common 180s proxy ceilings */
-export const UNSTRUCTURED_TIME_BUDGET_MS = 165_000
-export const UNSTRUCTURED_BATCH_CONCURRENCY = 6
+/** Async jobs + generous per-request timeouts; sync endpoint may share the same budget */
+export const UNSTRUCTURED_TIME_BUDGET_MS = 300_000
+export const UNSTRUCTURED_BATCH_CONCURRENCY = 4
 export const UNSTRUCTURED_SPLIT_RETRY_MAX_DEPTH = 6
 
 const CAR_FIELD_KEYS = new Set(['carNumber', 'carModel', 'carYear', 'renewalDate', 'carType'])
@@ -43,8 +43,10 @@ const UNSTRUCTURED_SERVER_OUTPUT_CONTRACT = `[서버 자동 변환 — 출력 �
 - 서로 다른 고객을 임의 병합·중복 제거하지 말 것
 - 한 셀 = 기본 1고객; 한 셀에 별개 고객이 여러 명이면 여러 행으로 분리`
 
-const UNSTRUCTURED_DEVELOPER_INSTRUCTIONS = `You extract customer records from messy Excel memo cells into ONE FC standard keys.
-Follow the user message rules (full CRM GPT guide) exactly for mapping and formatting.
+const UNSTRUCTURED_DEVELOPER_INSTRUCTIONS = `${CUSTOMER_EXCEL_GPT_GUIDE_PROMPT}
+
+${UNSTRUCTURED_SERVER_OUTPUT_CONTRACT}
+
 Operational constraints: never refuse; convert every input cell; JSON output only; include sourceSheet and sourceCellRef on each row.
 Do not invent identifiers not present in source text.`
 
@@ -399,14 +401,13 @@ function cellFailureLabel(batch) {
 /**
  * @param {unknown[][] | import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
  * @param {(args: object) => Promise<{ outputText: string }>} callOpenAi
+ * @param {{ batchIndex?: number }} [callMeta]
  */
-export async function extractUnstructuredBatch(batch, callOpenAi) {
+export async function extractUnstructuredBatch(batch, callOpenAi, callMeta = {}) {
   const cellBatch = isCellItemBatch(batch)
   const allowedRowKeys = [...CUSTOMER_EXCEL_STANDARD_KEYS, 'memo', 'sourceSheet', 'sourceCellRef']
   const payload = cellBatch
     ? JSON.stringify({
-        rules: CUSTOMER_EXCEL_GPT_GUIDE_PROMPT,
-        serverOutputContract: UNSTRUCTURED_SERVER_OUTPUT_CONTRACT,
         cells: batch.map((item) => ({
           sheet: item.sheetName,
           cellRef: item.cellRef,
@@ -415,8 +416,6 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
         allowedKeys: allowedRowKeys,
       })
     : JSON.stringify({
-        rules: CUSTOMER_EXCEL_GPT_GUIDE_PROMPT,
-        serverOutputContract: UNSTRUCTURED_SERVER_OUTPUT_CONTRACT,
         rows: batch.slice(0, UNSTRUCTURED_BATCH_SIZE),
         allowedKeys: allowedRowKeys,
       })
@@ -424,6 +423,7 @@ export async function extractUnstructuredBatch(batch, callOpenAi) {
     developerInstructions: UNSTRUCTURED_DEVELOPER_INSTRUCTIONS,
     userInput: payload,
     requestOptions: { maxOutputTokens: UNSTRUCTURED_MAX_OUTPUT_TOKENS },
+    excelCallMeta: callMeta.batchIndex != null ? { batchIndex: callMeta.batchIndex } : undefined,
   })
   let parsed
   try {
@@ -473,10 +473,10 @@ function mergeCoveredKeySets(...sets) {
  * @param {import('./unstructuredChunking.js').UnstructuredCellItem[]} batch
  */
 async function extractUnstructuredBatchWithRetry(batch, callOpenAi, depth = 0, timing = {}) {
-  const { startedAt = Date.now(), timeBudgetMs = UNSTRUCTURED_TIME_BUDGET_MS } = timing
+  const { startedAt = Date.now(), timeBudgetMs = UNSTRUCTURED_TIME_BUDGET_MS, batchIndex } = timing
   throwIfTimeBudgetExceeded(startedAt, timeBudgetMs)
 
-  const result = await extractUnstructuredBatch(batch, callOpenAi)
+  const result = await extractUnstructuredBatch(batch, callOpenAi, { batchIndex })
   let coveredKeys = result.coveredSourceKeys ?? new Set()
 
   if (isCellItemBatch(batch) && sourceRefsUsableForBatch(batch, coveredKeys)) {
@@ -552,13 +552,7 @@ async function mapBatchesWithConcurrency(items, concurrency, worker) {
 
 function resolveConcurrency(batchCount, options) {
   const base = options.concurrency ?? UNSTRUCTURED_BATCH_CONCURRENCY
-  if (batchCount > 30) {
-    return Math.min(8, Math.max(base, 8))
-  }
-  if (batchCount > 15) {
-    return Math.min(7, Math.max(base, 7))
-  }
-  return base
+  return Math.min(5, base)
 }
 
 function carRowFromRecord(record, importKey = '', sourceBasicRowIndex = undefined) {
@@ -730,9 +724,26 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
 
   const started = Date.now()
   const timing = { startedAt: started, timeBudgetMs }
-  const batchResults = await mapBatchesWithConcurrency(batches, concurrency, async (batch) => {
+  let completedBatches = 0
+  let accumulatedConvertedRows = 0
+  const onProgress = options.onProgress
+  const batchResults = await mapBatchesWithConcurrency(batches, concurrency, async (batch, batchIndex) => {
     throwIfTimeBudgetExceeded(started, timeBudgetMs)
-    return extractUnstructuredBatchWithRetry(batch, callOpenAi, 0, timing)
+    const result = await extractUnstructuredBatchWithRetry(batch, callOpenAi, 0, {
+      ...timing,
+      batchIndex,
+    })
+    completedBatches += 1
+    accumulatedConvertedRows += result.rows?.length ?? 0
+    if (typeof onProgress === 'function') {
+      onProgress({
+        stage: 'unstructured',
+        totalBatches: batches.length,
+        completedBatches,
+        convertedRows: accumulatedConvertedRows,
+      })
+    }
+    return result
   })
 
   const basicRows = []
@@ -770,3 +781,19 @@ export async function extractUnstructuredSheets(sheetDescriptors, callOpenAi, op
 export async function extractUnstructuredSheet(matrix, callOpenAi, options = {}) {
   return extractUnstructuredSheets([{ sheetName: options.sheetName ?? '', matrix }], callOpenAi, options)
 }
+
+/**
+ * @param {{ sheetName: string, matrix: unknown[][] }[]} sheetDescriptors
+ */
+export function countUnstructuredAiBatches(sheetDescriptors, options = {}) {
+  const allCells = collectNonEmptyCellsFromSheets(
+    sheetDescriptors.map((s) => ({ name: s.sheetName, matrix: s.matrix })),
+  )
+  const chunkOptions = {
+    maxCells: options.maxCells ?? UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+    maxChars: options.maxChars ?? UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  }
+  return chunkUnstructuredCellItems(allCells, chunkOptions).length
+}
+
+export { UNSTRUCTURED_DEVELOPER_INSTRUCTIONS }

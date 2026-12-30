@@ -15,12 +15,33 @@ export function extractOpenAiSafeFailureMeta(error) {
   const requestId = String(
     err.request_id ?? err.headers?.['x-request-id'] ?? err.error?.request_id ?? '',
   ).slice(0, 120)
+  const constructorName =
+    typeof err.constructor?.name === 'string' ? err.constructor.name : ''
+  const causeName =
+    err.cause && typeof err.cause === 'object' && typeof err.cause.name === 'string'
+      ? err.cause.name
+      : ''
+  const message = typeof err.message === 'string' ? err.message : ''
+  const timeoutByName = ['AbortError', 'APIConnectionTimeoutError', 'APITimeoutError'].includes(
+    err.name,
+  )
+  const timeoutByConstructor = ['APIConnectionTimeoutError', 'APITimeoutError'].includes(
+    constructorName,
+  )
+  const timeoutByCause = causeName === 'AbortError'
+  const timeoutByConnectionMessage =
+    constructorName === 'APIConnectionError' && /timed?\s*out|timeout/i.test(message)
   return {
     httpStatus,
     openAiCode: openAiCode || undefined,
     openAiType: openAiType || undefined,
     requestId: requestId || undefined,
-    timeout: ['AbortError', 'APIConnectionTimeoutError', 'APITimeoutError'].includes(err.name) || ['OPENAI_TIMEOUT','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT'].includes(err.code),
+    timeout:
+      timeoutByName ||
+      timeoutByConstructor ||
+      timeoutByCause ||
+      timeoutByConnectionMessage ||
+      ['OPENAI_TIMEOUT', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT'].includes(err.code),
   }
 }
 
@@ -44,15 +65,68 @@ export function formatOpenAiFailureReason(error, stage = 'responses.create') {
   return parts.join(';')
 }
 
-function mapOpenAiError(error, stage = 'responses.create') {
+const OPENAI_RETRY_AFTER_CAP_MS = 20_000
+
+/**
+ * @param {unknown} headers
+ * @returns {number}
+ */
+export function parseRetryAfterMsFromOpenAiHeaders(headers) {
+  if (!headers || typeof headers !== 'object') {
+    return 0
+  }
+  /** @param {string} name */
+  const getHeader = (name) => {
+    if (typeof headers.get === 'function') {
+      const direct = headers.get(name)
+      if (direct != null) {
+        return direct
+      }
+      return headers.get(name.toLowerCase())
+    }
+    const record = /** @type {Record<string, unknown>} */ (headers)
+    const lower = name.toLowerCase()
+    return (
+      record[name] ??
+      record[lower] ??
+      (lower === 'retry-after' ? record['Retry-After'] : undefined) ??
+      (lower === 'retry-after-ms' ? record['Retry-After-Ms'] : undefined)
+    )
+  }
+  const msHeader = getHeader('retry-after-ms')
+  if (msHeader != null) {
+    const asMs = Number(msHeader)
+    if (Number.isFinite(asMs) && asMs >= 0) {
+      return Math.min(OPENAI_RETRY_AFTER_CAP_MS, Math.ceil(asMs))
+    }
+  }
+  const raw = getHeader('retry-after')
+  if (raw == null) {
+    return 0
+  }
+  const asNum = Number(raw)
+  if (Number.isFinite(asNum) && asNum >= 0) {
+    return Math.min(OPENAI_RETRY_AFTER_CAP_MS, Math.ceil(asNum * 1000))
+  }
+  const asDate = Date.parse(String(raw))
+  if (Number.isFinite(asDate)) {
+    return Math.min(OPENAI_RETRY_AFTER_CAP_MS, Math.max(0, asDate - Date.now()))
+  }
+  return 0
+}
+
+export function mapOpenAiError(error, stage = 'responses.create') {
   const status = Number(error?.status) || 0
   const code = String(error?.code ?? error?.error?.code ?? '').toLowerCase()
   const failureReason = formatOpenAiFailureReason(error, stage)
+  const retryAfterMs = parseRetryAfterMsFromOpenAiHeaders(error?.headers)
+  const retryAfterField = retryAfterMs > 0 ? { retryAfterMs } : {}
   if (status === 401 || code.includes('invalid_api_key')) {
     return Object.assign(new Error('OPENAI_AUTH_FAILED'), {
       code: 'OPENAI_AUTH_FAILED',
       status: 502,
       failureReason,
+      ...retryAfterField,
       ...extractOpenAiSafeFailureMeta(error),
     })
   }
@@ -66,6 +140,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
       code: 'OPENAI_QUOTA_EXHAUSTED',
       status: 503,
       failureReason,
+      ...retryAfterField,
       ...extractOpenAiSafeFailureMeta(error),
     })
   }
@@ -74,6 +149,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
       code: 'OPENAI_RATE_LIMIT',
       status: 429,
       failureReason,
+      ...retryAfterField,
       ...extractOpenAiSafeFailureMeta(error),
     })
   }
@@ -82,6 +158,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
       code: 'OPENAI_MODEL_UNAVAILABLE',
       status: 502,
       failureReason,
+      ...retryAfterField,
       ...extractOpenAiSafeFailureMeta(error),
     })
   }
@@ -91,6 +168,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
       status: 504,
       failureReason,
       timeout: true,
+      ...retryAfterField,
       ...extractOpenAiSafeFailureMeta(error),
     })
   }
@@ -100,6 +178,7 @@ function mapOpenAiError(error, stage = 'responses.create') {
     status: status >= 400 && status < 600 ? status : 502,
     causeCode: code || undefined,
     failureReason,
+    ...retryAfterField,
     ...extractOpenAiSafeFailureMeta(error),
   })
 }
