@@ -37,6 +37,7 @@ export const CUSTOMER_EXCEL_STANDARD_KEYS = Object.freeze([
   'businessMemo',
   'isDriver',
   'carType',
+  'insuranceCompany',
   'carNumber',
   'carModel',
   'carYear',
@@ -72,6 +73,7 @@ const KEY_LABELS = Object.freeze({
   businessMemo: '사업자메모',
   isDriver: '운전여부',
   carType: '자동차종류',
+  insuranceCompany: '보험회사',
   carNumber: '차번호',
   carModel: '자동차모델명',
   carYear: '년식',
@@ -79,11 +81,11 @@ const KEY_LABELS = Object.freeze({
 })
 
 export const CUSTOMER_EXCEL_SAMPLE_HEADER_LABELS_KO = CUSTOMER_EXCEL_STANDARD_KEYS.filter(
-  (k) => !['carType', 'carNumber', 'carModel', 'carYear', 'renewalDate'].includes(k),
+  (k) => !['insuranceCompany', 'carType', 'carNumber', 'carModel', 'carYear', 'renewalDate'].includes(k),
 ).map((k) => KEY_LABELS[k])
 
 export const CUSTOMER_EXCEL_SAMPLE_HEADERS = CUSTOMER_EXCEL_STANDARD_KEYS.filter(
-  (k) => !['carType', 'carNumber', 'carModel', 'carYear', 'renewalDate'].includes(k),
+  (k) => !['insuranceCompany', 'carType', 'carNumber', 'carModel', 'carYear', 'renewalDate'].includes(k),
 )
 
 export const CUSTOMER_EXCEL_CAR_SHEET_COLUMNS = [
@@ -95,6 +97,7 @@ export const CUSTOMER_EXCEL_CAR_SHEET_COLUMNS = [
   { key: 'carType', labelKo: '자동차종류' },
   { key: 'memo', labelKo: '차량메모' },
   { key: 'isPrimary', labelKo: '대표차량(Y/N)' },
+  { key: 'insuranceCompany', labelKo: '보험회사' },
 ]
 
 export const MAPPING_TARGETS = new Set([...CUSTOMER_EXCEL_STANDARD_KEYS, 'memo', 'ignore'])

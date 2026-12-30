@@ -105,6 +105,7 @@ export function parseRelatedSheetsFromSheetList(sheets) {
     byName[s.name] = s.matrix
   }
   const carLabels = buildSheetLabelToKeyMap(CUSTOMER_EXCEL_CAR_SHEET_COLUMNS)
+  Object.assign(carLabels, { 보험사: 'insuranceCompany', 자동차보험사: 'insuranceCompany', 자동차보험회사: 'insuranceCompany' })
   const carKeys = CUSTOMER_EXCEL_CAR_SHEET_COLUMNS.map((c) => c.key)
   const cars = byName[CUSTOMER_EXCEL_SHEET_CARS]
     ? parseKeyedSheet(
@@ -122,6 +123,7 @@ export function parseRelatedSheetsFromSheetList(sheets) {
             carYear: rec.carYear?.trim() ?? '',
             renewalDate: rec.renewalDate?.trim() ?? '',
             carType: rec.carType?.trim() ?? '',
+            insuranceCompany: rec.insuranceCompany?.trim() ?? '',
             memo: rec.memo?.trim() ?? '',
             isPrimary: rec.isPrimary?.trim() ?? '',
           }
