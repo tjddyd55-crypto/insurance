@@ -864,8 +864,20 @@ export async function prepareCustomerExcelImport(file: File): Promise<CustomerEx
   })
   const invalidKeys = new Set(parsed.filter((row) => !positions.has(row)).map((row) => row.importKey))
   const { review, conflicts } = reconcileOwners(accepted, relatedSheets, invalidKeys)
+  // Keep incomplete relations and their entire merged owner together for a single retry.
+  const incompleteKeys = new Set(source.filter((entry) => !entry.parsed && entry.values.importKey)
+    .map((entry) => entry.values.importKey))
+  const blockedOwners = new Set<string>()
+  parsed.forEach((row, index) => {
+    if (incompleteKeys.has(original[index].importKey)) blockedOwners.add(row.importKey)
+  })
+  for (const row of accepted) {
+    if (blockedOwners.has(row.importKey) && !review.has(row)) {
+      review.set(row, '연관 시트 필수값 누락 · 고객과 연관 자료 함께 보류')
+    }
+  }
   for (const [row, reason] of review) {
-    excludedRows.push({ excelRow: positions.get(row) ?? 0, category: 'other', reason, values: parsedRowToExportRecord(row) })
+    excludedRows.push({ excelRow: positions.get(row) ?? 0, category: 'other', reason, values: original[positions.get(row)! - 2] })
   }
   const valid = accepted.filter((row) => !review.has(row)).map((row) => ({
     ...row, name: row.name.trim(), ssn: normalizeOptionalSsn(row.ssn), phone: row.phone.trim(),

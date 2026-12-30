@@ -91,3 +91,21 @@ it('exports unmatched and missing keys without including successfully linked veh
   const output = buildExcludedWorkbook(result.excludedRows, result.heldEntries)
   expect(XLSX.utils.sheet_to_json(output.Sheets['자동차'])).toHaveLength(2)
 })
+
+it('holds the full owner group for incomplete related rows and allows a single repair', async () => {
+  const book = fixture('8505051234567', '22나2222')
+  book.Sheets['추가정보'] = XLSX.utils.aoa_to_sheet([['고객번호', '라벨', '입력값'], ['C002', '', '법인']])
+  const result = await prepare(book)
+  expect(result.payloads).toHaveLength(1)
+  expect(result.excludedRows.map((row) => row.values.importKey)).toEqual(['C001', 'C002'])
+  expect(result.heldCars).toBe(2)
+  const output = buildExcludedWorkbook(result.excludedRows, result.heldEntries)
+  const cells = XLSX.utils.sheet_to_json<string[]>(output.Sheets['추가정보'], { header: 1 })
+  cells[1][cells[0].indexOf('라벨')] = '분류'
+  output.Sheets['추가정보'] = XLSX.utils.aoa_to_sheet(cells)
+  const fixed = await prepare(output)
+  expect(fixed.payloads).toHaveLength(1)
+  expect(fixed.relatedSheets.cars).toHaveLength(2)
+  expect(fixed.relatedSheets.customFields[0].importKey).toBe('C001')
+  expect(fixed.heldEntries).toHaveLength(0)
+})
