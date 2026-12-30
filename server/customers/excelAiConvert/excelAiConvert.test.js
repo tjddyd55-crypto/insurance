@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test, beforeEach, afterEach } from 'node:test'
 import * as XLSX from 'xlsx'
 
@@ -31,10 +34,23 @@ import { assignImportKeys, buildStandardWorkbookBuffer } from './workbookBuild.j
 import {
   extractUnstructuredBatch,
   extractUnstructuredSheet,
+  extractUnstructuredSheets,
   mergeUnstructuredVehicleSplitRows,
+  chunkUnstructuredCellItems,
+  collectNonEmptyCellsFromMatrix,
   UNSTRUCTURED_BATCH_CONCURRENCY,
+  UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  UNSTRUCTURED_MAX_CELLS_PER_BATCH,
   UNSTRUCTURED_MAX_SOURCE_ROWS,
 } from './unstructuredExtract.js'
+import {
+  cellLooksLikeCustomerMemo,
+  listCompanionUnstructuredMemoSheets,
+  sheetEligibleForUnstructuredMemoMerge,
+  sheetLooksLikeNonCustomerContent,
+  cellLooksLikeVendorContactCard,
+} from './unstructuredSheetClassification.js'
+import { CUSTOMER_EXCEL_GPT_GUIDE_PROMPT as SERVER_GPT_GUIDE_PROMPT } from './customerExcelGptGuidePrompt.js'
 import { decodeCsvBufferToText, readCustomerImportWorkbook } from './workbookRead.js'
 import { normalizeUploadedFileName } from '../../../shared/ai-assistant/customer-import/filenameEncoding.js'
 import { assertOpenAiReady } from '../../ai-assistant/openaiConfig.js'
@@ -70,6 +86,44 @@ function buildMessyXlsxBuffer(rows, sheetName = '고객목록') {
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, sheetName)
   return XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' })
+}
+
+function buildMultiSheetXlsxBuffer(sheetRowsByName) {
+  const wb = XLSX.utils.book_new()
+  for (const [name, rows] of Object.entries(sheetRowsByName)) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name)
+  }
+  return XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' })
+}
+
+function syntheticMemoBlock(name, phoneSuffix) {
+  return `-이름: ${name}\n휴대폰: 010-5555-${phoneSuffix}\n주민등록번호: 900101-1${phoneSuffix}67\n직업: 테스트직`
+}
+
+function syntheticVendorContactCard(company, rep, phone) {
+  return `1. 업체명: ${company}\n2. 대표자: ${rep}\n3. 연락처: ${phone}`
+}
+
+function extractFrontendGptGuidePrompt() {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+  const ts = fs.readFileSync(
+    path.join(repoRoot, 'src/features/customers/config/customerExcelGptGuideContent.ts'),
+    'utf8',
+  )
+  const match = ts.match(
+    /export const CUSTOMER_EXCEL_GPT_GUIDE_PROMPT = `([\s\S]*?)`\n\nexport const CUSTOMER_EXCEL_GPT_COPY_SUCCESS/,
+  )
+  assert.ok(match, 'frontend GPT guide prompt not found')
+  return match[1]
+}
+
+function rowWithSourceFromCell(cell, overrides = {}) {
+  return {
+    name: overrides.name ?? '고객',
+    phone: overrides.phone ?? '010-5555-0000',
+    sourceSheet: cell.sheet,
+    sourceCellRef: cell.cellRef,
+  }
 }
 
 function buildPartialStandardMultiSheetBuffer() {
@@ -685,17 +739,32 @@ test('unstructured extract uses bounded concurrency and preserves batch order', 
   const batchCount = UNSTRUCTURED_BATCH_CONCURRENCY + 2
   const matrix = []
   for (let i = 0; i < batchCount * 20; i += 1) {
-    matrix.push([`row${i}`, `name${i}`, ''])
+    matrix.push([`-이름: 테스트${i}\n휴대폰: 0109999${String(i).padStart(4, '0')}`])
   }
   const order = []
-  await extractUnstructuredSheet(matrix, async () => {
+  await extractUnstructuredSheet(matrix, async ({ userInput }) => {
     inFlight += 1
     maxInFlight = Math.max(maxInFlight, inFlight)
     await new Promise((r) => setTimeout(r, 5))
     inFlight -= 1
     order.push('done')
-    return { outputText: JSON.stringify({ rows: [{ name: '테스트', phone: '01099998888' }] }) }
-  }, { concurrency: UNSTRUCTURED_BATCH_CONCURRENCY, maxRows: 500, timeBudgetMs: 60_000 })
+    const payload = JSON.parse(userInput)
+    const rows =
+      payload.cells?.map((cell) => {
+        const phoneMatch = cell.text.match(/0109999(\d{4})/)
+        const nameMatch = cell.text.match(/테스트(\d+)/)
+        return {
+          name: nameMatch ? `테스트${nameMatch[1]}` : '테스트',
+          phone: phoneMatch ? `010-9999-${phoneMatch[1]}` : '',
+        }
+      }) ?? []
+    return { outputText: JSON.stringify({ rows }) }
+  }, {
+    concurrency: UNSTRUCTURED_BATCH_CONCURRENCY,
+    maxRows: 500,
+    timeBudgetMs: 60_000,
+    maxCells: 20,
+  })
   assert.ok(maxInFlight <= UNSTRUCTURED_BATCH_CONCURRENCY)
   assert.equal(order.length, batchCount)
 })
@@ -878,7 +947,7 @@ test('unstructured multi-vehicle conversion links 자동차 고객번호 in outp
   const result = await convertCustomerExcelWithAi(buffer, {
     originalFileName: 'multi-car.xlsx',
     callOpenAi: async (args) => {
-      if (!args.developerInstructions.includes('Extract customer')) {
+      if (!/never refuse/i.test(args.developerInstructions)) {
         throw new Error('expected unstructured extract')
       }
       return { outputText: JSON.stringify({ rows: aiRows }) }
@@ -958,6 +1027,354 @@ test('round-trip converted workbook matches standard 고객기본정보 headers'
   assert.deepEqual(rows[0].slice(0, 3), ['고객번호', '이름', '휴대폰'])
   assert.equal(rows[1][1], '테스트')
   assert.equal(rows[1][2], '010-9876-5432')
+})
+
+test('chunkUnstructuredCellItems respects cell count and char budget', () => {
+  const items = Array.from({ length: 25 }, (_, i) => ({
+    sheetName: '고객정보',
+    cellRef: `A${i + 1}`,
+    rowIndex: i,
+    colIndex: 0,
+    text: syntheticMemoBlock(`고객${i}`, String(i).padStart(4, '0')),
+  }))
+  const batches = chunkUnstructuredCellItems(items, { maxCells: 10, maxChars: 5000 })
+  assert.ok(batches.length >= 3)
+  assert.ok(batches.every((b) => b.length <= 10))
+  const flattened = batches.flat()
+  assert.equal(flattened.length, items.length)
+})
+
+test('chunkUnstructuredCellItems never drops cells and oversized cell goes alone', () => {
+  const big = 'x'.repeat(UNSTRUCTURED_MAX_CHARS_PER_BATCH + 500)
+  const items = [
+    {
+      sheetName: 'S',
+      cellRef: 'A1',
+      rowIndex: 0,
+      colIndex: 0,
+      text: syntheticMemoBlock('단일', '0001'),
+    },
+    { sheetName: 'S', cellRef: 'B1', rowIndex: 0, colIndex: 1, text: big },
+    {
+      sheetName: 'S',
+      cellRef: 'C1',
+      rowIndex: 0,
+      colIndex: 2,
+      text: syntheticMemoBlock('단일2', '0002'),
+    },
+  ]
+  const batches = chunkUnstructuredCellItems(items, {
+    maxCells: UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+    maxChars: UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  })
+  assert.equal(batches.flat().length, 3)
+  assert.ok(batches.some((b) => b.length === 1 && b[0].text === big))
+})
+
+test('collectNonEmptyCellsFromMatrix preserves sheet order row-major', () => {
+  const matrix = [
+    [syntheticMemoBlock('A', '0001'), '', syntheticMemoBlock('B', '0002')],
+    ['', syntheticMemoBlock('C', '0003'), ''],
+  ]
+  const cells = collectNonEmptyCellsFromMatrix(matrix, '고객정보')
+  assert.equal(cells.length, 3)
+  assert.deepEqual(
+    cells.map((c) => c.cellRef),
+    ['A1', 'C1', 'B2'],
+  )
+})
+
+test('unstructured split-retry recovers from refusal on multi-cell batch', async () => {
+  const matrix = [
+    [
+      syntheticMemoBlock('고객0', '0000'),
+      syntheticMemoBlock('고객1', '0001'),
+      syntheticMemoBlock('고객2', '0002'),
+      syntheticMemoBlock('고객3', '0003'),
+    ],
+  ]
+  const result = await extractUnstructuredSheets([{ sheetName: '고객정보', matrix }], async ({ userInput }) => {
+    const payload = JSON.parse(userInput)
+    if (payload.cells?.length > 1) {
+      return {
+        outputText: JSON.stringify({
+          rows: [],
+          warnings: ['입력량이 커서 전체 고객과 메모를 한 응답에 누락 없이 반환하기 어렵습니다.'],
+        }),
+      }
+    }
+    const text = payload.cells[0].text
+    const nameMatch = text.match(/-이름:\s*(\S+)/)
+    const phoneMatch = text.match(/010-5555-(\d+)/)
+    return {
+      outputText: JSON.stringify({
+        rows: [{ name: nameMatch?.[1] ?? '고객', phone: `010-5555-${phoneMatch?.[1] ?? '0000'}` }],
+      }),
+    }
+  }, { maxCells: 4, maxChars: 20000 })
+  assert.equal(result.convertedRows, 4)
+  assert.equal(result.skippedRows, 0)
+})
+
+test('multi-customer single cell yields multiple output rows', async () => {
+  const dual = `${syntheticMemoBlock('가짜A', '1111')}\n---\n${syntheticMemoBlock('가짜B', '2222')}`
+  const result = await extractUnstructuredSheets(
+    [{ sheetName: '고객정보', matrix: [[dual]] }],
+    async () => ({
+      outputText: JSON.stringify({
+        rows: [
+          { name: '가짜A', phone: '010-5555-1111' },
+          { name: '가짜B', phone: '010-5555-2222' },
+        ],
+      }),
+    }),
+    { maxCells: 1, maxChars: 20000 },
+  )
+  assert.equal(result.convertedRows, 2)
+})
+
+test('server GPT guide prompt matches frontend SSOT', () => {
+  assert.equal(SERVER_GPT_GUIDE_PROMPT, extractFrontendGptGuidePrompt())
+  assert.match(SERVER_GPT_GUIDE_PROMPT, /\[병력사항 매핑 규칙\]/)
+  assert.match(SERVER_GPT_GUIDE_PROMPT, /\[메모 처리 규칙\]/)
+})
+
+test('경정청구 vendor contact cards are skipped not customer memos', () => {
+  const matrix = [
+    ['경정청구 접수 시 필요 서류 안내'],
+    [syntheticVendorContactCard('테스트업체', '홍대표', '02-1234-5678')],
+    [syntheticVendorContactCard('샘플상사', '김대표', '031-555-1234')],
+    [syntheticVendorContactCard('예시법인', '이대표', '010-9999-8888')],
+  ]
+  assert.ok(cellLooksLikeVendorContactCard(matrix[1][0]))
+  assert.ok(!cellLooksLikeCustomerMemo(matrix[1][0]))
+  assert.ok(sheetLooksLikeNonCustomerContent(matrix, '경정청구'))
+  assert.ok(!sheetEligibleForUnstructuredMemoMerge(matrix, '경정청구'))
+  const companion = listCompanionUnstructuredMemoSheets(
+    [
+      { name: '고객정보', matrix: [[syntheticMemoBlock('메인', '1000')]] },
+      { name: '경정청구', matrix },
+    ],
+    '고객정보',
+  )
+  assert.equal(companion.length, 1)
+  assert.equal(companion[0].name, '고객정보')
+})
+
+test('partial batch with sourceCellRef retries uncovered cells', async () => {
+  const matrix = [[syntheticMemoBlock('A', '0001'), syntheticMemoBlock('B', '0002'), syntheticMemoBlock('C', '0003')]]
+  let callCount = 0
+  const result = await extractUnstructuredSheets([{ sheetName: '고객정보', matrix }], async ({ userInput }) => {
+    callCount += 1
+    const payload = JSON.parse(userInput)
+    const cells = payload.cells ?? []
+    if (cells.length === 3) {
+      return {
+        outputText: JSON.stringify({
+          rows: [rowWithSourceFromCell(cells[0], { name: 'A', phone: '010-5555-0001' })],
+        }),
+      }
+    }
+    const rows = cells.map((cell) => {
+      const nameMatch = cell.text.match(/-이름:\s*(\S+)/)
+      const phoneMatch = cell.text.match(/010-5555-(\d+)/)
+      return rowWithSourceFromCell(cell, {
+        name: nameMatch?.[1] ?? '고객',
+        phone: `010-5555-${phoneMatch?.[1] ?? '0000'}`,
+      })
+    })
+    return { outputText: JSON.stringify({ rows }) }
+  })
+  assert.equal(result.convertedRows, 3)
+  assert.equal(result.skippedRows, 0)
+  assert.ok(callCount >= 2)
+})
+
+test('extractUnstructuredBatch payload uses full GPT guide rules', async () => {
+  let seenRules = ''
+  await extractUnstructuredBatch(
+  [
+    {
+      sheetName: 'S',
+      cellRef: 'A1',
+      rowIndex: 0,
+      colIndex: 0,
+      text: syntheticMemoBlock('Z', '9999'),
+    },
+  ],
+    async ({ userInput }) => {
+      const payload = JSON.parse(userInput)
+      seenRules = payload.rules
+      return {
+        outputText: JSON.stringify({
+          rows: [{ name: 'Z', phone: '010-5555-9999', sourceSheet: 'S', sourceCellRef: 'A1' }],
+        }),
+      }
+    },
+  )
+  assert.equal(seenRules, SERVER_GPT_GUIDE_PROMPT)
+  assert.ok(seenRules.length > 6000)
+})
+
+test('sourceCellRef with sheet prefix matches batch cell coverage', async () => {
+  const cell = {
+    sheetName: '고객정보',
+    cellRef: 'A1',
+    rowIndex: 0,
+    colIndex: 0,
+    text: syntheticMemoBlock('접두', '1111'),
+  }
+  const result = await extractUnstructuredBatch([cell], async () => ({
+    outputText: JSON.stringify({
+      rows: [{ name: '접두', phone: '010-5555-1111', sourceCellRef: '고객정보!A1' }],
+    }),
+  }))
+  assert.equal(result.rows.length, 1)
+  assert.equal(result.coveredSourceKeys?.size, 1)
+  assert.ok(result.coveredSourceKeys?.has('고객정보!A1'))
+})
+
+test('sourceCellRef without sheet matches when cell ref is unique in batch', async () => {
+  const cell = {
+    sheetName: 'S',
+    cellRef: 'B2',
+    rowIndex: 0,
+    colIndex: 0,
+    text: syntheticMemoBlock('유니크', '2222'),
+  }
+  const result = await extractUnstructuredBatch([cell], async () => ({
+    outputText: JSON.stringify({
+      rows: [{ name: '유니크', phone: '010-5555-2222', sourceCellRef: '$b$2' }],
+    }),
+  }))
+  assert.equal(result.rows.length, 1)
+  assert.equal(result.coveredSourceKeys?.size, 1)
+  assert.ok(result.coveredSourceKeys?.has('S!B2'))
+})
+
+test('sourceCellRef without sheet stays unmatched when ref is ambiguous in batch', async () => {
+  const batch = [
+    {
+      sheetName: '시트1',
+      cellRef: 'C3',
+      rowIndex: 0,
+      colIndex: 0,
+      text: syntheticMemoBlock('첫', '3333'),
+    },
+    {
+      sheetName: '시트2',
+      cellRef: 'C3',
+      rowIndex: 0,
+      colIndex: 0,
+      text: syntheticMemoBlock('둘', '4444'),
+    },
+  ]
+  const result = await extractUnstructuredBatch(batch, async ({ userInput }) => {
+    const payload = JSON.parse(userInput)
+    assert.equal(payload.cells.length, 2)
+    return {
+      outputText: JSON.stringify({
+        rows: [
+          { name: '첫', phone: '010-5555-3333', sourceCellRef: 'c3' },
+          { name: '둘', phone: '010-5555-4444', sourceCellRef: 'c3' },
+        ],
+      }),
+    }
+  })
+  assert.equal(result.rows.length, 2)
+  assert.equal(result.coveredSourceKeys?.size, 0)
+})
+
+test('unusable sourceCellRef does not trigger recursive batch split', async () => {
+  const matrix = [
+    [
+      syntheticMemoBlock('U1', '5001'),
+      syntheticMemoBlock('U2', '5002'),
+      syntheticMemoBlock('U3', '5003'),
+    ],
+  ]
+  let callCount = 0
+  const result = await extractUnstructuredSheets([{ sheetName: '고객정보', matrix }], async ({ userInput }) => {
+    callCount += 1
+    const payload = JSON.parse(userInput)
+    for (const cell of payload.cells ?? []) {
+      assert.ok(cell.text.length > 0)
+    }
+    const rows = (payload.cells ?? []).map((cell) => {
+      const nameMatch = cell.text.match(/-이름:\s*(\S+)/)
+      const phoneMatch = cell.text.match(/010-5555-(\d+)/)
+      return {
+        name: nameMatch?.[1] ?? '고객',
+        phone: `010-5555-${phoneMatch?.[1] ?? '0000'}`,
+        sourceSheet: '없는시트',
+        sourceCellRef: 'Z99',
+      }
+    })
+    return { outputText: JSON.stringify({ rows }) }
+  })
+  assert.equal(result.convertedRows, 3)
+  assert.equal(result.skippedRows, 0)
+  assert.equal(callCount, 1)
+})
+
+test('companion memo sheets merge and row-1-only sheet is included', async () => {
+  const buffer = buildMultiSheetXlsxBuffer({
+    고객정보: [[syntheticMemoBlock('메인', '1000'), syntheticMemoBlock('메인2', '1001')]],
+    홍테스트: [[syntheticMemoBlock('시트고객', '2000')]],
+    경정청구: [['경정청구 접수 방법 안내', '필요 서류: 신분증']],
+  })
+  let callCount = 0
+  const result = await convertCustomerExcelWithAi(buffer, {
+    originalFileName: 'dense.xlsx',
+    callOpenAi: async ({ userInput }) => {
+      callCount += 1
+      const payload = JSON.parse(userInput)
+      const rows = (payload.cells ?? []).map((cell) => {
+        const nameMatch = cell.text.match(/-이름:\s*(\S+)/)
+        const phoneMatch = cell.text.match(/010-5555-(\d+)/)
+        return { name: nameMatch?.[1] ?? '고객', phone: `010-5555-${phoneMatch?.[1] ?? '0000'}` }
+      })
+      return { outputText: JSON.stringify({ rows }) }
+    },
+  })
+  assert.equal(result.summary.mode, 'unstructured')
+  assert.equal(result.summary.convertedRows, 3)
+  assert.ok(result.summary.warnings.some((w) => w.includes('경정청구')))
+  assert.ok(callCount >= 1)
+  const companion = listCompanionUnstructuredMemoSheets(
+    [
+      { name: '고객정보', matrix: [[syntheticMemoBlock('메인', '1000')]] },
+      { name: '홍테스트', matrix: [[syntheticMemoBlock('시트고객', '2000')]] },
+      { name: '경정청구', matrix: [['경정 안내']] },
+    ],
+    '고객정보',
+  )
+  assert.equal(companion.length, 2)
+  assert.ok(sheetEligibleForUnstructuredMemoMerge([[syntheticMemoBlock('x', '0001')]], '홍테스트'))
+  assert.ok(sheetLooksLikeNonCustomerContent([['경정청구 안내 및 필요 서류']], '경정청구'))
+  assert.ok(cellLooksLikeCustomerMemo(syntheticMemoBlock('테스트', '1234')))
+})
+
+test('dense memo grid uses multiple cell batches under char budget', () => {
+  const matrix = []
+  for (let r = 0; r < 8; r += 1) {
+    const row = []
+    for (let c = 0; c < 40; c += 1) {
+      row.push(c % 3 === 0 ? syntheticMemoBlock(`R${r}C${c}`, `${r}${c}`.padStart(4, '0')) : '')
+    }
+    matrix.push(row)
+  }
+  const cells = collectNonEmptyCellsFromMatrix(matrix, '고객정보')
+  const batches = chunkUnstructuredCellItems(cells, {
+    maxCells: UNSTRUCTURED_MAX_CELLS_PER_BATCH,
+    maxChars: UNSTRUCTURED_MAX_CHARS_PER_BATCH,
+  })
+  assert.ok(batches.length >= 7)
+  for (const batch of batches) {
+    const chars = batch.reduce((sum, item) => sum + item.text.length, 0)
+    assert.ok(batch.length <= UNSTRUCTURED_MAX_CELLS_PER_BATCH)
+    assert.ok(batch.length === 1 || chars <= UNSTRUCTURED_MAX_CHARS_PER_BATCH)
+  }
 })
 
 test('mapExcelAiConvertHttpError maps unstructured row limit', () => {
