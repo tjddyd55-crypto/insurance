@@ -161,10 +161,30 @@ export function CustomerExcelImportPanel({
 
   type Source = { book: Awaited<ReturnType<typeof inspectWorkbook>>; names: string[]; file: File }
   const [selection, setSelection] = useState<Source | null>(null)
-  const [coverage, setCoverage] = useState<string[]>([])
+  const sourceRef = useRef<{ source: Source; jobId: string | null } | null>(null)
+  const [report, setReport] = useState<{ result: CustomerExcelAiConvertResult; lines: string[] } | null>(null)
+
+  useEffect(() => {
+    const current = sourceRef.current
+    if (!current || current.jobId !== aiConvertJobId || !aiConvertResult || !aiPreviewOpen || aiConvertBusy) return
+    let cancelled = false
+    const result = aiConvertResult
+    void (async () => {
+      try {
+        const output = await inspectWorkbook(customerExcelAiConvertBase64ToFile(result.fileName, result.fileBase64))
+        if (cancelled || current !== sourceRef.current) return
+        setReport({ result, lines: checkCoverage(current.source.book, current.source.names, output) })
+      } catch {
+        if (!cancelled) setReport({ result, lines: ['원본 대조 실패. 변환 파일을 직접 확인해 주세요.'] })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [aiConvertResult, aiConvertJobId, aiPreviewOpen, aiConvertBusy])
+
+  useEffect(() => () => { sourceRef.current = null }, [token])
 
   function convertPicked(picked: File, source?: Source) {
-    setSelection(null)
+    sourceRef.current = source ? { source, jobId: null } : null
     resetStatus()
     void (async () => {
       aiConvertAbortRef.current?.abort()
@@ -181,14 +201,12 @@ export function CustomerExcelImportPanel({
         const converted = await convertCustomerExcelWithAiPollingApi(token, picked, {
           signal: abort.signal,
           onProgress: (snap) => {
+            if (abort.signal.aborted) return
+            if (sourceRef.current) sourceRef.current.jobId = snap.jobId
             applyAiJobSnapshot(snap)
           },
         })
-        if (source) {
-          const output = await inspectWorkbook(customerExcelAiConvertBase64ToFile(converted.fileName, converted.fileBase64))
-          if (abort.signal.aborted) return
-          setCoverage(checkCoverage(source.book, source.names, output))
-        }
+        if (abort.signal.aborted) return
         setAiConvertResult(converted)
         setAiPreviewOpen(true)
       } catch (err) {
@@ -374,7 +392,7 @@ export function CustomerExcelImportPanel({
             }
             resetStatus()
             setSelection(null)
-            setCoverage([])
+            setReport(null)
             if (/\.csv$/i.test(picked.name)) {
               convertPicked(picked)
               return
@@ -660,8 +678,8 @@ export function CustomerExcelImportPanel({
         open={aiPreviewOpen}
         variant={variant}
         result={aiConvertResult}
-        coverage={coverage}
-        busy={busy}
+        coverage={report && report.result === aiConvertResult && !aiConvertBusy ? report.lines : []}
+        busy={busy || aiConvertBusy}
         usePortal
         partialFailed={aiConvertPartialFailed}
         onRetryFailed={
@@ -671,6 +689,7 @@ export function CustomerExcelImportPanel({
                   if (!token || !aiConvertJobId) {
                     return
                   }
+                  setReport(null)
                   setAiConvertBusy(true)
                   setError(null)
                   try {
@@ -687,6 +706,8 @@ export function CustomerExcelImportPanel({
             : undefined
         }
         onClose={() => {
+          sourceRef.current = null
+          setReport(null)
           setAiPreviewOpen(false)
           if (token && aiConvertJobId) {
             void dismissCustomerExcelAiConvertJobApi(token, aiConvertJobId).catch(() => undefined)
@@ -701,6 +722,8 @@ export function CustomerExcelImportPanel({
             aiConvertResult.fileBase64,
           )
           setAiPreviewOpen(false)
+          sourceRef.current = null
+          setReport(null)
           runPreview(convertedFile)
         }}
       />
