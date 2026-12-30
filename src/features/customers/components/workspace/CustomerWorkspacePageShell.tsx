@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react'
 
 import { CustomerWorkspaceTabs, type CustomerWorkspaceTabItem } from './CustomerWorkspaceTabs'
 import './CustomerWorkspacePageShell.css'
+import './CustomerWorkspaceTabsPcWrap.css'
 
 type Props = {
   tabs: CustomerWorkspaceTabItem[]
