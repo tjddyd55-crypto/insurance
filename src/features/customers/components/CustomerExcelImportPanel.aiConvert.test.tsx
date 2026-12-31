@@ -16,7 +16,7 @@ const prepareMock = vi.fn()
 const downloadMock = vi.fn()
 
 vi.mock('../utils/customerExcelAiConvertApi', () => ({
-  convertCustomerExcelWithAiApi: (...args: unknown[]) => convertMock(...args),
+  convertCustomerExcelWithAiPollingApi: (...args: unknown[]) => convertMock(...args),
   customerExcelAiConvertBase64ToFile: (fileName: string, b64: string) =>
     new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], fileName, {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -62,14 +62,17 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
     vi.clearAllMocks()
   })
 
-  it('renders AI 자동 정리 업로드 button', () => {
+  it('renders AI 업로드 button', () => {
     const html = renderToStaticMarkup(
       <CustomerExcelImportPanel token="t" onUploadsFinished={() => undefined} />,
     )
-    expect(html).toContain('AI 자동 정리 업로드')
+    expect(html).toContain('AI 업로드')
+    expect(html).toContain('샘플 다운로드')
+    expect(html).not.toContain('GPT 활용법')
+    expect(html.match(/<button\b/g)).toHaveLength(2)
   })
 
-  it('calls convert API on file pick, shows loading, then opens preview on success', async () => {
+  it('calls convert polling API on file pick, shows batch progress, then opens preview on success', async () => {
     const convertSuccess = {
       fileName: 'legacy_AI정리.xlsx',
       fileBase64: btoa('x'),
@@ -89,11 +92,19 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
     const convertDeferred = new Promise<typeof convertSuccess>((resolve) => {
       resolveConvert = resolve
     })
-    convertMock.mockReturnValue(convertDeferred)
+    convertMock.mockImplementation((_token, _file, options) => {
+      options?.onProgress?.({
+        jobId: 'job-1',
+        status: 'running',
+        totalBatches: 3,
+        completedBatches: 1,
+        convertedRows: 0,
+      })
+      return convertDeferred
+    })
 
     const container = await mountPanel()
-    const input = container.querySelector('input[type="file"].customers-excel-import-panel__file-input:nth-of-type(2)')
-      ?? container.querySelectorAll('input[type="file"]')[1]
+    const input = container.querySelector('input[type="file"].customers-excel-import-panel__file-input')
     expect(input).toBeTruthy()
 
     const file = new File(['x'], 'legacy.xlsx', {
@@ -105,8 +116,13 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
       input?.dispatchEvent(new Event('change', { bubbles: true }))
     })
 
-    expect(convertMock).toHaveBeenCalledWith('tok', file)
-    expect(container.textContent).toContain('AI가 ONE FC 표준 양식으로 정리하고 있습니다')
+    expect(convertMock).toHaveBeenCalledWith(
+      'tok',
+      file,
+      expect.objectContaining({ onProgress: expect.any(Function), signal: expect.any(AbortSignal) }),
+    )
+    expect(container.textContent).toContain('AI 변환 중...')
+    expect(container.textContent).toContain('1/3 구간 처리 중')
 
     await act(async () => {
       resolveConvert(convertSuccess)
@@ -160,15 +176,17 @@ describe('CustomerExcelImportPanel — AI 자동 정리', () => {
         }}
       />,
     )
-    expect(html).toContain('총 변환 9건')
-    expect(html).toContain('바로 업로드')
+    expect(html).toContain('변환 결과 9행')
+    expect(html).toContain('등록 전 검토')
     expect(html).toContain('변환된 엑셀 다운로드')
-    expect(html).toContain('주의:')
+    expect(html).toContain('변환 참고사항 1건 보기')
+    expect(html).toContain('주의 문구')
+    expect(html).toContain('중복 및 필수값 확인 전')
   })
 })
 
 describe('customerExcelAiConvertApi integration contract', () => {
-  it('prepareCustomerExcelImport receives converted File after 바로 업로드 flow', async () => {
+  it('prepareCustomerExcelImport receives converted File after 등록 전 검토 flow', async () => {
     prepareMock.mockResolvedValue({
       payloads: [{ name: 'A' }],
       importBundles: [],
@@ -217,7 +235,7 @@ describe('customerExcelAiConvertApi integration contract', () => {
     })
 
     const uploadBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('바로 업로드'),
+      b.textContent?.includes('등록 전 검토'),
     )
     expect(uploadBtn).toBeTruthy()
 

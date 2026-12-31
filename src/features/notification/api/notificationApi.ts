@@ -60,6 +60,7 @@ export type NotificationListType =
   | 'special_date'
   | 'advisor_consultation_lead'
   | 'fax_send_failed'
+  | 'excel_ai_convert_done'
 
 export async function fetchNotifications(
   token: string,
@@ -244,6 +245,9 @@ export function buildNotificationNavigatePath(notification: NotificationRow): st
     const caseId = parseFaxSendFailedCaseId(notification.referenceId)
     if (caseId == null) return null
     return `/insurance-claim/cases/${caseId}/detail`
+  }
+  if (kind === 'profile') {
+    return '/profile'
   }
   if (notification.customerId == null || notification.customerId < 1) {
     return null

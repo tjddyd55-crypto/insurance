@@ -4684,6 +4684,11 @@ export async function initDb() {
   await ensurePromotionCodeSchema(pool)
   await ensurePromotionCodesSchema(pool)
   console.log('[initDb][promotion-codes] schema ensure 완료')
+  const { ensureExcelAiConvertSchema } = await import(
+    './customers/excelAiConvert/ensureExcelAiConvertSchema.js'
+  )
+  await ensureExcelAiConvertSchema(pool)
+  console.log('[initDb][excel-ai-convert] schema ensure 완료')
   try {
     await ensurePublicServiceInquiriesSchema(pool)
     console.log('[initDb][public-service-inquiries] schema ensure 완료')

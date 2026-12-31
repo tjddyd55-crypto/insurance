@@ -53,6 +53,10 @@ export function openNotificationNavigate(params: {
     params.navigate(`/insurance-claim/cases/${caseId}/detail`)
     return true
   }
+  if (kind === 'profile') {
+    params.navigate('/profile')
+    return true
+  }
   return openNotificationCustomerNavigate(params)
 }
 
@@ -63,6 +67,9 @@ export function canNavigateFromNotification(row: NotificationRow): boolean {
   }
   if (kind === 'claim_case') {
     return parseFaxSendFailedCaseId(row.referenceId) != null
+  }
+  if (kind === 'profile') {
+    return true
   }
   return row.customerId != null && row.customerId > 0
 }

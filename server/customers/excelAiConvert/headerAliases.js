@@ -68,6 +68,10 @@ const ALIAS_TABLE = {
   년식: 'carYear',
   갱신일: 'renewalDate',
   자동차종류: 'carType',
+  자동차보험사: 'insuranceCompany',
+  자동차보험회사: 'insuranceCompany',
+  차량보험사: 'insuranceCompany',
+  차량보험회사: 'insuranceCompany',
 }
 
 /**
@@ -94,6 +98,8 @@ export function mapHeaderToStandardKey(header) {
  * @returns {Array<{ index: number, source: string, target: string }>}
  */
 export function buildDeterministicColumnMap(headers) {
+  const hasVehicle = headers.some((h) => ['carNumber', 'carModel', 'carType'].includes(mapHeaderToStandardKey(h)))
+  const hasExplicitInsurer = headers.some((h) => mapHeaderToStandardKey(h) === 'insuranceCompany')
   const out = []
   const usedTargets = new Set()
   headers.forEach((h, index) => {
@@ -101,7 +107,9 @@ export function buildDeterministicColumnMap(headers) {
     if (!source) {
       return
     }
-    const target = mapHeaderToStandardKey(source)
+    const target = hasVehicle && !hasExplicitInsurer && ['보험사', '보험회사'].includes(normHeader(source))
+      ? 'insuranceCompany'
+      : mapHeaderToStandardKey(source)
     if (!target || usedTargets.has(target)) {
       return
     }
