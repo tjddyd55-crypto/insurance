@@ -1,5 +1,6 @@
 /* eslint-disable no-restricted-syntax -- 목록 카드·필터 탭·pap-btn 액션은 BEM/레이아웃 전용 네이티브 button(FormButton 이 카드 높이·반경을 덮어씀). */
 import { ConfirmDialog } from '../../../components/dialog/ConfirmDialog'
+import useIsMobile from '../../../hooks/useIsMobile'
 import { useAuth } from '../../auth/AuthProvider'
 import {
   consultationChannelLabel,
@@ -16,6 +17,7 @@ import '../consultation-leads.css'
 
 export default function ConsultationLeadsPage() {
   const { token } = useAuth()
+  const isMobile = useIsMobile()
   const state = useConsultationLeadsState({ token })
 
   const {
@@ -44,7 +46,9 @@ export default function ConsultationLeadsPage() {
   } = state
 
   return (
-    <main className="page consultation-leads-page">
+    <main
+      className={`page consultation-leads-page consultation-leads-page${isMobile ? '--mobile' : '--pc'}`}
+    >
       <h1>상담 신청</h1>
       <p className="consultation-leads-page__hint">모바일 명함을 통해 접수된 상담 신청만 표시됩니다.</p>
       {listError ? (

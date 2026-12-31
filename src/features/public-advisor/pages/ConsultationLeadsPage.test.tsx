@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom'
 
 import ConsultationLeadsPage from './ConsultationLeadsPage'
 import type { AdvisorConsultationLead } from '../api/advisorConsultationLeadsApi'
@@ -67,6 +67,45 @@ async function flush() {
   await act(async () => {
     await Promise.resolve()
   })
+}
+
+function activeLeadCard(container: ParentNode) {
+  return container.querySelector('.consultation-leads-card--active')
+}
+
+function detailVisitorName(container: ParentNode) {
+  return container.querySelector('.consultation-leads-detail__title span')?.textContent ?? ''
+}
+
+async function waitForSelectedLead(container: ParentNode, visitorName: string) {
+  const deadline = Date.now() + 2000
+  while (Date.now() < deadline) {
+    if (
+      activeLeadCard(container)?.textContent?.includes(visitorName) &&
+      detailVisitorName(container) === visitorName
+    ) {
+      return
+    }
+    await flush()
+  }
+  throw new Error(`선택 lead 대기 시간 초과: ${visitorName}`)
+}
+
+async function historyPop(direction: 'back' | 'forward') {
+  await act(async () => {
+    await new Promise<void>((resolve) => {
+      window.addEventListener(
+        'popstate',
+        () => {
+          queueMicrotask(resolve)
+        },
+        { once: true },
+      )
+      if (direction === 'back') window.history.back()
+      else window.history.forward()
+    })
+  })
+  await flush()
 }
 
 describe('ConsultationLeadsPage', () => {
@@ -293,6 +332,44 @@ describe('ConsultationLeadsPage', () => {
       b.textContent?.includes('미확인'),
     )?.querySelector('.consultation-leads-filters__count')
     expect(newTabCountEl?.textContent).toBe('1')
+  })
+
+  it('closes delete dialog on browser forward and does not delete another lead', async () => {
+    window.history.replaceState(null, '', '/consultation-leads?lead=lead-new')
+    window.history.pushState(null, '', '/consultation-leads?lead=lead-old')
+
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => {
+      root!.render(
+        <BrowserRouter>
+          <Routes>
+            <Route path="/consultation-leads" element={<ConsultationLeadsPage />} />
+          </Routes>
+        </BrowserRouter>,
+      )
+    })
+    await flush()
+    await waitForSelectedLead(container, '레거시고객')
+
+    await historyPop('back')
+    await waitForSelectedLead(container, '방문자')
+
+    const deleteBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === '삭제')
+    await act(async () => {
+      deleteBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    await flush()
+    expect(document.body.textContent).toContain('상담 신청 삭제')
+    expect(detailVisitorName(container)).toBe('방문자')
+
+    await historyPop('forward')
+    await waitForSelectedLead(container, '레거시고객')
+
+    expect(document.body.textContent).not.toContain('상담 신청 삭제')
+    expect(detailVisitorName(container)).toBe('레거시고객')
+    expect(deleteAdvisorConsultationLead).not.toHaveBeenCalled()
   })
 
   it('keeps prior status when patch fails', async () => {
