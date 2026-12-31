@@ -77,6 +77,10 @@ export function useConsultationLeadsState({ token }: UseConsultationLeadsStateOp
   const [patching, setPatching] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<{
+    id: string
+    status: AdvisorConsultationLeadStatus
+  } | null>(null)
 
   const listRequestIdRef = useRef(0)
   const detailRequestIdRef = useRef(0)
@@ -150,6 +154,18 @@ export function useConsultationLeadsState({ token }: UseConsultationLeadsStateOp
       })
   }, [token, selectedId])
 
+  const deleteConfirmVisible =
+    deleteConfirmOpen && pendingDelete != null && selectedId === pendingDelete.id
+
+  useEffect(() => {
+    if (!pendingDelete) return
+    if (selectedId !== pendingDelete.id) {
+      setDeleteConfirmOpen(false)
+      setDeleteError('')
+      setPendingDelete(null)
+    }
+  }, [selectedId, pendingDelete])
+
   const selectLead = useCallback(
     (id: string) => {
       setActionError('')
@@ -218,28 +234,40 @@ export function useConsultationLeadsState({ token }: UseConsultationLeadsStateOp
   }, [token, detail, patching, deleting, applyLeadUpdate])
 
   const requestDelete = useCallback(() => {
-    if (patching) return
+    if (patching || !detail) return
     setActionError('')
     setDeleteError('')
+    setPendingDelete({
+      id: detail.id,
+      status: normalizeConsultationLeadStatus(detail.status),
+    })
     setDeleteConfirmOpen(true)
-  }, [patching])
+  }, [patching, detail])
 
   const cancelDelete = useCallback(() => {
     if (deleting) return
     setDeleteConfirmOpen(false)
     setDeleteError('')
+    setPendingDelete(null)
   }, [deleting])
 
   const confirmDelete = useCallback(async () => {
-    if (!token || !detail || deleting || patching) return
-    const deletedId = detail.id
-    const deletedStatus = normalizeConsultationLeadStatus(detail.status)
+    if (!token || !pendingDelete || deleting || patching) return
+    if (selectedId !== pendingDelete.id) {
+      setDeleteConfirmOpen(false)
+      setDeleteError('')
+      setPendingDelete(null)
+      return
+    }
+    const deletedId = pendingDelete.id
+    const deletedStatus = pendingDelete.status
     setDeleting(true)
     setActionError('')
     setDeleteError('')
     try {
       await deleteAdvisorConsultationLead(token, deletedId)
       setDeleteConfirmOpen(false)
+      setPendingDelete(null)
 
       const remaining = items.filter((row) => row.id !== deletedId)
       const shouldMoveSelection = selectedId === deletedId
@@ -265,7 +293,7 @@ export function useConsultationLeadsState({ token }: UseConsultationLeadsStateOp
     }
   }, [
     token,
-    detail,
+    pendingDelete,
     deleting,
     items,
     selectedId,
@@ -305,7 +333,7 @@ export function useConsultationLeadsState({ token }: UseConsultationLeadsStateOp
     detailLoading,
     patching,
     deleting,
-    deleteConfirmOpen,
+    deleteConfirmOpen: deleteConfirmVisible,
     phoneDisplay,
     confirmToggleLabel,
     selectLead,

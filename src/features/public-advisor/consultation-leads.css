@@ -1,42 +1,48 @@
-.consultation-leads-page__hint {
+.consultation-leads-page--pc .consultation-leads-page__hint,
+.consultation-leads-page--mobile .consultation-leads-page__hint {
   color: var(--text-secondary);
   margin: 0 0 16px;
 }
 
-.consultation-leads-page__alert {
+.consultation-leads-page--pc .consultation-leads-page__alert,
+.consultation-leads-page--mobile .consultation-leads-page__alert {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 8px;
   font-size: 0.9rem;
 }
 
-.consultation-leads-page__alert--error {
+.consultation-leads-page--pc .consultation-leads-page__alert--error,
+.consultation-leads-page--mobile .consultation-leads-page__alert--error {
   color: var(--hint-text, var(--text-primary));
   background: var(--hint-bg);
   border: 1px solid var(--hint-border);
 }
 
-.consultation-leads-layout {
+.consultation-leads-page--pc .consultation-leads-layout {
   display: grid;
   grid-template-columns: minmax(260px, 380px) 1fr;
   gap: 20px;
   align-items: start;
 }
 
-@media (max-width: 900px) {
-  .consultation-leads-layout {
-    grid-template-columns: 1fr;
-  }
+.consultation-leads-page--mobile .consultation-leads-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
 }
 
-.consultation-leads-filters {
+.consultation-leads-page--pc .consultation-leads-filters,
+.consultation-leads-page--mobile .consultation-leads-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.consultation-leads-filters__btn {
+.consultation-leads-page--pc .consultation-leads-filters__btn,
+.consultation-leads-page--mobile .consultation-leads-filters__btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -52,13 +58,15 @@
   line-height: 1.4;
 }
 
-.consultation-leads-filters__btn--active {
+.consultation-leads-page--pc .consultation-leads-filters__btn--active,
+.consultation-leads-page--mobile .consultation-leads-filters__btn--active {
   border-color: color-mix(in srgb, var(--btn-primary-bg, #2563eb) 45%, var(--border-default));
   color: var(--text-primary);
   background: var(--bg-soft);
 }
 
-.consultation-leads-filters__count {
+.consultation-leads-page--pc .consultation-leads-filters__count,
+.consultation-leads-page--mobile .consultation-leads-filters__count {
   display: inline-flex;
   min-width: 1.25rem;
   justify-content: center;
@@ -70,14 +78,17 @@
   color: var(--text-secondary);
 }
 
-.consultation-leads-list__loading,
-.consultation-leads-list__empty {
+.consultation-leads-page--pc .consultation-leads-list__loading,
+.consultation-leads-page--pc .consultation-leads-list__empty,
+.consultation-leads-page--mobile .consultation-leads-list__loading,
+.consultation-leads-page--mobile .consultation-leads-list__empty {
   color: var(--text-secondary);
   margin: 0 0 8px;
   font-size: 0.9rem;
 }
 
-.consultation-leads-list__items {
+.consultation-leads-page--pc .consultation-leads-list__items,
+.consultation-leads-page--mobile .consultation-leads-list__items {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -86,7 +97,8 @@
   gap: 10px;
 }
 
-.consultation-leads-card {
+.consultation-leads-page--pc .consultation-leads-card,
+.consultation-leads-page--mobile .consultation-leads-card {
   width: 100%;
   text-align: left;
   border: 1px solid var(--border-default);
@@ -105,16 +117,19 @@
   appearance: none;
 }
 
-.consultation-leads-card--active {
+.consultation-leads-page--pc .consultation-leads-card--active,
+.consultation-leads-page--mobile .consultation-leads-card--active {
   border-color: var(--input-focus-border, var(--btn-primary-bg, #2563eb));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--btn-primary-bg, #2563eb) 35%, transparent);
 }
 
-.consultation-leads-card--new {
+.consultation-leads-page--pc .consultation-leads-card--new,
+.consultation-leads-page--mobile .consultation-leads-card--new {
   border-left: 4px solid var(--btn-primary-bg, #2563eb);
 }
 
-.consultation-leads-card__top {
+.consultation-leads-page--pc .consultation-leads-card__top,
+.consultation-leads-page--mobile .consultation-leads-card__top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -124,7 +139,8 @@
   margin-bottom: 6px;
 }
 
-.consultation-leads-card__status {
+.consultation-leads-page--pc .consultation-leads-card__status,
+.consultation-leads-page--mobile .consultation-leads-card__status {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
@@ -134,37 +150,43 @@
   line-height: 1.4;
 }
 
-.consultation-leads-card__status--new {
+.consultation-leads-page--pc .consultation-leads-card__status--new,
+.consultation-leads-page--mobile .consultation-leads-card__status--new {
   color: var(--bg-surface, #fff);
   background: var(--btn-primary-bg, #2563eb);
 }
 
-.consultation-leads-card__status--checked {
+.consultation-leads-page--pc .consultation-leads-card__status--checked,
+.consultation-leads-page--mobile .consultation-leads-card__status--checked {
   color: var(--text-secondary);
   background: var(--bg-soft);
   border: 1px solid var(--border-default);
 }
 
-.consultation-leads-card__phone {
+.consultation-leads-page--pc .consultation-leads-card__phone,
+.consultation-leads-page--mobile .consultation-leads-card__phone {
   margin: 4px 0;
   font-size: 0.9rem;
   font-weight: 600;
 }
 
-.consultation-leads-card__message {
+.consultation-leads-page--pc .consultation-leads-card__message,
+.consultation-leads-page--mobile .consultation-leads-card__message {
   margin: 0;
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
 
-.consultation-leads-card__channel {
+.consultation-leads-page--pc .consultation-leads-card__channel,
+.consultation-leads-page--mobile .consultation-leads-card__channel {
   display: inline-block;
   margin-top: 8px;
   font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
-.consultation-leads-detail {
+.consultation-leads-page--pc .consultation-leads-detail,
+.consultation-leads-page--mobile .consultation-leads-detail {
   border: 1px solid var(--border-default);
   border-radius: 12px;
   padding: 16px 18px;
@@ -172,11 +194,13 @@
   min-height: 240px;
 }
 
-.consultation-leads-detail__empty {
+.consultation-leads-page--pc .consultation-leads-detail__empty,
+.consultation-leads-page--mobile .consultation-leads-detail__empty {
   color: var(--text-secondary);
 }
 
-.consultation-leads-detail__title {
+.consultation-leads-page--pc .consultation-leads-detail__title,
+.consultation-leads-page--mobile .consultation-leads-detail__title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -185,7 +209,8 @@
   font-size: 1.25rem;
 }
 
-.consultation-leads-detail__title-badge {
+.consultation-leads-page--pc .consultation-leads-detail__title-badge,
+.consultation-leads-page--mobile .consultation-leads-detail__title-badge {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
@@ -194,36 +219,43 @@
   font-weight: 700;
 }
 
-.consultation-leads-detail__title-badge--new {
+.consultation-leads-page--pc .consultation-leads-detail__title-badge--new,
+.consultation-leads-page--mobile .consultation-leads-detail__title-badge--new {
   color: var(--bg-surface, #fff);
   background: var(--btn-primary-bg, #2563eb);
 }
 
-.consultation-leads-detail__title-badge--checked {
+.consultation-leads-page--pc .consultation-leads-detail__title-badge--checked,
+.consultation-leads-page--mobile .consultation-leads-detail__title-badge--checked {
   color: var(--text-secondary);
   background: var(--bg-soft);
   border: 1px solid var(--border-default);
 }
 
-.consultation-leads-detail__facts {
+.consultation-leads-page--pc .consultation-leads-detail__facts,
+.consultation-leads-page--mobile .consultation-leads-detail__facts {
   margin: 12px 0 20px;
 }
 
-.consultation-leads-detail__facts dt {
+.consultation-leads-page--pc .consultation-leads-detail__facts dt,
+.consultation-leads-page--mobile .consultation-leads-detail__facts dt {
   font-size: 0.75rem;
   color: var(--text-secondary);
   margin-bottom: 2px;
 }
 
-.consultation-leads-detail__facts dd {
+.consultation-leads-page--pc .consultation-leads-detail__facts dd,
+.consultation-leads-page--mobile .consultation-leads-detail__facts dd {
   margin: 0 0 12px;
 }
 
-.consultation-leads-detail__message {
+.consultation-leads-page--pc .consultation-leads-detail__message,
+.consultation-leads-page--mobile .consultation-leads-detail__message {
   white-space: pre-wrap;
 }
 
-.consultation-leads-detail__status {
+.consultation-leads-page--pc .consultation-leads-detail__status,
+.consultation-leads-page--mobile .consultation-leads-detail__status {
   display: inline-flex;
   padding: 2px 10px;
   border-radius: 999px;
@@ -231,24 +263,28 @@
   font-size: 0.85rem;
 }
 
-.consultation-leads-detail__status--new {
+.consultation-leads-page--pc .consultation-leads-detail__status--new,
+.consultation-leads-page--mobile .consultation-leads-detail__status--new {
   color: var(--bg-surface, #fff);
   background: var(--btn-primary-bg, #2563eb);
 }
 
-.consultation-leads-detail__status--checked {
+.consultation-leads-page--pc .consultation-leads-detail__status--checked,
+.consultation-leads-page--mobile .consultation-leads-detail__status--checked {
   color: var(--text-secondary);
   background: var(--bg-soft);
   border: 1px solid var(--border-default);
 }
 
-.consultation-leads-detail__actions {
+.consultation-leads-page--pc .consultation-leads-detail__actions,
+.consultation-leads-page--mobile .consultation-leads-detail__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.consultation-leads-detail__actions .pap-btn {
+.consultation-leads-page--pc .consultation-leads-detail__actions .pap-btn,
+.consultation-leads-page--mobile .consultation-leads-detail__actions .pap-btn {
   min-height: 48px;
   padding: 0 18px;
   border-radius: 12px;
@@ -257,20 +293,20 @@
   line-height: 1.2;
 }
 
-.consultation-leads-page .pap-btn--danger {
+.consultation-leads-page--pc .pap-btn--danger,
+.consultation-leads-page--mobile .pap-btn--danger {
   color: var(--bg-surface, #fff);
   background: color-mix(in srgb, #dc2626 92%, #000);
   border: 1px solid color-mix(in srgb, #dc2626 80%, #000);
 }
 
-.consultation-leads-page .pap-btn--danger:disabled {
+.consultation-leads-page--pc .pap-btn--danger:disabled,
+.consultation-leads-page--mobile .pap-btn--danger:disabled {
   opacity: 0.55;
 }
 
-@media (max-width: 420px) {
-  .consultation-leads-detail__actions .pap-btn {
-    flex: 1 1 calc(50% - 8px);
-    justify-content: center;
-    text-align: center;
-  }
+.consultation-leads-page--mobile .consultation-leads-detail__actions .pap-btn {
+  flex: 1 1 calc(50% - 8px);
+  justify-content: center;
+  text-align: center;
 }
