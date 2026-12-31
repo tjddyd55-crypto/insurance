@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getClaimCase, listClaimCompaniesAvailability } from '../api/claimCasesApi'
 import ClaimCaseWizardPage from './ClaimCaseWizardPage'
 
 const createClaimCaseMock = vi.fn()
@@ -34,9 +35,18 @@ vi.mock('../components/ClaimPageShell', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
-vi.mock('./steps/ClaimCaseInfoStep', () => ({
-  default: () => <div data-testid="info-step" />,
-}))
+vi.mock('./steps/ClaimCaseInfoStep', async (importOriginal) => {
+  const React = await import('react')
+  const actual = await importOriginal<typeof import('./steps/ClaimCaseInfoStep')>()
+  return {
+    default: (props: React.ComponentProps<typeof actual.default>) => {
+      if ((globalThis as { __CLAIM_WIZARD_REAL_INFO_STEP__?: boolean }).__CLAIM_WIZARD_REAL_INFO_STEP__) {
+        return React.createElement(actual.default, props)
+      }
+      return React.createElement('div', { 'data-testid': 'info-step' })
+    },
+  }
+})
 
 vi.mock('./steps/ClaimCaseReviewStep', () => ({
   default: ({
@@ -289,6 +299,91 @@ describe('ClaimCaseWizardPage (unsaved draft flows)', () => {
     })
     expect(createClaimCaseMock).toHaveBeenCalled()
     expect(postSignatureMock).toHaveBeenCalledWith(99)
+    act(() => root.unmount())
+  })
+})
+
+describe('ClaimCaseWizardPage (existing case notify defaults)', () => {
+  beforeEach(() => {
+    Object.assign(globalThis, {
+      IS_REACT_ACT_ENVIRONMENT: true,
+      __CLAIM_WIZARD_REAL_INFO_STEP__: true,
+    })
+    patchClaimCaseMock.mockReset()
+    getStatusMock.mockResolvedValue({ requests: [] })
+  })
+
+  afterEach(() => {
+    ;(globalThis as { __CLAIM_WIZARD_REAL_INFO_STEP__?: boolean }).__CLAIM_WIZARD_REAL_INFO_STEP__ = false
+  })
+
+  it('does not patch commonData on open when case is ready without notifyChannels', async () => {
+    const { listClaimCompanyFormFields } = await import('../api/claimRequestsApi')
+    vi.mocked(listClaimCompanyFormFields).mockResolvedValue([
+      { fieldKey: 'claim_notify_channel_sms', label: 'SMS' },
+    ] as Awaited<ReturnType<typeof listClaimCompanyFormFields>>)
+    vi.mocked(getClaimCase).mockResolvedValue({
+      case: {
+        id: 7,
+        gaId: 1,
+        customerId: 42,
+        createdBy: null,
+        entryType: 'new',
+        sourceCaseId: null,
+        sourceRequestId: null,
+        customerClaimRequestId: null,
+        status: 'ready',
+        editable: true,
+        commonData: {
+          insured: { name: '홍길동', ssn: '9001011', phone: '010', address: '', job: '' },
+          contractorMode: 'same',
+          contractor: { name: '', ssn: '', phone: '' },
+          beneficiaryMode: 'insured',
+          beneficiary: { name: '', ssn: '', phone: '' },
+          claimData: { claimType: 'disease' },
+          paymentData: { accountType: 'auto_debit' },
+        },
+        attachments: [],
+        createdAt: '',
+        updatedAt: '',
+        appSubmittedAt: null,
+        requests: [
+          {
+            id: 10,
+            insuranceCompanyId: 1,
+            companyName: 'KB손보',
+            companyType: 'non_life',
+            status: 'ready',
+            faxStatus: 'none',
+            downloadCount: 0,
+            generated: true,
+            companyOverrides: {},
+          },
+        ],
+      },
+    })
+    vi.mocked(listClaimCompaniesAvailability).mockResolvedValue({
+      companies: [
+        { id: 1, companyName: 'KB손보', companyType: 'non_life', faxNumber: '', logo: null, ready: true, reason: '' },
+      ],
+    })
+
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/insurance-claim/cases/7']}>
+          <Routes>
+            <Route path="/insurance-claim/cases/:caseId" element={<ClaimCaseWizardPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+    expect(patchClaimCaseMock).not.toHaveBeenCalled()
     act(() => root.unmount())
   })
 })

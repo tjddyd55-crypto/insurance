@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FormButton, FormInput, FormTextarea } from '../../../../components/form'
 import type { ClaimCaseCommonData, ClaimCasePerson } from '../../api/claimCasesApi'
 import ClaimRequestPersonCustomerSearch from '../../components/ClaimRequestPersonCustomerSearch'
@@ -12,6 +12,10 @@ import {
   getIdentitySectionSpec,
   getNotifyChannelSectionSpec,
   isMinorInsuredFromSsn,
+  readNotifyChannelsFromClaimData,
+  serializeNotifyChannels,
+  shouldApplyDefaultNotifyChannels,
+  type NotifyChannelDefaultContext,
   type SelectedCompanyFieldSummary,
   validateClaimInfoStepMinimal,
 } from '../../utils/claimCaseHelpers'
@@ -37,6 +41,7 @@ export type ClaimCaseInfoStepProps = {
   caseId?: number
   caseRequests?: ClaimCaseRequestSummary[]
   onCaseUpdated?: (next: ClaimCaseRecord) => void
+  notifyDefaultContext?: NotifyChannelDefaultContext
   variant?: 'wizard' | 'embedded'
 }
 
@@ -157,29 +162,6 @@ function readIdentityType(claimData: ClaimCaseCommonData['claimData']): ClaimIde
   return ''
 }
 
-function readNotifyChannels(claimData: ClaimCaseCommonData['claimData']): ClaimNotifyChannelKey[] {
-  const raw = readClaimDataString(claimData, 'notifyChannels', 'notify_channels')
-  if (!raw) return []
-  try {
-    const parsed = JSON.parse(raw) as unknown
-    if (Array.isArray(parsed)) {
-      return parsed
-        .map((item) => String(item).trim())
-        .filter((item): item is ClaimNotifyChannelKey =>
-          (['sms', 'phone', 'mail', 'email', 'fax'] as const).includes(item as ClaimNotifyChannelKey),
-        )
-    }
-  } catch {
-    /* comma-separated fallback */
-  }
-  return raw
-    .split(/[,;]+/)
-    .map((item) => item.trim())
-    .filter((item): item is ClaimNotifyChannelKey =>
-      (['sms', 'phone', 'mail', 'email', 'fax'] as const).includes(item as ClaimNotifyChannelKey),
-    )
-}
-
 function readInputMode(
   claimData: ClaimCaseCommonData['claimData'],
   key: 'accidentPlaceInputMode' | 'descriptionInputMode',
@@ -251,6 +233,7 @@ export default function ClaimCaseInfoStep({
   templateFields,
   templateFieldKeys,
   selectedCompanyFieldSummaries,
+  templateLoading,
   insuredCustomerId,
   onPickCustomerForRole,
   onChange,
@@ -260,6 +243,7 @@ export default function ClaimCaseInfoStep({
   caseId,
   caseRequests = [],
   onCaseUpdated,
+  notifyDefaultContext,
   variant = 'wizard',
 }: ClaimCaseInfoStepProps) {
   const isEmbedded = variant === 'embedded'
@@ -284,6 +268,12 @@ export default function ClaimCaseInfoStep({
     return [{ companyId: 0, companyName: '', fieldKeys: keys }]
   }, [selectedCompanyFieldSummaries, templateFieldKeys])
 
+  const resolvedNotifyDefaultContext = useMemo((): NotifyChannelDefaultContext | undefined => {
+    if (notifyDefaultContext) return notifyDefaultContext
+    if (caseRequests.length === 0) return undefined
+    return { requests: caseRequests }
+  }, [notifyDefaultContext, caseRequests])
+
   const identitySpec = useMemo(
     () => getIdentitySectionSpec(effectiveFieldSummaries),
     [effectiveFieldSummaries],
@@ -298,7 +288,7 @@ export default function ClaimCaseInfoStep({
   )
 
   const identityType = readIdentityType(commonData.claimData)
-  const selectedNotifyChannels = readNotifyChannels(commonData.claimData)
+  const selectedNotifyChannels = readNotifyChannelsFromClaimData(commonData.claimData)
 
   const patchCommon = useCallback(
     (patch: Partial<ClaimCaseCommonData>) => onChange({ ...commonData, ...patch }),
@@ -310,6 +300,28 @@ export default function ClaimCaseInfoStep({
       patchCommon({ claimData: { ...commonData.claimData, ...patch } }),
     [commonData.claimData, patchCommon],
   )
+
+  useEffect(() => {
+    if (disabled || templateLoading) return
+    if (
+      !shouldApplyDefaultNotifyChannels(
+        commonData,
+        effectiveFieldSummaries,
+        resolvedNotifyDefaultContext,
+      )
+    ) {
+      return
+    }
+    const serialized = serializeNotifyChannels(['sms'])
+    patchClaimData({ notifyChannels: serialized, notify_channels: serialized })
+  }, [
+    disabled,
+    templateLoading,
+    effectiveFieldSummaries,
+    resolvedNotifyDefaultContext,
+    commonData,
+    patchClaimData,
+  ])
 
   const patchGuardian2 = useCallback(
     (patch: Partial<ClaimCasePerson>) => {
@@ -340,11 +352,11 @@ export default function ClaimCaseInfoStep({
   }
 
   const toggleNotifyChannel = (channel: ClaimNotifyChannelKey) => {
-    const current = readNotifyChannels(commonData.claimData)
+    const current = readNotifyChannelsFromClaimData(commonData.claimData)
     const next = current.includes(channel)
       ? current.filter((c) => c !== channel)
       : [...current, channel]
-    const serialized = JSON.stringify(next)
+    const serialized = serializeNotifyChannels(next)
     patchClaimData({ notifyChannels: serialized, notify_channels: serialized })
   }
 
