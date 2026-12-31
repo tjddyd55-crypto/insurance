@@ -1,11 +1,24 @@
 .consultation-leads-page__hint {
-  color: #6b7280;
+  color: var(--text-secondary);
   margin: 0 0 16px;
+}
+
+.consultation-leads-page__alert {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.consultation-leads-page__alert--error {
+  color: var(--hint-text, var(--text-primary));
+  background: var(--hint-bg);
+  border: 1px solid var(--hint-border);
 }
 
 .consultation-leads-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) 1fr;
+  grid-template-columns: minmax(260px, 380px) 1fr;
   gap: 20px;
   align-items: start;
 }
@@ -14,6 +27,54 @@
   .consultation-leads-layout {
     grid-template-columns: 1fr;
   }
+}
+
+.consultation-leads-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.consultation-leads-filters__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.consultation-leads-filters__btn--active {
+  border-color: color-mix(in srgb, var(--btn-primary-bg, #2563eb) 45%, var(--border-default));
+  color: var(--text-primary);
+  background: var(--bg-soft);
+}
+
+.consultation-leads-filters__count {
+  display: inline-flex;
+  min-width: 1.25rem;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--bg-base);
+  color: var(--text-secondary);
+}
+
+.consultation-leads-list__loading,
+.consultation-leads-list__empty {
+  color: var(--text-secondary);
+  margin: 0 0 8px;
+  font-size: 0.9rem;
 }
 
 .consultation-leads-list__items {
@@ -28,67 +89,120 @@
 .consultation-leads-card {
   width: 100%;
   text-align: left;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border-default);
   border-radius: 12px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--bg-surface);
+  color: var(--text-primary);
   cursor: pointer;
+  display: block;
+  height: auto;
+  font-weight: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  box-shadow: none;
+  appearance: none;
 }
 
 .consultation-leads-card--active {
-  border-color: var(--pap-primary, #2563eb);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pap-primary, #2563eb) 35%, transparent);
+  border-color: var(--input-focus-border, var(--btn-primary-bg, #2563eb));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--btn-primary-bg, #2563eb) 35%, transparent);
 }
 
 .consultation-leads-card--new {
-  border-left: 4px solid #2563eb;
+  border-left: 4px solid var(--btn-primary-bg, #2563eb);
 }
 
 .consultation-leads-card__top {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 8px;
   font-size: 0.78rem;
-  color: #6b7280;
+  color: var(--text-secondary);
   margin-bottom: 6px;
 }
 
 .consultation-leads-card__status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.4;
 }
 
 .consultation-leads-card__status--new {
-  color: #2563eb;
+  color: var(--bg-surface, #fff);
+  background: var(--btn-primary-bg, #2563eb);
+}
+
+.consultation-leads-card__status--checked {
+  color: var(--text-secondary);
+  background: var(--bg-soft);
+  border: 1px solid var(--border-default);
 }
 
 .consultation-leads-card__phone {
   margin: 4px 0;
   font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .consultation-leads-card__message {
   margin: 0;
   font-size: 0.85rem;
-  color: #4b5563;
+  color: var(--text-secondary);
 }
 
 .consultation-leads-card__channel {
   display: inline-block;
   margin-top: 8px;
   font-size: 0.75rem;
-  color: #6b7280;
+  color: var(--text-secondary);
 }
 
 .consultation-leads-detail {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border-default);
   border-radius: 12px;
   padding: 16px 18px;
-  background: #fff;
+  background: var(--bg-surface);
   min-height: 240px;
 }
 
 .consultation-leads-detail__empty {
-  color: #6b7280;
+  color: var(--text-secondary);
+}
+
+.consultation-leads-detail__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.consultation-leads-detail__title-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.consultation-leads-detail__title-badge--new {
+  color: var(--bg-surface, #fff);
+  background: var(--btn-primary-bg, #2563eb);
+}
+
+.consultation-leads-detail__title-badge--checked {
+  color: var(--text-secondary);
+  background: var(--bg-soft);
+  border: 1px solid var(--border-default);
 }
 
 .consultation-leads-detail__facts {
@@ -97,7 +211,7 @@
 
 .consultation-leads-detail__facts dt {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: var(--text-secondary);
   margin-bottom: 2px;
 }
 
@@ -109,8 +223,54 @@
   white-space: pre-wrap;
 }
 
+.consultation-leads-detail__status {
+  display: inline-flex;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.consultation-leads-detail__status--new {
+  color: var(--bg-surface, #fff);
+  background: var(--btn-primary-bg, #2563eb);
+}
+
+.consultation-leads-detail__status--checked {
+  color: var(--text-secondary);
+  background: var(--bg-soft);
+  border: 1px solid var(--border-default);
+}
+
 .consultation-leads-detail__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.consultation-leads-detail__actions .pap-btn {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.consultation-leads-page .pap-btn--danger {
+  color: var(--bg-surface, #fff);
+  background: color-mix(in srgb, #dc2626 92%, #000);
+  border: 1px solid color-mix(in srgb, #dc2626 80%, #000);
+}
+
+.consultation-leads-page .pap-btn--danger:disabled {
+  opacity: 0.55;
+}
+
+@media (max-width: 420px) {
+  .consultation-leads-detail__actions .pap-btn {
+    flex: 1 1 calc(50% - 8px);
+    justify-content: center;
+    text-align: center;
+  }
 }
