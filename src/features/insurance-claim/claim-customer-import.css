@@ -1,0 +1,46 @@
+.customer-ui-modal-panel.claim-import-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: min(760px, calc(100vh - 48px));
+  max-height: min(760px, calc(100dvh - 48px));
+  min-height: 0;
+  overflow: hidden;
+}
+
+.claim-import-panel .claim-app-import-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.claim-import-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+
+.claim-import-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.claim-import-panel .claim-app-import-modal__list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 2px 2px;
+}
+
+.claim-import-panel .claim-app-import-modal__item {
+  flex: none;
+  align-items: center;
+}
+
+.claim-import-panel .claim-app-import-modal__item > div {
+  flex: 1 1 155px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
