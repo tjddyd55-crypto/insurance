@@ -1,3 +1,4 @@
+import { loadOwnedCustomerAppFile } from './claimAttachedSource.js'
 import { editableCaseSql } from './claimEditPolicy.js'
 import { resolveEffectiveRequestData } from './claimCaseService.js'
 import { generateClaimRequestDocuments } from './claimRequestDocumentGeneration.js'
@@ -63,17 +64,16 @@ export async function generateCaseRequests(input) {
       caseAttachments: caseRow.attachments ?? [],
       readCaseAttachment: async (item) => {
         if (item.source === 'customer_app') {
-          const { rows } = await pool.query(
-            `SELECT storage_key, file_name, request_id FROM customer_claim_request_files WHERE id = $1 AND customer_id = $2 LIMIT 1`,
-            [item.customerFileId, customerId],
+          const row = await loadOwnedCustomerAppFile(
+            pool, gaId, userId, customerId, Number(item.customerFileId),
+            item.customerClaimRequestId ?? caseRow.customerClaimRequestId,
           )
-          const row = rows[0]
           if (!row) return null
           return readInsuranceClaimDownloadBuffer({
             storageKey: row.storage_key,
             source: 'customer_app_attachment',
             agentId: userId,
-            customerId,
+            customerId: Number(row.customer_id),
             requestId: row.request_id,
             fileName: row.file_name,
           })
