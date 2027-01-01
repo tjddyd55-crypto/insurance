@@ -110,18 +110,20 @@ async function assertCustomerAppRequestForUser(pool, gaId, userId, customerId, a
   return rows[0] ?? null
 }
 
-async function loadOwnedCustomerAppFile(pool, gaId, userId, customerId, fileId) {
+async function loadOwnedCustomerAppFile(pool, gaId, userId, customerId, fileId, linkedRequestId = null) {
   const { rows } = await pool.query(
     `
     SELECT f.id, f.storage_key, f.file_name, f.content_type, f.file_size, f.request_id, f.customer_id
     FROM customer_claim_request_files f
     INNER JOIN customers c ON c.id = f.customer_id
-    WHERE f.id = $1 AND f.customer_id = $2 AND c.ga_id = $3
+    WHERE f.id = $1 AND (f.customer_id = $2 OR (f.request_id = $5 AND EXISTS (
+      SELECT 1 FROM customer_claim_requests origin WHERE origin.id = f.request_id AND origin.customer_id = f.customer_id
+    ))) AND c.ga_id = $3
       AND c.deleted_at IS NULL
       AND COALESCE(c.owner_user_id, c.user_id) = $4
     LIMIT 1
     `,
-    [fileId, customerId, gaId, userId],
+    [fileId, customerId, gaId, userId, linkedRequestId],
   )
   return rows[0] ?? null
 }
@@ -226,7 +228,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         if (existing) {
           const scope = parseCaseScope(req)
           let full = await getCaseById(pool, gaId, existing.id, scope)
-          if (!full || full.customerId !== customerId) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+          if (!full || full.customerClaimRequestId !== customerClaimRequestId || (Number(full.customerId) !== customerId && !(await assertCustomerRowAccessibleByVisibility(pool, safeQuery, req, full.customerId)))) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
           // Legacy cases have no intake marker. A previously edited case may have intentionally removed its files.
           const createdAt = new Date(full.createdAt).getTime()
           if (full.status === 'draft' && full.editable && full.attachments.length === 0 &&
@@ -265,7 +267,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           const existing = await findActiveCaseByCustomerClaimRequestId(pool, gaId, customerClaimRequestId)
           if (existing) {
             const full = await getCaseById(pool, gaId, existing.id, parseCaseScope(req))
-            if (!full || full.customerId !== customerId) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+            if (!full || full.customerClaimRequestId !== customerClaimRequestId || (Number(full.customerId) !== customerId && !(await assertCustomerRowAccessibleByVisibility(pool, safeQuery, req, full.customerId)))) return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
             return res.status(200).json({ case: full, existing: true })
           }
         }
@@ -289,6 +291,43 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
     }
   })
 
+  apiRouter.patch('/insurance-claim/cases/:id/insured', ...claimRequestMw, async (req, res) => {
+    try {
+      const caseId = parsePositiveInt(req.params.id)
+      const target = parsePositiveInt(req.body?.insuredCustomerId)
+      const expected = parsePositiveInt(req.body?.expectedCustomerId)
+      const ga = req.insuranceClaimGaId
+      const actor = resolveClaimActorUserId(req)
+      if (!caseId || !target || !expected || expected === target || !actor)
+        return res.status(400).json({ message: '교체할 고객을 확인해 주세요.' })
+      const current = await getCaseScoped(pool, req, caseId)
+      if (!current || String(current.createdBy) !== String(actor))
+        return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
+      if (!current.editable || current.status !== 'draft' || current.requests.length ||
+          current.entryType !== 'customer_app' || !current.customerClaimRequestId || Number(current.customerId) !== expected)
+        return res.status(409).json({ message: '보험사 저장 전 고객앱 접수 건에서만 교체할 수 있습니다. 다시 열어 주세요.' })
+      await assertCustomerAccessible(req, pool, target)
+      await assertCustomerAccessible(req, pool, expected)
+      const customer = await loadCustomerRow(pool, ga, target)
+      const common = req.body?.commonData
+      const digits = value => String(value ?? '').replace(/\D/g, '')
+      if (!customer || common?.contractorMode !== 'different' || !common?.contractor?.name?.trim() ||
+          !customer.name || customer.name.trim() !== common.insured?.name?.trim() ||
+          digits(customer.ssn) !== digits(common.insured.ssn))
+        return res.status(400).json({ message: '피보험자와 계약자를 다시 확인해 주세요.' })
+      const patch = {
+        transfer: { target, expected, actor },
+        commonData: { ...common, insured: { ...common.insured, customerId: target },
+          contractor: { ...common.contractor, customerId: expected } },
+      }
+      const updated = await updateCaseDraft(pool, ga, caseId, patch, parseCaseScope(req), current)
+      res.json({ case: updated })
+    } catch (error) {
+      if (error?.code === 'CLAIM_CASE_LOCKED') return res.status(409).json({ message: error.message })
+      handleDbError(error, req, res)
+    }
+  })
+
   apiRouter.patch('/insurance-claim/cases/:id', ...claimRequestMw, async (req, res) => {
     try {
       const caseId = parsePositiveInt(req.params.id)
@@ -300,7 +339,10 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       if (req.body?.attachments !== undefined) {
         const check = validateCaseAttachmentsPatch(current.attachments, req.body.attachments)
         if (!check.ok) return res.status(400).json({ message: check.message })
-        patch.attachments = req.body.attachments
+        patch.attachments = req.body.attachments.map(item => {
+          const original = current.attachments.find(a => String(a.id) === String(item.id))
+          return { ...original, rotation: item.rotation ?? original.rotation }
+        })
       }
       const updated = await updateCaseDraft(pool, req.insuranceClaimGaId, caseId, patch, parseCaseScope(req), current)
       res.json({ case: await enrichCaseRequestsWithPdfStale(pool, updated) })
@@ -705,6 +747,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           userId,
           current.customerId,
           Number(item.customerFileId),
+          current.customerClaimRequestId,
         )
         if (!row) return res.status(404).json({ message: '고객앱 파일을 찾을 수 없습니다.' })
         contentType = String(row.content_type ?? contentType)
@@ -714,7 +757,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           contentType,
           source: 'customer_app_attachment',
           agentId: userId,
-          customerId: current.customerId,
+          customerId: Number(row.customer_id),
           requestId: row.request_id,
         })
       } else {
