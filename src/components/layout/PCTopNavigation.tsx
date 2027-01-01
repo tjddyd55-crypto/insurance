@@ -226,6 +226,7 @@ export default function PCTopNavigation({
       onMouseLeave={() => setHoveredGroupLabel(null)}
     >
       <div className="pc-top-navigation__bar">
+        <span className="pc-top-navigation__wordmark">ONE <strong>FC</strong></span>
         <div className="pc-top-navigation__groups" role="menubar" aria-label="PC 업무 대분류 메뉴">
           {groups.map((group) => {
             const isActive = activeGroup?.label === group.label
