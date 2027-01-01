@@ -1,3 +1,4 @@
+import { loadOwnedCustomerAppFile } from './claimAttachedSource.js'
 import {registerFax} from '../fax/routes.js'
 import multer from 'multer'
 import { createHash, randomUUID } from 'node:crypto'
@@ -106,24 +107,6 @@ async function assertCustomerAppRequestForUser(pool, gaId, userId, customerId, a
     LIMIT 1
     `,
     [appRequestId, customerId, gaId, userId],
-  )
-  return rows[0] ?? null
-}
-
-async function loadOwnedCustomerAppFile(pool, gaId, userId, customerId, fileId, linkedRequestId = null) {
-  const { rows } = await pool.query(
-    `
-    SELECT f.id, f.storage_key, f.file_name, f.content_type, f.file_size, f.request_id, f.customer_id
-    FROM customer_claim_request_files f
-    INNER JOIN customers c ON c.id = f.customer_id
-    WHERE f.id = $1 AND (f.customer_id = $2 OR (f.request_id = $5 AND EXISTS (
-      SELECT 1 FROM customer_claim_requests origin WHERE origin.id = f.request_id AND origin.customer_id = f.customer_id
-    ))) AND c.ga_id = $3
-      AND c.deleted_at IS NULL
-      AND COALESCE(c.owner_user_id, c.user_id) = $4
-    LIMIT 1
-    `,
-    [fileId, customerId, gaId, userId, linkedRequestId],
   )
   return rows[0] ?? null
 }
@@ -304,8 +287,8 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       if (!current || String(current.createdBy) !== String(actor))
         return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
       if (!current.editable || current.status !== 'draft' || current.requests.length ||
-          current.entryType !== 'customer_app' || !current.customerClaimRequestId || Number(current.customerId) !== expected)
-        return res.status(409).json({ message: '보험사 저장 전 고객앱 접수 건에서만 교체할 수 있습니다. 다시 열어 주세요.' })
+          !['new', 'customer_app'].includes(current.entryType) || Number(current.customerId) !== expected)
+        return res.status(409).json({ message: '보험사 저장 전 청구 건에서만 교체할 수 있습니다. 다시 열어 주세요.' })
       await assertCustomerAccessible(req, pool, target)
       await assertCustomerAccessible(req, pool, expected)
       const customer = await loadCustomerRow(pool, ga, target)
@@ -747,7 +730,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           userId,
           current.customerId,
           Number(item.customerFileId),
-          current.customerClaimRequestId,
+          item.customerClaimRequestId ?? current.customerClaimRequestId,
         )
         if (!row) return res.status(404).json({ message: '고객앱 파일을 찾을 수 없습니다.' })
         contentType = String(row.content_type ?? contentType)
