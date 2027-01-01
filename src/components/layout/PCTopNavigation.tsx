@@ -438,6 +438,7 @@ export default function PCTopNavigation({
       aria-label="PC 상단 주요 메뉴"
       onMouseLeave={() => setHoveredGroupLabel(null)}
     >
+      <span className="pc-top-navigation__wordmark">ONE <strong>FC</strong></span>
       <div className="pc-top-navigation__bar" ref={barRef}>
         <div
           ref={groupsRef}
