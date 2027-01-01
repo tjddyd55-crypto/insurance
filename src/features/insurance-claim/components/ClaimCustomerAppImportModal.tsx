@@ -7,6 +7,8 @@ import {
 } from '../api/claimCasesApi'
 import { formatKstDateDisplay } from '../../../utils/displayDateTime'
 
+import '../claim-customer-import.css'
+
 type Props = {
   open: boolean
   token: string
@@ -49,13 +51,16 @@ export default function ClaimCustomerAppImportModal({
   }, [open, token, customerId])
 
   return (
-    <BaseDialog open={open} onClose={onClose} ariaLabel="고객 청구 불러오기" closeOnBackdrop={false}>
+    <BaseDialog open={open} onClose={onClose} ariaLabel="고객 청구 불러오기" panelClassName="claim-import-panel" closeOnBackdrop={false}>
       <div className="claim-app-import-modal">
-        <h2 className="claim-app-import-modal__title">고객 청구 불러오기</h2>
+        <div className="claim-import-heading">
+          <h2 className="claim-app-import-modal__title">고객 청구 불러오기</h2>
+          <FormButton htmlType="button" variant="secondary" disabled={busy} onClick={onClose}>닫기</FormButton>
+        </div>
         {loading ? <p>불러오는 중…</p> : null}
         {error ? <p className="claim-case-step__error">{error}</p> : null}
         {!loading && rows.length === 0 ? <p>고객앱 접수 내역이 없습니다.</p> : null}
-        <ul className="claim-app-import-modal__list">
+        <ul className="claim-app-import-modal__list" aria-label="고객 청구 목록">
           {rows.map((row) => (
             <li key={row.id} className="claim-app-import-modal__item">
               <div>
