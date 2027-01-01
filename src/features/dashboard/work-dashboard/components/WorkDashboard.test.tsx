@@ -55,9 +55,10 @@ describe('WorkDashboard', () => {
   it('renders hero and section titles for USER', () => {
     const html = render(baseSummary())
     expect(html).toContain('오늘의 보험 업무')
-    expect(html).toContain('안녕하세요, 테스트FC님')
+    expect(html).not.toContain('안녕하세요, 테스트FC님')
+    expect(html).toContain('오늘의 일정')
     expect(html).toContain('오늘 할 일')
-    expect(html).toContain('고객 현황')
+    expect(html).not.toContain('고객 현황')
     expect(html).not.toContain('디자인 시안')
   })
 
