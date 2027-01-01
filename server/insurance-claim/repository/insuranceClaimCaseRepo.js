@@ -214,6 +214,7 @@ export async function updateCaseDraft(pool, gaId, caseId, patch, scope, expected
   const start = p + 3
   const { rows } = await pool.query(
     `UPDATE insurance_claim_cases k SET
+       ${patch.transfer ? `customer_id = $${start + 4},` : ''}
        common_data = CAST($${start} AS jsonb),
        attachments = CAST($${start + 1} AS jsonb),
        updated_at = NOW()
@@ -221,8 +222,22 @@ export async function updateCaseDraft(pool, gaId, caseId, patch, scope, expected
        AND (${editableCaseSql}) AND (${scope.clause})
        AND k.common_data = CAST($${start + 2} AS jsonb)
        AND k.attachments = CAST($${start + 3} AS jsonb)
+       ${patch.transfer ? `AND k.customer_id = $${start + 5} AND k.status = 'draft'
+         AND k.entry_type IN ('new', 'customer_app') AND k.created_by = $${start + 6}
+         AND EXISTS (SELECT 1 FROM customers target
+           JOIN customers previous ON previous.id = k.customer_id
+           WHERE target.id = $${start + 4} AND target.ga_id = k.ga_id AND previous.ga_id = k.ga_id
+             AND target.deleted_at IS NULL AND previous.deleted_at IS NULL
+             AND COALESCE(target.owner_user_id, target.user_id) = k.created_by
+             AND COALESCE(previous.owner_user_id, previous.user_id) = k.created_by)
+         AND (k.customer_claim_request_id IS NULL OR EXISTS (
+           SELECT 1 FROM customer_claim_requests origin JOIN customers sender ON sender.id = origin.customer_id
+           WHERE origin.id = k.customer_claim_request_id AND sender.ga_id = k.ga_id AND sender.deleted_at IS NULL
+           AND COALESCE(sender.owner_user_id, sender.user_id) = k.created_by))
+         ${UNASSIGNED_COMPANY_DRAFT_NOT_EXISTS}` : ''}
      RETURNING *`,
-    [...scope.params, caseId, gaId, json(commonData, {}), json(attachments, []), json(current.commonData, {}), json(current.attachments, [])],
+    [...scope.params, caseId, gaId, json(commonData, {}), json(attachments, []), json(current.commonData, {}), json(current.attachments, []),
+      ...(patch.transfer ? [patch.transfer.target, patch.transfer.expected, patch.transfer.actor] : [])],
   )
   if (!rows.length) {
     const error = new Error('청구 상태가 변경되어 저장하지 못했습니다.')
