@@ -410,6 +410,25 @@ export function defaultGuardianFromCommon(_common: ClaimCaseCommonData): ClaimCa
   return { name: '', ssn: '', phone: '', relationToInsured: '' }
 }
 
+/** 저장본에 guardianMode가 없을 때, 구분된 법정대리인 입력은 custom으로 간주한다. */
+export function resolveEffectiveGuardianMode(
+  common: Pick<
+    ClaimCaseCommonData,
+    'guardianMode' | 'guardian' | 'insured' | 'contractor' | 'contractorMode'
+  >,
+): 'contractor' | 'custom' {
+  const raw = String(common.guardianMode ?? '').trim()
+  if (raw === 'custom' || raw === 'contractor') return raw
+  if (!isMinorInsuredFromPerson(common.insured ?? {})) return 'contractor'
+  const guardianName = String(common.guardian?.name ?? '').trim()
+  if (!guardianName) return 'contractor'
+  if (isSamePersonIdentity(common.guardian, common.insured)) return 'contractor'
+  const contractorPerson =
+    common.contractorMode === 'same' ? common.insured : common.contractor
+  if (isSamePersonIdentity(common.guardian, contractorPerson)) return 'contractor'
+  return 'custom'
+}
+
 export type SelectedCompanyFieldSummary = {
   companyId: number
   companyName: string
@@ -845,7 +864,10 @@ export function serializeCommonDataForSave(
       : common
   const serialized = JSON.parse(JSON.stringify(normalized)) as ClaimCaseCommonData
   const minor = isMinorInsuredFromPerson(common.insured ?? {})
-  const guardianMode = common.guardianMode ?? 'contractor'
+  const guardianMode = resolveEffectiveGuardianMode(common)
+  if (!String(common.guardianMode ?? '').trim() && guardianMode === 'custom') {
+    serialized.guardianMode = 'custom'
+  }
 
   if (!minor) {
     if (!String(common.guardian?.name ?? '').trim()) {

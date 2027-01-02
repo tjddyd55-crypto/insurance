@@ -13,6 +13,7 @@ import {
 } from '../../api/claimCasesApi'
 import { claimSignerPadKey } from '../../utils/claimSignaturePadKey'
 import { isMinorInsuredFromPerson } from '../../utils/claimCaseHelpers'
+import { buildClaimCaseSignatureOrderedPersons } from '../../utils/claimCaseSignatureOrder'
 
 type ConsentTarget = { id: number; company: string; revision: string; state: string }
 
@@ -194,78 +195,7 @@ export default forwardRef<
       ),
     )
 
-  const roles = [
-    { role: 'insured', label: '피보험자', name: commonData.insured.name },
-    ...(commonData.contractorMode === 'different'
-      ? [
-          {
-            role: 'contractor',
-            label: unifiedContractorGuardian ? '계약자·법정대리인' : '계약자',
-            name: commonData.contractor.name,
-          },
-        ]
-      : []),
-    ...(commonData.beneficiaryMode === 'custom'
-      ? [{ role: 'beneficiary', label: '수익자', name: commonData.beneficiary.name }]
-      : []),
-    ...(commonData.guardianMode === 'custom' && commonData.guardian?.name?.trim()
-      ? [{ role: 'guardian', label: '법정대리인', name: commonData.guardian.name }]
-      : []),
-  ]
-  const groups = new Map<string, Person>()
-  for (const row of rows) {
-    if (!row.documentsReady || !row.documentRevision) continue
-    for (const signer of row.requiredSigners) {
-      if (signer.unifiedWithRole === 'contractor' && signer.role === 'guardian') continue
-      if (!signer.personKey || !signer.personName || signer.missingSigner) continue
-      if (
-        ['insured', 'contractor', 'beneficiary'].includes(signer.role) &&
-        !roles.some((item) => item.role === signer.role)
-      ) {
-        continue
-      }
-      const person = groups.get(signer.personKey) ?? {
-        key: signer.personKey,
-        role: signer.role,
-        label: signer.label,
-        name: signer.personName,
-        targets: [],
-      }
-      const company =
-        caseRecord.requests?.find((request) => request.id === row.requestId)?.companyName ?? '보험회사'
-      person.targets.push({
-        id: row.requestId,
-        company,
-        revision: row.documentRevision,
-        state: signer.state,
-      })
-      groups.set(person.key, person)
-    }
-  }
-  const ordered = [
-    ...roles.flatMap((role) => {
-      const roleKey = role.role as 'insured' | 'contractor' | 'beneficiary'
-      const person = commonData[roleKey]
-      const savedPerson = caseRecord.commonData[roleKey]
-      const samePerson =
-        person.name === savedPerson.name &&
-        person.ssn === savedPerson.ssn &&
-        person.phone === savedPerson.phone
-      const matches = samePerson ? [...groups.values()].filter((item) => item.role === role.role) : []
-      return matches.length
-        ? matches
-        : [
-            {
-              ...role,
-              key: JSON.stringify([role.role, person.name, person.ssn, person.phone]),
-              targets: [],
-            },
-          ]
-    }),
-    ...[...groups.values()].filter(
-      (person) => !['insured', 'contractor', 'beneficiary'].includes(person.role),
-    ),
-  ]
+  const ordered = buildClaimCaseSignatureOrderedPersons(commonData, caseRecord, rows)
 
   const pendingPeople = ordered.filter((person) => pending[signaturePadKey(person)])
   const updatePending = (key: string, value: boolean) =>

@@ -590,6 +590,7 @@ export default function ClaimCaseWizardPage() {
         address: person.address,
         job: person.job,
       }
+      next.guardianConfirmedAsContractor = false
     } else if (role === 'contractor') {
       next.contractor = person
       next.contractorMode = 'different'

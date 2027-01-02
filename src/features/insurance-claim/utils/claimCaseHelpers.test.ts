@@ -225,6 +225,24 @@ describe('serializeCommonDataForSave guardian', () => {
     expect(saved.guardianConfirmedAsContractor).toBe(true)
   })
 
+  it('infers custom mode for legacy saved distinct guardian without guardianMode', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      guardian: { name: '삼촌', ssn: '790101-1234567', phone: '010', relationToInsured: '삼촌' },
+    })
+    expect(saved.guardianMode).toBe('custom')
+    expect(saved.guardian?.name).toBe('삼촌')
+  })
+
+  it('does not infer custom when guardian matches contractor', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      guardian: { name: '계약부모', ssn: '800101-1234567', phone: '010' },
+    })
+    expect(saved.guardianMode).not.toBe('custom')
+    expect(saved.guardian).toBeNull()
+  })
+
   it('keeps custom guardian when guardianMode is custom', () => {
     const saved = serializeCommonDataForSave({
       ...minorCommon(),

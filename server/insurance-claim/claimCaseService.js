@@ -20,6 +20,23 @@ function text(value) {
   return value == null ? '' : String(value).trim()
 }
 
+/**
+ * @param {Pick<ClaimCaseCommonData, 'guardianMode'|'guardian'|'insured'|'contractor'|'contractorMode'>} common
+ * @returns {'contractor'|'custom'}
+ */
+export function resolveEffectiveGuardianMode(common) {
+  const raw = text(common?.guardianMode)
+  if (raw === 'custom' || raw === 'contractor') return raw
+  if (!isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)) return 'contractor'
+  const guardianName = text(common?.guardian?.name)
+  if (!guardianName) return 'contractor'
+  if (isSamePersonIdentity(common.guardian, common.insured)) return 'contractor'
+  const contractorPerson =
+    (common?.contractorMode ?? 'same') === 'same' ? common?.insured : common?.contractor
+  if (isSamePersonIdentity(common.guardian, contractorPerson)) return 'contractor'
+  return 'custom'
+}
+
 /** @param {unknown} raw */
 export function normalizePaymentAccountType(raw) {
   const value = text(raw) || 'auto_debit'
@@ -207,7 +224,7 @@ export function resolveEffectiveRequestData(caseCommon, companyOverrides = {}) {
       { ...common.paymentData, ...overrides?.paymentData }.accountType,
     ),
   }
-  const guardianMode = common.guardianMode ?? 'contractor'
+  const guardianMode = resolveEffectiveGuardianMode(common)
   const guardianConfirmedAsContractor = common.guardianConfirmedAsContractor === true
   let guardianSnapshot = null
   const insuredMinor = isInsuredMinorAtKstToday(common.insured?.ssn, common.insured?.birthDate)
