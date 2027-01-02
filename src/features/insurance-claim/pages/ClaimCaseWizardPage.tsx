@@ -10,6 +10,7 @@ import { getCustomerById } from '../../customers/api/customersApi'
 import { listClaimCompanyFormFields } from '../api/claimRequestsApi'
 import {
   getClaimCase,
+  changeClaimInsured,
   createClaimCase,
   getNewClaimDraft,
   listClaimCompaniesAvailability,
@@ -248,7 +249,7 @@ export default function ClaimCaseWizardPage() {
     try {
       let id = newCaseIdRef.current
       if (id == null) {
-        const { case: created } = await createClaimCase(token, { customerId: newCustomerId, entryType: 'new' })
+        const { case: created } = await createClaimCase(token, { customerId: caseRecord?.customerId ?? newCustomerId, entryType: 'new' })
         id = created.id
         newCaseIdRef.current = id
       }
@@ -353,6 +354,46 @@ export default function ClaimCaseWizardPage() {
         .map((r) => r.insuranceCompanyId),
     )
     setSelectedCompanyIds([...locked])
+  }
+
+  const swapPeople = async (copy: boolean) => {
+    if (!token || !caseRecord?.customerId || !commonData || finalSaving || companiesBusy || signaturePending) return
+    const target = commonData.contractor.customerId
+    const expected = caseRecord.customerId
+    if (!target || target === expected || !commonData.contractor.name.trim() || !commonData.insured.name.trim()) {
+      setSaveError('고객 검색 또는 연계고객에서 다른 계약자를 선택해 주세요.')
+      setSaveState('error')
+      return
+    }
+    const next = { ...commonData, insured: { ...commonData.contractor, customerId: target, relationToInsured: '' },
+      contractor: { ...commonData.insured, customerId: expected, relationToInsured: '' } }
+    if (caseId == null) {
+      setCaseRecord({ ...caseRecord, customerId: target })
+      handleCommonChange(next)
+      return
+    }
+    if (!await confirm({ title: copy ? '교체하여 새 청구로 저장' : '피보험자 교체',
+      message: copy ? '원본을 유지하고 첨부와 입력 정보를 새 초안에 복사합니다. 서명과 PDF는 다시 작성해 주세요.' : '현재 청구를 새 피보험자의 이력으로 옮겨 저장할까요?',
+      confirmLabel: '저장', cancelLabel: '취소' })) return
+    clearPendingTimers()
+    setFinalSaving(true)
+    try {
+      const { case: row } = await changeClaimInsured(token, caseId, copy, expected, target, next)
+      setDirty(false)
+      setSaveError('')
+      setSaveState('saved')
+      if (copy) {
+        allowDepartureRef.current = true
+        navigate(`/insurance-claim/cases/${row.id}`)
+      } else {
+        setCaseRecord(row)
+        setCommonData(row.commonData)
+        lastSavedJsonRef.current = JSON.stringify(row.commonData)
+      }
+    } catch (error) {
+      setSaveState('error')
+      setSaveError(error instanceof Error ? error.message : '피보험자 변경 실패')
+    } finally { setFinalSaving(false) }
   }
 
   const pickCustomerForRole = async (
@@ -539,6 +580,8 @@ export default function ClaimCaseWizardPage() {
                   saveState={saveState}
                   saveError={saveError}
                   overflowFieldKey={null}
+                  onSwap={signaturePending ? undefined : copy => void swapPeople(copy)}
+                  canReplace={!caseId || (caseRecord.status === 'draft' && caseRecord.requests.every(row => row.status === 'draft'))}
                   insuredCustomerId={caseRecord.customerId ?? undefined}
                   onPickCustomerForRole={(role, id) => void pickCustomerForRole(role, id)}
                   onChange={handleCommonChange}

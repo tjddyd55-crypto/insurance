@@ -20,6 +20,8 @@ export type ClaimCaseInfoStepProps = {
   saveState: 'idle' | 'saving' | 'saved' | 'error'
   saveError: string
   overflowFieldKey: string | null
+  onSwap?: (copy: boolean) => void
+  canReplace?: boolean
   insuredCustomerId?: number
   onPickCustomerForRole: (role: 'insured' | 'contractor' | 'beneficiary', customerId: number) => void
   onChange: (next: ClaimCaseCommonData) => void
@@ -40,7 +42,7 @@ const CLAIM_TYPE_OPTIONS = [
 
 const CONTRACTOR_MODE_OPTIONS = [
   { value: 'same', label: '피보험자와 동일' },
-  { value: 'different', label: '다름' },
+  { value: 'different', label: '직접 입력' },
 ] as const
 
 const BENEFICIARY_MODE_OPTIONS = [
@@ -184,6 +186,7 @@ export default function ClaimCaseInfoStep({
   templateFields,
   templateFieldKeys,
   insuredCustomerId,
+  onSwap, canReplace,
   onPickCustomerForRole,
   onChange,
   onSaveNow,
@@ -290,7 +293,13 @@ export default function ClaimCaseInfoStep({
       ) : null}
 
       <section className="insurance-claim-form__section">
-        <h3>피보험자</h3>
+        <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
+          <h3 style={{marginRight:'auto'}}>피보험자</h3>
+          {onSwap && commonData.contractorMode === 'different' ? <>
+            {canReplace ? <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={() => onSwap(false)}>⇅ 계약자와 교체</FormButton> : null}
+            {caseId ? <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={() => onSwap(true)}>교체하여 새 청구로 저장</FormButton> : null}
+          </> : null}
+        </div>
         <div className="insurance-claim-form__grid">
           <label className="insurance-claim-form__field">
             <span className="insurance-claim-form__label">이름</span>

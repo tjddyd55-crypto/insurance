@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FormButton, FormInput } from '../../../components/form'
-import { searchCustomers } from '../../customers/api/customersApi'
+import { getCustomerById, searchCustomers } from '../../customers/api/customersApi'
 import { listCustomerRelations } from '../../customers/api/customerExtraApi'
 import { listCustomerRelationGroups } from '../../customers/api/customerRelationGroupsApi'
 import type { CustomerRecord } from '../../customers/domain/types'
@@ -155,7 +155,13 @@ export default function ClaimRequestPersonCustomerSearch({
         }
       }
 
-      setLinkedHits([...byId.values()])
+      const details = await Promise.all([...byId.values()].map(async row => {
+        const customer = await getCustomerById(token, row.id).catch(() => null)
+        const gender = String(customer?.gender ?? '').toLowerCase()
+        const label = ['male','m','남','남성'].includes(gender) ? '남' : ['female','f','여','여성'].includes(gender) ? '여' : '성별 미등록'
+        return { ...(customer ?? row), name: row.name + ' · ' + label }
+      }))
+      setLinkedHits(details)
       setLinkedLabels(labels)
     } finally {
       setLinkedBusy(false)
