@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FormButton, FormInput } from '../../../components/form'
-import { searchCustomers } from '../../customers/api/customersApi'
+import { getCustomerById, searchCustomers } from '../../customers/api/customersApi'
 import { listCustomerRelations } from '../../customers/api/customerExtraApi'
 import { listCustomerRelationGroups } from '../../customers/api/customerRelationGroupsApi'
 import type { CustomerRecord } from '../../customers/domain/types'
@@ -155,7 +155,11 @@ export default function ClaimRequestPersonCustomerSearch({
         }
       }
 
-      setLinkedHits([...byId.values()])
+      const details = await Promise.all([...byId.values()].map(async row => {
+        const customer = await getCustomerById(token, row.id).catch(() => null)
+        return customer ?? row
+      }))
+      setLinkedHits(details)
       setLinkedLabels(labels)
     } finally {
       setLinkedBusy(false)
@@ -211,6 +215,13 @@ export default function ClaimRequestPersonCustomerSearch({
           <p className="claim-person-search__linked-title">연계고객</p>
           <CustomerRelationSearchResultList
             hits={linkedHits}
+            nameDisplay={row => {
+              const gender = String(row.gender ?? '').toLowerCase()
+              const digit = row.ssn?.replace(/\D/g, '')[6] ?? ''
+              const male = ['male','m','남','남성'].includes(gender)
+              const female = ['female','f','여','여성'].includes(gender)
+              return row.name + ' · ' + (male ? '남' : female ? '여' : /^[13579]$/.test(digit) ? '남' : /^[02468]$/.test(digit) ? '여' : '성별 미등록')
+            }}
             busy={linkedBusy}
             emptyText="등록된 연계고객이 없습니다."
             resolveStatus={(hit) => {

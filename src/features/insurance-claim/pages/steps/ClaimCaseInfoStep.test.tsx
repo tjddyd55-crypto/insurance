@@ -11,6 +11,7 @@ const listCustomerRelationsMock = vi.fn()
 const listCustomerRelationGroupsMock = vi.fn()
 
 vi.mock('../../../customers/api/customersApi', () => ({
+  getCustomerById: async () => ({ id: 5, name: '부모님', gender: 'female', ssn: '900102-2000000', phone: '01011112222' }),
   searchCustomers: (...args: unknown[]) => searchCustomersMock(...args),
 }))
 
@@ -171,7 +172,8 @@ describe('ClaimCaseInfoStep (t955 R1)', () => {
       await Promise.resolve()
     })
     expect(listCustomerRelationsMock).toHaveBeenCalledWith('test-token', 99)
-    expect(container.textContent).toContain('부모님')
+    expect(container.textContent).toContain('부모님 · 여')
+    expect(container.textContent).toMatch(/1990\.\s*01\.\s*02/)
     const selectBtn = container.querySelector(
       'button[aria-label="부모님 선택"]',
     ) as HTMLButtonElement

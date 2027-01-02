@@ -275,7 +275,7 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
     }
   })
 
-  apiRouter.patch('/insurance-claim/cases/:id/insured', ...claimRequestMw, async (req, res) => {
+  const changeInsured = (copy) => async (req, res) => {
     try {
       const caseId = parsePositiveInt(req.params.id)
       const target = parsePositiveInt(req.body?.insuredCustomerId)
@@ -287,9 +287,8 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
       const current = await getCaseScoped(pool, req, caseId)
       if (!current || String(current.createdBy) !== String(actor))
         return res.status(404).json({ message: '청구 건을 찾을 수 없습니다.' })
-      if (!current.editable || current.status !== 'draft' || current.requests.length ||
-          !['new', 'customer_app'].includes(current.entryType) || Number(current.customerId) !== expected)
-        return res.status(409).json({ message: '보험사 저장 전 청구 건에서만 교체할 수 있습니다. 다시 열어 주세요.' })
+      if (!current.editable || Number(current.customerId) !== expected || (!copy && current.status !== 'draft'))
+        return res.status(409).json({ message: '작성 중인 청구만 수정할 수 있습니다. 새 청구로 저장해 주세요.' })
       await assertCustomerAccessible(req, pool, target)
       await assertCustomerAccessible(req, pool, expected)
       const customer = await loadCustomerRow(pool, ga, target)
@@ -304,13 +303,71 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         commonData: { ...common, insured: { ...common.insured, customerId: target },
           contractor: { ...common.contractor, customerId: expected } },
       }
-      const updated = await updateCaseDraft(pool, ga, caseId, patch, parseCaseScope(req), current)
-      res.json({ case: updated })
+      const scope = parseCaseScope(req)
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const lock = await client.query(
+          `SELECT k.id FROM insurance_claim_cases k JOIN customers t ON t.id=$3 AND t.ga_id=k.ga_id
+           JOIN customers p ON p.id=k.customer_id AND p.ga_id=k.ga_id
+           WHERE k.id=$1 AND k.ga_id=$2 AND k.customer_id=$4 AND k.created_by=$5
+           AND COALESCE(t.owner_user_id,t.user_id)=k.created_by AND COALESCE(p.owner_user_id,p.user_id)=k.created_by
+           AND t.deleted_at IS NULL AND p.deleted_at IS NULL AND k.deleted_at IS NULL
+           AND k.common_data=$6::jsonb AND k.attachments=$7::jsonb FOR UPDATE OF k`,
+          [caseId, ga, target, expected, actor, JSON.stringify(current.commonData), JSON.stringify(current.attachments)])
+        const conflict = () => Object.assign(new Error('청구 상태가 변경되었거나 서명이 있습니다. 다시 열어 새 청구로 저장해 주세요.'), { code: 'CLAIM_CASE_LOCKED' })
+        if (!lock.rowCount) throw conflict()
+        let updated
+        if (copy) {
+          const created = await createCase(client, { gaId: ga, customerId: target, createdBy: actor,
+            entryType: 'new', commonData: patch.commonData, attachments: [] })
+          const userId = resolveClaimStorageUserId(req, current)
+          const files = await copyAttachmentsForReclaimCase(current.attachments, {
+            getBuffer: key => getClaimRequestAttachmentObject(key),
+            putBuffer: (key, buf, type) => putClaimRequestAttachmentObject(key, buf, type),
+            buildKey: fileName => buildInsuranceClaimCaseAttachmentKey({ userId, caseId: created.id, fileName }),
+          })
+          if (files.length !== current.attachments.length) throw conflict()
+          await setCaseAttachments(client, ga, created.id, files, scope)
+          const ids = req.body?.companyIds ?? current.requests.map(row => row.insuranceCompanyId)
+          if (!Array.isArray(ids) || ids.some(id => !Number.isSafeInteger(id) || id < 1)) throw conflict()
+          for (const companyId of new Set(ids)) {
+            const { ready } = await assessCompanyClaimReadiness(client, companyId)
+            if (!ready) throw conflict()
+            await createCaseLinkedDraft(client, {
+              gaId: ga, customerId: target, insuranceCompanyId: companyId,
+              caseId: created.id, insuredSnapshot: patch.commonData.insured,
+              claimData: common.claimData ?? {}, paymentData: common.paymentData ?? {},
+              companyOverrides: {}, createdBy: actor,
+            })
+          }
+          updated = await getCaseById(client, ga, created.id, scope)
+        } else {
+          const children = await client.query(
+            `UPDATE insurance_claim_requests SET customer_id=$3, insured_snapshot=$5::jsonb,
+              contractor_snapshot=$6::jsonb, contractor_same_as_insured=false, updated_at=NOW()
+             WHERE case_id=$1 AND ga_id=$2 AND customer_id=$4 AND deleted_at IS NULL
+               AND status='draft' AND COALESCE(signature_data,'{}'::jsonb)='{}'::jsonb
+               AND COALESCE(generated_document_metadata,'{}'::jsonb)='{}'::jsonb
+               AND COALESCE(fax_status,'not_ready')='not_ready' RETURNING id`,
+            [caseId, ga, target, expected, JSON.stringify(patch.commonData.insured), JSON.stringify(patch.commonData.contractor)])
+          if (children.rowCount !== current.requests.length) throw conflict()
+          updated = await updateCaseDraft(client, ga, caseId, patch, scope, current)
+        }
+        if (!updated || Number(updated.customerId) !== target) throw conflict()
+        await client.query('COMMIT')
+        res.json({ case: updated })
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally { client.release() }
     } catch (error) {
       if (error?.code === 'CLAIM_CASE_LOCKED') return res.status(409).json({ message: error.message })
       handleDbError(error, req, res)
     }
-  })
+  }
+  apiRouter.patch('/insurance-claim/cases/:id/insured', ...claimRequestMw, changeInsured(false))
+  apiRouter.post('/insurance-claim/cases/:id/copy-insured', ...claimRequestMw, changeInsured(true))
 
   apiRouter.patch('/insurance-claim/cases/:id', ...claimRequestMw, async (req, res) => {
     try {
