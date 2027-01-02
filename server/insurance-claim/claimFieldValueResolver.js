@@ -4,6 +4,7 @@
  */
 import { placementCheckedValue } from '../pdf-engine/renderer/checkboxStampLogic.js'
 import { seoulYmd } from '../lib/seoulCalendarDate.js'
+import { isInsuredMinorAtKstToday, signatureRoleFromFieldSpec } from './claimSignerRoles.js'
 
 const GROUP_KEY_ALIASES = {
   insured: ['insured_', 'policyholder_', 'customer_', '피보험'],
@@ -2078,6 +2079,10 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
       : insured
   const claimType = resolvedClaimType(input.claimData ?? {})
   const formHasTrafficField = fields.some((f) => String(f?.fieldKey ?? '') === 'claim_type_traffic')
+  const docHasGuardianSig = fields.some((f) =>
+    ['guardian', 'guardian2', 'joint_custody'].includes(signatureRoleFromFieldSpec(f)),
+  )
+  const docHasBeneficiarySig = fields.some((f) => signatureRoleFromFieldSpec(f) === 'beneficiary')
   /** @type {Record<string, string>} */
   const out = {}
 
@@ -2103,6 +2108,22 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     if (guardianResolved !== null) {
       out[key] = guardianResolved
       continue
+    }
+
+    if (documentType === 'claim_form' && key === 'claim_applicant_name') {
+      const guardianName = valueByKey(input.guardianSnapshot ?? {}, 'name')
+      const common = input._caseCommon
+      const insuredSsn = common?.insured?.ssn ?? input.insuredSnapshot?.ssn
+      const insuredBirth = common?.insured?.birthDate ?? input.insuredSnapshot?.birthDate
+      if (
+        !docHasGuardianSig &&
+        !docHasBeneficiarySig &&
+        isInsuredMinorAtKstToday(insuredSsn, insuredBirth, options.now) &&
+        text(guardianName)
+      ) {
+        out[key] = guardianName
+        continue
+      }
     }
 
     if (key === 'claim_type' && fieldType === 'checkbox') {

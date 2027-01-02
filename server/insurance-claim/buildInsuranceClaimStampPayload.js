@@ -8,6 +8,7 @@ import { getClaimRequestAttachmentObject } from './storage/claimRequestAttachmen
 import { buildQaSignaturePngByFieldKey } from './claimFieldPresetVirtualRequest.js'
 import {
   canonicalClaimSignerRole,
+  isInsuredMinorAtKstToday,
   signatureDataKeyForRole,
   signatureRoleFromFieldSpec,
 } from './claimSignerRoles.js'
@@ -100,9 +101,13 @@ function metaForSignerRole(signatureData, role) {
  * @param {import('../pdf-engine/schema/fieldSpec.js').FieldSpec[]} fields
  * @param {object} signatureData
  * @param {'insured'|'contractor'|null} [consentTarget]
- * @param {{ claimRequestId?: number|string, storageUserId?: string|number }} [scope]
+ * @param {{ claimRequestId?: number|string, storageUserId?: string|number, documentType?: 'claim_form' | 'consent_form', caseCommon?: object, companyOverrides?: object }} [scope]
  */
 export async function loadInsuranceClaimSignaturePngs(fields, signatureData, consentTarget = null, scope = {}) {
+  const docHasGuardianSig = fields.some((f) =>
+    ['guardian', 'guardian2', 'joint_custody'].includes(signatureRoleFromFieldSpec(f)),
+  )
+  const docHasBeneficiarySig = fields.some((f) => signatureRoleFromFieldSpec(f) === 'beneficiary')
   /** @type {Record<string, Buffer>} */
   const signaturePngByFieldKey = {}
   const insured = signatureData?.insuredSignature ?? null
@@ -125,6 +130,30 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     let meta = scope?.caseCommon
       ? signatureData?.[signatureDataKeyForRole(canonicalRole)] ?? null
       : metaForSignerRole(signatureData, canonicalRole)
+
+    if (scope?.documentType === 'claim_form' && role === 'insured' && scope?.caseCommon) {
+      const common = scope.caseCommon
+      const minor = isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)
+      if (minor && !docHasGuardianSig && !docHasBeneficiarySig && signatureData?.guardianSignature) {
+        meta = signatureData.guardianSignature
+      } else if (!docHasBeneficiarySig) {
+        const beneficiaryMode =
+          scope.companyOverrides?.beneficiary?.mode ?? common?.beneficiaryMode ?? 'insured'
+        const hasManualBeneficiaryNameField = fields.some((f) => {
+          if (f.fieldType === 'signature') return false
+          const fk = String(f.fieldKey ?? '')
+          if (fk !== 'claim_applicant_name' && fk !== 'claim_beneficiary_name') return false
+          if (!/수익자\s*성명/.test(String(f.label ?? ''))) return false
+          return (f.dataMapping ?? {}).dataSourceType === 'manual'
+        })
+        if (beneficiaryMode !== 'insured' && hasManualBeneficiaryNameField) {
+          const benefRole = canonicalClaimSignerRole(common, scope.companyOverrides, 'beneficiary')
+          meta =
+            signatureData?.[signatureDataKeyForRole(benefRole)] ?? signatureData?.insuredSignature ?? null
+        }
+      }
+    }
+
     if (!meta && !scope?.caseCommon) {
       const label = String(field.label ?? '')
       const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
@@ -140,6 +169,8 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
         meta = insured
       } else if (!isGuardianSig) {
         meta = isContractorSignatureField(field) ? contractor : insured
+      } else if (isGuardianSig) {
+        meta = null
       }
     }
     const inlineBase64 = String(meta?.inlinePngBase64 ?? '').trim()
@@ -197,6 +228,7 @@ export async function buildInsuranceClaimStampPayload(fields, request, documentT
     {
       claimRequestId: request.id,
       storageUserId: request._claimStorageUserId,
+      documentType,
       caseCommon: request._caseCommon,
       companyOverrides: request.companyOverrides,
     },

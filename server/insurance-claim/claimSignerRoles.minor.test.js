@@ -6,8 +6,12 @@ import {
   resolveEffectiveRequestData,
 } from './claimCaseService.js'
 import { buildSignatureStatusForRequest } from './claimSignatureState.js'
-import { loadInsuranceClaimSignaturePngs } from './buildInsuranceClaimStampPayload.js'
+import {
+  buildInsuranceClaimStampPayload,
+  loadInsuranceClaimSignaturePngs,
+} from './buildInsuranceClaimStampPayload.js'
 import { resolveInsuranceClaimFieldValues } from './claimFieldValueResolver.js'
+import { loadClaimFieldPresetById, normalizePresetFields } from './claimFieldPresetService.js'
 import {
   insuredSignatureProxyUsesGuardian,
   isContractorConfirmedAsGuardian,
@@ -331,4 +335,158 @@ test('isSamePersonIdentity — 미성년 자기 자신 guardian 방지', () => {
   const insured = { name: '아이', ssn: '150101-3234567' }
   assert.equal(isSamePersonIdentity(insured, insured), true)
   assert.equal(isSamePersonIdentity({ name: '아이' }, { name: '아이', ssn: '' }), true)
+})
+
+const ERROR3_KST_NOW = new Date('2026-12-08T00:00:00+09:00')
+const CHILD_A = { name: '박자녀', ssn: '150101-3234567', birthDate: '20150101' }
+const MOTHER_B = {
+  name: '김어머니',
+  ssn: '800101-2234567',
+  phone: '010-1111-2222',
+  relationToInsured: '모',
+}
+const ADULT_KIM = { name: '김성인', ssn: '880101-1234567', birthDate: '19880101' }
+
+function error3MinorCommon(overrides = {}) {
+  return {
+    insured: { ...CHILD_A },
+    contractorMode: 'different',
+    contractor: { ...MOTHER_B },
+    beneficiaryMode: 'contractor',
+    beneficiary: {},
+    guardian: null,
+    guardian2: null,
+    guardianMode: 'contractor',
+    guardianConfirmedAsContractor: true,
+    claimant: null,
+    claimData: {},
+    paymentData: {},
+    ...overrides,
+  }
+}
+
+function error3SignaturePayload(prefix) {
+  return {
+    insuredSignature: {
+      inlinePngBase64: Buffer.from(`${prefix}-insured`).toString('base64'),
+    },
+    guardianSignature: {
+      inlinePngBase64: Buffer.from(`${prefix}-guardian`).toString('base64'),
+    },
+    contractorSignature: {
+      inlinePngBase64: Buffer.from(`${prefix}-contractor`).toString('base64'),
+    },
+    beneficiarySignature: {
+      inlinePngBase64: Buffer.from(`${prefix}-beneficiary`).toString('base64'),
+    },
+  }
+}
+
+async function loadPresetFieldSubset(presetId, keys) {
+  const preset = await loadClaimFieldPresetById(presetId)
+  const set = new Set(keys)
+  return normalizePresetFields(preset.fields).filter((f) => set.has(String(f.fieldKey ?? '')))
+}
+
+test('Error③ 흥국생명 claim_form — 단일 서명란 미성년/성인', async () => {
+  const fields = await loadPresetFieldSubset('heungkuk-life.claim_form.v1', [
+    'signature_insured',
+    'claim_applicant_name',
+    'insured_name',
+  ])
+
+  const minorCommon = error3MinorCommon()
+  const minorEffective = resolveEffectiveRequestData(minorCommon, {})
+  const minorRequest = {
+    ...minorEffective,
+    claimData: {},
+    _caseCommon: minorCommon,
+    signatureData: error3SignaturePayload('heungkuk-minor'),
+  }
+  const minorPayload = await buildInsuranceClaimStampPayload(fields, minorRequest, 'claim_form')
+  assert.equal(minorPayload.values.claim_applicant_name, '김어머니')
+  assert.equal(minorPayload.values.insured_name, '박자녀')
+  assert.equal(minorPayload.signaturePngByFieldKey.signature_insured.toString(), 'heungkuk-minor-guardian')
+
+  const adultCommon = {
+    insured: { ...ADULT_KIM },
+    contractorMode: 'different',
+    contractor: { ...MOTHER_B },
+    beneficiaryMode: 'insured',
+    beneficiary: {},
+    guardian: null,
+    guardianMode: 'contractor',
+    guardianConfirmedAsContractor: true,
+    claimant: null,
+    claimData: {},
+    paymentData: {},
+  }
+  const adultEffective = resolveEffectiveRequestData(adultCommon, {})
+  const adultRequest = {
+    ...adultEffective,
+    claimData: {},
+    _caseCommon: adultCommon,
+    signatureData: error3SignaturePayload('heungkuk-adult'),
+  }
+  const adultPayload = await buildInsuranceClaimStampPayload(fields, adultRequest, 'claim_form')
+  assert.equal(adultPayload.values.claim_applicant_name, '김성인')
+  assert.equal(adultPayload.signaturePngByFieldKey.signature_insured.toString(), 'heungkuk-adult-insured')
+})
+
+test('Error③ 삼성화재 claim_form — 3행 수익자·법정대리인', async () => {
+  const fields = await loadPresetFieldSubset('samsung-fire.claim_form.v1', [
+    'insured_name',
+    'claim_guardian_name',
+    'claim_applicant_name',
+    'signature_insured',
+    'signature_beneficiary',
+  ])
+  const resolveOpts = { documentType: 'claim_form', now: ERROR3_KST_NOW }
+
+  const minorCommon = error3MinorCommon()
+  const minorEffective = resolveEffectiveRequestData(minorCommon, {})
+  const minorValues = resolveInsuranceClaimFieldValues(
+    fields,
+    { ...minorEffective, claimData: {} },
+    resolveOpts,
+  )
+  assert.equal(minorValues.insured_name, '박자녀')
+  assert.equal(minorValues.claim_guardian_name, '김어머니')
+  assert.equal(minorValues.claim_applicant_name, '김어머니')
+
+  const minorRequest = {
+    ...minorEffective,
+    claimData: {},
+    _caseCommon: minorCommon,
+    signatureData: error3SignaturePayload('samsung-minor'),
+  }
+  const minorSig = await buildInsuranceClaimStampPayload(
+    fields.filter((f) => f.fieldType === 'signature'),
+    minorRequest,
+    'claim_form',
+  )
+  assert.equal(minorSig.signaturePngByFieldKey.signature_beneficiary.toString(), 'samsung-minor-contractor')
+
+  const adultCommon = {
+    insured: { ...ADULT_KIM },
+    contractorMode: 'different',
+    contractor: { ...MOTHER_B },
+    beneficiaryMode: 'insured',
+    beneficiary: {},
+    guardian: null,
+    guardianMode: 'contractor',
+    guardianConfirmedAsContractor: true,
+    claimant: null,
+    claimData: {},
+    paymentData: {},
+  }
+  const adultEffective = resolveEffectiveRequestData(adultCommon, {})
+  const adultValues = resolveInsuranceClaimFieldValues(
+    fields,
+    { ...adultEffective, claimData: {} },
+    resolveOpts,
+  )
+  assert.equal(adultValues.insured_name, '김성인')
+  assert.equal(adultValues.claim_guardian_name, '')
+  assert.equal(adultValues.claim_applicant_name, '김성인')
 })
