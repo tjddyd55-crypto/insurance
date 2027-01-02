@@ -528,6 +528,11 @@ export default function ClaimCaseWizardPage() {
       handleCommonChange(next)
       return
     }
+    if (copy && pendingAttachmentFiles.length) {
+      setSaveState('error')
+      setSaveError('추가한 첨부파일을 먼저 저장한 후 새 청구로 복사해 주세요.')
+      return
+    }
     if (!await confirm({ title: copy ? '교체하여 새 청구로 저장' : '피보험자 교체',
       message: copy ? '원본을 유지하고 첨부와 입력 정보를 새 초안에 복사합니다. 서명과 PDF는 다시 작성해 주세요.' : '현재 청구를 새 피보험자의 이력으로 옮겨 저장할까요?',
       confirmLabel: '저장', cancelLabel: '취소' })) return
