@@ -334,18 +334,22 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           for (const companyId of new Set(ids)) {
             const { ready } = await assessCompanyClaimReadiness(client, companyId)
             if (!ready) throw conflict()
+            const original = current.requests.find(row => Number(row.insuranceCompanyId) === companyId)
+            const companyOverrides = { ...(original?.companyOverrides ?? {}) }
+            delete companyOverrides.contractor
             await createCaseLinkedDraft(client, {
               gaId: ga, customerId: target, insuranceCompanyId: companyId,
               caseId: created.id, insuredSnapshot: patch.commonData.insured,
               claimData: common.claimData ?? {}, paymentData: common.paymentData ?? {},
-              companyOverrides: {}, createdBy: actor,
+              companyOverrides, createdBy: actor,
             })
           }
           updated = await getCaseById(client, ga, created.id, scope)
         } else {
           const children = await client.query(
             `UPDATE insurance_claim_requests SET customer_id=$3, insured_snapshot=$5::jsonb,
-              contractor_snapshot=$6::jsonb, contractor_same_as_insured=false, updated_at=NOW()
+              contractor_snapshot=$6::jsonb, contractor_same_as_insured=false,
+              company_overrides=COALESCE(company_overrides,'{}'::jsonb) - 'contractor', updated_at=NOW()
              WHERE case_id=$1 AND ga_id=$2 AND customer_id=$4 AND deleted_at IS NULL
                AND status='draft' AND COALESCE(signature_data,'{}'::jsonb)='{}'::jsonb
                AND COALESCE(generated_document_metadata,'{}'::jsonb)='{}'::jsonb
