@@ -48,6 +48,46 @@ function text(value) {
   return value == null ? '' : String(value).trim()
 }
 
+function digitsOnlySsn(value) {
+  return text(value).replace(/\D/g, '')
+}
+
+/**
+ * 동일 인물 여부 — 미성년 피보험자가 자신의 법정대리인으로 취급되는 것을 방지한다.
+ *
+ * @param {object|null|undefined} a
+ * @param {object|null|undefined} b
+ */
+export function isSamePersonIdentity(a, b) {
+  if (!a || !b) return false
+  const nameA = text(a.name)
+  const nameB = text(b.name)
+  if (!nameA || !nameB) return false
+  const ssnA = digitsOnlySsn(a.ssn)
+  const ssnB = digitsOnlySsn(b.ssn)
+  if (ssnA && ssnB) return nameA === nameB && ssnA === ssnB
+  return nameA === nameB
+}
+
+/**
+ * @param {object} common
+ * @param {object} [overrides]
+ * @param {object} [effective]
+ */
+export function isContractorConfirmedAsGuardian(common, overrides, effective) {
+  if (!isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)) {
+    return false
+  }
+  const contractorMode = overrides?.contractorMode ?? common?.contractorMode ?? 'same'
+  if (contractorMode !== 'different') return false
+  const guardianMode = common?.guardianMode ?? 'contractor'
+  if (guardianMode === 'custom') return false
+  if (common?.guardianConfirmedAsContractor !== true) return false
+  const guardianName = text(effective?.guardianSnapshot?.name)
+  if (!guardianName) return false
+  return !isSamePersonIdentity(effective?.guardianSnapshot, common?.insured)
+}
+
 /**
  * @param {string} ssn
  * @param {string} [birthDate]
@@ -164,10 +204,7 @@ export function signatureRolesInForm(claimFields, consentFields) {
 }
 
 function isMinorInsuredCase(common) {
-  return (
-    isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate) ||
-    Boolean(text(common?.guardian?.name))
-  )
+  return isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)
 }
 
 /**
@@ -185,14 +222,33 @@ export function insuredSignatureProxyUsesGuardian(common, rolesInForm) {
  * @param {ClaimSignerRole} signerRole
  * @param {Set<ClaimSignerRole>} [rolesInForm]
  */
-export function personRecordForSignerVerification(common, signerRole, rolesInForm = new Set()) {
+export function personRecordForSignerVerification(
+  common,
+  signerRole,
+  rolesInForm = new Set(),
+  overrides = {},
+  effective = null,
+) {
+  const guardianRecord = () => {
+    if (text(effective?.guardianSnapshot?.name)) {
+      return effective.guardianSnapshot
+    }
+    if (isContractorConfirmedAsGuardian(common, overrides, effective)) {
+      return common?.contractor ?? null
+    }
+    if (common?.guardian && !isSamePersonIdentity(common.guardian, common.insured)) {
+      return common.guardian
+    }
+    return null
+  }
+
   if (signerRole === 'insured' && insuredSignatureProxyUsesGuardian(common, rolesInForm)) {
-    return common?.guardian ?? null
+    return guardianRecord()
   }
   if (signerRole === 'insured') return common?.insured
   if (signerRole === 'contractor') return common?.contractor
   if (signerRole === 'beneficiary') return common?.beneficiary
-  if (signerRole === 'guardian') return common?.guardian
+  if (signerRole === 'guardian') return guardianRecord()
   if (signerRole === 'guardian2') return common?.guardian2
   if (signerRole === 'joint_custody') return common?.guardian2
   if (signerRole === 'delegate') return common?.claimant
@@ -200,7 +256,8 @@ export function personRecordForSignerVerification(common, signerRole, rolesInFor
 }
 
 function buildInsuredSignerEntry(common, overrides, effectiveData, rolesInForm) {
-  const guardianName = text(common?.guardian?.name)
+  const guardianName = text(effectiveData?.guardianSnapshot?.name)
+  const unified = isContractorConfirmedAsGuardian(common, overrides, effectiveData)
   if (insuredSignatureProxyUsesGuardian(common, rolesInForm)) {
     return {
       role: /** @type {const} */ ('insured'),
@@ -208,6 +265,7 @@ function buildInsuredSignerEntry(common, overrides, effectiveData, rolesInForm) 
       personName: guardianName,
       signedBy: /** @type {const} */ ('guardian'),
       missingSigner: !guardianName,
+      ...(unified ? { unifiedWithRole: /** @type {const} */ ('contractor') } : {}),
     }
   }
   return {
@@ -225,7 +283,15 @@ function personNameFromCommon(common, role, overrides, effective) {
   if (role === 'beneficiary') {
     return text(effective?.beneficiarySnapshot?.name ?? common?.beneficiary?.name)
   }
-  if (role === 'guardian') return text(common?.guardian?.name)
+  if (role === 'guardian') {
+    const fromEffective = text(effective?.guardianSnapshot?.name)
+    if (fromEffective) return fromEffective
+    if (!isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)) {
+      const legacy = text(common?.guardian?.name)
+      if (legacy && !isSamePersonIdentity(common.guardian, common.insured)) return legacy
+    }
+    return ''
+  }
   if (role === 'guardian2') return text(common?.guardian2?.name)
   if (role === 'joint_custody') return text(common?.guardian2?.name)
   if (role === 'delegate') return text(common?.claimant?.name)
@@ -260,9 +326,7 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
   /** @type {Array<{ role: ClaimSignerRole, label: string, personName: string }>} */
   const out = []
 
-  const minor =
-    isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate) ||
-    Boolean(common?.guardian?.name)
+  const minor = isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)
 
   const roleOrder = /** @type {ClaimSignerRole[]} */ ([
     'insured',
@@ -288,16 +352,36 @@ export function requiredSignersForRequest(common, overrides, effectiveData, clai
       continue
     }
 
+    const personName = personNameFromCommon(common, role, overrides, effectiveData)
+    const unifiedContractorGuardian = isContractorConfirmedAsGuardian(common, overrides, effectiveData)
     out.push({
       role,
       label: ROLE_LABELS[role] ?? role,
-      personName: personNameFromCommon(common, role, overrides, effectiveData),
-      missingSigner: !legacy && !personNameFromCommon(common, role, overrides, effectiveData),
+      personName,
+      missingSigner: !legacy && !personName,
+      ...(role === 'guardian' && unifiedContractorGuardian
+        ? { unifiedWithRole: /** @type {const} */ ('contractor') }
+        : {}),
     })
   }
 
   if (rolesInForm.has('insured') && !out.some((s) => s.role === 'insured')) {
     out.unshift(buildInsuredSignerEntry(common, overrides, effectiveData, rolesInForm))
+  }
+
+  const contractorAsGuardian = isContractorConfirmedAsGuardian(common, overrides, effectiveData)
+  if (contractorAsGuardian) {
+    const needsContractorSigner =
+      rolesInForm.has('guardian') || insuredSignatureProxyUsesGuardian(common, rolesInForm)
+    if (needsContractorSigner && !out.some((s) => s.role === 'contractor')) {
+      const contractorName = personNameFromCommon(common, 'contractor', overrides, effectiveData)
+      out.push({
+        role: /** @type {const} */ ('contractor'),
+        label: ROLE_LABELS.contractor,
+        personName: contractorName,
+        missingSigner: !legacy && !contractorName,
+      })
+    }
   }
 
   return out

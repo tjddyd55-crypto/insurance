@@ -326,6 +326,96 @@ describe('ClaimCaseSignatureStep person-based signing', () => {
     act(() => root.unmount())
   })
 
+  it('omits separate guardian pad when unifiedWithRole is contractor and passes unified consent on save', async () => {
+    const record = minimalCase()
+    record.commonData = {
+      ...record.commonData,
+      contractorMode: 'different',
+      contractor: { name: '어머니', ssn: '800101-1234567', phone: '010', address: '', job: '' },
+      guardianMode: 'contractor',
+      guardianConfirmedAsContractor: true,
+    }
+    getStatusMock.mockResolvedValue({
+      requests: [
+        {
+          requestId: 100,
+          documentRevision: 'v1',
+          documentsReady: true,
+          requiredSigners: [
+            {
+              role: 'contractor',
+              label: '계약자',
+              personName: '어머니',
+              personKey: 'contractor1',
+              state: 'missing',
+              method: null,
+            },
+            {
+              role: 'guardian',
+              label: '법정대리인',
+              personName: '어머니',
+              personKey: 'contractor1',
+              state: 'missing',
+              method: null,
+              unifiedWithRole: 'contractor',
+            },
+          ],
+        },
+      ],
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const signature = createRef<ClaimCaseSignatureHandle>()
+    await act(async () =>
+      root.render(
+        <ClaimCaseSignatureStep ref={signature} token="tok" caseId={1} caseRecord={record} commonData={record.commonData} />,
+      ),
+    )
+    expect(container.textContent).toContain('계약자·법정대리인')
+    expect(container.querySelectorAll('[data-testid="signature-pad"]').length).toBe(2)
+    const contractorArticle = [...container.querySelectorAll('.claim-person-signature')].find((el) =>
+      el.textContent?.includes('계약자·법정대리인'),
+    )!
+    await act(async () =>
+      contractorArticle.querySelector<HTMLElement>('[data-testid="signature-pad"]')!.click(),
+    )
+    postSignatureMock.mockClear()
+    getStatusMock.mockResolvedValue({
+      requests: [
+        {
+          requestId: 100,
+          documentRevision: 'v1',
+          documentsReady: true,
+          requiredSigners: [
+            {
+              role: 'contractor',
+              label: '계약자',
+              personName: '어머니',
+              personKey: 'contractor1',
+              state: 'missing',
+              method: null,
+            },
+            {
+              role: 'guardian',
+              label: '법정대리인',
+              personName: '어머니',
+              personKey: 'contractor1',
+              state: 'missing',
+              method: null,
+              unifiedWithRole: 'contractor',
+            },
+          ],
+        },
+      ],
+    })
+    await act(async () => signature.current!.save(1))
+    expect(postSignatureMock).toHaveBeenCalled()
+    const opts = postSignatureMock.mock.calls[0]?.[5] as { unifiedGuardianConsent?: boolean } | undefined
+    expect(opts?.unifiedGuardianConsent).toBe(true)
+    act(() => root.unmount())
+  })
+
   it('keeps signature pad active before case is saved', async () => {
     const container = document.createElement('div')
     document.body.appendChild(container)

@@ -33,6 +33,14 @@ export function resolveClaimFieldUserLabel(fieldKey, label) {
     contractor_name: '계약자 이름',
     signatory_name: '서명자 이름',
     guardian_name: '법정대리인 이름',
+    guardian_1_name: '법정대리인(1) 이름',
+    guardian_2_name: '법정대리인(2) 이름',
+    guardian_ssn: '법정대리인 주민등록번호',
+    guardian_phone: '법정대리인 연락처',
+    guardian_relation: '피보험자와의 관계',
+    signature_guardian: '법정대리인 서명',
+    signature_guardian_2: '법정대리인(2) 서명',
+    signature_joint_custody: '공동친권자 서명',
     insured_address: '피보험자 주소',
     claim_notify_mail_address: '우편 수령 주소',
     claim_accident_place: '사고장소',
@@ -63,6 +71,7 @@ export function resolveClaimFieldUserLabel(fieldKey, label) {
   }
   if (lower.endsWith('_phone') || lower.includes('_phone_')) {
     if (lower.startsWith('insured_')) return '피보험자 연락처'
+    if (lower.startsWith('guardian')) return '법정대리인 연락처'
     if (lower.startsWith('contractor_')) return '계약자 연락처'
     if (lower.startsWith('claim_notify_')) return '알림 받을 연락처'
     if (lower.startsWith('claim_auto_')) return '자동차보험 담당자 연락처'

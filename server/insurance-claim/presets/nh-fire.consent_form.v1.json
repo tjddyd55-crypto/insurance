@@ -675,6 +675,52 @@
       ]
     },
     {
+      "fieldKey": "consent_p4_guardian_1_name",
+      "label": "법정대리인 성명",
+      "fieldType": "text",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 468,
+          "y": 144.48,
+          "width": 95,
+          "height": 25.6,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
+      "fieldKey": "consent_p4_signature_guardian_1",
+      "label": "법정대리인 서명",
+      "fieldType": "signature",
+      "required": false,
+      "orderIndex": 0,
+      "inputRole": "customer",
+      "dataMapping": {
+        "dataSourceType": "manual"
+      },
+      "placements": [
+        {
+          "page": 3,
+          "x": 375,
+          "y": 118,
+          "width": 180,
+          "height": 21.6,
+          "fontSize": 9,
+          "align": "left",
+          "checkboxStyle": "check"
+        }
+      ]
+    },
+    {
       "fieldKey": "consent_p4_written_date",
       "label": "consent_p4_written_date",
       "fieldType": "text",

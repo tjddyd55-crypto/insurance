@@ -149,6 +149,9 @@ export default function InsuranceClaimDocumentEditorPage() {
         <PdfCoordinateEditor
           editorVariant="compact"
           enableClaimTextOutput
+          claimLegalRepPresetsEnabled={
+            documentType === 'claim_form' || documentType === 'consent_form'
+          }
           pdfBuffer={pdfBuffer}
           pageCount={pageCount}
           fields={fields}

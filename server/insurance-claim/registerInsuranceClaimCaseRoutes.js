@@ -300,8 +300,14 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
         return res.status(400).json({ message: '피보험자와 계약자를 다시 확인해 주세요.' })
       const patch = {
         transfer: { target, expected, actor },
-        commonData: { ...common, insured: { ...common.insured, customerId: target },
-          contractor: { ...common.contractor, customerId: expected } },
+        commonData: {
+          ...common,
+          insured: { ...common.insured, customerId: target },
+          contractor: { ...common.contractor, customerId: expected },
+          guardianMode: 'contractor',
+          guardianConfirmedAsContractor: false,
+          guardian: null,
+        },
       }
       const scope = parseCaseScope(req)
       const client = await pool.connect()

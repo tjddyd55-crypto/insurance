@@ -11,7 +11,8 @@ import {
   getGuardian2SectionSpec,
   getIdentitySectionSpec,
   getNotifyChannelSectionSpec,
-  isMinorInsuredFromSsn,
+  isMinorInsuredFromPerson,
+  isSamePersonIdentity,
   readNotifyChannelsFromClaimData,
   serializeNotifyChannels,
   shouldApplyDefaultNotifyChannels,
@@ -35,7 +36,10 @@ export type ClaimCaseInfoStepProps = {
   onSwap?: (copy: boolean) => void
   canReplace?: boolean
   insuredCustomerId?: number
-  onPickCustomerForRole: (role: 'insured' | 'contractor' | 'beneficiary', customerId: number) => void
+  onPickCustomerForRole: (
+    role: 'insured' | 'contractor' | 'beneficiary' | 'guardian',
+    customerId: number,
+  ) => void
   onChange: (next: ClaimCaseCommonData) => void
   onSaveNow: () => void
   onNext: () => void
@@ -259,8 +263,24 @@ export default function ClaimCaseInfoStep({
   const placeInputMode = readInputMode(commonData.claimData, 'accidentPlaceInputMode')
   const descriptionInputMode = readInputMode(commonData.claimData, 'descriptionInputMode')
 
-  const showGuardian = isMinorInsuredFromSsn(commonData.insured.ssn)
-  const guardian = commonData.guardian ?? defaultGuardianFromCommon(commonData)
+  const showGuardian = isMinorInsuredFromPerson(commonData.insured)
+  const guardianMode = commonData.guardianMode ?? 'contractor'
+  const customGuardian = commonData.guardian ?? defaultGuardianFromCommon(commonData)
+
+  const resetGuardianConfirmationPatch = {
+    guardianConfirmedAsContractor: false as const,
+  }
+
+  const contractorDistinctFromInsured =
+    commonData.contractorMode === 'different' &&
+    Boolean(commonData.contractor.name.trim()) &&
+    !isSamePersonIdentity(commonData.contractor, commonData.insured)
+
+  const showContractorAsGuardianConfirm = showGuardian && contractorDistinctFromInsured
+  const showGuardianGuidance =
+    showGuardian &&
+    !showContractorAsGuardianConfirm &&
+    guardianMode !== 'custom'
 
   const effectiveFieldSummaries = useMemo((): SelectedCompanyFieldSummary[] => {
     if (selectedCompanyFieldSummaries && selectedCompanyFieldSummaries.length > 0) {
@@ -517,7 +537,13 @@ export default function ClaimCaseInfoStep({
           value={commonData.contractorMode}
           options={CONTRACTOR_MODE_OPTIONS}
           disabled={disabled}
-          onChange={(mode) => patchCommon({ contractorMode: mode })}
+          onChange={(mode) =>
+            patchCommon({
+              contractorMode: mode,
+              ...resetGuardianConfirmationPatch,
+              ...(mode === 'same' ? { guardianMode: 'contractor', guardian: null } : {}),
+            })
+          }
         />
         {commonData.contractorMode === 'different' ? (
           <>
@@ -534,7 +560,10 @@ export default function ClaimCaseInfoStep({
                   value={commonData.contractor.name}
                   disabled={disabled}
                   onChange={(e) =>
-                    patchCommon({ contractor: { ...commonData.contractor, customerId: undefined, name: e.target.value } })
+                    patchCommon({
+                      contractor: { ...commonData.contractor, customerId: undefined, name: e.target.value },
+                      ...resetGuardianConfirmationPatch,
+                    })
                   }
                 />
               </label>
@@ -545,7 +574,10 @@ export default function ClaimCaseInfoStep({
                   value={commonData.contractor.ssn}
                   disabled={disabled}
                   onChange={(e) =>
-                    patchCommon({ contractor: { ...commonData.contractor, customerId: undefined, ssn: e.target.value } })
+                    patchCommon({
+                      contractor: { ...commonData.contractor, customerId: undefined, ssn: e.target.value },
+                      ...resetGuardianConfirmationPatch,
+                    })
                   }
                 />
               </label>
@@ -556,7 +588,10 @@ export default function ClaimCaseInfoStep({
                   value={commonData.contractor.phone}
                   disabled={disabled}
                   onChange={(e) =>
-                    patchCommon({ contractor: { ...commonData.contractor, phone: e.target.value } })
+                    patchCommon({
+                      contractor: { ...commonData.contractor, phone: e.target.value },
+                      ...resetGuardianConfirmationPatch,
+                    })
                   }
                 />
               </label>
@@ -568,12 +603,171 @@ export default function ClaimCaseInfoStep({
                   onChange={(e) =>
                     patchCommon({
                       contractor: { ...commonData.contractor, relationToInsured: e.target.value },
+                      ...resetGuardianConfirmationPatch,
                     })
                   }
                 />
               </label>
             </div>
           </>
+        ) : null}
+
+        {showGuardian ? (
+          <div className="claim-case-info__guardian-block">
+            <h4 className="claim-case-info__guardian-block-title">법정대리인 확인</h4>
+            {showContractorAsGuardianConfirm ? (
+              <button
+                type="button"
+                className={
+                  commonData.guardianConfirmedAsContractor
+                    ? 'claim-case-info__guardian-confirm claim-case-info__guardian-confirm--selected'
+                    : 'claim-case-info__guardian-confirm'
+                }
+                disabled={disabled}
+                onClick={() =>
+                  patchCommon({
+                    guardianMode: 'contractor',
+                    guardian: null,
+                    guardianConfirmedAsContractor: !commonData.guardianConfirmedAsContractor,
+                  })
+                }
+              >
+                계약자({commonData.contractor.name})가 법정대리인임을 확인하며, 계약자·법정대리인 서명을 한
+                번의 서명으로 진행하는 데 동의합니다.
+              </button>
+            ) : null}
+            {showGuardianGuidance ? (
+              <p className="claim-case-step__hint">
+                미성년 피보험자입니다. 계약자를 &apos;직접 입력&apos;으로 변경해 법정대리인(부모 등)을
+                선택하거나, 아래에서 법정대리인을 별도 입력해 주세요.
+              </p>
+            ) : null}
+            <FormButton
+              htmlType="button"
+              size="sm"
+              variant="secondary"
+              className="claim-case-info__guardian-custom-toggle"
+              disabled={disabled}
+              onClick={() => {
+                const nextCustom = guardianMode !== 'custom'
+                patchCommon({
+                  guardianMode: nextCustom ? 'custom' : 'contractor',
+                  guardianConfirmedAsContractor: false,
+                  guardian: nextCustom
+                    ? commonData.guardian ?? { name: '', ssn: '', phone: '', relationToInsured: '' }
+                    : null,
+                })
+              }}
+            >
+              {guardianMode === 'custom'
+                ? '계약자 법정대리인 확인으로 돌아가기'
+                : '법정대리인이 계약자와 다른 경우 별도 입력'}
+            </FormButton>
+            {guardianMode === 'custom' ? (
+              <>
+                <ClaimRequestPersonCustomerSearch
+                  token={token}
+                  insuredCustomerId={insuredCustomerId}
+                  showLinkedLoadButton
+                  onSelect={(id) => onPickCustomerForRole('guardian', id)}
+                />
+                <div className="insurance-claim-form__grid">
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">이름</span>
+                    <FormInput
+                      value={customGuardian.name}
+                      disabled={disabled}
+                      onChange={(e) =>
+                        patchCommon({
+                          guardianMode: 'custom',
+                          guardian: { ...customGuardian, name: e.target.value },
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">주민등록번호</span>
+                    <FormInput
+                      format="residentNumber"
+                      value={customGuardian.ssn}
+                      disabled={disabled}
+                      onChange={(e) =>
+                        patchCommon({
+                          guardianMode: 'custom',
+                          guardian: { ...customGuardian, ssn: e.target.value },
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">연락처</span>
+                    <FormInput
+                      format="phone"
+                      value={customGuardian.phone}
+                      disabled={disabled}
+                      onChange={(e) =>
+                        patchCommon({
+                          guardianMode: 'custom',
+                          guardian: { ...customGuardian, phone: e.target.value },
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">피보험자와의 관계</span>
+                    <FormInput
+                      value={customGuardian.relationToInsured ?? ''}
+                      disabled={disabled}
+                      onChange={(e) =>
+                        patchCommon({
+                          guardianMode: 'custom',
+                          guardian: { ...customGuardian, relationToInsured: e.target.value },
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              </>
+            ) : null}
+            {guardian2Spec.visible ? (
+              <div className="claim-case-info__subsection">
+                <h4 className="claim-case-info__subsection-title">법정대리인 2 (공동친권자/모, 선택)</h4>
+                {guardian2Spec.companyNames.length > 0 ? (
+                  <p className="claim-case-step__hint">
+                    적용 보험사: {guardian2Spec.companyNames.join(', ')}
+                  </p>
+                ) : null}
+                <div className="insurance-claim-form__grid">
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">이름</span>
+                    <FormInput
+                      value={commonData.guardian2?.name ?? ''}
+                      disabled={disabled}
+                      onChange={(e) => patchGuardian2({ name: e.target.value })}
+                    />
+                  </label>
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">주민등록번호</span>
+                    <FormInput
+                      format="residentNumber"
+                      value={commonData.guardian2?.ssn ?? ''}
+                      disabled={disabled}
+                      onChange={(e) => patchGuardian2({ ssn: e.target.value })}
+                    />
+                  </label>
+                  <label className="insurance-claim-form__field">
+                    <span className="insurance-claim-form__label">연락처</span>
+                    <FormInput
+                      format="phone"
+                      value={commonData.guardian2?.phone ?? ''}
+                      disabled={disabled}
+                      onChange={(e) => patchGuardian2({ phone: e.target.value })}
+                    />
+                  </label>
+                </div>
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </section>
 
@@ -644,78 +838,6 @@ export default function ClaimCaseInfoStep({
           </>
         ) : null}
       </section>
-
-      {showGuardian ? (
-        <section className="insurance-claim-form__section">
-          <h3>법정대리인 (미성년 피보험자)</h3>
-          <div className="insurance-claim-form__grid">
-            <label className="insurance-claim-form__field">
-              <span className="insurance-claim-form__label">이름</span>
-              <FormInput
-                value={guardian.name}
-                disabled={disabled}
-                onChange={(e) => patchCommon({ guardian: { ...guardian, name: e.target.value } })}
-              />
-            </label>
-            <label className="insurance-claim-form__field">
-              <span className="insurance-claim-form__label">주민등록번호</span>
-              <FormInput
-                format="residentNumber"
-                value={guardian.ssn}
-                disabled={disabled}
-                onChange={(e) => patchCommon({ guardian: { ...guardian, ssn: e.target.value } })}
-              />
-            </label>
-            <label className="insurance-claim-form__field">
-              <span className="insurance-claim-form__label">연락처</span>
-              <FormInput
-                format="phone"
-                value={guardian.phone}
-                disabled={disabled}
-                onChange={(e) => patchCommon({ guardian: { ...guardian, phone: e.target.value } })}
-              />
-            </label>
-          </div>
-          {guardian2Spec.visible ? (
-            <div className="claim-case-info__subsection">
-              <h4 className="claim-case-info__subsection-title">법정대리인 2 (공동친권자/모, 선택)</h4>
-              {guardian2Spec.companyNames.length > 0 ? (
-                <p className="claim-case-step__hint">
-                  적용 보험사: {guardian2Spec.companyNames.join(', ')}
-                </p>
-              ) : null}
-              <div className="insurance-claim-form__grid">
-                <label className="insurance-claim-form__field">
-                  <span className="insurance-claim-form__label">이름</span>
-                  <FormInput
-                    value={commonData.guardian2?.name ?? ''}
-                    disabled={disabled}
-                    onChange={(e) => patchGuardian2({ name: e.target.value })}
-                  />
-                </label>
-                <label className="insurance-claim-form__field">
-                  <span className="insurance-claim-form__label">주민등록번호</span>
-                  <FormInput
-                    format="residentNumber"
-                    value={commonData.guardian2?.ssn ?? ''}
-                    disabled={disabled}
-                    onChange={(e) => patchGuardian2({ ssn: e.target.value })}
-                  />
-                </label>
-                <label className="insurance-claim-form__field">
-                  <span className="insurance-claim-form__label">연락처</span>
-                  <FormInput
-                    format="phone"
-                    value={commonData.guardian2?.phone ?? ''}
-                    disabled={disabled}
-                    onChange={(e) => patchGuardian2({ phone: e.target.value })}
-                  />
-                </label>
-              </div>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
 
       {identitySpec.visible ? (
         <section className="insurance-claim-form__section">

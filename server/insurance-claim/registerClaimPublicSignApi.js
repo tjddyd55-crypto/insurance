@@ -23,6 +23,7 @@ import {
   signatureDataKeyForRole,
   signatureRolesInForm,
   resolveClaimSignerPerson,
+  isContractorConfirmedAsGuardian,
 } from './claimSignerRoles.js'
 import {
   signClaimSignSessionToken,
@@ -131,7 +132,13 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const first = bound.targets?.[0]
       const person = first
         ? resolveClaimSignerPerson(caseRow.commonData, first.ctx.effective, first.signer.signedBy ?? first.signer.role)
-        : personRecordForSignerVerification(caseRow.commonData, link.signerRole, rolesInForm)
+        : personRecordForSignerVerification(
+          caseRow.commonData,
+          link.signerRole,
+          rolesInForm,
+          bound.targets?.[0]?.request?.companyOverrides ?? {},
+          bound.targets?.[0]?.ctx?.effective ?? null,
+        )
       const companies = []
       const ids = Array.isArray(link.requestIds) ? link.requestIds : []
       for (const requestId of ids) {
@@ -143,12 +150,18 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
         )
         if (rows[0]?.company_name) companies.push(rows[0].company_name)
       }
+      const unifiedGuardianConsent =
+        link.signerRole === 'contractor' &&
+        (first?.ctx?.requiredSigners ?? []).some((item) => item.unifiedWithRole === 'contractor')
       res.json({
         status: link.completedAt ? 'completed' : 'open',
         expiresAt: link.expiresAt,
-        signerRoleLabel: first?.signer.label ?? publicSignerRoleLabelForLink(caseRow.commonData, link.signerRole, rolesInForm),
+        signerRoleLabel: unifiedGuardianConsent
+          ? '계약자·법정대리인'
+          : (first?.signer.label ?? publicSignerRoleLabelForLink(caseRow.commonData, link.signerRole, rolesInForm)),
         maskedSignerName: maskKoreanPersonName(person?.name),
         companies,
+        ...(unifiedGuardianConsent ? { unifiedGuardianConsent: true } : {}),
       })
     } catch (error) {
       handleDbError(error, req, res)
@@ -172,7 +185,13 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const first = bound.targets?.[0]
       const person = first
         ? resolveClaimSignerPerson(caseRow.commonData, first.ctx.effective, first.signer.signedBy ?? first.signer.role)
-        : personRecordForSignerVerification(caseRow.commonData, link.signerRole, rolesInForm)
+        : personRecordForSignerVerification(
+          caseRow.commonData,
+          link.signerRole,
+          rolesInForm,
+          first?.request?.companyOverrides ?? {},
+          first?.ctx?.effective ?? null,
+        )
       const birth6 = String(req.body?.birth6 ?? '').replace(/\D/g, '').slice(0, 6)
       if (!verifyPersonBirth6(person, birth6)) {
         const updated = await incrementVerifyFailures(pool, link.id)
@@ -289,7 +308,13 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
       const bound = await loadRemoteSignatureTargets(pool, token, link, caseRow, jwtSecret)
       if (!bound.valid) return linkGone(res, '서명 대상자 또는 문서가 변경되었습니다. 새 링크를 요청해 주세요.')
       const rolesInForm = bound.targets ? new Set() : await signatureRolesForLink(pool, link)
-      const verifierPerson = personRecordForSignerVerification(caseRow.commonData, role, rolesInForm)
+      const verifierPerson = personRecordForSignerVerification(
+        caseRow.commonData,
+        role,
+        rolesInForm,
+        bound.targets?.[0]?.request?.companyOverrides ?? {},
+        bound.targets?.[0]?.ctx?.effective ?? null,
+      )
       const signedAt = new Date().toISOString()
       const scope = { clause: 'TRUE', params: [] }
 
@@ -304,15 +329,35 @@ export function registerClaimPublicSignApi(apiRouter, deps) {
         if (!scoped.ok) return res.status(400).json({ message: scoped.message })
 
         const ctx = target?.ctx ?? await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
+        const baseMeta = {
+          storageKey,
+          signedAt,
+          method: 'remote',
+          signerName: target?.signer.personName ?? verifierPerson?.name ?? '',
+          contentHash: ctx.contentHash,
+          documentRevision: ctx.documentRevision,
+        }
+        /** @type {Record<string, object>} */
         const signatureData = {
-          [signatureDataKeyForRole(role)]: {
-            storageKey,
-            signedAt,
-            method: 'remote',
-            signerName: target?.signer.personName ?? verifierPerson?.name ?? '',
-            contentHash: ctx.contentHash,
-            documentRevision: ctx.documentRevision,
-          },
+          [signatureDataKeyForRole(role)]: baseMeta,
+        }
+        const unifiedGuardian =
+          role === 'contractor' &&
+          isContractorConfirmedAsGuardian(
+            caseRow.commonData ?? {},
+            request.companyOverrides ?? {},
+            ctx.effective,
+          )
+        if (unifiedGuardian) {
+          const unifiedEntries = ctx.requiredSigners.filter((item) => item.unifiedWithRole === 'contractor')
+          const consentedRoles = unifiedEntries.map((item) => item.role)
+          for (const entry of unifiedEntries) {
+            signatureData[signatureDataKeyForRole(entry.role)] = {
+              ...baseMeta,
+              unifiedConsent: true,
+              consentedRoles,
+            }
+          }
         }
         const updated = await updateRequestSignatureData(
           pool,

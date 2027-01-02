@@ -22,6 +22,8 @@ export type ClaimCaseCommonData = {
   contractor: ClaimCasePerson
   beneficiaryMode: 'insured' | 'contractor' | 'custom'
   beneficiary: ClaimCasePerson
+  guardianMode?: 'contractor' | 'custom'
+  guardianConfirmedAsContractor?: boolean
   guardian?: ClaimCasePerson | null
   guardian2?: ClaimCasePerson | null
   claimant?: ClaimCasePerson | null
@@ -196,6 +198,7 @@ export type ClaimSignatureSignerStatus = {
   method: string | null
   personKey?: string
   missingSigner?: boolean
+  unifiedWithRole?: string
 }
 
 export type ClaimSignatureStatusItem = {
@@ -392,7 +395,13 @@ export async function postClaimCaseInPersonSignature(
   requestId: number,
   role: string,
   file: File | Blob,
-  options?: { signerName?: string; documentRevision?: string; personKey?: string; consentConfirmed?: boolean },
+  options?: {
+    signerName?: string
+    documentRevision?: string
+    personKey?: string
+    consentConfirmed?: boolean
+    unifiedGuardianConsent?: boolean
+  },
 ) {
   const form = new FormData()
   const uploadFile =
@@ -405,6 +414,7 @@ export async function postClaimCaseInPersonSignature(
     form.append('documentRevision', options.documentRevision)
     form.append('personKey', options.personKey)
     if (options.consentConfirmed) form.append('consentConfirmed', 'true')
+    if (options.unifiedGuardianConsent) form.append('unifiedGuardianConsent', 'true')
   }
   const response = await fetch(
     resolveApiUrl(`/api/insurance-claim/cases/${caseId}/requests/${requestId}/signatures`),

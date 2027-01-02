@@ -1735,6 +1735,68 @@
   outline-offset: 1px;
 }
 
+.claim-case-step--info .claim-case-info__guardian-block {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--claim-border, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.claim-case-step--info .claim-case-info__guardian-block-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--claim-label, #374151);
+}
+
+.claim-case-step--info .claim-case-info__guardian-confirm {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--claim-text, #111827);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.claim-case-step--info .claim-case-info__guardian-confirm--selected {
+  border-color: #1e293b;
+  background: #ffffff;
+  position: relative;
+  padding-left: 28px;
+}
+
+.claim-case-step--info .claim-case-info__guardian-confirm--selected::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.claim-case-step--info .claim-case-info__guardian-confirm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.claim-case-step--info .claim-case-info__guardian-custom-toggle {
+  align-self: center;
+  max-width: 100%;
+  text-align: center;
+}
+
 .claim-case-info__expander {
   min-height: 40px;
   margin: 8px 0;

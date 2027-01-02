@@ -1787,6 +1787,48 @@ function isConsentAllowedNonBlankTextField(fieldKey, mapping) {
  * @param {object} input
  * @param {object} mapping
  */
+/**
+ * @param {string} fieldKey
+ * @param {object} input
+ * @returns {string | null} null = 이 resolver 대상 아님
+ */
+function resolveGuardianPersonFieldValue(fieldKey, input) {
+  const key = String(fieldKey ?? '')
+  const guardianSnap = input.guardianSnapshot
+  const guardian2Snap = input.guardian2Snapshot
+  const primarySnap = (idx) => (idx === 2 ? guardian2Snap : guardianSnap)
+  const matchIdx = key.match(/^guardian_(\d+)_(name|ssn|phone|relation)$/)
+  if (matchIdx) {
+    const idx = Number(matchIdx[1])
+    const prop = matchIdx[2] === 'ssn' ? 'ssn' : matchIdx[2] === 'phone' ? 'phone' : matchIdx[2] === 'relation' ? 'relationToInsured' : 'name'
+    if (idx === 1 && !guardianSnap) return ''
+    return valueByKey(primarySnap(idx) ?? {}, prop)
+  }
+  if (/^guardian_(name|ssn|phone|relation)$/.test(key)) {
+    if (!guardianSnap) return ''
+    const prop = key.endsWith('_ssn') ? 'ssn' : key.endsWith('_phone') ? 'phone' : key.endsWith('_relation') ? 'relationToInsured' : 'name'
+    return valueByKey(guardianSnap, prop)
+  }
+  const consentGuardian = key.match(/guardian_(\d+)_(name|ssn|phone|relation)$/)
+  if (consentGuardian) {
+    const idx = Number(consentGuardian[1])
+    const tail = consentGuardian[2]
+    if (idx === 1 && !guardianSnap) return ''
+    const prop = tail === 'ssn' ? 'ssn' : tail === 'phone' ? 'phone' : tail === 'relation' ? 'relationToInsured' : 'name'
+    return valueByKey(primarySnap(idx) ?? {}, prop)
+  }
+  if (/_guardian_\d+_(name|ssn|phone|relation)$/.test(key)) {
+    const m = key.match(/_guardian_(\d+)_(name|ssn|phone|relation)$/)
+    if (!m) return null
+    const idx = Number(m[1])
+    if (idx === 1 && !guardianSnap) return ''
+    const tail = m[2]
+    const prop = tail === 'ssn' ? 'ssn' : tail === 'phone' ? 'phone' : tail === 'relation' ? 'relationToInsured' : 'name'
+    return valueByKey(primarySnap(idx) ?? {}, prop)
+  }
+  return null
+}
+
 function resolveClaimFormFieldFallback(fieldKey, resolved, input, mapping) {
   const key = String(fieldKey ?? '')
   let value = text(resolved)
@@ -2054,6 +2096,12 @@ export function resolveInsuranceClaimFieldValues(fields, input, options = {}) {
     if (/written_date/i.test(key)) {
       const explicit = readExplicitClaimWrittenDate(key, input)
       out[key] = resolveWrittenDateWithDefault(explicit, field, options.now)
+      continue
+    }
+
+    const guardianResolved = resolveGuardianPersonFieldValue(key, input)
+    if (guardianResolved !== null) {
+      out[key] = guardianResolved
       continue
     }
 

@@ -16,6 +16,20 @@ describe('PdfCoordinateEditor claim-only text output UI', () => {
     expect(editorSrc).toMatch(/enableClaimTextOutput\s*=\s*false/)
   })
 
+  it('supports claim legal rep presets only when claimLegalRepPresetsEnabled', () => {
+    const editorSrc = readFileSync(
+      path.join(repoRoot, 'src/features/pdf-engine/components/PdfCoordinateEditor.tsx'),
+      'utf8',
+    )
+    expect(editorSrc).toMatch(/claimLegalRepPresetsEnabled\s*\?/)
+    expect(editorSrc).toContain('CLAIM_LEGAL_REP_STATIC_PRESETS')
+    const pageSrc = readFileSync(
+      path.join(repoRoot, 'src/features/insurance-claim-admin/pages/InsuranceClaimDocumentEditorPage.tsx'),
+      'utf8',
+    )
+    expect(pageSrc).toContain('claimLegalRepPresetsEnabled')
+  })
+
   it('전자계약 PdfTemplateEditorPage does not enable claim text output UI', () => {
     const pageSrc = readFileSync(
       path.join(repoRoot, 'src/features/pdf-engine/pages/PdfTemplateEditorPage.tsx'),

@@ -85,8 +85,11 @@ function metaForSignerRole(signatureData, role) {
   if (!role) return null
   const primary = signatureData?.[signatureDataKeyForRole(role)] ?? null
   if (primary) return primary
-  if (role === 'guardian' || role === 'guardian2' || role === 'joint_custody') {
-    return signatureData?.guardianSignature ?? null
+  if (role === 'guardian2') {
+    return signatureData?.guardian2Signature ?? signatureData?.guardianSignature ?? null
+  }
+  if (role === 'guardian' || role === 'joint_custody') {
+    return signatureData?.[signatureDataKeyForRole(role)] ?? null
   }
   if (role === 'insured') return signatureData?.insuredSignature ?? null
   if (role === 'contractor') return signatureData?.contractorSignature ?? null
@@ -125,13 +128,17 @@ export async function loadInsuranceClaimSignaturePngs(fields, signatureData, con
     if (!meta && !scope?.caseCommon) {
       const label = String(field.label ?? '')
       const isGuardianSig = /guardian|법정|대리인|joint_custody|공동친권/i.test(`${fieldKey} ${label}`)
-      if (isGuardianSig && guardian) {
-        meta = guardian
+      if (isGuardianSig) {
+        if (/guardian_?2|guardian2/i.test(`${fieldKey} ${label}`)) {
+          meta = signatureData?.guardian2Signature ?? guardian ?? null
+        } else if (guardian) {
+          meta = guardian
+        }
       } else if (consentTarget === 'contractor') {
         meta = contractor
       } else if (consentTarget === 'insured') {
         meta = insured
-      } else {
+      } else if (!isGuardianSig) {
         meta = isContractorSignatureField(field) ? contractor : insured
       }
     }
