@@ -379,7 +379,7 @@ export default function ClaimCaseWizardPage() {
     clearPendingTimers()
     setFinalSaving(true)
     try {
-      const { case: row } = await changeClaimInsured(token, caseId, copy, expected, target, next)
+      const { case: row } = await changeClaimInsured(token, caseId, copy, expected, target, next, selectedCompanyIds)
       setDirty(false)
       setSaveError('')
       setSaveState('saved')

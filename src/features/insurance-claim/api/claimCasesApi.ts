@@ -613,8 +613,8 @@ export async function patchClaimCaseRequestFax(
 
 /** 템플릿 필드 조회는 기존 회사 문서 API 재사용 (case wizard info 단계) */
 export type { ClaimDocumentFieldSpec }
-export function changeClaimInsured(token: string, id: number, copy: boolean, expectedCustomerId: number, insuredCustomerId: number, commonData: ClaimCaseCommonData) {
+export function changeClaimInsured(token: string, id: number, copy: boolean, expectedCustomerId: number, insuredCustomerId: number, commonData: ClaimCaseCommonData, companyIds: number[]) {
   return apiRequest<{ case: ClaimCaseRecord }>(`/api/insurance-claim/cases/${id}/${copy ? 'copy-insured' : 'insured'}`, {
-    method: copy ? 'POST' : 'PATCH', token, body: JSON.stringify({expectedCustomerId, insuredCustomerId, commonData}),
+    method: copy ? 'POST' : 'PATCH', token, body: JSON.stringify({expectedCustomerId, insuredCustomerId, commonData, companyIds}),
   })
 }
