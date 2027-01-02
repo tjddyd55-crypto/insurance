@@ -207,6 +207,12 @@ export default function ClaimPublicSignPage() {
       {step === 'sign' ? (
         <section className="claim-public-sign-page__section">
           <h2>서명</h2>
+          {summary?.unifiedGuardianConsent ? (
+            <p className="claim-case-step__hint">
+              계약자 및 미성년 피보험자의 법정대리인으로서 두 역할의 서명을 한 번의 서명으로 진행하는 데
+              동의합니다.
+            </p>
+          ) : null}
           <SignaturePad ref={signatureRef} className="claim-public-sign-page__pad" />
           {error ? <p className="claim-case-step__error">{error}</p> : null}
           <FormButton htmlType="button" variant="primary" fullWidth loading={busy} onClick={() => void submitSign()}>

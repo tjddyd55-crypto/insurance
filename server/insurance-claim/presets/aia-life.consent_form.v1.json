@@ -789,7 +789,7 @@
     },
     {
       "fieldKey": "consent_p3_signatory_name",
-      "label": "수익자 성명",
+      "label": "피보험자 성명",
       "fieldType": "text",
       "required": false,
       "orderIndex": 2,
@@ -812,7 +812,7 @@
     },
     {
       "fieldKey": "consent_p3_signatory_name_2",
-      "label": "법정대리인 성명",
+      "label": "수익자 성명",
       "fieldType": "text",
       "required": false,
       "orderIndex": 3,

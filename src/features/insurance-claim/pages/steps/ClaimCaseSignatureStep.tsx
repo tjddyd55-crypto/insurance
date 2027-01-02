@@ -12,6 +12,8 @@ import {
   type ClaimSignatureStatusItem,
 } from '../../api/claimCasesApi'
 import { claimSignerPadKey } from '../../utils/claimSignaturePadKey'
+import { isMinorInsuredFromPerson } from '../../utils/claimCaseHelpers'
+import { buildClaimCaseSignatureOrderedPersons } from '../../utils/claimCaseSignatureOrder'
 
 type ConsentTarget = { id: number; company: string; revision: string; state: string }
 
@@ -179,68 +181,21 @@ export default forwardRef<
     }
   }, [caseId, loading, rows, token, rewrites])
 
-  const roles = [
-    { role: 'insured', label: '피보험자', name: commonData.insured.name },
-    ...(commonData.contractorMode === 'different'
-      ? [{ role: 'contractor', label: '계약자', name: commonData.contractor.name }]
-      : []),
-    ...(commonData.beneficiaryMode === 'custom'
-      ? [{ role: 'beneficiary', label: '수익자', name: commonData.beneficiary.name }]
-      : []),
-  ]
-  const groups = new Map<string, Person>()
-  for (const row of rows) {
-    if (!row.documentsReady || !row.documentRevision) continue
-    for (const signer of row.requiredSigners) {
-      if (!signer.personKey || !signer.personName || signer.missingSigner) continue
-      if (
-        ['insured', 'contractor', 'beneficiary'].includes(signer.role) &&
-        !roles.some((item) => item.role === signer.role)
-      ) {
-        continue
-      }
-      const person = groups.get(signer.personKey) ?? {
-        key: signer.personKey,
-        role: signer.role,
-        label: signer.label,
-        name: signer.personName,
-        targets: [],
-      }
-      const company =
-        caseRecord.requests?.find((request) => request.id === row.requestId)?.companyName ?? '보험회사'
-      person.targets.push({
-        id: row.requestId,
-        company,
-        revision: row.documentRevision,
-        state: signer.state,
-      })
-      groups.set(person.key, person)
-    }
-  }
-  const ordered = [
-    ...roles.flatMap((role) => {
-      const roleKey = role.role as 'insured' | 'contractor' | 'beneficiary'
-      const person = commonData[roleKey]
-      const savedPerson = caseRecord.commonData[roleKey]
-      const samePerson =
-        person.name === savedPerson.name &&
-        person.ssn === savedPerson.ssn &&
-        person.phone === savedPerson.phone
-      const matches = samePerson ? [...groups.values()].filter((item) => item.role === role.role) : []
-      return matches.length
-        ? matches
-        : [
-            {
-              ...role,
-              key: JSON.stringify([role.role, person.name, person.ssn, person.phone]),
-              targets: [],
-            },
-          ]
-    }),
-    ...[...groups.values()].filter(
-      (person) => !['insured', 'contractor', 'beneficiary'].includes(person.role),
-    ),
-  ]
+  const unifiedContractorGuardian = rows.some((row) =>
+    row.requiredSigners.some((signer) => signer.unifiedWithRole === 'contractor'),
+  )
+
+  const minorGuardianGuidanceNeeded =
+    isMinorInsuredFromPerson(commonData.insured) &&
+    rows.some((row) =>
+      row.requiredSigners.some(
+        (signer) =>
+          signer.missingSigner &&
+          (signer.role === 'guardian' || signer.role === 'insured'),
+      ),
+    )
+
+  const ordered = buildClaimCaseSignatureOrderedPersons(commonData, caseRecord, rows)
 
   const pendingPeople = ordered.filter((person) => pending[signaturePadKey(person)])
   const updatePending = (key: string, value: boolean) =>
@@ -330,11 +285,13 @@ export default forwardRef<
       }
 
       for (const { pad, padKey, personKey, role, png, targets } of uploads) {
+        const unifiedConsent = role === 'contractor' && unifiedContractorGuardian
         for (const target of targets) {
           await postClaimCaseInPersonSignature(token, activeCaseId, target.id, role, png, {
             documentRevision: target.revision,
             personKey,
             consentConfirmed: true,
+            ...(unifiedConsent ? { unifiedGuardianConsent: true } : {}),
           })
         }
         updatePending(padKey, false)
@@ -352,18 +309,31 @@ export default forwardRef<
           {error}
         </p>
       ) : null}
+      {minorGuardianGuidanceNeeded ? (
+        <p className="claim-case-step__hint" role="status">
+          미성년 피보험자의 법정대리인 확인이 필요합니다. 기본 정보에서 계약자를 법정대리인으로 확인하거나 별도
+          입력해 주세요.
+        </p>
+      ) : null}
       {ordered.map((person) => {
         const signed = person.targets.length > 0 && person.targets.every((target) => target.state === 'signed')
         const interactionLocked = disabled || loading
         const padStableKey = signaturePadKey(person)
         const padBlocked = interactionLocked || (signed && !rewrites[padStableKey])
+        const showUnifiedNote =
+          person.role === 'contractor' && unifiedContractorGuardian && !signed
         return (
           <article className="claim-person-signature" key={padStableKey}>
             <div className="claim-person-signature__heading">
               <strong>
-                {person.label}, {person.name || '이름 미입력'}
+                {person.label} · {person.name || '이름 미입력'}
                 {signed && !rewrites[padStableKey] ? ' · 서명 완료' : ''}
               </strong>
+              {showUnifiedNote ? (
+                <p className="claim-case-step__hint">
+                  확인된 동일인 서명으로 계약자·법정대리인 서명이 함께 적용됩니다.
+                </p>
+              ) : null}
               <FormButton
                 htmlType="button"
                 size="sm"

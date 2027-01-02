@@ -6,6 +6,7 @@ export type ClaimPublicSignSummary = {
   signerRoleLabel: string
   maskedSignerName: string
   companies: string[]
+  unifiedGuardianConsent?: boolean
 }
 
 export type ClaimPublicSignVerifyResult = {

@@ -5,6 +5,7 @@ import {
   computeSignedContentHash,
   copyAttachmentsForReclaimCase,
   findDuplicateAttachment,
+  resolveEffectiveGuardianMode,
   resolveEffectiveRequestData,
   validateCaseAttachmentsPatch,
   mapLegacyRequestToCommonData,
@@ -181,6 +182,29 @@ test('copyAttachmentsForReclaimCase copies upload and keeps customer_app refs', 
   assert.equal(out[1].source, 'customer_app')
   assert.equal(out[1].customerFileId, 5)
   assert.equal(calls.length, 1)
+})
+
+test('resolveEffectiveGuardianMode treats legacy distinct guardian as custom', () => {
+  const minor = {
+    insured: { name: '아이', birthDate: '20150101', ssn: '' },
+    contractorMode: 'different',
+    contractor: { name: '어머니', ssn: '800101-2234567' },
+    guardian: { name: '삼촌', ssn: '790101-1234567', relationToInsured: '삼촌' },
+  }
+  assert.equal(resolveEffectiveGuardianMode(minor), 'custom')
+  const effective = resolveEffectiveRequestData(
+    {
+      ...minor,
+      beneficiaryMode: 'insured',
+      beneficiary: {},
+      claimData: {},
+      paymentData: {},
+      companySpecificFields: {},
+    },
+    {},
+  )
+  assert.equal(effective.guardianMode, 'custom')
+  assert.equal(effective.guardianSnapshot?.name, '삼촌')
 })
 
 test('mapLegacyRequestToCommonData maps snapshot fields', () => {

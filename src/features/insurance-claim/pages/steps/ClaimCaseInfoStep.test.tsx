@@ -734,6 +734,85 @@ describe('ClaimCaseInfoStep conditional multi-insurer UI', () => {
     act(() => root.unmount())
   })
 
+  it('minor shows guardian confirmation block without default name inputs', () => {
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {
+        insured: { name: '미성년', ssn: '150101-3234567', phone: '', address: '', job: '' },
+        contractorMode: 'different',
+        contractor: { name: '부모', ssn: '800101-1234567', phone: '010-1111-2222' },
+      },
+    )
+    expect(container.textContent).toContain('법정대리인 확인')
+    expect(container.textContent).not.toContain('법정대리인 (미성년 피보험자)')
+    expect(container.querySelector('.claim-case-info__guardian-confirm')).toBeTruthy()
+    act(() => root.unmount())
+  })
+
+  it('toggles guardianConfirmedAsContractor when confirming contractor as guardian', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {
+        insured: { name: '미성년', ssn: '150101-3234567', phone: '', address: '', job: '' },
+        contractorMode: 'different',
+        contractor: { name: '부모', ssn: '800101-1234567', phone: '010-1111-2222', relationToInsured: '모' },
+      },
+      { onChange },
+    )
+    const confirmBtn = container.querySelector('.claim-case-info__guardian-confirm') as HTMLButtonElement
+    act(() => confirmBtn.click())
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.guardianConfirmedAsContractor).toBe(true)
+    expect(last.guardianMode).toBe('contractor')
+    expect(last.guardian).toBeNull()
+    act(() => root.unmount())
+  })
+
+  it('resets guardian confirmation when contractor name changes', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {
+        insured: { name: '미성년', ssn: '150101-3234567', phone: '', address: '', job: '' },
+        contractorMode: 'different',
+        contractor: { name: '부모', ssn: '800101-1234567', phone: '010-1111-2222' },
+        guardianConfirmedAsContractor: true,
+      },
+      { onChange },
+    )
+    const nameInput = [...container.querySelectorAll('input')].find(
+      (el) => (el as HTMLInputElement).value === '부모',
+    ) as HTMLInputElement
+    act(() => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setValue?.call(nameInput, '다른부모')
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }))
+      nameInput.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const last = onChange.mock.calls.at(-1)?.[0] as ClaimCaseCommonData
+    expect(last.guardianConfirmedAsContractor).toBe(false)
+    act(() => root.unmount())
+  })
+
+  it('shows custom guardian inputs only in guardianMode custom', () => {
+    const onChange = vi.fn()
+    const { container, root } = renderStep(
+      { claimType: 'disease' },
+      {
+        insured: { name: '미성년', ssn: '150101-3234567', phone: '', address: '', job: '' },
+        contractorMode: 'same',
+        contractor: { name: '', ssn: '', phone: '' },
+      },
+      { onChange },
+    )
+    expect(container.textContent).toContain('별도 입력')
+    const toggle = container.querySelector('.claim-case-info__guardian-custom-toggle') as HTMLButtonElement
+    act(() => toggle.click())
+    expect(onChange.mock.calls.at(-1)?.[0].guardianMode).toBe('custom')
+    act(() => root.unmount())
+  })
+
   it('minor with guardian2 insurer shows 법정대리인 2 and updates guardian2', () => {
     const onChange = vi.fn()
     const { container, root } = renderStep(

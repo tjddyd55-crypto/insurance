@@ -37,6 +37,11 @@ import { genPdfFieldKeyFromLabel } from '../pdfFieldKey'
 import { PdfOverlayCanvas, type OverlayMark, type OverlayPick, type PdfOverlayDebugMeta } from './PdfOverlayCanvas'
 import FormInput from '../../../components/form/FormInput'
 import { PdfClaimTextOutputPanel } from './PdfClaimTextOutputPanel'
+import {
+  CLAIM_LEGAL_REP_STATIC_PRESETS,
+  consentLegalRepPresetsForPage,
+  type ClaimLegalRepFieldPreset,
+} from '../lib/claimLegalRepFieldPresets'
 
 /** 1차 UX: 좌표 숫자 편집 숨김. 고급 설정으로 되살릴 때 `true` 로 전환해 `PlacementMetaEditor` 를 연결. */
 const SHOW_PLACEMENT_NUMERIC_EDITOR = false
@@ -55,6 +60,8 @@ interface Props {
   editorVariant?: 'default' | 'compact'
   /** 청구관리 전용 — text/segments/digits 출력 UI 노출 */
   enableClaimTextOutput?: boolean
+  /** 청구 좌표 에디터 — 법정대리인 필드 빠른 선택/추가 */
+  claimLegalRepPresetsEnabled?: boolean
 }
 
 type DraftField = {
@@ -127,8 +134,10 @@ export function PdfCoordinateEditor({
   templateId,
   editorVariant = 'compact',
   enableClaimTextOutput = false,
+  claimLegalRepPresetsEnabled = false,
 }: Props) {
   const compactEditor = editorVariant === 'compact'
+  const [consentPresetPage, setConsentPresetPage] = useState(3)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   /**
    * 같은 필드 안의 여러 placement 중 "어느 것을 편집 중" 인지.
@@ -275,6 +284,32 @@ export function PdfCoordinateEditor({
     }
     return out
   }, [fields, selectedKey, selectedPlacementIndex, pendingRadioPlacement, activeOptionValue])
+
+  const ensureClaimLegalRepField = useCallback(
+    (preset: ClaimLegalRepFieldPreset) => {
+      const existing = fields.find((f) => f.fieldKey === preset.fieldKey)
+      if (existing) {
+        setSelectedKey(existing.fieldKey)
+        setSelectedPlacementIndex(null)
+        return
+      }
+      const next: PdfFieldSpec = {
+        fieldKey: preset.fieldKey,
+        label: preset.label,
+        fieldType: preset.fieldType,
+        required: false,
+        orderIndex: fields.length,
+        inputRole: 'customer',
+        dataMapping: { ...DEFAULT_PDF_FIELD_DATA_MAPPING },
+        options: null,
+        placements: [],
+      }
+      onChange([...fields, next])
+      setSelectedKey(preset.fieldKey)
+      setSelectedPlacementIndex(null)
+    },
+    [fields, onChange],
+  )
 
   const handleAddField = () => {
     const labelTrim = draft.label.trim()
@@ -785,6 +820,54 @@ export function PdfCoordinateEditor({
       </aside>
 
       <aside className="pdf-engine-editor__panel pdf-engine-editor__panel--config">
+        {claimLegalRepPresetsEnabled ? (
+          <section
+            className="pdf-engine-editor__config-block"
+            aria-label="법정대리인 필드 프리셋"
+          >
+            <h3 className="pdf-engine-editor__panel-title">법정대리인 필드</h3>
+            <p className="pdf-engine-editor__hint">
+              필드를 선택하거나 없으면 추가합니다. 기존 좌표는 변경하지 않습니다.
+            </p>
+            <div className="pdf-engine-editor__preset-grid">
+              {CLAIM_LEGAL_REP_STATIC_PRESETS.map((preset) => (
+                <button
+                  key={preset.fieldKey}
+                  type="button"
+                  className="pdf-engine-editor__btn pdf-engine-editor__btn--secondary"
+                  onClick={() => ensureClaimLegalRepField(preset)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <div className="pdf-engine-editor__row pdf-engine-editor__row--consent-page">
+              <label className="pdf-engine-editor__label">
+                동의서 페이지
+                <input
+                  type="number"
+                  min={1}
+                  max={9}
+                  value={consentPresetPage}
+                  onChange={(e) => setConsentPresetPage(Number(e.target.value) || 1)}
+                />
+              </label>
+            </div>
+            <div className="pdf-engine-editor__preset-grid">
+              {consentLegalRepPresetsForPage(consentPresetPage).map((preset) => (
+                <button
+                  key={preset.fieldKey}
+                  type="button"
+                  className="pdf-engine-editor__btn pdf-engine-editor__btn--secondary"
+                  onClick={() => ensureClaimLegalRepField(preset)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         <section
           className="pdf-engine-editor__config-block pdf-engine-editor__config-block--add-field"
           aria-label="새 필드 추가"

@@ -52,9 +52,80 @@ export function computeAgeFromSsn(ssn: string, referenceDate: Date = new Date())
   return age
 }
 
+function digitsOnlySsn(value: string | null | undefined): string {
+  return String(value ?? '').replace(/\D/g, '')
+}
+
+function computeAgeFromIsoDate(iso: string, referenceDate: Date): number | null {
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!match) return null
+  const y = Number(match[1])
+  const m = Number(match[2])
+  const d = Number(match[3])
+  if (!Number.isFinite(y) || m < 1 || m > 12 || d < 1 || d > 31) return null
+  let age = referenceDate.getFullYear() - y
+  const hadBirthday =
+    referenceDate.getMonth() + 1 > m ||
+    (referenceDate.getMonth() + 1 === m && referenceDate.getDate() >= d)
+  if (!hadBirthday) age -= 1
+  return age
+}
+
+function birthIsoFromPerson(person: { ssn?: string; birthDate?: string }): string | null {
+  const birthDigits = String(person.birthDate ?? '').replace(/\D/g, '')
+  if (birthDigits.length >= 8) {
+    return `${birthDigits.slice(0, 4)}-${birthDigits.slice(4, 6)}-${birthDigits.slice(6, 8)}`
+  }
+  const ssnDigits = digitsOnlySsn(person.ssn)
+  if (ssnDigits.length >= 7) {
+    const yy = Number(ssnDigits.slice(0, 2))
+    const mm = ssnDigits.slice(2, 4)
+    const dd = ssnDigits.slice(4, 6)
+    const centuryCode = Number(ssnDigits[6])
+    let year: number | null = null
+    if ([3, 4, 7, 8].includes(centuryCode)) year = 2000 + yy
+    else if ([1, 2, 5, 6].includes(centuryCode)) year = 1900 + yy
+    else if ([9, 0].includes(centuryCode)) year = 1800 + yy
+    if (year != null && mm && dd) return `${year}-${mm}-${dd}`
+  }
+  const birthYear = parseBirthYearFromSsn(String(person.ssn ?? ''))
+  if (birthYear != null && ssnDigits.length >= 6) {
+    return `${birthYear}-${ssnDigits.slice(2, 4)}-${ssnDigits.slice(4, 6)}`
+  }
+  return null
+}
+
+/** 동일 인물 여부 — 이름·주민번호(있을 때) 비교 */
+export function isSamePersonIdentity(
+  a: { name?: string; ssn?: string } | null | undefined,
+  b: { name?: string; ssn?: string } | null | undefined,
+): boolean {
+  if (!a || !b) return false
+  const nameA = String(a.name ?? '').trim()
+  const nameB = String(b.name ?? '').trim()
+  if (!nameA || !nameB) return false
+  const ssnA = digitsOnlySsn(a.ssn)
+  const ssnB = digitsOnlySsn(b.ssn)
+  if (ssnA && ssnB) return nameA === nameB && ssnA === ssnB
+  return nameA === nameB
+}
+
+export function isMinorInsuredFromPerson(
+  person: { ssn?: string; birthDate?: string },
+  referenceDate: Date = new Date(),
+): boolean {
+  const iso = birthIsoFromPerson(person)
+  if (iso) {
+    const age = computeAgeFromIsoDate(iso, referenceDate)
+    return age != null && age < 19
+  }
+  const age = computeAgeFromSsn(String(person.ssn ?? ''), referenceDate)
+  if (age == null) return false
+  return age < 19
+}
+
 export function isMinorInsuredFromSsn(ssn: string, referenceDate: Date = new Date()): boolean {
-  const age = computeAgeFromSsn(ssn, referenceDate)
-  return age != null && age < 19
+  return isMinorInsuredFromPerson({ ssn }, referenceDate)
 }
 
 export function isClaimRequestLocked(status: string): boolean {
@@ -334,13 +405,28 @@ export function isTemplateFieldHiddenForClaimType(
   return false
 }
 
-export function defaultGuardianFromCommon(common: ClaimCaseCommonData): ClaimCasePerson {
-  const contractor =
+/** 빈 법정대리인 입력 템플릿 (미성년 피보험자를 자동 복사하지 않음) */
+export function defaultGuardianFromCommon(_common: ClaimCaseCommonData): ClaimCasePerson {
+  return { name: '', ssn: '', phone: '', relationToInsured: '' }
+}
+
+/** 저장본에 guardianMode가 없을 때, 구분된 법정대리인 입력은 custom으로 간주한다. */
+export function resolveEffectiveGuardianMode(
+  common: Pick<
+    ClaimCaseCommonData,
+    'guardianMode' | 'guardian' | 'insured' | 'contractor' | 'contractorMode'
+  >,
+): 'contractor' | 'custom' {
+  const raw = String(common.guardianMode ?? '').trim()
+  if (raw === 'custom' || raw === 'contractor') return raw
+  if (!isMinorInsuredFromPerson(common.insured ?? {})) return 'contractor'
+  const guardianName = String(common.guardian?.name ?? '').trim()
+  if (!guardianName) return 'contractor'
+  if (isSamePersonIdentity(common.guardian, common.insured)) return 'contractor'
+  const contractorPerson =
     common.contractorMode === 'same' ? common.insured : common.contractor
-  return {
-    ...contractor,
-    relationToInsured: contractor.relationToInsured || '법정대리인',
-  }
+  if (isSamePersonIdentity(common.guardian, contractorPerson)) return 'contractor'
+  return 'custom'
 }
 
 export type SelectedCompanyFieldSummary = {
@@ -777,11 +863,39 @@ export function serializeCommonDataForSave(
       ? withDefaultNotifyChannelsIfNeeded(common, summaries, options?.notifyContext)
       : common
   const serialized = JSON.parse(JSON.stringify(normalized)) as ClaimCaseCommonData
+  const minor = isMinorInsuredFromPerson(common.insured ?? {})
+  const guardianMode = resolveEffectiveGuardianMode(common)
+  if (!String(common.guardianMode ?? '').trim() && guardianMode === 'custom') {
+    serialized.guardianMode = 'custom'
+  }
+
+  if (!minor) {
+    if (!String(common.guardian?.name ?? '').trim()) {
+      serialized.guardian = null
+    }
+    return serialized
+  }
+
+  if (guardianMode === 'custom') {
+    const guardianName = String(common.guardian?.name ?? '').trim()
+    if (!guardianName || isSamePersonIdentity(common.guardian, common.insured)) {
+      serialized.guardian = null
+    }
+    return serialized
+  }
+
+  serialized.guardian = null
+  const contractorName = String(common.contractor?.name ?? '').trim()
   if (
-    isMinorInsuredFromSsn(String(common.insured?.ssn ?? '')) &&
-    !String(common.guardian?.name ?? '').trim()
+    guardianMode === 'contractor' &&
+    common.guardianConfirmedAsContractor === true &&
+    common.contractorMode === 'different' &&
+    contractorName &&
+    !isSamePersonIdentity(common.contractor, common.insured)
   ) {
-    serialized.guardian = defaultGuardianFromCommon(common)
+    serialized.guardianMode = 'contractor'
+    serialized.guardianConfirmedAsContractor = true
+    serialized.guardian = null
   }
   return serialized
 }

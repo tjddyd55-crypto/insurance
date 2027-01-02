@@ -29,6 +29,7 @@ import {
 import {
   signatureDataKeyForRole,
   CLAIM_SIGNER_ROLE_LABELS,
+  isContractorConfirmedAsGuardian,
 } from './claimSignerRoles.js'
 import { claimRemoteBinding, loadRequestSignatureContext } from './claimSignatureContext.js'
 import { getActiveDocumentForCompany } from './repository/insuranceClaimCompanyRepo.js'
@@ -176,17 +177,41 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         const scoped = assertSignatureStorageKeyForRequest(storageKey, userId, requestId)
         if (!scoped.ok) return res.status(400).json({ message: scoped.message })
         await putClaimRequestAttachmentObject(storageKey, bytes, 'image/png')
-        const updated = await updateRequestSignatureData(pool, req.insuranceClaimGaId, requestId, {
-          [signatureDataKeyForRole(role)]: {
-            storageKey,
-            signedAt: new Date().toISOString(),
-            method: 'in_person',
-            signerName: signer.personName,
-            contentHash: ctx.contentHash,
-            documentRevision: ctx.documentRevision,
-            ...(req.body?.consentConfirmed === 'true' ? { consentConfirmedAt: new Date().toISOString() } : {}),
-          },
-        }, ctx.contentHash, scope, { merge: true })
+        const unifiedGuardianConsent =
+          req.body?.unifiedGuardianConsent === true || req.body?.unifiedGuardianConsent === 'true'
+        const baseMeta = {
+          storageKey,
+          signedAt: new Date().toISOString(),
+          method: 'in_person',
+          signerName: signer.personName,
+          contentHash: ctx.contentHash,
+          documentRevision: ctx.documentRevision,
+          ...(req.body?.consentConfirmed === 'true' ? { consentConfirmedAt: new Date().toISOString() } : {}),
+        }
+        /** @type {Record<string, object>} */
+        const signaturePatch = {
+          [signatureDataKeyForRole(role)]: baseMeta,
+        }
+        if (role === 'contractor' && unifiedGuardianConsent) {
+          const common = caseRow.commonData ?? {}
+          const overrides = request.companyOverrides ?? {}
+          if (!isContractorConfirmedAsGuardian(common, overrides, ctx.effective)) {
+            return res.status(400).json({ message: '계약자·법정대리인 통합 서명 조건을 확인해 주세요.' })
+          }
+          const unifiedEntries = ctx.requiredSigners.filter((item) => item.unifiedWithRole === 'contractor')
+          if (!unifiedEntries.length) {
+            return res.status(400).json({ message: '통합 법정대리인 서명 대상을 확인해 주세요.' })
+          }
+          const consentedRoles = unifiedEntries.map((item) => item.role)
+          for (const entry of unifiedEntries) {
+            signaturePatch[signatureDataKeyForRole(entry.role)] = {
+              ...baseMeta,
+              unifiedConsent: true,
+              consentedRoles,
+            }
+          }
+        }
+        const updated = await updateRequestSignatureData(pool, req.insuranceClaimGaId, requestId, signaturePatch, ctx.contentHash, scope, { merge: true })
         if (!updated) return res.status(409).json({ message: '청구 상태가 변경되었습니다.' })
         res.json({ ok: true, role, contentHash: ctx.contentHash })
       } catch (error) {
@@ -319,7 +344,17 @@ export function registerInsuranceClaimCaseS2Routes(apiRouter, deps) {
         if (wanted && !wanted.has(request.id)) continue
         if (!caseRow.editable || !isClaimRequestEditable(request)) continue
         const ctx = await loadRequestSignatureContext(pool, caseRow, request, jwtSecret)
-        const signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
+        let signer = ctx.requiredSigners.find(item => item.role === role && !item.missingSigner && item.personName)
+        if (!signer && role === 'contractor') {
+          const hasUnifiedPending = ctx.requiredSigners.some(
+            (item) => item.unifiedWithRole === 'contractor' && !item.missingSigner && item.personName,
+          )
+          if (hasUnifiedPending) {
+            signer = ctx.requiredSigners.find(
+              (item) => item.role === 'contractor' && !item.missingSigner && item.personName,
+            )
+          }
+        }
         if (!ctx.documentsReady || !signer) continue
         if (personKey && personKey !== signer.personKey) {
           return res.status(409).json({ message: '서명 대상자가 다른 문서를 함께 요청할 수 없습니다.' })

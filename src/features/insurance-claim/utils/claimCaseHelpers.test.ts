@@ -7,6 +7,8 @@ import {
   clearClaimCompanySelection,
   computeAgeFromSsn,
   defaultGuardianFromCommon,
+  isMinorInsuredFromPerson,
+  isSamePersonIdentity,
   estimateMaxCharsForTemplateField,
   faxStatusLabel,
   formatClaimCaseNumber,
@@ -195,7 +197,7 @@ describe('faxStatusLabel', () => {
   })
 })
 
-describe('serializeCommonDataForSave guardian default', () => {
+describe('serializeCommonDataForSave guardian', () => {
   const minorCommon = (): ClaimCaseCommonData => ({
     insured: { name: '미성년', ssn: '150101-3234567', phone: '' },
     contractorMode: 'different',
@@ -207,19 +209,88 @@ describe('serializeCommonDataForSave guardian default', () => {
     paymentData: {},
   })
 
-  it('persists default guardian 1 when minor and guardian is null', () => {
+  it('does not auto-fill guardian from contractor when minor and unconfirmed', () => {
     const saved = serializeCommonDataForSave(minorCommon())
-    expect(saved.guardian?.name).toBe('계약부모')
-    expect(saved.guardian?.relationToInsured).toBe('부')
+    expect(saved.guardian).toBeNull()
   })
 
-  it('keeps user-customized guardian name on save', () => {
+  it('keeps contractor confirmation flags without guardian payload', () => {
     const saved = serializeCommonDataForSave({
       ...minorCommon(),
+      guardianMode: 'contractor',
+      guardianConfirmedAsContractor: true,
+    })
+    expect(saved.guardian).toBeNull()
+    expect(saved.guardianMode).toBe('contractor')
+    expect(saved.guardianConfirmedAsContractor).toBe(true)
+  })
+
+  it('infers custom mode for legacy saved distinct guardian without guardianMode', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      guardian: { name: '삼촌', ssn: '790101-1234567', phone: '010', relationToInsured: '삼촌' },
+    })
+    expect(saved.guardianMode).toBe('custom')
+    expect(saved.guardian?.name).toBe('삼촌')
+  })
+
+  it('does not infer custom when guardian matches contractor', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      guardian: { name: '계약부모', ssn: '800101-1234567', phone: '010' },
+    })
+    expect(saved.guardianMode).not.toBe('custom')
+    expect(saved.guardian).toBeNull()
+  })
+
+  it('keeps custom guardian when guardianMode is custom', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      guardianMode: 'custom',
       guardian: { name: '직접입력', ssn: '700101-1234567', phone: '010-9999-8888' },
     })
     expect(saved.guardian?.name).toBe('직접입력')
     expect(saved.guardian?.name).not.toBe(defaultGuardianFromCommon(minorCommon()).name)
+  })
+
+  it('clears guardian for adult when name empty', () => {
+    const saved = serializeCommonDataForSave({
+      ...minorCommon(),
+      insured: { name: '성인', ssn: '900101-1234567', phone: '' },
+      guardian: null,
+    })
+    expect(saved.guardian).toBeNull()
+  })
+})
+
+describe('isMinorInsuredFromPerson age boundary', () => {
+  const ref = new Date('2026-06-15T12:00:00+09:00')
+
+  it('treats exact 19th birthday as adult', () => {
+    expect(isMinorInsuredFromPerson({ ssn: '070615-3123456' }, ref)).toBe(false)
+  })
+
+  it('treats day before 19th birthday as minor', () => {
+    expect(isMinorInsuredFromPerson({ ssn: '070616-3123456' }, ref)).toBe(true)
+  })
+
+  it('returns false when birth cannot be resolved', () => {
+    expect(isMinorInsuredFromPerson({ name: '미상' }, ref)).toBe(false)
+  })
+})
+
+describe('isSamePersonIdentity', () => {
+  it('matches name only when ssn missing', () => {
+    expect(isSamePersonIdentity({ name: '아이' }, { name: '아이', ssn: '' })).toBe(true)
+  })
+
+  it('requires matching ssn when both present', () => {
+    expect(
+      isSamePersonIdentity(
+        { name: '김', ssn: '800101-1234567' },
+        { name: '김', ssn: '800101-2234567' },
+      ),
+    ).toBe(false)
   })
 })
 

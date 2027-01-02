@@ -521,8 +521,14 @@ export default function ClaimCaseWizardPage() {
       setSaveState('error')
       return
     }
-    const next = { ...commonData, insured: { ...commonData.contractor, customerId: target, relationToInsured: '' },
-      contractor: { ...commonData.insured, customerId: expected, relationToInsured: '' } }
+    const next = {
+      ...commonData,
+      insured: { ...commonData.contractor, customerId: target, relationToInsured: '' },
+      contractor: { ...commonData.insured, customerId: expected, relationToInsured: '' },
+      guardianMode: 'contractor' as const,
+      guardianConfirmedAsContractor: false,
+      guardian: null,
+    }
     if (effectiveCaseId == null) {
       setCaseRecord({ ...caseRecord, customerId: target })
       handleCommonChange(next)
@@ -558,7 +564,7 @@ export default function ClaimCaseWizardPage() {
   }
 
   const pickCustomerForRole = async (
-    role: 'insured' | 'contractor' | 'beneficiary',
+    role: 'insured' | 'contractor' | 'beneficiary' | 'guardian',
     customerId: number,
   ) => {
     if (!token || !commonData) return
@@ -584,9 +590,15 @@ export default function ClaimCaseWizardPage() {
         address: person.address,
         job: person.job,
       }
+      next.guardianConfirmedAsContractor = false
     } else if (role === 'contractor') {
       next.contractor = person
       next.contractorMode = 'different'
+      next.guardianConfirmedAsContractor = false
+    } else if (role === 'guardian') {
+      next.guardianMode = 'custom'
+      next.guardian = person
+      next.guardianConfirmedAsContractor = false
     } else if (role === 'beneficiary') {
       next.beneficiary = person
       next.beneficiaryMode = 'custom'

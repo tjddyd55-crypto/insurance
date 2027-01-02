@@ -56,29 +56,6 @@
       ]
     },
     {
-      "fieldKey": "signature_guardian",
-      "label": "signature_guardian",
-      "fieldType": "signature",
-      "required": false,
-      "orderIndex": 0,
-      "inputRole": "customer",
-      "dataMapping": {
-        "dataSourceType": "manual"
-      },
-      "placements": [
-        {
-          "page": 0,
-          "x": 2032,
-          "y": 262,
-          "width": 300,
-          "height": 78,
-          "fontSize": 9,
-          "align": "left",
-          "checkboxStyle": "check"
-        }
-      ]
-    },
-    {
       "fieldKey": "insured_name",
       "label": "피보험자 성명",
       "fieldType": "text",

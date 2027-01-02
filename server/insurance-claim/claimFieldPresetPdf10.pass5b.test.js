@@ -38,12 +38,12 @@ test('hanwha-life.consent_form.v1 — manifest·로드·필드 30개', async () 
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 
-test('heungkuk-life.claim_form.v1 — manifest·로드·필드 52개', async () => {
+test('heungkuk-life.claim_form.v1 — manifest·로드·필드 51개', async () => {
   assert.equal(resolvePresetManifestForCompany('흥국생명', 'claim_form')?.presetId, 'heungkuk-life.claim_form.v1')
   assert.notEqual(resolvePresetManifestForCompany('흥국화재', 'claim_form')?.presetId, 'heungkuk-life.claim_form.v1')
   const preset = await loadClaimFieldPresetById('heungkuk-life.claim_form.v1')
   assert.ok(preset)
-  assert.equal(preset.fields.length, 52)
+  assert.equal(preset.fields.length, 51)
   for (const f of preset.fields) assert.ok(f.placements?.length > 0, f.fieldKey)
 })
 

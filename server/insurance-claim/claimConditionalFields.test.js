@@ -485,7 +485,10 @@ test('미성년 피보험자 — guardian 1 계약자 fallback·동의서 guardi
     paymentData: { accountType: 'auto_debit', holderMode: 'insured', bankName: '', accountNumber: '', accountHolder: '', holderSsn: '', holderRelation: '' },
     companySpecificFields: {},
   }
-  const effective = resolveEffectiveRequestData(common)
+  const effective = resolveEffectiveRequestData({
+    ...common,
+    guardianConfirmedAsContractor: true,
+  })
   assert.equal(effective.guardianSnapshot?.name, '부모')
   assert.equal(effective.guardianSnapshot?.relationToInsured, '부')
 

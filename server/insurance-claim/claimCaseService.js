@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { isInsuredMinorAtKstToday } from './claimSignerRoles.js'
+import { isInsuredMinorAtKstToday, isSamePersonIdentity } from './claimSignerRoles.js'
 
 /**
  * @typedef {object} ClaimCaseCommonData
@@ -18,6 +18,23 @@ import { isInsuredMinorAtKstToday } from './claimSignerRoles.js'
 
 function text(value) {
   return value == null ? '' : String(value).trim()
+}
+
+/**
+ * @param {Pick<ClaimCaseCommonData, 'guardianMode'|'guardian'|'insured'|'contractor'|'contractorMode'>} common
+ * @returns {'contractor'|'custom'}
+ */
+export function resolveEffectiveGuardianMode(common) {
+  const raw = text(common?.guardianMode)
+  if (raw === 'custom' || raw === 'contractor') return raw
+  if (!isInsuredMinorAtKstToday(common?.insured?.ssn, common?.insured?.birthDate)) return 'contractor'
+  const guardianName = text(common?.guardian?.name)
+  if (!guardianName) return 'contractor'
+  if (isSamePersonIdentity(common.guardian, common.insured)) return 'contractor'
+  const contractorPerson =
+    (common?.contractorMode ?? 'same') === 'same' ? common?.insured : common?.contractor
+  if (isSamePersonIdentity(common.guardian, contractorPerson)) return 'contractor'
+  return 'custom'
 }
 
 /** @param {unknown} raw */
@@ -207,17 +224,40 @@ export function resolveEffectiveRequestData(caseCommon, companyOverrides = {}) {
       { ...common.paymentData, ...overrides?.paymentData }.accountType,
     ),
   }
-  let guardianSnapshot = common.guardian ? personSnapshot(common.guardian) : null
-  if (
-    isInsuredMinorAtKstToday(common.insured?.ssn, common.insured?.birthDate) &&
-    !text(common.guardian?.name)
+  const guardianMode = resolveEffectiveGuardianMode(common)
+  const guardianConfirmedAsContractor = common.guardianConfirmedAsContractor === true
+  let guardianSnapshot = null
+  const insuredMinor = isInsuredMinorAtKstToday(common.insured?.ssn, common.insured?.birthDate)
+
+  if (!insuredMinor) {
+    if (text(common.guardian?.name)) {
+      const explicit = personSnapshot(common.guardian)
+      if (!isSamePersonIdentity(explicit, insuredSnapshot)) {
+        guardianSnapshot = explicit
+      }
+    }
+  } else if (guardianMode === 'custom') {
+    if (text(common.guardian?.name) && !isSamePersonIdentity(common.guardian, common.insured)) {
+      guardianSnapshot = personSnapshot(common.guardian)
+    }
+  } else if (
+    guardianMode !== 'contractor' &&
+    text(common.guardian?.name) &&
+    !isSamePersonIdentity(common.guardian, common.insured)
   ) {
-    const fallback = personSnapshot(contractorForBeneficiary)
+    guardianSnapshot = personSnapshot(common.guardian)
+  } else if (
+    !contractorSameAsInsured &&
+    text(contractorSnapshot?.name) &&
+    !isSamePersonIdentity(contractorSnapshot, insuredSnapshot) &&
+    guardianConfirmedAsContractor
+  ) {
     guardianSnapshot = {
-      ...fallback,
-      relationToInsured: text(fallback.relationToInsured) || '법정대리인',
+      ...contractorSnapshot,
+      relationToInsured: text(contractorSnapshot.relationToInsured) || '법정대리인',
     }
   }
+
   const guardian2Snapshot = common.guardian2 ? personSnapshot(common.guardian2) : null
 
   return {
@@ -229,6 +269,8 @@ export function resolveEffectiveRequestData(caseCommon, companyOverrides = {}) {
     guardianSnapshot,
     guardian2Snapshot,
     beneficiarySnapshot,
+    guardianMode,
+    guardianConfirmedAsContractor,
     signatureData: {},
   }
 }
@@ -259,6 +301,8 @@ export function computeSignedContentHash(effectiveData, companyId, documentIds) 
     guardianSnapshot: effectiveData.guardianSnapshot,
     guardian2Snapshot: effectiveData.guardian2Snapshot,
     beneficiarySnapshot: effectiveData.beneficiarySnapshot,
+    guardianMode: effectiveData.guardianMode ?? 'contractor',
+    guardianConfirmedAsContractor: effectiveData.guardianConfirmedAsContractor === true,
     companyId: Number(companyId),
     documentIds: [...(documentIds ?? [])].map(Number).sort((a, b) => a - b),
   }

@@ -35,6 +35,11 @@ vi.mock('../components/ClaimPageShell', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
+let wizardInfoStepProps: {
+  commonData?: { guardianConfirmedAsContractor?: boolean }
+  onPickCustomerForRole?: (role: string, id: number) => void
+} | null = null
+
 vi.mock('./steps/ClaimCaseInfoStep', async (importOriginal) => {
   const React = await import('react')
   const actual = await importOriginal<typeof import('./steps/ClaimCaseInfoStep')>()
@@ -43,7 +48,16 @@ vi.mock('./steps/ClaimCaseInfoStep', async (importOriginal) => {
       if ((globalThis as { __CLAIM_WIZARD_REAL_INFO_STEP__?: boolean }).__CLAIM_WIZARD_REAL_INFO_STEP__) {
         return React.createElement(actual.default, props)
       }
-      return React.createElement('div', { 'data-testid': 'info-step' })
+      wizardInfoStepProps = props
+      return React.createElement(
+        'div',
+        { 'data-testid': 'info-step' },
+        React.createElement('button', {
+          type: 'button',
+          'data-testid': 'pick-insured-customer',
+          onClick: () => props.onPickCustomerForRole('insured', 99),
+        }),
+      )
     },
   }
 })
@@ -299,6 +313,82 @@ describe('ClaimCaseWizardPage (unsaved draft flows)', () => {
     })
     expect(createClaimCaseMock).toHaveBeenCalled()
     expect(postSignatureMock).toHaveBeenCalledWith(99)
+    act(() => root.unmount())
+  })
+})
+
+describe('ClaimCaseWizardPage insured customer pick', () => {
+  beforeEach(() => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+    wizardInfoStepProps = null
+    vi.mocked(getClaimCase).mockResolvedValue({
+      case: {
+        id: 7,
+        gaId: 1,
+        customerId: 42,
+        createdBy: null,
+        entryType: 'new',
+        sourceCaseId: null,
+        sourceRequestId: null,
+        customerClaimRequestId: null,
+        status: 'draft',
+        editable: true,
+        commonData: {
+          insured: { name: '아이', ssn: '150101-3234567', phone: '', address: '', job: '' },
+          contractorMode: 'different',
+          contractor: { name: '어머니', ssn: '800101-1234567', phone: '010', address: '', job: '' },
+          beneficiaryMode: 'insured',
+          beneficiary: { name: '', ssn: '', phone: '' },
+          guardianMode: 'contractor',
+          guardianConfirmedAsContractor: true,
+          claimData: { claimType: 'disease' },
+          paymentData: { accountType: 'auto_debit' },
+        },
+        attachments: [],
+        createdAt: '',
+        updatedAt: '',
+        appSubmittedAt: null,
+        requests: [],
+      },
+    })
+    vi.mocked(listClaimCompaniesAvailability).mockResolvedValue({ companies: [] })
+    getStatusMock.mockResolvedValue({ requests: [] })
+  })
+
+  it('clears guardianConfirmedAsContractor when insured customer changes', async () => {
+    const { getCustomerById } = await import('../../customers/api/customersApi')
+    vi.mocked(getCustomerById).mockResolvedValue({
+      id: 99,
+      name: '다른아이',
+      ssn: '160101-3234567',
+      phone: '010',
+      address: '',
+      job: '',
+      birthDate: '2016.01.01',
+    })
+
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/insurance-claim/cases/7']}>
+          <Routes>
+            <Route path="/insurance-claim/cases/:caseId" element={<ClaimCaseWizardPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+    expect(wizardInfoStepProps?.commonData?.guardianConfirmedAsContractor).toBe(true)
+    const pick = container.querySelector('[data-testid="pick-insured-customer"]') as HTMLButtonElement
+    await act(async () => {
+      pick.click()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(wizardInfoStepProps?.commonData?.guardianConfirmedAsContractor).toBe(false)
     act(() => root.unmount())
   })
 })

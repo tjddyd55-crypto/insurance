@@ -35,9 +35,12 @@ export function buildSignatureStatusForRequest(
     consentFields,
     { legacy },
   )
-  return required.map(({ role, label, personName, signedBy, missingSigner }) => {
+  return required.map(({ role, label, personName, signedBy, missingSigner, unifiedWithRole }) => {
     const key = signatureDataKeyForRole(role)
-    const meta = signatureData?.[key] ?? null
+    let meta = signatureData?.[key] ?? null
+    if ((!meta || !String(meta?.storageKey ?? meta?.inlinePngBase64 ?? '').trim()) && unifiedWithRole) {
+      meta = signatureData?.[signatureDataKeyForRole(unifiedWithRole)] ?? meta
+    }
     const storageKey = String(meta?.storageKey ?? (meta?.inlinePngBase64 ? 'inline' : '')).trim()
     let state = 'missing'
     if (missingSigner) {
@@ -59,6 +62,7 @@ export function buildSignatureStatusForRequest(
       method: meta?.method ?? null,
       ...(signedBy ? { signedBy } : {}),
       ...(missingSigner ? { missingSigner: true } : {}),
+      ...(unifiedWithRole ? { unifiedWithRole } : {}),
     }
   })
 }
