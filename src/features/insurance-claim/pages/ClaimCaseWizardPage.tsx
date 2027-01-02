@@ -99,6 +99,7 @@ export default function ClaimCaseWizardPage() {
   }, [])
 
   const loadCase = useCallback(async () => {
+    allowDepartureRef.current = false
     if (!token || (caseId == null && newCustomerId == null)) return
     setLoading(true)
     setError('')
@@ -357,7 +358,7 @@ export default function ClaimCaseWizardPage() {
   }
 
   const swapPeople = async (copy: boolean) => {
-    if (!token || !caseRecord?.customerId || !commonData || finalSaving || companiesBusy || signaturePending) return
+    if (!token || !caseRecord?.customerId || !commonData || saveState === "saving" || finalSaving || companiesBusy || signaturePending) return
     const target = commonData.contractor.customerId
     const expected = caseRecord.customerId
     if (!target || target === expected || !commonData.contractor.name.trim() || !commonData.insured.name.trim()) {

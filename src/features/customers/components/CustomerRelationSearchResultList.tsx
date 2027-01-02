@@ -25,6 +25,7 @@ export type CustomerRelationSearchResultListProps<T extends CustomerSearchHit = 
   resolveStatus: (hit: T) => CustomerRelationSearchHitStatus
   onSelect: (hit: T) => void
   /** aria-label 접미사 — 예: "선택" / "연결" */
+  nameDisplay?: (hit: T) => string
   phoneDisplay?: (hit: T) => string
   actionLabel?: string
 }
@@ -55,6 +56,7 @@ export function CustomerRelationSearchResultList<T extends CustomerSearchHit>({
   resolveStatus,
   onSelect,
   actionLabel = '선택',
+  nameDisplay = hit => hit.name,
   phoneDisplay = (hit) => formatCustomerPhoneUi(hit.phone),
 }: CustomerRelationSearchResultListProps<T>) {
   if (idleHint) {
@@ -97,7 +99,7 @@ export function CustomerRelationSearchResultList<T extends CustomerSearchHit>({
                 aria-pressed={status.selected ? true : undefined}
               >
                 <span className="customer-relations-result-item__main">
-                  <span className="customer-relations-result-item__name">{h.name}</span>
+                  <span className="customer-relations-result-item__name">{nameDisplay(h)}</span>
                   {status.badge ? (
                     <span className="ui-status-badge ui-status-badge--success">{status.badge}</span>
                   ) : null}
@@ -160,7 +162,7 @@ export function CustomerRelationSearchResultList<T extends CustomerSearchHit>({
                 }}
               >
                 <div className="name" title={h.name}>
-                  {h.name}
+                  {nameDisplay(h)}
                 </div>
                 <div className="birth">{birth}</div>
                 <div className="phone">

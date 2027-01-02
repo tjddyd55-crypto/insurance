@@ -294,7 +294,7 @@ export default function ClaimCaseInfoStep({
 
       <section className="insurance-claim-form__section">
         <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
-          <h3 style={{marginRight:'auto'}}>피보험자</h3>
+          <h3>피보험자</h3>
           {onSwap && commonData.contractorMode === 'different' ? <>
             {canReplace ? <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={() => onSwap(false)}>⇅ 계약자와 교체</FormButton> : null}
             {caseId ? <FormButton htmlType="button" variant="secondary" disabled={disabled} onClick={() => onSwap(true)}>교체하여 새 청구로 저장</FormButton> : null}
@@ -392,7 +392,7 @@ export default function ClaimCaseInfoStep({
                   value={commonData.contractor.name}
                   disabled={disabled}
                   onChange={(e) =>
-                    patchCommon({ contractor: { ...commonData.contractor, name: e.target.value } })
+                    patchCommon({ contractor: { ...commonData.contractor, customerId: undefined, name: e.target.value } })
                   }
                 />
               </label>
@@ -403,7 +403,7 @@ export default function ClaimCaseInfoStep({
                   value={commonData.contractor.ssn}
                   disabled={disabled}
                   onChange={(e) =>
-                    patchCommon({ contractor: { ...commonData.contractor, ssn: e.target.value } })
+                    patchCommon({ contractor: { ...commonData.contractor, customerId: undefined, ssn: e.target.value } })
                   }
                 />
               </label>

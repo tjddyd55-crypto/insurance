@@ -328,6 +328,16 @@ export function registerInsuranceClaimCaseRoutes(apiRouter, deps) {
           })
           if (files.length !== current.attachments.length) throw conflict()
           await setCaseAttachments(client, ga, created.id, files, scope)
+          for (const row of current.requests) {
+            const { ready } = await assessCompanyClaimReadiness(client, row.insuranceCompanyId)
+            if (!ready) continue
+            await createCaseLinkedDraft(client, {
+              gaId: ga, customerId: target, insuranceCompanyId: row.insuranceCompanyId,
+              caseId: created.id, insuredSnapshot: patch.commonData.insured,
+              claimData: common.claimData ?? {}, paymentData: common.paymentData ?? {},
+              companyOverrides: {}, createdBy: actor,
+            })
+          }
           updated = await getCaseById(client, ga, created.id, scope)
         } else {
           const children = await client.query(
